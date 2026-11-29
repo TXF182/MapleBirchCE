@@ -89,7 +89,7 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
    定义体内部含之（<<endcombat>> / <<girlfriend>> / <<nightmareEnd>> 等 94 条 depth=1，
    widget 运行时展开才可见），玩家点 Next 跳普通段。
    v1.9.30.002/003-实机修复：移除 dest !== startPassage / exitDest 的排除——出口段一律以
-   「当前段含结束信号」为准（全量实证 110 场景/16087 段：含 endevent 链内段 Next 离链均为主循环段/
+   「当前段含结束信号」为准（0.5.13.8 基线 116 场景全量实证：含 endevent 链内段 Next 离链均为主循环段/
    触发点，语义即剧情结束），旧排除会制造 replayScene 残留 → 剧情页全部「直达触发」按钮永久禁用。 */
 function mbCEIsDirectSceneExit(dest, rpExit) {
 	var curSrc = mbCECurrentPassageSource();

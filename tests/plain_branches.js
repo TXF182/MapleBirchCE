@@ -163,6 +163,25 @@ assert(Array.isArray(uL) && Vg.tl === "", "is 非数字字符串的不满足值�
 const uM = revoke("$tm isnot false");
 assert(Array.isArray(uM) && Vg.tm === false, "isnot false 的不满足值写 false（06b L217），实际 " + JSON.stringify(Vg.tm));
 
+/* ---------- 5b. 同路径多取值 / 否定括号组（原版 Parasite Mother：A is 1 or B is 1) and !(A is 2 or B is 2)）----------
+   旧实现把全部比较段顺序写一遍，最后一条 A is 2 覆盖前面的 A=1，回显「已获取」但判定仍为 Broodmother。 */
+delete Vg.sexStats;
+const pmHas = "($sexStats.anus.pregnancy.motherStatus is 1 or $sexStats.vagina.pregnancy.motherStatus is 1) and !($sexStats.anus.pregnancy.motherStatus is 2 or $sexStats.vagina.pregnancy.motherStatus is 2)";
+const pmW = grant(pmHas);
+assert(Array.isArray(pmW) && Vg.sexStats.anus.pregnancy.motherStatus === 1, "同路径多取值只写第一段（A=1），实际 " + JSON.stringify(pmW) + " / " + String(Vg.sexStats.anus.pregnancy.motherStatus));
+assert(Vg.sexStats.vagina.pregnancy.motherStatus !== 2, "OR 组其余路径不被后面的取值段覆盖成 2，实际 " + String(Vg.sexStats.vagina.pregnancy.motherStatus));
+assert(api.traitEval(Vg, null, pmHas) === true, "Parasite Mother 获取后判定为已拥有");
+const pmR = revoke(pmHas);
+assert(Array.isArray(pmR) && api.traitEval(Vg, null, pmHas) === false, "Parasite Mother 移除后判定为未拥有，实际 " + JSON.stringify(pmR) + " / " + String(Vg.sexStats.anus.pregnancy.motherStatus));
+const bmHas = "$sexStats.anus.pregnancy.motherStatus is 2 or $sexStats.vagina.pregnancy.motherStatus is 2";
+const bmW = grant(bmHas);
+assert(Array.isArray(bmW) && Vg.sexStats.anus.pregnancy.motherStatus === 2 && api.traitEval(Vg, null, bmHas) === true, "Broodmother 获取写 2 且判定为已拥有，实际 " + String(Vg.sexStats.anus.pregnancy.motherStatus));
+delete Vg.tn1; delete Vg.tn2;
+const negW = grant("$tn1 gte 3 and !($tn2 is 4)");
+assert(Vg.tn1 === 3 && Vg.tn2 === undefined, "否定括号组内的变量不写（写了反而破坏条件），实际 tn1=" + String(Vg.tn1) + " tn2=" + String(Vg.tn2));
+const negR = revoke("$tn1 gte 3 and !($tn2 is 4)");
+assert(Vg.tn1 === 0 && api.traitEval(Vg, null, "$tn1 gte 3 and !($tn2 is 4)") === false, "移除只反写正向首段（gte 不满足 → 0）且判定为未拥有，实际 tn1=" + String(Vg.tn1));
+
 /* 判定函数缓存有界 512：喂满后整体重建（06b L43）。表达式各不相同才会新增条目。 */
 let cacheErr = null;
 for (let ci = 0; ci < 520; ci++) {

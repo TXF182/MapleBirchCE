@@ -344,6 +344,13 @@
 				}
 				return { ok: true, message: "已还原古董状态与成就标记" };
 			}
+			if (b.kind === "feats") {
+				if (!V.feats || typeof V.feats !== "object") { return { ok: false, message: "成就结构已不在，无法回退" }; }
+				(b.addedSave || []).forEach(function (k) { try { delete V.feats.currentSave[k]; } catch (eF) {} });
+				(b.addedAll || []).forEach(function (k) { try { if (V.feats.allSaves) { delete V.feats.allSaves[k]; } } catch (eF) {} });
+				delete V.mbCE_wrote[key];
+				return { ok: true, message: "已删除本次新增的 " + ((b.addedSave || []).length) + " 项成就（原有成就不动）" };
+			}
 			if (b.kind === "title") {
 				var remy = mbCEVanillaNpcObj(V, "Remy");
 				if (!remy) { return { ok: false, message: "Remy 已不在 $NPCName，无法回退" }; }

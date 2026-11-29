@@ -154,6 +154,7 @@
 		crime: "犯罪记录全清",
 		antique: "古董收藏与成就",
 		title: "头衔（雷米疤面）",
+		feats: "一键解锁全部成就",
 		"avery-keep": "艾弗里庄园保留",
 		"avery-injury": "艾弗里保持受伤",
 		"rent-money": "每周租金金额",

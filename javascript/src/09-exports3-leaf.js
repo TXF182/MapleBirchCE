@@ -93,6 +93,14 @@
 			a.gwylanStagePrepare = mbCEGwylanStagePrepare;
 			a.gwylanStagePlay = mbCEGwylanStagePlay;
 			a.gwylanStageRestoreTick = mbCEGwylanStageRestoreTick;
+			a.gwylanRitualSkip = mbCEGwylanRitualSkip;
+			a.gwylanHypnoSkip = mbCEGwylanHypnoSkip;
+			a.gwylanRequestDone = mbCEGwylanRequestDone;
+			a.gwylanTalkSkip = mbCEGwylanTalkSkip;
+			a.gwylanLoveMax = mbCEGwylanLoveMax;
+			a.gwylanSetLove = mbCEGwylanSetLove;
+			a.gwylanLoveText = mbCEGwylanLoveText;
+			a.applyRolePlotActionResult = applyRolePlotActionResult;
 			if (typeof mbCEUndoItemName === "function") { a.mbCEUndoItemName = mbCEUndoItemName; }
 			/* v2.2.8 四项实机修复的测试/诊断入口 */
 			a.traitVarLabel = traitVarLabel;

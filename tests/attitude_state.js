@@ -81,6 +81,12 @@ assert(allOn.ok === true && /全部恢复/.test(allOn.message), "一键全恢复
 assert(api.MB_CE_ATTITUDE_ITEMS.every(function (it) { return V.uncomfortable[it.key] === true; }), "5 项全部变 true");
 const allBad = api.mbCEAttitudeSetAll(1);
 assert(allBad.ok === false, "非法值 → 一键拒绝");
+/* 全部同因失败（纯净模式拦截）→ 一句话说清原因，不再只报「部分失败：a / b / c」 */
+const savedPure = V.mbCE_pure;
+V.mbCE_pure = 1;
+const allBlocked = api.mbCEAttitudeSetAll(false);
+assert(allBlocked.ok === false && /5 项全部未写入/.test(allBlocked.message) && /纯净模式/.test(allBlocked.message), "纯净模式下全失败 → 报出统一原因，实际 " + allBlocked.message);
+V.mbCE_pure = savedPure;
 /* 部分失败分支：把 $uncomfortable 换成拒绝写入的只读代理不可能，改走「对象被换成非对象」路径 */
 const savedUnc = V.uncomfortable;
 V.uncomfortable = null; /* Set 内部会重建空壳，逐项写入仍成功 —— 验证自动建壳而非静默失败 */

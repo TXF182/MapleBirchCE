@@ -62,12 +62,23 @@ function mbCEAttitudeSet(key, val) {
 }
 function mbCEAttitudeSetAll(val) {
 	if (val !== true && val !== false) { return { ok: false, message: "值必须是 true / false（布尔）" }; }
-	var fails = [];
+	var fails = [], reasons = {};
 	MB_CE_ATTITUDE_ITEMS.forEach(function (it) {
 		var r = mbCEAttitudeSet(it.key, val);
-		if (!r || !r.ok) { fails.push(it.key); }
+		if (!r || !r.ok) {
+			var msg = (r && r.message) ? String(r.message) : "未知原因";
+			fails.push(it.key + "（" + msg + "）");
+			reasons[msg] = (reasons[msg] || 0) + 1;
+		}
 	});
-	if (fails.length) { return { ok: false, message: "部分失败：" + fails.join(" / ") }; }
+	if (fails.length) {
+		/* v2.3.3：全部失败且同一原因（典型：纯净模式拦截）→ 一句话说清，不再只报「部分失败」 */
+		var rk = Object.keys(reasons);
+		if (fails.length === MB_CE_ATTITUDE_ITEMS.length && rk.length === 1) {
+			return { ok: false, message: "5 项全部未写入：" + rk[0] };
+		}
+		return { ok: false, message: "部分失败：" + fails.join(" / ") };
+	}
 	return { ok: true, message: "已把 5 项不安全部" + (val ? "恢复（重新勾选）" : "解除（取消勾选）") };
 }
 function mbCEAttitudeUndo(key) { return undoCheatModValue("vanilla-attitudes", key); }

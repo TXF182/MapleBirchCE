@@ -63,7 +63,7 @@
 		return { lines: lines, singles: singles };
 	}
 
-	/* ============ v1.9.2 原版剧情分区索引（提取自游戏本体 0.5.12.13 $scenes 注册表，共 110 键） ============
+	/* ============ v1.9.2 原版剧情分区索引（0.5.12.13 基线 110 键；v2.3.3 适配 0.5.13.8 增补 6 键 → 116 键） ============
    v2.0.22 剔除：注册表顶层 111 键中的第 1 个 `placeHolder` 是被 /* … *\/ 注释掉的模板样本（name:""、startPassage:""），
    不属于真实场景 → 本名单只保留 110 个真实键。parseSceneBlocks 侧同步丢弃空名条目，两侧口径一致。 */
 /*
@@ -99,7 +99,10 @@
 		"WhitneySchoolBully1","WhitneySchoolBully2","WhitneySchoolBully3","WhitneySchoolBully4",
 		"WhitneySchoolBullyChastity","WhitneySchoolBullyPanty","WhitneySchoolBullySkirt",
 		"WhitneySchoolBullySwimwear","WhitneyShoppingCentreClothes","WhitneyShoppingCentreCosmetics",
-		"WhitneyShoppingCentreHairDressers"
+		"WhitneyShoppingCentreHairDressers",
+		/* 0.5.13.8 新增 6 键 */
+		"NightmareMine","AveryPubWinter","AverySpa","MansionReturnWalkDog",
+		"AverySkyscraperFoundation","AverySkyscraperStructure"
 	];
 	/* v2.2.8 初见补录键：本体 $scenes 未收录，但确属原版开头剧情 → 归「原版剧情」区（名单长度不变） */
 	var VANILLA_INTRO_KEYS = ["SamIntro", "DorenIntro", "SydneyIntro", "WrenIntro", "WhitneyIntro", "AlexIntro", "KylarIntro"];
@@ -124,6 +127,7 @@
 			{ test: /^Eden|^FreeTheBlackDog/, role: "伊甸 Eden" },
 			{ test: /^BlackWolf/, role: "黑狼 Black Wolf" },
 			{ test: /^Alex|^TheFarm$|^MoorFlower/, role: "艾利克斯 Alex" },
+			{ test: /^MansionReturnWalkDog/, role: "艾弗里 Avery" },
 			{ test: /^Avery/, role: "艾弗里 Avery" },
 			{ test: /^Harper/, role: "哈珀 Harper" },
 			{ test: /^Temple/, role: "神殿 Temple" },
@@ -178,7 +182,12 @@
 				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", note: "好感阈值 25%。同上，播完 stage 升到 2" },
 				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", note: "好感阈值 50%。同上，播完 stage 升到 3" },
 				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", note: "好感阈值 75%。同上，播完 stage 升到 4" },
-				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" }
+				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
+				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
+				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；peace/slumber/devotion 等其它催眠效果不动" },
+				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
+				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
+				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
 			]
 		}
 	};
@@ -218,10 +227,23 @@
 		}
 		return "未知动作";
 	}
-	/* v2.2.8：动作结果统一为 {ok, message}，让拒绝（如阶段 5 缺前置）能显示红字而不是一律绿色 */
+	/* v2.2.8：动作结果统一为 {ok, message}，让拒绝（如阶段 5 缺前置）能显示红字而不是一律绿色。
+	   查表派发，避免在函数体内堆 if 抬高复杂度棘轮。 */
+	var GWYLAN_ROLE_ACTIONS = {
+		gwylanRitualNow: mbCEGwylanRitualSkip,
+		gwylanHypnoNow: mbCEGwylanHypnoSkip,
+		gwylanRequestNow: mbCEGwylanRequestDone,
+		gwylanTalkNow: mbCEGwylanTalkSkip,
+		gwylanLoveMax: mbCEGwylanLoveMax,
+		gwylanStage1: function () { return mbCEGwylanStagePlay(1); },
+		gwylanStage2: function () { return mbCEGwylanStagePlay(2); },
+		gwylanStage3: function () { return mbCEGwylanStagePlay(3); },
+		gwylanStage4: function () { return mbCEGwylanStagePlay(4); },
+		gwylanStage5: function () { return mbCEGwylanStagePlay(5); }
+	};
 	function applyRolePlotActionResult(action) {
-		var m = /^gwylanStage([1-5])$/.exec(String(action || ""));
-		if (m) { return mbCEGwylanStagePlay(parseInt(m[1], 10)); }
+		var fn = GWYLAN_ROLE_ACTIONS[String(action || "")];
+		if (fn) { return fn(); }
 		return { ok: true, message: applyRolePlotAction(action) };
 	}
 

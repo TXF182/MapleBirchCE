@@ -33,12 +33,10 @@ function mbCEGwylanForestSets() {
 		return st && Array.isArray(st.shop) && st.shop.indexOf("forest") !== -1;
 	});
 }
-function mbCEGwylanUnlockedCount(sets, list) {
-	var unlocked = 0;
-	list.forEach(function (c) {
-		if (c && Number(c.unlocked) >= 2 && sets.indexOf(String(c.name)) !== -1) { unlocked++; }
-	});
-	return unlocked;
+/* 已解锁套装数按原版 getUnlockedSpecialSets 口径：整套衣服都 unlocked>=2 才算 1 套。
+   旧实现拿「衣服名 == 套装名」比对，永远命中不到，会把爱意少算一半。 */
+function mbCEGwylanUnlockedCount() {
+	return mbCEGwylanUnlockedSetKeys(getV()).length;
 }
 function mbCEGwylanTalkedCount(sets, list) {
 	var talked = 0;
@@ -59,7 +57,7 @@ function mbCEGwylanLoveInfo() {
 	var total = sets.length;
 	var out = { total: total, love: 0, pct: 0, unlocked: 0, talked: 0, wary: 0 };
 	if (!V || !total) { return out; }
-	var unlocked = mbCEGwylanUnlockedCount(sets, Array.isArray(V.specialClothes) ? V.specialClothes : []);
+	var unlocked = mbCEGwylanUnlockedCount();
 	var talked = mbCEGwylanTalkedCount(sets, Array.isArray(V.gwylanTalked) ? V.gwylanTalked : []);
 	var w = mbCEGwylanWaryOf(V);
 	var love = unlocked + talked - w.penalty;
@@ -121,11 +119,9 @@ function mbCEGwylanStageFill(V, sets, range, n) {
 		return { ok: true, added: added, removed: removed };
 	}
 	if (info.love > range.max) {
-		/* 只移除「仅靠 talked 计数」的项：已解锁项即使移出 talked 仍计入 love */
+		/* 摘故事即可降爱意；下限是已整套解锁的套装数（那部分无法临时回退） */
 		var drop = info.love - range.max;
-		var cand = talk.filter(function (k) {
-			return sets.indexOf(String(k)) !== -1 && !(V.specialClothes || []).some(function (c) { return c && String(c.name) === String(k) && Number(c.unlocked) >= 2; });
-		});
+		var cand = talk.filter(function (k) { return sets.indexOf(String(k)) !== -1; });
 		for (var j = 0; j < cand.length && removed.length < drop; j++) { removed.push(cand[j]); }
 		if (removed.length < drop) {
 			return { ok: false, message: "你当前好感 P" + info.pct + "% 已越过阶段 " + n + "（原版按当前好感从高到低判定，低档无法回放）；已解锁特装本身计入好感，无法临时降低。" };
@@ -171,6 +167,113 @@ function mbCEGwylanStagePlay(n) {
 		return { ok: false, message: "进入商店失败：" + mbCEErr(e) };
 	}
 }
+/* 跳过“下一次仪式还要等 N 天”：原版 widgets.twee:281 只看 $gwylan.timer.ritual 与当天差值；
+   清零后 289 行走 ritualSexIntro 分支，直接出现仪式链接。保留 timer 其它字段。 */
+function mbCEGwylanRitualSkip() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
+	if (!V.gwylan.timer || typeof V.gwylan.timer !== "object") { V.gwylan.timer = {}; }
+	var had = Object.prototype.hasOwnProperty.call(V.gwylan.timer, "ritual");
+	var before = V.gwylan.timer.ritual;
+	V.gwylan.timer.ritual = 0;
+	if (had && Number(before) > 0) {
+		return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
+	}
+	return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+}
+/* 读/补一个对象字段；返回可写对象，避免主函数里堆 `!x || typeof x !== object` 分支。 */
+function mbCEGwylanEnsureObj(owner, key) {
+	if (!owner || typeof owner !== "object") { return {}; }
+	if (!owner[key] || typeof owner[key] !== "object") { owner[key] = {}; }
+	return owner[key];
+}
+/* 把单条催眠计时压到 max/2；返回变更说明或 null。 */
+function mbCEGwylanCapTimer(e) {
+	if (!e || typeof e !== "object") { return null; }
+	var max = Number(e.max), time = Number(e.time);
+	if (!isFinite(max) || max <= 0 || !isFinite(time)) { return null; }
+	var cap = Math.floor(max / 2);
+	if (time <= cap) { return null; }
+	e.time = cap;
+	return time + "→" + cap;
+}
+/* 当前游戏内绝对秒。优先 DateTime（SugarCube 引擎对象）保证与原版 new DateTime(Time.date) 同口径；
+   缺引擎对象时退回 Time.date.timeStamp；两者都没有则 null（调用方跳过写入，不抛错）。 */
+function mbCEGwylanGameStamp() {
+	try {
+		var TD = typeof window !== "undefined" ? window.DateTime : null;
+		if (typeof TD === "function" && typeof Time !== "undefined" && Time && Time.date) {
+			return new TD(Time.date).addDays(0).timeStamp;
+		}
+		return Time && Time.date && typeof Time.date.timeStamp === "number" ? Time.date.timeStamp : null;
+	} catch (e) { return null; }
+}
+/* 游戏内“今天 + N 天”的时间戳；DateTime.timeStamp 是绝对秒，+N*86400 与 addDays(N) 等值。 */
+function mbCEGwylanDaysLater(days) {
+	var st = mbCEGwylanGameStamp();
+	return st === null ? null : st + days * 86400;
+}
+/* 直接完成格威岚当前要求：原版 widget `<<gwylanRequestEnd>>`（gwylan-requests.twee:3195-3261）的数据语义
+   —— requestDone=true、requestCount++、$daily.gwylan.requestCompleted=true、timer[event]=+14 天、
+   timer.requestLast=now；随后 requestLast=旧快照、request={}、requestSeed 递增。
+   这是“先完成我的要求”唯一的解锁写入点（Gwylan Hypnosis Start:186 只看 requestDone）。
+   只复刻数据，不发放原版的压力/创伤减免等叙事奖励，避免把“跳过”变成“刷奖励”。 */
+/* 完成后的状态推进：写 event 冷却 / requestLast、requestLast 快照、清 request、seed 环递增。
+   与 widget 3252-3259 逐句对应；返回本次写入的冷却值（null = 游戏时间不可用）。 */
+function mbCEGwylanRequestRoll(g, req, ev) {
+	var timer = mbCEGwylanEnsureObj(g, "timer");
+	var cool = mbCEGwylanDaysLater(14);
+	if (cool !== null) { timer[ev] = cool; }
+	var now = mbCEGwylanDaysLater(0);
+	if (now !== null) { timer.requestLast = now; }
+	g.requestLast = Object.assign({}, req);
+	g.request = {};
+	if (g.requestSeed !== undefined) {
+		g.requestSeed = ((Number(g.requestSeed) - 0.25 + 0.001) % (0.99 - 0.25)) + 0.25;
+	}
+	return cool;
+}
+function mbCEGwylanRequestDone() {
+	var V = getV();
+	var g = V.gwylan;
+	if (!g || typeof g !== "object") { return { ok: false, message: "本档尚未开启格威岚线（$gwylan 不存在）" }; }
+	var req = g.request;
+	if (!req || typeof req !== "object" || !req.event) {
+		return { ok: false, message: "当前没有进行中的要求（$gwylan.request.event 为空）" };
+	}
+	var ev = String(req.event);
+	g.requestDone = true;
+	g.requestCount = (typeof g.requestCount === "number" ? g.requestCount : 0) + 1;
+	mbCEGwylanEnsureObj(mbCEGwylanEnsureObj(V, "daily"), "gwylan").requestCompleted = true;
+	var cool = mbCEGwylanRequestRoll(g, req, ev);
+	return {
+		ok: true,
+		message: "已完成格威岚的要求「" + ev + "」（第 " + g.requestCount + " 次）" +
+			(cool === null ? "；游戏时间不可用，未写冷却" : "；同类要求 14 天内不再刷出") +
+			"；再进店即可继续你原本要办的事"
+	};
+}
+
+/* 跳过催眠服务冷却：原版 gwylan-hypnosis.twee 有两道时间门槛——
+   81 行 $daily.gwylan.hypnosis（每天一次，所有催眠服务共用）；171 行 $hypnosisTimers[$phase].time > max/2
+   （“效果仍强”只挡当前 phase）。这里只清每日标记 + 压 insight（解决幻觉）的计时，
+   不动 peace/slumber/devotion 等其它效果，避免副作用。 */
+function mbCEGwylanHypnoSkip() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var daily = mbCEGwylanEnsureObj(V, "daily");
+	var dg = mbCEGwylanEnsureObj(daily, "gwylan");
+	var clearedDaily = !!dg.hypnosis;
+	dg.hypnosis = false;
+	var timers = mbCEGwylanEnsureObj(V, "hypnosisTimers");
+	var note = mbCEGwylanCapTimer(timers.insight);
+	if (!clearedDaily && !note) {
+		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
+	}
+	return { ok: true, message: "催眠冷却已跳过（" + (clearedDaily ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
+}
+
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */
 function mbCEGwylanStageRestoreApply(V) {
 	var R = V.mbCE_gwylanStageRestore;

@@ -40,6 +40,9 @@ function mbCEOnPassageInitTicks(title) {
 }
 function mbCEOnPassageInit(title) {
 	try {
+		/* v2.3.2 兼容修复：第三方模组可能把 setup.loveAlias 条目改成字符串，原版 <<social>>
+		   会按函数调用而红屏；每次进段先幂等归一，已有函数不动。 */
+		try { ensureLoveAliasFunctions(); } catch (e0) {}
 		/* v1.3.5：格威岚场景临时变量全局兜底——每次进入任意段落都先确保
 		   T.gwylanStatus / T.gwylanTF 已初始化（缺失才补，已有绝不覆盖）。
 		   本体 Gwylan Ritual Start Garden 等段落靠 <<run statusCheck("Gwylan")>>

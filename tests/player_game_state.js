@@ -632,9 +632,46 @@ assert(C.npc.Fay.love === 100 && C.npc.Fay.trust === 100 && C.npc.Fay.fear === 0
 
 api.mbCEPlayerGameReset();
 api.mbCEPlayerGameSet("tentacle_king", true);
-V.tentacles = { max: 0, active: 0 };
+V.enemytype = "tentacles";
+V.tentacles = { 0: { type: "tentacle", fullDesc: "slimy tentacle", desc: "slimy", tentaclehealth: 9, traits: [] }, max: 1, active: 1 };
 api.mbCEPlayerGameTick();
 assert(V.tentacles.max === 2 && V.tentacles.active === 2, "触手王权：双槽同时在场");
+
+/* 触手双槽红屏回归（0.5.12.13 / 0.5.13.8 同形状）：
+   原版 variables-start.twee:785-809 把 $tentacles[0..20] 初始化为 null；
+   actionsGeneration.twee:2193-2194 只凭 active>=1 就读 [0].type → 旧实现无条件写 active=2 必红屏。 */
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("tentacle_king", true);
+V.enemytype = "man"; V.abomination = 0;
+V.tentacles = { 0: null, 1: null, max: 0, active: 0 };
+api.mbCEPlayerGameTick();
+assert(V.tentacles.active === 0 && V.tentacles.max === 0, "非触手战（教学/人形）不再硬塞触手");
+
+V.enemytype = "tentacles";
+api.mbCEPlayerGameTick();
+assert(V.tentacles[1] && V.tentacles[1].type === "tentacle" && Array.isArray(V.tentacles[1].traits), "触手战补出的槽位是原版形状对象");
+const _cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+assert(_cap(V.tentacles[0].type) === "Tentacle", "原版 2194 行 $tentacles[0].type.toUpperFirst() 不再抛 null.type");
+V.tentacles[0].tentaclehealth = 9;
+api.mbCEPlayerGameTick();
+assert(V.tentacles[0].tentaclehealth === 9, "已有触手对象不被覆盖");
+
+/* 旧版本已写坏的存档：进段即自愈 */
+V.enemytype = "man"; V.abomination = 0;
+V.tentacles = { 0: null, 1: null, max: 2, active: 2 };
+api.mbCEOnPassageInit("Tutorial");
+assert(V.tentacles.active === 0 && V.tentacles.max === 0, "已损坏档进段自愈：非触手战幽灵态清零");
+V.enemytype = "tentacles"; V.abomination = 1;
+V.tentacles = { 0: null, 1: null, max: 2, active: 2 };
+api.mbCEOnPassageInit("Tentacle Encounter");
+assert(!!V.tentacles[0] && V.tentacles[0].type === "tentacle", "已损坏档进段自愈：触手战补齐第 1 槽");
+assert(!!V.tentacles[1] && V.tentacles[1].type === "tentacle", "已损坏档进段自愈：触手战补齐第 2 槽");
+V.tentacles = { 0: { desc: "x" }, max: 1, active: 1 };
+api.mbCEOnPassageInit("Tentacle Encounter");
+assert(V.tentacles[0].type === "tentacle" && typeof V.tentacles[0].fullDesc === "string", "缺 type 的旧槽归一为可渲染对象");
+V.tentacles = { 0: { type: "tentacle", fullDesc: "a tentacle", traits: [] }, max: 3, active: 3 };
+api.mbCEOnPassageInit("Tentacle Encounter");
+assert(V.tentacles.active === 3, "原版 3 条触手不被压回 2 条");
 
 api.mbCEPlayerGameReset();
 api.mbCEPlayerGameSet("infinite_items", true);
@@ -701,7 +738,8 @@ assert(T.enemyhealth === 30, "血怒战神：疼痛加成封顶 +5 倍，实际 
 
 api.mbCEPlayerGameReset();
 api.mbCEPlayerGameSet("tentacle_weapon", true);
-V.tentacles = { max: 0, active: 0 };
+V.enemytype = "tentacles"; V.abomination = 0;
+V.tentacles = { 0: { type: "tentacle", fullDesc: "slimy tentacle", traits: [] }, max: 1, active: 1 };
 api.mbCEPlayerGameTick();
 assert(V.tentacles.max === 2 && V.tentacles.active === 2, "触手武具：双槽同时装备");
 

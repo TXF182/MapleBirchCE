@@ -200,8 +200,8 @@
 			has: function () { return mbCEPGState().trait === 1; },
 			text: function () {
 				var st = mbCEPGState();
-				return "枫桦扩展 · 63 项纯增益总开关；首次启用任一项后永久获得。" +
-					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。");
+				return ("枫桦扩展 · " + MB_CE_PG_REGISTRY.length + " 项纯增益总开关；首次启用任一项后永久获得。" +
+					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。"));
 			}
 		};
 	}
@@ -274,23 +274,6 @@
 			}
 		} catch (e) { /* 战斗结构异常不阻断 tick */ }
 	}
-	function mbCEPGTick() {
-		var V = mbCEPGV();
-		if (!V || mbCEPGBlocked()) { return; }
-		var st = mbCEPGState();
-		if (!st) { return; }
-		mbCEPGInstallMoneyHook();
-		mbCEPGInstallFishingHook();
-		MB_CE_PG_REGISTRY.forEach(function (e) {
-			if (st.on[e.id] === 1) { mbCEPGApplyEntry(e, V, st); }
-		});
-		if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
-		if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
-		mbCEPGClampPhysique(V);
-		if (Number(V.combat) === 1) {
-			if (st.on.absolute_defense === 1 || st.on.blood_rage === 1) { V.pain = 0; }
-		}
-	}
 	function mbCEPGSet(id, on) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，能力写入被拒绝" }; }
 		var entry = mbCEPGFind(id);
@@ -336,7 +319,7 @@
 			mbCEPGApplyAll(mbCEPGV(), st);
 			mbCEPGInstallMoneyHook();
 		}
-		return { ok: true, message: on ? "已一键全开 63 项 + 特质被动" : "已一键全关 63 项 + 特质被动" };
+		return { ok: true, message: on ? ("已一键全开 " + MB_CE_PG_REGISTRY.length + " 项 + 特质被动") : ("已一键全关 " + MB_CE_PG_REGISTRY.length + " 项 + 特质被动") };
 	}
 	function mbCEPGReset() {
 		var st = mbCEPGState();
@@ -344,7 +327,7 @@
 		st.passive = 1;
 		st.mode = "fun";
 		if (typeof mbCEPGRealRestoreAll === "function") { mbCEPGRealRestoreAll(mbCEPGV(), st); }
-		return { ok: true, message: "已恢复默认：63 项全关、特质被动开、爽玩模式；特质保留" };
+		return { ok: true, message: ("已恢复默认：" + MB_CE_PG_REGISTRY.length + " 项全关、特质被动开、爽玩模式；特质保留") };
 	}
 	function mbCEPGPreset(key) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，预设写入被拒绝" }; }

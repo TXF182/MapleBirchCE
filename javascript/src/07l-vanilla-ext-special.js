@@ -86,3 +86,54 @@
 		});
 		return out;
 	}
+
+	/* ④ 一键解锁全部成就（v2.3.3 补缺：此前只有古董 / 绝望轮回两处单成就直写）
+	   取证（DoL 0.5.12.13）：成就全集在 `setup.feats`（对象，键=成就名，`<title>` 等）；`earnFeat(name)` 只写
+	   `V.feats.currentSave[name] = new Date()`，且 `V.cheatsEnabled === true` 时直接 return —— 作弊面板开启后靠游戏内
+	   结算拿不到，所以这里直写。`allSaves` 是跨档累计表（featsBoosts 前置读它），存在时同步写。
+	   只写「还没有的」，已有时间戳不动；回退只删本次新增的键。 */
+	/* 成就全集名（setup.feats 的键）；取不到一律回空数组（空数组 = 「无定义表」） */
+	function mbCEFeatNames() {
+		try {
+			if (typeof setup === "undefined" || !setup || typeof setup.feats !== "object" || !setup.feats) { return []; }
+			return Object.keys(setup.feats);
+		} catch (e) { return []; }
+	}
+	function mbCEVanillaFeatsState() {
+		var V = getV();
+		var f = (V && V.feats && typeof V.feats === "object") ? V.feats : null;
+		var cur = (f && f.currentSave && typeof f.currentSave === "object") ? Object.keys(f.currentSave).length : 0;
+		return { total: mbCEFeatNames().length, current: cur, hasFeats: !!f };
+	}
+	/* 单键写入：只补缺的；返回 {save: boolean, all: boolean} 表示本键在两张表里各是否新写 */
+	function mbCEFeatsWriteKey(V, k, now, hasAll) {
+		var r = { save: false, all: false };
+		if (V.feats.currentSave[k] === undefined) { V.feats.currentSave[k] = now; r.save = true; }
+		if (hasAll && V.feats.allSaves[k] === undefined) { V.feats.allSaves[k] = now; r.all = true; }
+		return r;
+	}
+	function mbCEVanillaFeatsUnlock() {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
+		var names = mbCEFeatNames();
+		if (!names.length) { return { ok: false, message: "未找到成就定义表（setup.feats 为空），无法枚举成就名" }; }
+		if (!V.feats || typeof V.feats !== "object") { V.feats = {}; }
+		if (!V.feats.currentSave || typeof V.feats.currentSave !== "object") { V.feats.currentSave = {}; }
+		var hasAll = !!(V.feats.allSaves && typeof V.feats.allSaves === "object");
+		var before = /** @type {{kind: string, addedSave: string[], addedAll: string[]}} */ ({ kind: "feats", addedSave: [], addedAll: [] });
+		var now = new Date();
+		names.forEach(function (k) {
+			var r = mbCEFeatsWriteKey(V, k, now, hasAll);
+			if (r.save) { before.addedSave.push(k); }
+			if (r.all) { before.addedAll.push(k); }
+		});
+		return mbCEFeatsUnlockResult(before, names.length, hasAll);
+	}
+	function mbCEFeatsUnlockResult(before, total, hasAll) {
+		if (!before.addedSave.length && !before.addedAll.length) {
+			return { ok: true, added: 0, total: total, message: total + " 项成就本已全部解锁，未重复写入。" };
+		}
+		mbCEVanillaTrace("feats", before, "feats", "一键解锁全部成就（直写 currentSave / allSaves，共 " + total + " 项）");
+		return { ok: true, added: before.addedSave.length, total: total, message: "已解锁 " + before.addedSave.length + " 项成就（全集 " + total + " 项；跨档表 allSaves " + (hasAll ? "同步 " + before.addedAll.length + " 项" : "不存在，未建") + "），已有时间戳的保持原样。" };
+	}
+

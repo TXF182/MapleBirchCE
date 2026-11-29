@@ -141,9 +141,9 @@
 	/* ⑦ 天气 */
 	function mbCEYanlingSecWeather(g, ctx) {
 		void ctx;
-		var s7 = mceNewSec(g, 7, "天气", "0.5 起天气迁到 $weatherObj，旧 $weather 只在旧档迁移分支读一次随即 unset（190009-190032）——老式写 $weather=\"rain\" 在本版完全无效（CE 的「祈雨术」即此条）。本页直调原版 window.setWeather(type, true)（定义 87136-87167），合法类型表 85185-85407 共 7 档，此处给常用 4 档（雨 / 雪由气温决定，不单列）。");
+		var s7 = mceNewSec(g, 7, "天气", "0.5 起天气迁到 $weatherObj，旧 $weather 只在旧档迁移分支读一次随即 unset（190009-190032）——老式写 $weather=\"rain\" 在本版完全无效（CE 的「祈雨术」即此条）。本页直调原版 window.setWeather(type, true)（定义 87136-87167），合法类型表 85185-85407 共 7 档，此处全给（雨 / 雪由气温决定，不单列）。");
 		var s7g = mceBtnGrid(s7);
-		["clear", "heavyClouds", "heavyPrecipitation", "thunderstorm"].forEach(function (wt) {
+		["clear", "lightClouds", "heavyClouds", "lightPrecipitation", "heavyPrecipitation", "storm", "thunderstorm"].forEach(function (wt) {
 			mbCEYanlingRenderBtn(s7g, "切到「" + mbCEYanlingWeatherMap[wt] + "」", "", function () { return mbCEYanlingWeather(wt); }, "setWeather(\"" + wt + "\", true)");
 		});
 	}

@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.2";
+	var MCE_VERSION = "2.3.3";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -643,6 +643,25 @@
 		return Array.isArray(list) ? list : [];
 	}
 	/* 原生恋爱 NPC 判定（不走 Maplebirch 注册池，如阿电：V.loveInterest / setup.loveAlias / T.npcConfig 标记） */
+	/* 兼容修复（0.5.12.13 实机报错）：原版 <<social>> / text.js 把 setup.loveAlias[name] 当函数调用，
+	   但部分第三方模组（如 Cheat Extended 1.20.x）会把别名表改成字符串/数字，导致
+	   “setup.loveAlias[T.npcData.nam] is not a function” 在 Gwylan Hypnosis End、Forest Shop Entrance 等段落炸掉。
+	   这里只做幂等归一：非函数条目包成 () => String(原值)；已有函数原样保留，不改任何角色的显示文案。 */
+	function ensureLoveAliasFunctions() {
+		var fixed = 0;
+		try {
+			if (typeof setup === "undefined" || !setup) { return 0; }
+			if (typeof setup.loveAlias === "function") { return 0; }
+			if (!setup.loveAlias || typeof setup.loveAlias !== "object") { setup.loveAlias = {}; }
+			Object.keys(setup.loveAlias).forEach(function (k) {
+				var v = setup.loveAlias[k];
+				if (typeof v === "function") { return; }
+				setup.loveAlias[k] = function () { return v == null ? "Love" : String(v); };
+				fixed += 1;
+			});
+		} catch (e) { return fixed; }
+		return fixed;
+	}
 	function checkNativeLove(name) {
 		try {
 			var V = getV();
@@ -1574,9 +1593,15 @@
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			var cat = Array.isArray(setup.specialClothes) ? setup.specialClothes : [];
 			cat.forEach(function (item) {
-				if (!item || !item.name) { return; }
-				var set = sets[item.name];
-				if (!set || !Array.isArray(set.shop) || set.shop.indexOf("forest") === -1) { return; }
+				if (!item || !item.name || !Array.isArray(item.sets)) { return; }
+				/* 衣服→套装关系在 item.sets（数组）；拿衣服名查套装表永远查不到，
+				   会导致「解了衣服但爱意只有一半」——2026-11-29 按原版
+				   getUnlockedSpecialSets 口径修正。 */
+				var forest = item.sets.some(function (g) {
+					var def = sets[g];
+					return def && Array.isArray(def.shop) && def.shop.indexOf("forest") !== -1;
+				});
+				if (!forest) { return; }
 				var entry = null, i;
 				for (i = 0; i < V.specialClothes.length; i++) {
 					if (V.specialClothes[i] && V.specialClothes[i].name === item.name) { entry = V.specialClothes[i]; break; }
@@ -1587,6 +1612,7 @@
 				}
 				entry.unlocked = Math.max(Number(entry.unlocked || 0), 2);
 			});
+			if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
 		} catch (e) { mbCECatch("combat:forestClothesUnlock", e); }
 	}
 	function clearGwylanWary() {
@@ -1617,8 +1643,24 @@
 			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; }
 		});
 		var unlocked = 0;
-		if (Array.isArray(V.specialClothes)) {
-			V.specialClothes.forEach(function (c) { if (c && Number(c.unlocked) >= 2) { unlocked += 1; } });
+		if (typeof mbCEGwylanUnlockedSetKeys === "function") {
+			unlocked = mbCEGwylanUnlockedSetKeys(V).length;
+		} else if (Array.isArray(V.specialClothes)) {
+			/* 兜底副本：整套解锁才算 1 套（衣服名 ≠ 套装名，按 item.sets 归组） */
+			var owned = {}, groups = {};
+			V.specialClothes.forEach(function (c) { if (c && c.name && Number(c.unlocked) >= 2) { owned[c.name] = 1; } });
+			(Array.isArray(setup.specialClothes) ? setup.specialClothes : []).forEach(function (item) {
+				if (!item || !item.name || !Array.isArray(item.sets)) { return; }
+				item.sets.forEach(function (g) {
+					var def = sets[g];
+					if (!def || !Array.isArray(def.shop) || def.shop.indexOf("forest") === -1) { return; }
+					if (!groups[g]) { groups[g] = []; }
+					groups[g].push(item.name);
+				});
+			});
+			Object.keys(groups).forEach(function (g) {
+				if (groups[g].length && groups[g].every(function (n) { return owned[n]; })) { unlocked += 1; }
+			});
 		}
 		var talked = 0;
 		if (Array.isArray(V.gwylanTalked)) {
@@ -4378,13 +4420,18 @@ function mbCEFertRenderChildren(container) {
 		return !!(path && mbCEAdapterPaths[path]);
 	}
 	/* varPath 解析：父级对象链必须存在（禁止写入 undefined 对象）；叶子允许缺失（正常初始化）。 */
+	/* 原版根拦截：v2.3.3 allowVanilla=true 放行（仅特质条件数值通道——「获取」能写、「改数值」却拒绝的口径不一致） */
+	/** @returns {boolean} */
+	function mbCEVanillaRootBlocked(root, path, allowVanilla) {
+		return !allowVanilla && cheatIsVanillaRoot(root) && !mbCEIsDeclaredAdapterPath(path);
+	}
 	/** @returns {{ok: false, reason: string, root?: string, path?: string} | {ok: true, parent: any, leaf: string, exists: boolean}} */
-	function cheatResolvePath(path) {
+	function cheatResolvePath(path, allowVanilla) {
 		var V = getV();
 		if (!V) { return { ok: false, reason: "存档变量不可用" }; }
 		var parts = String(path || "").split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, reason: "空路径" }; }
-		if (cheatIsVanillaRoot(parts[0]) && !mbCEIsDeclaredAdapterPath(path)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
+		if (mbCEVanillaRootBlocked(parts[0], path, allowVanilla)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {
@@ -4445,7 +4492,7 @@ function mbCEFertRenderChildren(container) {
 	/* 通用写入执行器（幂等防崩）：类型校验 + 保留下限 + 留痕（保留首次 before，回退可还原）。
 	   v1.9.10 用户需求：数值上限不钳制——声明 max 仅作 UI 参考范围提示，写入原样落档
 	   （模组自身 clamp 由其源码负责；CE 不做面板上限拦截）。下限仍钳 0 防负值破坏。 */
-	function cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData) {
+	function cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla) {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, message: "存档变量不可用" }; }
@@ -4454,7 +4501,7 @@ function mbCEFertRenderChildren(container) {
 			   lurker / attitude / fert 的 res.message（TS18047）。 */
 			var pureNo = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo) { return pureNo; }
-			var r = cheatResolvePath(path);
+			var r = cheatResolvePath(path, allowVanilla);
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };
@@ -4561,13 +4608,15 @@ function mbCEFertRenderChildren(container) {
 			var key = "cheat:" + modId + ":" + itemKey;
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
-			var r = cheatResolvePath(rec.path);
+			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */
+			var av = String(itemKey).indexOf("trait:") === 0;
+			var r = cheatResolvePath(rec.path, av);
 			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + rec.path + "）" }; }
 			var skipped = [], i, s, sr;
 			if (Array.isArray(rec.sync)) {
 				for (i = rec.sync.length - 1; i >= 0; i--) {
 					s = rec.sync[i];
-					sr = cheatResolvePath(s.path);
+					sr = cheatResolvePath(s.path, av);
 					if (sr.ok !== true) { skipped.push(s.path); continue; }
 					if (s.had) { sr.parent[sr.leaf] = s.before; } else { try { delete sr.parent[sr.leaf]; } catch (e) { sr.parent[sr.leaf] = undefined; } }
 				}
@@ -6235,19 +6284,47 @@ function traitEval(V, C, expr) {
 		return !!fn(V, C, safeGetObj);
 	} catch (e) { return false; }
 }
-/* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段 */
-function parseTraitHas(expr) {
-	/** @type {{vars: Array<{path: string, op: string, val: string}>, includes: string|null, complex: boolean}} */
-	var out = { vars: [], includes: null, complex: false };
-	if (!expr) { return out; }
-	var re = /\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+(gte|gt|lte|lt|is|isnot)\s+(true|false|undefined|"[^"]*"|'[^']*'|\d+)/g;
-	var m;
-	while ((m = re.exec(expr)) !== null) {
-		out.vars.push({ path: m[1], op: m[2], val: m[3] });
+/* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段。
+   v2.3.3：每段带 neg（是否位于 !( ... ) 否定括号组内）；primary = 写入用清单 ——
+   跳过否定段，且同一路径只保留首个正向段（OR 组"A is 1 or A is 2"顺序全写会让后者覆盖前者）。 */
+/* 否定括号组区间：!( ... ) 以深度配对，记录 [start, end)；返回「位置是否落在否定组内」的判定函数（v2.3.3 拆出，控复杂度） */
+function mbCETraitNegTester(src) {
+	var negSpans = [], i = 0;
+	while ((i = src.indexOf("!(", i)) !== -1) {
+		var depth = 0, j = i + 1;
+		for (; j < src.length; j++) {
+			if (src.charAt(j) === "(") { depth++; }
+			else if (src.charAt(j) === ")") { depth--; if (depth === 0) { break; } }
+		}
+		negSpans.push([i, j + 1]);
+		i = j + 1;
 	}
-	var mi = expr.match(/includes\(\s*"([^"]+)"\s*\)/);
+	return function (pos) {
+		for (var k = 0; k < negSpans.length; k++) { if (pos >= negSpans[k][0] && pos < negSpans[k][1]) { return true; } }
+		return false;
+	};
+}
+function parseTraitHas(expr) {
+	/** @type {{vars: Array<{path: string, op: string, val: string, neg: boolean}>, primary: Array<{path: string, op: string, val: string, neg: boolean}>, includes: string|null, complex: boolean}} */
+	var out = { vars: [], primary: [], includes: null, complex: false };
+	if (!expr) { return out; }
+	var src = String(expr);
+	var inNeg = mbCETraitNegTester(src);
+	var re = /\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+(gte|gt|lte|lt|is|isnot)\s+(true|false|undefined|"[^"]*"|'[^']*'|\d+)/g;
+	var m, seenPath = {}, lastEnd = 0;
+	while ((m = re.exec(src)) !== null) {
+		var seg = { path: m[1], op: m[2], val: m[3], neg: inNeg(m.index) };
+		out.vars.push(seg);
+		/* 同路径多段：and 连接（Bratty：lte 850 and gt 500）两段都要写（顺序写 850→501 同时满足）；
+		   or 连接（Parasite Mother：... or ...）只留首个正向段，否则后段覆盖前段判成别的特质 */
+		var between = src.slice(lastEnd, m.index);
+		var isAnd = /^\s*(and|&&)\b/i.test(between);
+		if (!seg.neg && (isAnd || !seenPath[seg.path])) { seenPath[seg.path] = 1; out.primary.push(seg); }
+		lastEnd = m.index + m[0].length;
+	}
+	var mi = src.match(/includes\(\s*"([^"]+)"\s*\)/);
 	if (mi) { out.includes = mi[1]; }
-	if (/playerIsPregnant|playerAwareTheyArePregnant|playerNormalPregnancyTotal|playerBellySize|between\(|toUpperFirst/.test(expr)) {
+	if (/playerIsPregnant|playerAwareTheyArePregnant|playerNormalPregnancyTotal|playerBellySize|between\(|toUpperFirst/.test(src)) {
 		out.complex = true;
 	}
 	return out;
@@ -6316,40 +6393,54 @@ function traitOwned(t, V, C) {
 	if (t.hasFn) { try { return !!t.hasFn(); } catch (e) { return false; } }
 	return traitEval(V, C, t.has);
 }
+/* 获取 includes 段：目标 push 进 $backgroundTraits（数组缺失则建壳；已存在不重复） */
+function mbCEAddTraitIncludes(V, info, wrote) {
+	if (!info.includes) { return; }
+	var arr = safeGetObj(V, "backgroundTraits");
+	if (!Array.isArray(arr)) {
+		try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
+	}
+	if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
+}
+/* 移除 includes 段：从 $backgroundTraits 数组删掉目标（不存在则不写） */
+function mbCERemoveTraitIncludes(V, info, wrote) {
+	if (!info.includes) { return; }
+	var arr = safeGetObj(V, "backgroundTraits");
+	if (!Array.isArray(arr)) { return; }
+	var idx2 = arr.indexOf(info.includes);
+	if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
+}
 /* 获取特质：has 全部比较变量写满足值；includes 目标 push 进数组；无可写条件 → 强制获得标记 */
 function grantTrait(t, V, C) {
 	var info = parseTraitHas(t.has);
 	var wrote = [];
-	if (info.includes) {
-		var arr = safeGetObj(V, "backgroundTraits");
-		if (!Array.isArray(arr)) {
-			try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
-		}
-		if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
-	}
-	info.vars.forEach(function (v) {
+	mbCEAddTraitIncludes(V, info, wrote);
+	info.primary.forEach(function (v) {
 		var vv = String(v.val).replace(/["']/g, "");
 		/* isnot + 非布尔/数字字符串值（如 "none"/"prospective"）：无法推断满足值，跳过不写（防写坏） */
 		if (v.op === "isnot" && vv !== "true" && vv !== "false" && vv !== "undefined" && isNaN(parseFloat(vv))) { return; }
 		var w = traitWriteSatisfy(V, v.path, v.op, v.val);
 		if (w) { wrote.push(w); }
 	});
-	/* 无可写条件（复杂表达式/函数判定/isnot 字符串值）→ 直接获得：记入强制标记 */
-	if (!wrote.length) {
-		try {
-			if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
-			var fk = forcedTraitKey(t);
-			if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
-				V.mbCE_forcedTraits.push(fk);
-				wrote.push("mbCE_forcedTraits+" + (t.name || fk));
-			} else {
-				wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
-			}
-		} catch (e) { wrote.push("(强制获得失败) " + mbCEErr(e)); }
-	}
+	/* 无可写条件（复杂表达式/函数判定/isnot 字符串值）→ 直接获得：记入强制标记；
+	   v2.3.3：写了仍判未拥有（OR 跨路径 / 嵌套括号等推断失配）同样补强制标记，并在回显里说明 */
+	if (!wrote.length || !traitOwned(t, V, C)) { mbCEMarkForcedTrait(V, t, wrote); }
 	return wrote;
 }
-/* 移除特质：先清强制获得标记（若有）；再主变量（第一个比较变量）写回不满足值 */
+/* 强制获得标记：写 V.mbCE_forcedTraits；hadWrote=条件变量已写过但仍未判定拥有（回显注明） */
+function mbCEMarkForcedTrait(V, t, wrote) {
+	try {
+		if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
+		var fk = forcedTraitKey(t);
+		if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
+			V.mbCE_forcedTraits.push(fk);
+			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + (wrote.length ? "（条件变量写入后仍未判定拥有，已补强制标记）" : ""));
+		} else {
+			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
+		}
+	} catch (e) { wrote.push("(强制获得失败) " + mbCEErr(e)); }
+}
+/* 移除特质：先清强制获得标记（若有）；再主变量（首个正向比较变量）写回不满足值 */
 function revokeTrait(t, V, C) {
 	var info = parseTraitHas(t.has);
 	var wrote = [];
@@ -6360,17 +6451,18 @@ function revokeTrait(t, V, C) {
 			if (idx !== -1) { fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t))); }
 		} catch (e) {}
 	}
-	if (info.includes) {
-		var arr = safeGetObj(V, "backgroundTraits");
-		if (Array.isArray(arr)) {
-			var idx2 = arr.indexOf(info.includes);
-			if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
-		}
-	}
-	if (info.vars.length) {
-		var v0 = info.vars[0];
-		var w = traitWriteUnsatisfy(V, v0.path, v0.op, v0.val);
+	mbCERemoveTraitIncludes(V, info, wrote);
+	var vPick = info.primary.length ? info.primary[0] : (info.vars.length ? info.vars[0] : null);
+	if (vPick) {
+		var w = traitWriteUnsatisfy(V, vPick.path, vPick.op, vPick.val);
 		if (w) { wrote.push(w); }
+	}
+	/* v2.3.3：反写首个正向段后仍判拥有（OR 跨路径等）→ 其余正向段一并反写 */
+	if (traitOwned(t, V, C) && info.primary.length > 1) {
+		info.primary.slice(1).forEach(function (v) {
+			var w2 = traitWriteUnsatisfy(V, v.path, v.op, v.val);
+			if (w2) { wrote.push(w2); }
+		});
 	}
 	return wrote;
 }
@@ -6879,7 +6971,8 @@ function traitWriteValue(t, V, path, raw) {
 	if (isNaN(num)) { return { ok: false, message: "请输入数字（当前值 " + (safeGetObj(V, path) === undefined ? "?" : safeGetObj(V, path)) + "）" }; }
 	var before = safeGetObj(V, path);
 	/* v1.8.12：保留原始字符串传给 cheatWriteValue，使 +N / -N 相对语法生效（parseFloat 仅作合法性校验） */
-	var res = cheatWriteValue("player-self", "trait:" + path, "value_set", path, raw, "number");
+	/* v2.3.3：末参 allowVanilla=true —— farm_stage 等原版根此前「获取」能写、「改数值」被 04b 原版保护拒绝，口径统一为都走留痕通道 */
+	var res = cheatWriteValue("player-self", "trait:" + path, "value_set", path, raw, "number", undefined, undefined, undefined, true);
 	if (!res || !res.ok) { return { ok: false, message: "写入失败：" + (res && res.message ? res.message : "未知错误") }; }
 	var after = safeGetObj(V, path);
 	return { ok: true, message: "「" + traitDisplayName(t, V) + "」数值 " + path + "：" + (before === undefined ? "?" : before) + " → " + after + "（可回退）" };
@@ -8793,6 +8886,25 @@ function mbCEShell4Init() {
 		if (typeof pane.scrollTop === "number") { pane.scrollTop = keepScroll; }
 	}
 /* 职责：阶段页 —— 数据卡 + 双层内层标签 */
+	/* 格威岚的爱意是原版每次进段重算的派生值（已解锁森林套装 + 已讲套装），
+	   直接写 npc.love 必被覆盖 → 改走 mbCEGwylanSetLove（只动 $gwylanTalked / $specialClothes）。 */
+	function mbCEStageIsGwylanLove(name, def) {
+		return String(name).toLowerCase() === "gwylan" && def && def.key === "love"
+			&& typeof mbCEGwylanSetLove === "function";
+	}
+	function mbCEStageShownValue(npc, name, def) {
+		if (mbCEStageIsGwylanLove(name, def)) { return mbCEGwylanLoveInfo().love; }
+		return statValue(npc, name, def);
+	}
+	function mbCEStageWrite(npc, name, def, val) {
+		if (mbCEStageIsGwylanLove(name, def)) {
+			var r = mbCEGwylanSetLove(val);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			return;
+		}
+		writeStat(npc, name, def, val);
+	}
+
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */
 	function renderStagePane() {
 		var pane = root.querySelector('[data-pane="stage"]');
@@ -8827,17 +8939,17 @@ function mbCEShell4Init() {
 		defs.forEach(function (def) {
 			var row = el("div", "mce-statrow");
 			row.appendChild(el("span", "mce-label", def.label));
-			row.appendChild(el("span", "mce-value", String(statValue(npc, curName, def))));
+			row.appendChild(el("span", "mce-value", String(mbCEStageShownValue(npc, curName, def))));
 			var m10 = el("button", MCE_CLS.btn, "-10");
 			m10.type = "button";
 			m10.addEventListener("click", function () {
-				writeStat(npc, curName, def, statValue(npc, curName, def) - 10);
+				mbCEStageWrite(npc, curName, def, mbCEStageShownValue(npc, curName, def) - 10);
 				renderStagePane();
 			});
 			var p10 = el("button", MCE_CLS.btn, "+10");
 			p10.type = "button";
 			p10.addEventListener("click", function () {
-				writeStat(npc, curName, def, statValue(npc, curName, def) + 10);
+				mbCEStageWrite(npc, curName, def, mbCEStageShownValue(npc, curName, def) + 10);
 				renderStagePane();
 			});
 			row.appendChild(m10);
@@ -8851,8 +8963,13 @@ function mbCEShell4Init() {
 		fillBtn.title = "爱意/情欲/支配/服从/信任 → 100，警戒/嫉妒 → 0（自定义属性取注册上限）";
 		fillBtn.addEventListener("click", function () {
 			var n = fillStats(npc, curName);
+			var extra = "";
+			if (String(curName).toLowerCase() === "gwylan" && typeof mbCEGwylanLoveMax === "function") {
+				var rl = mbCEGwylanLoveMax();
+				extra = "；" + rl.message;
+			}
 			renderStagePane();
-			setStatus("已补齐「" + displayNameEx(curName) + "」" + n + " 项数值", MCE_CLS.ok);
+			setStatus("已补齐「" + displayNameEx(curName) + "」" + n + " 项数值" + extra, MCE_CLS.ok);
 		});
 		var romBtn = el("button", "mce-btn mce-gold", "一键解锁全部恋爱阶段");
 		romBtn.type = "button";
@@ -9386,81 +9503,6 @@ function teleportTo(name) {
 			return { ok: true, message: "已回退 " + path + " 到写入前状态" };
 		} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
 	}
-	function renderPlacesStage(pane) {
-		pane.appendChild(el("div", MCE_CLS.hint, "地点阶段任务（原版 $变量 直改，全部留痕可回退）："));
-		PLACE_STAGE_GROUPS.forEach(function (g) {
-			var block = el("div", "mce-grp");
-			var head = el("div", "mce-grp-t", g.name);
-			head.title = g.note;
-			block.appendChild(head);
-			block.appendChild(el("div", "mce-stage-note", g.note));
-			g.items.forEach(function (it) {
-				var cur = placeStageRead(it.path);
-				var row = el("div", MCE_CLS.row);
-				row.setAttribute("data-stagekey", it.key);
-				row.title = it.note + "（当前 " + cur + " / 上限 " + it.max + "；阶段档位，写入钳制在上限内）";
-				var lbl = el("span", MCE_CLS.rowLbl, it.name + "　");
-				var val = el("span", "mce-value", cur + " / " + it.max);
-				lbl.appendChild(val);
-				row.appendChild(lbl);
-				var mDec = el("button", MCE_CLS.btn, "−1");
-				mDec.type = "button";
-				mDec.setAttribute("data-op", "dec");
-				mDec.addEventListener("click", function () {
-					var r = placeStageWrite(it.path, placeStageRead(it.path) - 1, 0, it.max);
-					renderPlaces();
-					if (r && r.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
-					else { setStatus(r && r.message ? r.message : "写入失败", MCE_CLS.err); }
-				});
-				var mInc = el("button", MCE_CLS.btn, "+1");
-				mInc.type = "button";
-				mInc.setAttribute("data-op", "inc");
-				mInc.addEventListener("click", function () {
-					/* +1 是档位微调：钳到 [0, it.max]（阶段档位语义，防点出不存在档位） */
-					var nx = placeStageRead(it.path) + 1;
-					if (nx > it.max) { nx = it.max; }
-					var rInc = placeStageWrite(it.path, nx, 0, it.max);
-					renderPlaces();
-					if (rInc && rInc.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
-					else { setStatus(rInc && rInc.message ? rInc.message : "写入失败", MCE_CLS.err); }
-				});
-				var mMax = el("button", "mce-btn mce-gold", "拉满");
-				mMax.type = "button";
-				mMax.setAttribute("data-op", "max");
-				mMax.addEventListener("click", function () {
-					var rMax = placeStageWrite(it.path, it.max, 0, it.max);
-					renderPlaces();
-					if (rMax && rMax.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
-					else { setStatus(rMax && rMax.message ? rMax.message : "写入失败", MCE_CLS.err); }
-				});
-				row.appendChild(mDec);
-				row.appendChild(mInc);
-				row.appendChild(mMax);
-				/* 有留痕才显示回退（还原首次写入前状态） */
-				try {
-					var Vp = getV();
-					if (Vp && Vp.mbCE_wrote && Vp.mbCE_wrote["place:" + it.path]) {
-						var mUndo = el("button", "mce-btn mce-red", "回退");
-						mUndo.type = "button";
-						mUndo.setAttribute("data-op", "undo");
-						mUndo.addEventListener("click", function () {
-							var r = placeStageUndo(it.path);
-							renderPlaces();
-							setStatus(r.message || "", r.ok ? MCE_CLS.ok : MCE_CLS.err);
-							if (r && r.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2 */
-						});
-						row.appendChild(mUndo);
-					}
-				} catch (e) { mbCECatch("places2:rowRender", e); }
-				block.appendChild(row);
-			});
-			pane.appendChild(block);
-		});
-		pane.appendChild(el("div", MCE_CLS.hint, "拉满 = 置为原版上限值；「−1/+1」逐步推进；写入记录在 V.mbCE_wrote（place: 前缀）可回退。"));
-		/* v2.0.7：R3 小岛生存作弊 + R4 地下妓院角色（07k-island-npc.js）挂在本子页签末尾 */
-		if (typeof renderIslandSec === "function") { renderIslandSec(pane); }
-		if (typeof renderNpcUndergroundSec === "function") { renderNpcUndergroundSec(pane); }
-	}
 
 	function renderPlacesDirect(pane) {
 		var groups = listPlaceGroups();
@@ -9705,6 +9747,123 @@ function teleportTo(name) {
 		} catch (e) { return ""; }
 	}
 
+/* 职责：地点页「地点阶段任务」渲染（6 组折叠 + 宿主缺失置灰）——v2.3.3 结构门禁 S1 从 07d-places2.js 拆出。
+   写入 / 回退执行器 placeStageWrite / placeStageUndo 仍在 07d-places2.js；本段只做渲染期宿主探测与分组 UI。 */
+	/* v2.3.3：渲染期宿主探测（只读不建壳）。返回 null=可写；否则返回拒绝原因文案。
+	   与 placeStageWrite 同口径：仅 town_projects 允许缺省（原版事件直接读写）。 */
+	function placeHostMissing(path) {
+		var Vp = getV();
+		if (!Vp) { return "存档变量不可用"; }
+		var parts = String(path || "").split("."), cur = Vp, i;
+		for (i = 0; i < parts.length - 1; i++) {
+			if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
+				if (parts[i] === "town_projects") { return null; }
+				return "宿主不存在（" + parts.slice(0, i + 1).join(".") + "），请先推进剧情或检查版本";
+			}
+			cur = cur[parts[i]];
+		}
+		return null;
+	}
+	function renderPlacesStage(pane) {
+		pane.appendChild(el("div", MCE_CLS.hint, "地点阶段任务（原版 $变量 直改，全部留痕可回退）："));
+		PLACE_STAGE_GROUPS.forEach(function (g) {
+			/* v2.3.3：6 组 78 钮改为可折叠分组（默认展开，折叠状态按组名持久化），此前是写死的 mce-grp */
+			var block = el("div", "mce-grp");
+			var gkeyS = "place:stage:" + g.name;
+			var openS = mceReadGroupFold(gkeyS, false);
+			var head = el("div", "mce-grp-t mce-collapse-head", (openS ? "▾ " : "▸ ") + g.name);
+			head.title = g.note + " · 点击展开 / 收起";
+			head.setAttribute("role", "button");
+			head.setAttribute("tabindex", "0");
+			var stageBody = el("div", "mce-grp-body");
+			stageBody.setAttribute("data-collapsed", openS ? "0" : "1");
+			var foldS = function () {
+				var willClose = stageBody.getAttribute("data-collapsed") === "0";
+				stageBody.setAttribute("data-collapsed", willClose ? "1" : "0");
+				head.textContent = (willClose ? "▸ " : "▾ ") + g.name;
+				if (typeof mbCEUiCollapsed === "function") { mbCEUiCollapsed(gkeyS, !willClose); }
+			};
+			head.addEventListener("click", foldS);
+			head.addEventListener("keydown", function (ev) {
+				if (ev.key === "Enter" || ev.key === " " || ev.keyCode === 13 || ev.keyCode === 32) { ev.preventDefault(); foldS(); }
+			});
+			block.appendChild(head);
+			block.appendChild(stageBody);
+			stageBody.appendChild(el("div", "mce-stage-note", g.note));
+			g.items.forEach(function (it) {
+				var cur = placeStageRead(it.path);
+				var row = el("div", MCE_CLS.row);
+				row.setAttribute("data-stagekey", it.key);
+				row.title = it.note + "（当前 " + cur + " / 上限 " + it.max + "；阶段档位，写入钳制在上限内）";
+				var lbl = el("span", MCE_CLS.rowLbl, it.name + "　");
+				var val = el("span", "mce-value", cur + " / " + it.max);
+				lbl.appendChild(val);
+				row.appendChild(lbl);
+				var mDec = el("button", MCE_CLS.btn, "−1");
+				mDec.type = "button";
+				mDec.setAttribute("data-op", "dec");
+				mDec.addEventListener("click", function () {
+					var r = placeStageWrite(it.path, placeStageRead(it.path) - 1, 0, it.max);
+					renderPlaces();
+					if (r && r.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
+					else { setStatus(r && r.message ? r.message : "写入失败", MCE_CLS.err); }
+				});
+				var mInc = el("button", MCE_CLS.btn, "+1");
+				mInc.type = "button";
+				mInc.setAttribute("data-op", "inc");
+				mInc.addEventListener("click", function () {
+					/* +1 是档位微调：钳到 [0, it.max]（阶段档位语义，防点出不存在档位） */
+					var nx = placeStageRead(it.path) + 1;
+					if (nx > it.max) { nx = it.max; }
+					var rInc = placeStageWrite(it.path, nx, 0, it.max);
+					renderPlaces();
+					if (rInc && rInc.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
+					else { setStatus(rInc && rInc.message ? rInc.message : "写入失败", MCE_CLS.err); }
+				});
+				var mMax = el("button", "mce-btn mce-gold", "拉满");
+				mMax.type = "button";
+				mMax.setAttribute("data-op", "max");
+				mMax.addEventListener("click", function () {
+					var rMax = placeStageWrite(it.path, it.max, 0, it.max);
+					renderPlaces();
+					if (rMax && rMax.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2：成功才闪 */
+					else { setStatus(rMax && rMax.message ? rMax.message : "写入失败", MCE_CLS.err); }
+				});
+				row.appendChild(mDec);
+				row.appendChild(mInc);
+				row.appendChild(mMax);
+				/* v2.3.3：宿主缺失（prison / livestock / island 等未初始化）→ 三钮置灰 + 行内说明，不再点了才报错 */
+				var miss = placeHostMissing(it.path);
+				if (miss) {
+					[mDec, mInc, mMax].forEach(function (b) { b.disabled = true; b.title = miss; });
+					row.appendChild(el("span", MCE_CLS.hint, "宿主未生成，不可写"));
+					row.title = it.note + "（" + miss + "）";
+				}
+				/* 有留痕才显示回退（还原首次写入前状态） */
+				try {
+					var Vp = getV();
+					if (Vp && Vp.mbCE_wrote && Vp.mbCE_wrote["place:" + it.path]) {
+						var mUndo = el("button", "mce-btn mce-red", "回退");
+						mUndo.type = "button";
+						mUndo.setAttribute("data-op", "undo");
+						mUndo.addEventListener("click", function () {
+							var r = placeStageUndo(it.path);
+							renderPlaces();
+							setStatus(r.message || "", r.ok ? MCE_CLS.ok : MCE_CLS.err);
+							if (r && r.ok) { mbCEFlashAfterRender(it.key); } /* v1.9.14 效果2 */
+						});
+						row.appendChild(mUndo);
+					}
+				} catch (e) { mbCECatch("places2:rowRender", e); }
+				stageBody.appendChild(row);
+			});
+			pane.appendChild(block);
+		});
+		pane.appendChild(el("div", MCE_CLS.hint, "拉满 = 置为原版上限值；「−1/+1」逐步推进；写入记录在 V.mbCE_wrote（place: 前缀）可回退。"));
+		/* v2.0.7：R3 小岛生存作弊 + R4 地下妓院角色（07k-island-npc.js）挂在本子页签末尾 */
+		if (typeof renderIslandSec === "function") { renderIslandSec(pane); }
+		if (typeof renderNpcUndergroundSec === "function") { renderNpcUndergroundSec(pane); }
+	}
 /* 职责：剧情入口四组（象牙怨灵 / 万圣节 / 情人节 / 圣诞）+ 节日与怨灵状态保底 */
 /* 剧情入口四组（用户拍板 A 象牙怨灵 + B 节日三线）—— 结构门禁 S1 拆段。
    本片段只放「四组登记 + 节日/怨灵状态保底」；分组与渲染主逻辑仍在
@@ -11055,7 +11214,7 @@ function mbCETryOnShell(nm, V2) {
 		return { lines: lines, singles: singles };
 	}
 
-	/* ============ v1.9.2 原版剧情分区索引（提取自游戏本体 0.5.12.13 $scenes 注册表，共 110 键） ============
+	/* ============ v1.9.2 原版剧情分区索引（0.5.12.13 基线 110 键；v2.3.3 适配 0.5.13.8 增补 6 键 → 116 键） ============
    v2.0.22 剔除：注册表顶层 111 键中的第 1 个 `placeHolder` 是被 /* … *\/ 注释掉的模板样本（name:""、startPassage:""），
    不属于真实场景 → 本名单只保留 110 个真实键。parseSceneBlocks 侧同步丢弃空名条目，两侧口径一致。 */
 /*
@@ -11091,7 +11250,10 @@ function mbCETryOnShell(nm, V2) {
 		"WhitneySchoolBully1","WhitneySchoolBully2","WhitneySchoolBully3","WhitneySchoolBully4",
 		"WhitneySchoolBullyChastity","WhitneySchoolBullyPanty","WhitneySchoolBullySkirt",
 		"WhitneySchoolBullySwimwear","WhitneyShoppingCentreClothes","WhitneyShoppingCentreCosmetics",
-		"WhitneyShoppingCentreHairDressers"
+		"WhitneyShoppingCentreHairDressers",
+		/* 0.5.13.8 新增 6 键 */
+		"NightmareMine","AveryPubWinter","AverySpa","MansionReturnWalkDog",
+		"AverySkyscraperFoundation","AverySkyscraperStructure"
 	];
 	/* v2.2.8 初见补录键：本体 $scenes 未收录，但确属原版开头剧情 → 归「原版剧情」区（名单长度不变） */
 	var VANILLA_INTRO_KEYS = ["SamIntro", "DorenIntro", "SydneyIntro", "WrenIntro", "WhitneyIntro", "AlexIntro", "KylarIntro"];
@@ -11116,6 +11278,7 @@ function mbCETryOnShell(nm, V2) {
 			{ test: /^Eden|^FreeTheBlackDog/, role: "伊甸 Eden" },
 			{ test: /^BlackWolf/, role: "黑狼 Black Wolf" },
 			{ test: /^Alex|^TheFarm$|^MoorFlower/, role: "艾利克斯 Alex" },
+			{ test: /^MansionReturnWalkDog/, role: "艾弗里 Avery" },
 			{ test: /^Avery/, role: "艾弗里 Avery" },
 			{ test: /^Harper/, role: "哈珀 Harper" },
 			{ test: /^Temple/, role: "神殿 Temple" },
@@ -11170,7 +11333,12 @@ function mbCETryOnShell(nm, V2) {
 				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", note: "好感阈值 25%。同上，播完 stage 升到 2" },
 				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", note: "好感阈值 50%。同上，播完 stage 升到 3" },
 				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", note: "好感阈值 75%。同上，播完 stage 升到 4" },
-				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" }
+				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
+				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
+				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；peace/slumber/devotion 等其它催眠效果不动" },
+				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
+				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
+				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
 			]
 		}
 	};
@@ -11210,10 +11378,23 @@ function mbCETryOnShell(nm, V2) {
 		}
 		return "未知动作";
 	}
-	/* v2.2.8：动作结果统一为 {ok, message}，让拒绝（如阶段 5 缺前置）能显示红字而不是一律绿色 */
+	/* v2.2.8：动作结果统一为 {ok, message}，让拒绝（如阶段 5 缺前置）能显示红字而不是一律绿色。
+	   查表派发，避免在函数体内堆 if 抬高复杂度棘轮。 */
+	var GWYLAN_ROLE_ACTIONS = {
+		gwylanRitualNow: mbCEGwylanRitualSkip,
+		gwylanHypnoNow: mbCEGwylanHypnoSkip,
+		gwylanRequestNow: mbCEGwylanRequestDone,
+		gwylanTalkNow: mbCEGwylanTalkSkip,
+		gwylanLoveMax: mbCEGwylanLoveMax,
+		gwylanStage1: function () { return mbCEGwylanStagePlay(1); },
+		gwylanStage2: function () { return mbCEGwylanStagePlay(2); },
+		gwylanStage3: function () { return mbCEGwylanStagePlay(3); },
+		gwylanStage4: function () { return mbCEGwylanStagePlay(4); },
+		gwylanStage5: function () { return mbCEGwylanStagePlay(5); }
+	};
 	function applyRolePlotActionResult(action) {
-		var m = /^gwylanStage([1-5])$/.exec(String(action || ""));
-		if (m) { return mbCEGwylanStagePlay(parseInt(m[1], 10)); }
+		var fn = GWYLAN_ROLE_ACTIONS[String(action || "")];
+		if (fn) { return fn(); }
 		return { ok: true, message: applyRolePlotAction(action) };
 	}
 
@@ -12244,8 +12425,8 @@ var SCENE_LOCATIONS = {
 		"PrisonSpirePrecipice": { loc: "prison", src: "reg: manualVariableChanges $location" },
 		"PrisonYardLocket": { loc: "prison", src: "reg: manualVariableChanges $location" },
 		/* v2.0.20 C 批：本体 $scenes 有、静态表缺失的 30 条（逐条来自 $scenes manualVariableChanges 或 startPassage 段落实证；
-		   v2.0.22 差集复核（用户点名「按场景注册表做差集」）：本体 $scenes 共 111 键，第 1 个 placeHolder 是被注释掉的
-		   模板样本（name:""）→ 真实场景 110 条，CE 的 VANILLA_SCENE_KEYS 111 键与之逐键相等（差异 0），运行时全量动态解析，
+		   v2.0.22 差集复核（用户点名「按场景注册表做差集」）：0.5.12.13 本体 $scenes 真实场景 110 条；
+		   0.5.13.8 适配后新增 6 键 → 真实场景 116 条，CE 的 VANILLA_SCENE_KEYS 116 键与之逐键相等（差异 0），运行时全量动态解析，
 		   剧情条目零遗漏。仍缺地点元数据的是 10 条（Tutorial / HalloweenWhitney / HalloweenKylar / AlexFarmSelfMilkingCaught /
 		   RobinCrossdressing4 / RobinCrossdressing5 / EdenRadioIntro / Pinch / RaulAndJanet / PrisonScarredInmate）—— 这 10 条的
 		   startPassage 分别是 SV Tutorial / Scene Viewer passages / Farm Barn Caught / Robin's Stand CD SV Intro /
@@ -13433,7 +13614,7 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
    定义体内部含之（<<endcombat>> / <<girlfriend>> / <<nightmareEnd>> 等 94 条 depth=1，
    widget 运行时展开才可见），玩家点 Next 跳普通段。
    v1.9.30.002/003-实机修复：移除 dest !== startPassage / exitDest 的排除——出口段一律以
-   「当前段含结束信号」为准（全量实证 110 场景/16087 段：含 endevent 链内段 Next 离链均为主循环段/
+   「当前段含结束信号」为准（0.5.13.8 基线 116 场景全量实证：含 endevent 链内段 Next 离链均为主循环段/
    触发点，语义即剧情结束），旧排除会制造 replayScene 残留 → 剧情页全部「直达触发」按钮永久禁用。 */
 function mbCEIsDirectSceneExit(dest, rpExit) {
 	var curSrc = mbCECurrentPassageSource();
@@ -13697,6 +13878,9 @@ function mbCEOnPassageInitTicks(title) {
 }
 function mbCEOnPassageInit(title) {
 	try {
+		/* v2.3.2 兼容修复：第三方模组可能把 setup.loveAlias 条目改成字符串，原版 <<social>>
+		   会按函数调用而红屏；每次进段先幂等归一，已有函数不动。 */
+		try { ensureLoveAliasFunctions(); } catch (e0) {}
 		/* v1.3.5：格威岚场景临时变量全局兜底——每次进入任意段落都先确保
 		   T.gwylanStatus / T.gwylanTF 已初始化（缺失才补，已有绝不覆盖）。
 		   本体 Gwylan Ritual Start Garden 等段落靠 <<run statusCheck("Gwylan")>>
@@ -15023,12 +15207,8 @@ function hookUnfreezePlayerStats() {
 	}
 
 	/* 天气：0.5 起走 window.setWeather（旧 $weather 已被 190032 unset，写它无效） */
-	var mbCEYanlingWeatherMap = {
-		clear: "晴",
-		heavyClouds: "阴云",
-		heavyPrecipitation: "大雨 / 大雪",
-		thunderstorm: "雷暴"
-	};
+	var mbCEYanlingWeatherMap = { clear: "晴", lightClouds: "少云", heavyClouds: "阴云",
+		lightPrecipitation: "小雨 / 小雪", heavyPrecipitation: "大雨 / 大雪", storm: "暴风", thunderstorm: "雷暴" };
 	function mbCEYanlingWeather(type) {
 		try {
 			if (typeof window === "undefined" || typeof window.setWeather !== "function") {
@@ -15341,17 +15521,9 @@ function hookUnfreezePlayerStats() {
 		} catch (e) { return { ok: false, msg: "清除异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 贴吧第二批共用小工具（控制单函数复杂度，lint 棘轮只减不增） */
-	function mbCEYanlingEnsureDailyGwylan(V) {
-		var d = mbCEYanlingObj(V.daily);
-		if (!d) { d = {}; V.daily = d; }
-		var g = mbCEYanlingObj(d.gwylan);
-		if (!g) { g = {}; d.gwylan = g; }
-		return g;
-	}
-	function mbCEYanlingDeepOrEmpty(x) {
-		return mbCEYanlingDeep(x) || {};
-	}
+	/* 贴吧第二批共用小工具（控制单函数复杂度，lint 棘轮只减不增）。
+	   原 EnsureDailyGwylan / DeepOrEmpty / GwylanSeed 三个包装在委托完成后已无调用点，
+	   委托语义统一收进 07u 的 mbCEGwylanRequestDone，故一并删除。 */
 
 	/* ============ 第二批（截图补遗）：仪式 / 渴望 / 委托 / 宠物床 / 计数 / 催眠 cd ============
 	   全部按 DoL 0.5.12.13 原版行号复核（可复跑），对应 dol吧森林商店帖 7L / 8L / 11L / 12L / 15L / 17L。
@@ -15405,41 +15577,24 @@ function hookUnfreezePlayerStats() {
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 委托 seed 递增（widget 393057-393060：0.001 步进、0.25-0.99 环） */
-	function mbCEYanlingGwylanSeed(g) {
-		if (!g || typeof g.requestSeed !== "number") { return; }
-		g.requestSeed = ((g.requestSeed - 0.25 + 0.001) % (0.99 - 0.25)) + 0.25;
+	/* 留痕用的完成前快照（$gwylan.request.event / requestCount），空值安全 */
+	function mbCEYanlingReqBefore(g) {
+		var req = g && g.request;
+		return { event: String((req && req.event) || ""), requestCount: g && g.requestCount };
 	}
 
 	/* ⑥ 格威岚 · 完成当前委托（11L「完成任务」= 原版 widget `<<gwylanRequestEnd>>`）：
-	   widget 定义 392995-393061：requestDone=true、requestCount++、daily.gwylan.request=true、
-	   给 `$gwylan.timer[当前 event]` 写 +14 天（防同一事件立刻重刷）、timer.requestLast=now、
-	   requestLast=旧 request 快照、request={}、requestSeed 递增。
-	   与帖主提醒一致：跳过「金首饰」这类前置任务后，原版靠 timer[event] 冷却 + 保险逻辑仍会把必要物品补回，
-	   本按钮只走同一语义，不额外发放物品。 */
+	   语义统一由 07u 的 mbCEGwylanRequestDone 实现（requestDone + count++ + daily.gwylan.requestCompleted
+	   + timer[event] +14 天 + request 清空 + seed 递增）；本函数只做留痕与 msg 文案适配。
+	   05v：getV() 在未读档时返回 {} 兜底（01-core.js:27-31），!V 分支不可达，已删。 */
 	function mbCEYanlingGwylanRequestDone() {
 		try {
-			var V = getV();
-			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var g = V.gwylan;
-			var req = g && g.request;
-			if (!req || !req.event) { return { ok: false, msg: "当前没有进行中的委托（$gwylan.request.event 为空）" }; }
-			var ev = String(req.event);
-			var before = { event: ev, requestDone: g.requestDone, requestCount: g.requestCount };
-			g.requestDone = true;
-			g.requestCount = (typeof g.requestCount === "number" ? g.requestCount : 0) + 1;
-			mbCEYanlingEnsureDailyGwylan(V).request = true;
-			var t = mbCEYanlingObj(g.timer);
-			if (!t) { t = {}; g.timer = t; }
-			var cool = mbCEYanlingDaysLater(14);
-			if (cool !== null) { t[ev] = cool; }
-			var now = mbCEYanlingDaysLater(0);
-			if (now !== null) { t.requestLast = now; }
-			g.requestLast = mbCEYanlingDeepOrEmpty(req);
-			g.request = {};
-			mbCEYanlingGwylanSeed(g);
-			mbCEYanlingTrace("gwylan_request_done", before, { event: ev, requestCount: g.requestCount });
-			return { ok: true, msg: "已完成格威岚的委托「" + ev + "」（requestCount=" + g.requestCount + "，同事件 14 天内不再刷出）" };
+			var g = mbCEYanlingObj(getV().gwylan);
+			var before = mbCEYanlingReqBefore(g);
+			var r = mbCEGwylanRequestDone();
+			if (!r.ok) { return { ok: false, msg: r.message }; }
+			mbCEYanlingTrace("gwylan_request_done", before, { event: before.event, requestCount: g.requestCount });
+			return { ok: true, msg: r.message + "（requestCount=" + g.requestCount + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
@@ -16794,9 +16949,9 @@ function renderYanlingQuick(parent) {
 	/* ⑦ 天气 */
 	function mbCEYanlingSecWeather(g, ctx) {
 		void ctx;
-		var s7 = mceNewSec(g, 7, "天气", "0.5 起天气迁到 $weatherObj，旧 $weather 只在旧档迁移分支读一次随即 unset（190009-190032）——老式写 $weather=\"rain\" 在本版完全无效（CE 的「祈雨术」即此条）。本页直调原版 window.setWeather(type, true)（定义 87136-87167），合法类型表 85185-85407 共 7 档，此处给常用 4 档（雨 / 雪由气温决定，不单列）。");
+		var s7 = mceNewSec(g, 7, "天气", "0.5 起天气迁到 $weatherObj，旧 $weather 只在旧档迁移分支读一次随即 unset（190009-190032）——老式写 $weather=\"rain\" 在本版完全无效（CE 的「祈雨术」即此条）。本页直调原版 window.setWeather(type, true)（定义 87136-87167），合法类型表 85185-85407 共 7 档，此处全给（雨 / 雪由气温决定，不单列）。");
 		var s7g = mceBtnGrid(s7);
-		["clear", "heavyClouds", "heavyPrecipitation", "thunderstorm"].forEach(function (wt) {
+		["clear", "lightClouds", "heavyClouds", "lightPrecipitation", "heavyPrecipitation", "storm", "thunderstorm"].forEach(function (wt) {
 			mbCEYanlingRenderBtn(s7g, "切到「" + mbCEYanlingWeatherMap[wt] + "」", "", function () { return mbCEYanlingWeather(wt); }, "setWeather(\"" + wt + "\", true)");
 		});
 	}
@@ -18251,6 +18406,13 @@ function renderNpcUndergroundSec(pane) {
 				}
 				return { ok: true, message: "已还原古董状态与成就标记" };
 			}
+			if (b.kind === "feats") {
+				if (!V.feats || typeof V.feats !== "object") { return { ok: false, message: "成就结构已不在，无法回退" }; }
+				(b.addedSave || []).forEach(function (k) { try { delete V.feats.currentSave[k]; } catch (eF) {} });
+				(b.addedAll || []).forEach(function (k) { try { if (V.feats.allSaves) { delete V.feats.allSaves[k]; } } catch (eF) {} });
+				delete V.mbCE_wrote[key];
+				return { ok: true, message: "已删除本次新增的 " + ((b.addedSave || []).length) + " 项成就（原有成就不动）" };
+			}
 			if (b.kind === "title") {
 				var remy = mbCEVanillaNpcObj(V, "Remy");
 				if (!remy) { return { ok: false, message: "Remy 已不在 $NPCName，无法回退" }; }
@@ -18371,6 +18533,57 @@ function renderNpcUndergroundSec(pane) {
 		});
 		return out;
 	}
+
+	/* ④ 一键解锁全部成就（v2.3.3 补缺：此前只有古董 / 绝望轮回两处单成就直写）
+	   取证（DoL 0.5.12.13）：成就全集在 `setup.feats`（对象，键=成就名，`<title>` 等）；`earnFeat(name)` 只写
+	   `V.feats.currentSave[name] = new Date()`，且 `V.cheatsEnabled === true` 时直接 return —— 作弊面板开启后靠游戏内
+	   结算拿不到，所以这里直写。`allSaves` 是跨档累计表（featsBoosts 前置读它），存在时同步写。
+	   只写「还没有的」，已有时间戳不动；回退只删本次新增的键。 */
+	/* 成就全集名（setup.feats 的键）；取不到一律回空数组（空数组 = 「无定义表」） */
+	function mbCEFeatNames() {
+		try {
+			if (typeof setup === "undefined" || !setup || typeof setup.feats !== "object" || !setup.feats) { return []; }
+			return Object.keys(setup.feats);
+		} catch (e) { return []; }
+	}
+	function mbCEVanillaFeatsState() {
+		var V = getV();
+		var f = (V && V.feats && typeof V.feats === "object") ? V.feats : null;
+		var cur = (f && f.currentSave && typeof f.currentSave === "object") ? Object.keys(f.currentSave).length : 0;
+		return { total: mbCEFeatNames().length, current: cur, hasFeats: !!f };
+	}
+	/* 单键写入：只补缺的；返回 {save: boolean, all: boolean} 表示本键在两张表里各是否新写 */
+	function mbCEFeatsWriteKey(V, k, now, hasAll) {
+		var r = { save: false, all: false };
+		if (V.feats.currentSave[k] === undefined) { V.feats.currentSave[k] = now; r.save = true; }
+		if (hasAll && V.feats.allSaves[k] === undefined) { V.feats.allSaves[k] = now; r.all = true; }
+		return r;
+	}
+	function mbCEVanillaFeatsUnlock() {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
+		var names = mbCEFeatNames();
+		if (!names.length) { return { ok: false, message: "未找到成就定义表（setup.feats 为空），无法枚举成就名" }; }
+		if (!V.feats || typeof V.feats !== "object") { V.feats = {}; }
+		if (!V.feats.currentSave || typeof V.feats.currentSave !== "object") { V.feats.currentSave = {}; }
+		var hasAll = !!(V.feats.allSaves && typeof V.feats.allSaves === "object");
+		var before = /** @type {{kind: string, addedSave: string[], addedAll: string[]}} */ ({ kind: "feats", addedSave: [], addedAll: [] });
+		var now = new Date();
+		names.forEach(function (k) {
+			var r = mbCEFeatsWriteKey(V, k, now, hasAll);
+			if (r.save) { before.addedSave.push(k); }
+			if (r.all) { before.addedAll.push(k); }
+		});
+		return mbCEFeatsUnlockResult(before, names.length, hasAll);
+	}
+	function mbCEFeatsUnlockResult(before, total, hasAll) {
+		if (!before.addedSave.length && !before.addedAll.length) {
+			return { ok: true, added: 0, total: total, message: total + " 项成就本已全部解锁，未重复写入。" };
+		}
+		mbCEVanillaTrace("feats", before, "feats", "一键解锁全部成就（直写 currentSave / allSaves，共 " + total + " 项）");
+		return { ok: true, added: before.addedSave.length, total: total, message: "已解锁 " + before.addedSave.length + " 项成就（全集 " + total + " 项；跨档表 allSaves " + (hasAll ? "同步 " + before.addedAll.length + " 项" : "不存在，未建") + "），已有时间戳的保持原样。" };
+	}
+
 /* 职责：全局页 ⑧「原版档案 · 收藏 · 头衔」的统计快照与区块渲染（07l-vanilla-ext.js 的视图层）。
    数据层（清犯罪 / 收古董 / 写头衔 / 回退）在同名主段；本段只读状态、不写存档。
    拆段原因：结构门禁 S1（单段 400 行上限）。 */
@@ -18444,7 +18657,7 @@ function renderNpcUndergroundSec(pane) {
 	/* 全局页 ⑧ 区块 */
 	function mbCERenderVanillaExt(pane) {
 		var sec = mceNewSec(pane, 10, "原版档案 · 收藏 · 头衔",
-			"三项原版直写：清犯罪记录（含案底）、收齐古董（只收集不上交）、雷米头衔写「疤面」；每项都能回退。");
+			"四项原版直写：清犯罪记录（含案底）、收齐古董（只收集不上交）、雷米头衔写「疤面」、一键解锁全部成就；每项都能回退。");
 		var V = getV();
 		if (!V) {
 			sec.appendChild(el("div", MCE_CLS.hint, "游戏尚未就绪，暂不可写。"));
@@ -18600,6 +18813,31 @@ function renderNpcUndergroundSec(pane) {
 			undoBtn(tBody, "title", redrawTitle);
 		};
 		redrawTitle();
+
+		/* ⑧-4 一键解锁全部成就（v2.3.3） */
+		var fBody = makeBody("成就", "按 setup.feats 全集直写 $feats.currentSave（allSaves 存在时同步）；作弊模式下游戏内结算拿不到，所以走直写");
+		var redrawFeats = function () {
+			clearBody(fBody);
+			var st = mbCEVanillaFeatsState();
+			if (!st.total) {
+				fBody.appendChild(el("div", MCE_CLS.hint, "未找到成就定义表（setup.feats 为空），无法枚举成就名。"));
+				return;
+			}
+			fBody.appendChild(el("div", MCE_CLS.hint, "当前：本档已解锁 " + st.current + " / " + st.total + " 项"));
+			var grid4 = mceBtnGrid(fBody);
+			var b4 = el("button", "mce-btn mce-gold", "一键解锁全部成就（" + st.total + " 项）");
+			b4.type = "button";
+			b4.title = "只写还没有的成就；已有时间戳不动；可回退（只删本次新增）";
+			b4.addEventListener("click", function () {
+				var r = mbCEVanillaFeatsUnlock();
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redrawFeats(); }
+			});
+			grid4.appendChild(b4);
+			fBody.appendChild(mceFoldHint("原版 earnFeat 在作弊模式（$cheatsEnabled）下直接 return，所以开作弊后靠游戏内结算永远拿不到成就；本项按 CE 既有先例直接写成就表。成就条件本身不会被「重算」——解锁后菜单里的成就项与跨档累计（allSaves）直接显示已达成。"));
+			undoBtn(fBody, "feats", redrawFeats);
+		};
+		redrawFeats();
 	}
 /* 职责：原版「房租/欠租 · 学校出勤 · 农场地块 · 避孕套」四项直写通道（全局页 ⑪ 数据层）；
    身体涂鸦（206 条 + 9 类菜单 + 特殊分组 + 悉尼十六字真言）见 07m-vanilla-econ-bw-data.js。
@@ -20796,6 +21034,34 @@ function mbCERenderAveryKeep(sec) {
 			mbCEVanillaEconUiUndoGrid(body, redraw, [[MCE_GWYLAN_WAIT_KEY, "回退消失期"]]);
 		};
 		redraw();
+		mbCEGwylanLoveRender(pane);
+	}
+	/* 阶段页区块：格威岚的爱意（游戏内显示「兴趣」）不是可直写数值，
+	   原版进段会按「已解锁森林套装 + 已讲套装」重算；这里给出真实来源与两条一键入口。 */
+	function mbCEGwylanLoveRender(pane) {
+		if (!pane || typeof mbCEGwylanLoveInfo !== "function") { return; }
+		var body = mceNewGroup(pane, "格威岚 · 兴趣与故事", "爱意 = 已解锁森林特装套装 + 已讲过的套装；原版每次进段重算，直写数值无效");
+		var redraw = function () {
+			mbCEVanillaEconUiClear(body);
+			var info = mbCEGwylanLoveInfo();
+			mbCEVanillaEconUiKv(body, [
+				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"],
+				["已解锁套装", info.unlocked + " / " + info.total],
+				["已讲套装", info.talked + " / " + info.total],
+				["警惕扣减", info.wary > 1 ? "wary=" + info.wary + "（-2×wary）" : "无"]
+			]);
+			var g = mceBtnGrid(body);
+			mbCEVanillaEconUiBtn(g, "兴趣拉满（解锁特装 + 补全故事）", "mce-gold", function () {
+				mbCEVanillaEconUiRun(mbCEGwylanLoveMax(), redraw);
+			});
+			mbCEVanillaEconUiBtn(g, "跳过今日讲故事限制", "mce-gold", function () {
+				mbCEVanillaEconUiRun(mbCEGwylanTalkSkip(), redraw);
+			});
+			body.appendChild(mceFoldHint("「改天再听更多故事」= 原版 $daily.gwylan.clothesTalk 满 3 件后置 enoughTalk；"
+				+ "这里把当日计数压到 -1000 并解锁标记，只当日有效，跨日自动恢复 3 件限制。"
+				+ "兴趣停在 50% 是因为只解锁了衣服、没补已讲套装；停在 80% 多半是阶段回放临时补的故事，离开商店会还原。"));
+		};
+		redraw();
 	}
 /* 职责：需求③「让 Sam 滚蛋、不要来找我」—— 只拦公园清晨的 Sam 遭遇，不动 Sam 主线与 NPC 状态。
    原版事实（DoL 0.5.12.13）：
@@ -21057,12 +21323,10 @@ function mbCEGwylanForestSets() {
 		return st && Array.isArray(st.shop) && st.shop.indexOf("forest") !== -1;
 	});
 }
-function mbCEGwylanUnlockedCount(sets, list) {
-	var unlocked = 0;
-	list.forEach(function (c) {
-		if (c && Number(c.unlocked) >= 2 && sets.indexOf(String(c.name)) !== -1) { unlocked++; }
-	});
-	return unlocked;
+/* 已解锁套装数按原版 getUnlockedSpecialSets 口径：整套衣服都 unlocked>=2 才算 1 套。
+   旧实现拿「衣服名 == 套装名」比对，永远命中不到，会把爱意少算一半。 */
+function mbCEGwylanUnlockedCount() {
+	return mbCEGwylanUnlockedSetKeys(getV()).length;
 }
 function mbCEGwylanTalkedCount(sets, list) {
 	var talked = 0;
@@ -21083,7 +21347,7 @@ function mbCEGwylanLoveInfo() {
 	var total = sets.length;
 	var out = { total: total, love: 0, pct: 0, unlocked: 0, talked: 0, wary: 0 };
 	if (!V || !total) { return out; }
-	var unlocked = mbCEGwylanUnlockedCount(sets, Array.isArray(V.specialClothes) ? V.specialClothes : []);
+	var unlocked = mbCEGwylanUnlockedCount();
 	var talked = mbCEGwylanTalkedCount(sets, Array.isArray(V.gwylanTalked) ? V.gwylanTalked : []);
 	var w = mbCEGwylanWaryOf(V);
 	var love = unlocked + talked - w.penalty;
@@ -21145,11 +21409,9 @@ function mbCEGwylanStageFill(V, sets, range, n) {
 		return { ok: true, added: added, removed: removed };
 	}
 	if (info.love > range.max) {
-		/* 只移除「仅靠 talked 计数」的项：已解锁项即使移出 talked 仍计入 love */
+		/* 摘故事即可降爱意；下限是已整套解锁的套装数（那部分无法临时回退） */
 		var drop = info.love - range.max;
-		var cand = talk.filter(function (k) {
-			return sets.indexOf(String(k)) !== -1 && !(V.specialClothes || []).some(function (c) { return c && String(c.name) === String(k) && Number(c.unlocked) >= 2; });
-		});
+		var cand = talk.filter(function (k) { return sets.indexOf(String(k)) !== -1; });
 		for (var j = 0; j < cand.length && removed.length < drop; j++) { removed.push(cand[j]); }
 		if (removed.length < drop) {
 			return { ok: false, message: "你当前好感 P" + info.pct + "% 已越过阶段 " + n + "（原版按当前好感从高到低判定，低档无法回放）；已解锁特装本身计入好感，无法临时降低。" };
@@ -21195,6 +21457,113 @@ function mbCEGwylanStagePlay(n) {
 		return { ok: false, message: "进入商店失败：" + mbCEErr(e) };
 	}
 }
+/* 跳过“下一次仪式还要等 N 天”：原版 widgets.twee:281 只看 $gwylan.timer.ritual 与当天差值；
+   清零后 289 行走 ritualSexIntro 分支，直接出现仪式链接。保留 timer 其它字段。 */
+function mbCEGwylanRitualSkip() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
+	if (!V.gwylan.timer || typeof V.gwylan.timer !== "object") { V.gwylan.timer = {}; }
+	var had = Object.prototype.hasOwnProperty.call(V.gwylan.timer, "ritual");
+	var before = V.gwylan.timer.ritual;
+	V.gwylan.timer.ritual = 0;
+	if (had && Number(before) > 0) {
+		return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
+	}
+	return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+}
+/* 读/补一个对象字段；返回可写对象，避免主函数里堆 `!x || typeof x !== object` 分支。 */
+function mbCEGwylanEnsureObj(owner, key) {
+	if (!owner || typeof owner !== "object") { return {}; }
+	if (!owner[key] || typeof owner[key] !== "object") { owner[key] = {}; }
+	return owner[key];
+}
+/* 把单条催眠计时压到 max/2；返回变更说明或 null。 */
+function mbCEGwylanCapTimer(e) {
+	if (!e || typeof e !== "object") { return null; }
+	var max = Number(e.max), time = Number(e.time);
+	if (!isFinite(max) || max <= 0 || !isFinite(time)) { return null; }
+	var cap = Math.floor(max / 2);
+	if (time <= cap) { return null; }
+	e.time = cap;
+	return time + "→" + cap;
+}
+/* 当前游戏内绝对秒。优先 DateTime（SugarCube 引擎对象）保证与原版 new DateTime(Time.date) 同口径；
+   缺引擎对象时退回 Time.date.timeStamp；两者都没有则 null（调用方跳过写入，不抛错）。 */
+function mbCEGwylanGameStamp() {
+	try {
+		var TD = typeof window !== "undefined" ? window.DateTime : null;
+		if (typeof TD === "function" && typeof Time !== "undefined" && Time && Time.date) {
+			return new TD(Time.date).addDays(0).timeStamp;
+		}
+		return Time && Time.date && typeof Time.date.timeStamp === "number" ? Time.date.timeStamp : null;
+	} catch (e) { return null; }
+}
+/* 游戏内“今天 + N 天”的时间戳；DateTime.timeStamp 是绝对秒，+N*86400 与 addDays(N) 等值。 */
+function mbCEGwylanDaysLater(days) {
+	var st = mbCEGwylanGameStamp();
+	return st === null ? null : st + days * 86400;
+}
+/* 直接完成格威岚当前要求：原版 widget `<<gwylanRequestEnd>>`（gwylan-requests.twee:3195-3261）的数据语义
+   —— requestDone=true、requestCount++、$daily.gwylan.requestCompleted=true、timer[event]=+14 天、
+   timer.requestLast=now；随后 requestLast=旧快照、request={}、requestSeed 递增。
+   这是“先完成我的要求”唯一的解锁写入点（Gwylan Hypnosis Start:186 只看 requestDone）。
+   只复刻数据，不发放原版的压力/创伤减免等叙事奖励，避免把“跳过”变成“刷奖励”。 */
+/* 完成后的状态推进：写 event 冷却 / requestLast、requestLast 快照、清 request、seed 环递增。
+   与 widget 3252-3259 逐句对应；返回本次写入的冷却值（null = 游戏时间不可用）。 */
+function mbCEGwylanRequestRoll(g, req, ev) {
+	var timer = mbCEGwylanEnsureObj(g, "timer");
+	var cool = mbCEGwylanDaysLater(14);
+	if (cool !== null) { timer[ev] = cool; }
+	var now = mbCEGwylanDaysLater(0);
+	if (now !== null) { timer.requestLast = now; }
+	g.requestLast = Object.assign({}, req);
+	g.request = {};
+	if (g.requestSeed !== undefined) {
+		g.requestSeed = ((Number(g.requestSeed) - 0.25 + 0.001) % (0.99 - 0.25)) + 0.25;
+	}
+	return cool;
+}
+function mbCEGwylanRequestDone() {
+	var V = getV();
+	var g = V.gwylan;
+	if (!g || typeof g !== "object") { return { ok: false, message: "本档尚未开启格威岚线（$gwylan 不存在）" }; }
+	var req = g.request;
+	if (!req || typeof req !== "object" || !req.event) {
+		return { ok: false, message: "当前没有进行中的要求（$gwylan.request.event 为空）" };
+	}
+	var ev = String(req.event);
+	g.requestDone = true;
+	g.requestCount = (typeof g.requestCount === "number" ? g.requestCount : 0) + 1;
+	mbCEGwylanEnsureObj(mbCEGwylanEnsureObj(V, "daily"), "gwylan").requestCompleted = true;
+	var cool = mbCEGwylanRequestRoll(g, req, ev);
+	return {
+		ok: true,
+		message: "已完成格威岚的要求「" + ev + "」（第 " + g.requestCount + " 次）" +
+			(cool === null ? "；游戏时间不可用，未写冷却" : "；同类要求 14 天内不再刷出") +
+			"；再进店即可继续你原本要办的事"
+	};
+}
+
+/* 跳过催眠服务冷却：原版 gwylan-hypnosis.twee 有两道时间门槛——
+   81 行 $daily.gwylan.hypnosis（每天一次，所有催眠服务共用）；171 行 $hypnosisTimers[$phase].time > max/2
+   （“效果仍强”只挡当前 phase）。这里只清每日标记 + 压 insight（解决幻觉）的计时，
+   不动 peace/slumber/devotion 等其它效果，避免副作用。 */
+function mbCEGwylanHypnoSkip() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var daily = mbCEGwylanEnsureObj(V, "daily");
+	var dg = mbCEGwylanEnsureObj(daily, "gwylan");
+	var clearedDaily = !!dg.hypnosis;
+	dg.hypnosis = false;
+	var timers = mbCEGwylanEnsureObj(V, "hypnosisTimers");
+	var note = mbCEGwylanCapTimer(timers.insight);
+	if (!clearedDaily && !note) {
+		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
+	}
+	return { ok: true, message: "催眠冷却已跳过（" + (clearedDaily ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
+}
+
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */
 function mbCEGwylanStageRestoreApply(V) {
 	var R = V.mbCE_gwylanStageRestore;
@@ -21214,6 +21583,203 @@ function mbCEGwylanStageRestoreTick(title) {
 		mbCEGwylanStageRestoreApply(V);
 		return true;
 	} catch (e) { return false; }
+}
+/* 职责：格威岚 · 爱意（游戏内显示为「兴趣」）的真实写入通道（v2.3.2 热修）
+   原版事实（0.5.12.13 gwylanStatusCheck，named-npc.js 16730570 起）：
+   C.npc.Gwylan.love = ceil(已解锁森林特装套装数 + $gwylanTalked 中森林套装数)
+   T.gwylanLovePercent = ceil(love / (森林套装数 * 2) * 100)
+   - 套装是否「已解锁」按 getUnlockedSpecialSets 口径：该套装的全部衣服都在
+     V.specialClothes 里且 unlocked >= 2（Gwylan 调用时显式传 2）。
+   - 衣服→套装关系在 setup.specialClothes[i].sets（数组），套装表键是套装名；
+     旧实现拿衣服名去查 setup.specialClothesSets，永远查不到 → 解锁不计入爱意。
+   - 爱意是派生值，直接写 C.npc.Gwylan.love 会在下一次 statusCheck 被覆盖；
+     要改只能改 V.specialClothes 与 $gwylanTalked。 */
+
+/* 单件衣服是否属于森林商店套装 */
+function mbCEGwylanItemIsForest(item, sets) {
+	if (!item || !Array.isArray(item.sets) || !sets) { return false; }
+	for (var i = 0; i < item.sets.length; i++) {
+		var s = sets[item.sets[i]];
+		if (s && Array.isArray(s.shop) && s.shop.indexOf("forest") !== -1) { return true; }
+	}
+	return false;
+}
+/* 森林套装 → 组成衣服名清单（用于「整套才算解锁」判定） */
+function mbCEGwylanSetItemMap() {
+	var S = mbCEGwylanSetupObj();
+	var sets = (S && S.specialClothesSets) ? S.specialClothesSets : null;
+	var cat = (S && Array.isArray(S.specialClothes)) ? S.specialClothes : [];
+	var map = {};
+	if (!sets) { return map; }
+	cat.forEach(function (item) {
+		if (!item || !item.name || !Array.isArray(item.sets)) { return; }
+		item.sets.forEach(function (g) {
+			var def = sets[g];
+			if (!def || !Array.isArray(def.shop) || def.shop.indexOf("forest") === -1) { return; }
+			if (!map[g]) { map[g] = { items: [] }; }
+			if (map[g].items.indexOf(item.name) === -1) { map[g].items.push(item.name); }
+		});
+	});
+	return map;
+}
+/* 当前存档里「整套已解锁」的森林套装名 */
+function mbCEGwylanUnlockedSetKeys(V) {
+	var map = mbCEGwylanSetItemMap();
+	var owned = {};
+	(Array.isArray(V && V.specialClothes) ? V.specialClothes : []).forEach(function (c) {
+		if (c && c.name && Number(c.unlocked) >= 2) { owned[c.name] = 1; }
+	});
+	return Object.keys(map).filter(function (g) {
+		var items = map[g].items;
+		if (!items.length) { return false; }
+		for (var i = 0; i < items.length; i++) { if (!owned[items[i]]) { return false; } }
+		return true;
+	});
+}
+/* 当前存档里某件衣服的条目；不存在则补一条 unlocked=0 的 */
+function mbCEGwylanEnsureEntry(V, item) {
+	for (var i = 0; i < V.specialClothes.length; i++) {
+		if (V.specialClothes[i] && V.specialClothes[i].name === item.name) { return V.specialClothes[i]; }
+	}
+	var entry = { name: item.name, sets: (typeof clone === "function" ? clone(item.sets) : item.sets), unlocked: 0 };
+	V.specialClothes.push(entry);
+	return entry;
+}
+/* 单件解锁到 2；返回是否新解锁 */
+function mbCEGwylanTouchItem(V, item) {
+	var entry = mbCEGwylanEnsureEntry(V, item);
+	if ((Number(entry.unlocked) || 0) < 2) { entry.unlocked = 2; return true; }
+	return false;
+}
+/* 指定套装内的单件才解锁 */
+function mbCEGwylanTouchSetItem(V, item, setKey) {
+	if (!item || !item.name || !Array.isArray(item.sets) || item.sets.indexOf(setKey) === -1) { return false; }
+	return mbCEGwylanTouchItem(V, item);
+}
+/* 把森林套装的全部衣服解锁到 unlocked=2（原版 Gwylan 判定阈值）；返回新解锁件数 */
+function mbCEGwylanUnlockClothes(V) {
+	var S = mbCEGwylanSetupObj();
+	var sets = (S && S.specialClothesSets) ? S.specialClothesSets : null;
+	var cat = (S && Array.isArray(S.specialClothes)) ? S.specialClothes : [];
+	if (!sets || !cat.length) { return 0; }
+	if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
+	var n = 0;
+	cat.forEach(function (item) {
+		if (mbCEGwylanItemIsForest(item, sets) && mbCEGwylanTouchItem(V, item)) { n += 1; }
+	});
+	return n;
+}
+/* 把全部森林套装写进 $gwylanTalked（= 原版「都讲过了」）；返回新增条数 */
+function mbCEGwylanFillTalked(V) {
+	var sets = mbCEGwylanForestSets();
+	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var n = 0;
+	sets.forEach(function (k) {
+		if (talk.indexOf(k) === -1) { talk.push(k); n += 1; }
+	});
+	return n;
+}
+/* 兴趣拉满：解锁全部森林特装 + 补全故事，然后按原版公式重算 */
+function mbCEGwylanLoveMax() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var unlocked = mbCEGwylanUnlockClothes(V);
+	var talked = mbCEGwylanFillTalked(V);
+	if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
+	var info = mbCEGwylanLoveInfo();
+	return {
+		ok: true,
+		message: "格威岚兴趣已拉满：新解锁特装 " + unlocked + " 件、补故事 " + talked + " 项；当前爱意 "
+			+ info.love + "/" + (info.total * 2) + "（P" + info.pct + "%）",
+		info: info
+	};
+}
+/* 解锁单个森林套装（该套装全部衣服 unlocked=2）；无变化返回 false */
+function mbCEGwylanUnlockOneSet(V, setKey) {
+	var S = mbCEGwylanSetupObj();
+	var sets = (S && S.specialClothesSets) ? S.specialClothesSets : null;
+	var cat = (S && Array.isArray(S.specialClothes)) ? S.specialClothes : [];
+	if (!sets || !cat.length) { return false; }
+	if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
+	var touched = false;
+	cat.forEach(function (item) {
+		if (mbCEGwylanTouchSetItem(V, item, setKey)) { touched = true; }
+	});
+	return touched;
+}
+/* 抬高到目标：先补未讲的故事（一套 +1），仍不足再逐套解锁森林特装（一套 +1） */
+function mbCEGwylanRaiseLove(V, sets, want) {
+	var info = mbCEGwylanLoveInfo();
+	if (want <= info.love) { return info; }
+	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	for (var i = 0; i < sets.length && info.love < want; i++) {
+		if (talk.indexOf(sets[i]) === -1) { talk.push(sets[i]); info = mbCEGwylanLoveInfo(); }
+	}
+	var locked = sets.filter(function (k) { return mbCEGwylanUnlockedSetKeys(V).indexOf(k) === -1; });
+	for (var j = 0; j < locked.length && info.love < want; j++) {
+		if (mbCEGwylanUnlockOneSet(V, locked[j])) { info = mbCEGwylanLoveInfo(); }
+	}
+	return info;
+}
+/* 降到目标：只能摘故事项；已整套解锁的套装本身计入爱意，构成下限 */
+function mbCEGwylanLowerLove(V, sets, want) {
+	var info = mbCEGwylanLoveInfo();
+	if (want >= info.love) { return info; }
+	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : [];
+	for (var m = talk.length - 1; m >= 0 && info.love > want; m--) {
+		if (sets.indexOf(String(talk[m])) === -1) { continue; }
+		talk.splice(m, 1);
+		info = mbCEGwylanLoveInfo();
+	}
+	return info;
+}
+/* 把爱意写到目标值：只改 $gwylanTalked 与 V.specialClothes 两个真实来源，
+   返回 actual / pct 供 UI 显示，绝不直接写 C.npc.Gwylan.love。 */
+function mbCEGwylanSetLove(target) {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用", actual: 0, pct: 0 }; }
+	var sets = mbCEGwylanForestSets();
+	var total = sets.length;
+	if (!total) { return { ok: false, message: "未读取到森林特装数据（setup.specialClothesSets 不可用）", actual: 0, pct: 0 }; }
+	var want = Math.max(0, Math.round(Number(target) || 0));
+	if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
+	var info = (want > mbCEGwylanLoveInfo().love)
+		? mbCEGwylanRaiseLove(V, sets, want)
+		: mbCEGwylanLowerLove(V, sets, want);
+	if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
+	info = mbCEGwylanLoveInfo();
+	var note = info.love === want ? "已写入目标" : (info.love > want
+		? "已解锁套装本身计入爱意，最低只能到 " + info.love
+		: "可用特装/故事不足，最高只能到 " + info.love);
+	return {
+		ok: info.love === want,
+		message: "爱意（兴趣）" + info.love + "/" + (total * 2) + "（P" + info.pct + "%）：" + note
+			+ "；原版每次进段会按「已解锁套装 + 已讲套装」重算，所以这里只改这两个来源",
+		actual: info.love,
+		pct: info.pct,
+		info: info
+	};
+}
+/* 跳过「今天讲够了，改天再听」：原版 gwylanOptionsClothing 只看
+   $daily.gwylan.clothesTalk（gte 3 时置 enoughTalk=true）与 enoughTalk 本身；
+   把当日计数压到 -1000、锁标记置 false，当天不再触发，跨日 $daily 重建后自动恢复。 */
+function mbCEGwylanTalkSkip() {
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档不可用" }; }
+	if (!V.daily || typeof V.daily !== "object") { return { ok: false, message: "本存档无 $daily（尚未进入每日循环）" }; }
+	var g = V.daily.gwylan;
+	if (!g || typeof g !== "object") { g = {}; V.daily.gwylan = g; }
+	var before = { clothesTalk: g.clothesTalk, enoughTalk: g.enoughTalk };
+	g.clothesTalk = -1000;
+	g.enoughTalk = false;
+	if (typeof mbCEVanillaTrace === "function") { mbCEVanillaTrace("gwylan_talk_skip", before, "daily.gwylan.clothesTalk/enoughTalk", "跳过格威岚今日讲故事限制", "vcore"); }
+	return { ok: true, message: "今日讲故事限制已解除（clothesTalk " + before.clothesTalk + " → -1000、enoughTalk " + before.enoughTalk + " → false）；回店再看即可继续讲，跨日自动恢复原版 3 件限制" };
+}
+/* 面板展示文本：爱意/兴趣 + 解锁与故事计数 */
+function mbCEGwylanLoveText() {
+	var info = mbCEGwylanLoveInfo();
+	return "爱意 P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）｜已解锁套装 "
+		+ info.unlocked + "/" + info.total + "｜已讲 " + info.talked + "/" + info.total;
 }
 /* 07v-avery-injury — 艾弗里「保持受伤」三档 + 休养
  *
@@ -22265,8 +22831,8 @@ function renderCalendar() {
 			has: function () { return mbCEPGState().trait === 1; },
 			text: function () {
 				var st = mbCEPGState();
-				return "枫桦扩展 · 63 项纯增益总开关；首次启用任一项后永久获得。" +
-					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。");
+				return ("枫桦扩展 · " + MB_CE_PG_REGISTRY.length + " 项纯增益总开关；首次启用任一项后永久获得。" +
+					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。"));
 			}
 		};
 	}
@@ -22339,23 +22905,6 @@ function renderCalendar() {
 			}
 		} catch (e) { /* 战斗结构异常不阻断 tick */ }
 	}
-	function mbCEPGTick() {
-		var V = mbCEPGV();
-		if (!V || mbCEPGBlocked()) { return; }
-		var st = mbCEPGState();
-		if (!st) { return; }
-		mbCEPGInstallMoneyHook();
-		mbCEPGInstallFishingHook();
-		MB_CE_PG_REGISTRY.forEach(function (e) {
-			if (st.on[e.id] === 1) { mbCEPGApplyEntry(e, V, st); }
-		});
-		if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
-		if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
-		mbCEPGClampPhysique(V);
-		if (Number(V.combat) === 1) {
-			if (st.on.absolute_defense === 1 || st.on.blood_rage === 1) { V.pain = 0; }
-		}
-	}
 	function mbCEPGSet(id, on) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，能力写入被拒绝" }; }
 		var entry = mbCEPGFind(id);
@@ -22401,7 +22950,7 @@ function renderCalendar() {
 			mbCEPGApplyAll(mbCEPGV(), st);
 			mbCEPGInstallMoneyHook();
 		}
-		return { ok: true, message: on ? "已一键全开 63 项 + 特质被动" : "已一键全关 63 项 + 特质被动" };
+		return { ok: true, message: on ? ("已一键全开 " + MB_CE_PG_REGISTRY.length + " 项 + 特质被动") : ("已一键全关 " + MB_CE_PG_REGISTRY.length + " 项 + 特质被动") };
 	}
 	function mbCEPGReset() {
 		var st = mbCEPGState();
@@ -22409,7 +22958,7 @@ function renderCalendar() {
 		st.passive = 1;
 		st.mode = "fun";
 		if (typeof mbCEPGRealRestoreAll === "function") { mbCEPGRealRestoreAll(mbCEPGV(), st); }
-		return { ok: true, message: "已恢复默认：63 项全关、特质被动开、爽玩模式；特质保留" };
+		return { ok: true, message: ("已恢复默认：" + MB_CE_PG_REGISTRY.length + " 项全关、特质被动开、爽玩模式；特质保留") };
 	}
 	function mbCEPGPreset(key) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，预设写入被拒绝" }; }
@@ -22461,6 +23010,37 @@ function renderCalendar() {
 		MB_CE_PG_REGISTRY.forEach(function (e) { if (st.on[e.id] === 1) { n++; } });
 		return { total: MB_CE_PG_REGISTRY.length, on: n, passive: st.passive, mode: st.mode, trait: st.trait };
 	}
+/* 职责：玩家的游戏 · 逐段 tick（每进一段由 07f-pins4-hook 的 mbCEOnPassageInitTicks 调用）。
+   从 07y-player-game-core.js 拆出（结构门禁 S1：加触手自愈后 403 行超 400 上限）。
+   顺序即语义：① 触手槽自愈（红屏修复，先于纯净模式门禁）② 纯净模式门禁 ③ 状态
+   ④ 钩子补装 + 已开启能力逐项生效 ⑤ 高级日循环 ⑥ 体能封顶 ⑦ 战斗内保底。 */
+
+function mbCEPGTick() {
+	var V = mbCEPGV();
+	if (!V) { return; }
+	/* 触手槽自愈先于一切写入门禁：旧版写下的 active>0/槽位 null 会让原版 getTargetList 红屏，
+	   即使纯净模式也必须修（只还原到原版口径，不是作弊写入）。 */
+	try { if (typeof mbCEPGTentacleRepair === "function") { mbCEPGTentacleRepair(V); } } catch (e0) {}
+	if (mbCEPGBlocked()) { return; }
+	var st = mbCEPGState();
+	if (!st) { return; }
+	mbCEPGTickApplyAll(V, st);
+	mbCEPGTickCombat(V, st);
+}
+/* 钩子幂等补装 + 已开启能力复写 + 高级日循环 + 体能封顶（拆小函数控复杂度） */
+function mbCEPGTickApplyAll(V, st) {
+	mbCEPGInstallMoneyHook();
+	mbCEPGInstallFishingHook();
+	MB_CE_PG_REGISTRY.forEach(function (e) {
+		if (st.on[e.id] === 1) { mbCEPGApplyEntry(e, V, st); }
+	});
+	if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
+	if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
+	mbCEPGClampPhysique(V);
+}
+function mbCEPGTickCombat(V, st) {
+	if (Number(V.combat) === 1 && (st.on.absolute_defense === 1 || st.on.blood_rage === 1)) { V.pain = 0; }
+}
 /* 职责：玩家的游戏 · 宏层钩子 + 财神/战利品换算 + 运行诊断。
    原版 DefineMacro 注册的 handler 通过 this.args 调用定义时捕获的局部函数；
    只替换 window.statChange.x 不会影响 774 处 <<money>> 与 1.29 万处状态宏。
@@ -23271,28 +23851,6 @@ function mbCEPGDangerUnlock() {
 			map[k].dom = 0;
 		});
 	}
-	function mbCEPGTentacleState(V) {
-		if (!V.tentacles || typeof V.tentacles !== "object") { V.tentacles = { max: 0, active: 0 }; }
-		V.tentacles.max = 2;
-		V.tentacles.active = 2;
-	}
-	function mbCEPGTentacleBase(st, V) {
-		if (st.meta.tentacleBase) { return st.meta.tentacleBase; }
-		var base = {};
-		MB_CE_PG_CORE_STATS.forEach(function (p) { base[p] = Number(V[p]) || 0; });
-		st.meta.tentacleBase = base;
-		return base;
-	}
-	function mbCEPGTentacleTick(V, st) {
-		if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
-		if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
-		if (st.on.tentacle_grow !== 1) { return; }
-		var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
-		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
-			if ((Number(V[p]) || 0) < target) { V[p] = target; }
-		});
-	}
 	function mbCEPGInnerDay(st) {
 		st.meta.eternalLevel = Math.min(20, (Number(st.meta.eternalLevel) || 0) + 1);
 	}
@@ -23480,6 +24038,86 @@ function mbCEPGDangerUnlock() {
 		var h = MB_CE_PG_ADV_AFTER[entry.id];
 		if (h) { h(V, st); }
 	}
+/* 职责：玩家的游戏 · 触手槽（形状 / 双槽 / 旧档自愈）。
+   从 07y-player-game-advanced.js 拆出（结构门禁 S1：该段加触手修复后 447 行超 400 上限）。
+   原版事实（0.5.12.13 与 0.5.13.8 同形，已逐行复核编译产物）：
+   · variables-start.twee:785-809：$tentacles 是 {0..20: null, active:0, max:0}；
+   · tentacles.twee:131-146：tentaclestart 按 12 字段模板逐槽 clone 成对象；
+   · actionsGeneration.twee:2193-2194：getTargetList 只凭 active>=1 就读 $tentacles[0].type.toUpperFirst()；
+   · end.twee:400-404：每次战斗结束 max/active 归零、槽位置 null。
+   因此「非触手战里写 active」必然红屏（Cannot read properties of null (reading 'type')）。 */
+
+/* 原版触手对象形状（tentacles.twee:131-144 的 _tentacle），缺槽时按此补齐 */
+function mbCEPGTentacleMake(i) {
+	var desc = ["slimy", "thick", "slick", "throbbing"][i % 4];
+	return {
+		desc: desc, fullDesc: desc + " tentacle", type: "tentacle",
+		tentaclehealth: 15, tentaclehealthstart: 15, shaft: 0, head: 0,
+		id: "tentacle" + i, baby: 0, babychance: 400, size: 2, traits: []
+	};
+}
+function mbCEPGTentacleSlot(t, i) {
+	var o = t[i];
+	if (!o || typeof o !== "object") { o = t[i] = mbCEPGTentacleMake(i); }
+	if (typeof o.type !== "string" || !o.type) { o.type = "tentacle"; }
+	if (typeof o.fullDesc !== "string" || !o.fullDesc) { o.fullDesc = (o.desc || "slimy") + " tentacle"; }
+	if (typeof o.tentaclehealth !== "number") { o.tentaclehealth = 15; }
+	if (!Array.isArray(o.traits)) { o.traits = []; }
+	return o;
+}
+/* 触手槽只在真正的触手战里存在（异种 / 敌方类型 tentacles / 已有合法首槽） */
+/* 一个可用触手槽 = 对象 + 非空字符串 type（原版 2194 行直接 .type.toUpperFirst()） */
+function mbCEPGTentacleSlotOk(o) {
+	return !!(o && typeof o === "object" && typeof o.type === "string" && o.type);
+}
+function mbCEPGTentacleLive(V) {
+	if (Number(V.abomination) === 1) { return true; }
+	if (String(V.enemytype || "") === "tentacles") { return true; }
+	return mbCEPGTentacleSlotOk(V.tentacles && V.tentacles[0]);
+}
+/* 双槽同时在场：只抬不降（原版 3 条以上不压回 2 条），已有触手对象原样保留 */
+function mbCEPGTentacleState(V) {
+	if (!V || !mbCEPGTentacleLive(V)) { return false; }
+	var t = V.tentacles;
+	if (!t || typeof t !== "object") { t = V.tentacles = { max: 0, active: 0 }; }
+	var act = Math.max(2, Number(t.active) || 0);
+	t.active = act;
+	t.max = Math.max(2, Number(t.max) || 0, act);
+	for (var i = 0; i < act; i++) { mbCEPGTentacleSlot(t, i); }
+	return true;
+}
+/* 旧版（≤2.3.2）在非触手战写下 active=2 但槽位仍是 null，进段即自愈：
+   触手战补槽、其它战斗清零回到原版「无触手」口径。 */
+function mbCEPGTentacleRepair(V) {
+	var t = V && V.tentacles;
+	if (!t || typeof t !== "object") { return false; }
+	var act = Number(t.active) || 0;
+	if (act <= 0) { return false; }
+	if (mbCEPGTentacleSlotOk(t[0])) {
+		if (Number(t.max) < act) { t.max = act; return true; }
+		return false;
+	}
+	if (!mbCEPGTentacleLive(V)) { t.active = 0; t.max = 0; return true; }
+	mbCEPGTentacleState(V);
+	return true;
+}
+function mbCEPGTentacleBase(st, V) {
+	if (st.meta.tentacleBase) { return st.meta.tentacleBase; }
+	var base = {};
+	MB_CE_PG_CORE_STATS.forEach(function (p) { base[p] = Number(V[p]) || 0; });
+	st.meta.tentacleBase = base;
+	return base;
+}
+function mbCEPGTentacleTick(V, st) {
+	if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
+	if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
+	if (st.on.tentacle_grow !== 1) { return; }
+	var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
+	MB_CE_PG_CORE_STATS.forEach(function (p) {
+		var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
+		if ((Number(V[p]) || 0) < target) { V[p] = target; }
+	});
+}
 /* 职责：玩家的游戏 · 页面渲染（顶层页签 player）。
    结构：总览 hero → 工具条（全开/全关/恢复默认/被动/模式/搜索）→ 预设条 → 七个分组卡片。
    口径：打开页面/搜索/收藏不授予特质；只有切开关、一键、预设、切模式才授予。 */
@@ -23959,7 +24597,7 @@ function mbCEPGDangerUnlock() {
 		[
 			mceRenderThemePicker, mceRenderUiOpts, mcRenderFabSettings
 		].forEach(function (f) { f(gApp); });
-		var gPlayer = mceNewGroup(pane, "玩家的游戏", "63 项纯增益 · 每项独立开关", false);
+		var gPlayer = mceNewGroup(pane, "玩家的游戏", (MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关"), false);
 		mbCEPlayerGameRenderEntry(gPlayer);
 		var gBatch = mceNewGroup(pane, "批量与速成", "①~⑦ 批量 · 收集 · 时间 · 誓言 · 战斗 · 维护 · 腐化", true);
 		[
@@ -24405,12 +25043,23 @@ function mbCEAttitudeSet(key, val) {
 }
 function mbCEAttitudeSetAll(val) {
 	if (val !== true && val !== false) { return { ok: false, message: "值必须是 true / false（布尔）" }; }
-	var fails = [];
+	var fails = [], reasons = {};
 	MB_CE_ATTITUDE_ITEMS.forEach(function (it) {
 		var r = mbCEAttitudeSet(it.key, val);
-		if (!r || !r.ok) { fails.push(it.key); }
+		if (!r || !r.ok) {
+			var msg = (r && r.message) ? String(r.message) : "未知原因";
+			fails.push(it.key + "（" + msg + "）");
+			reasons[msg] = (reasons[msg] || 0) + 1;
+		}
 	});
-	if (fails.length) { return { ok: false, message: "部分失败：" + fails.join(" / ") }; }
+	if (fails.length) {
+		/* v2.3.3：全部失败且同一原因（典型：纯净模式拦截）→ 一句话说清，不再只报「部分失败」 */
+		var rk = Object.keys(reasons);
+		if (fails.length === MB_CE_ATTITUDE_ITEMS.length && rk.length === 1) {
+			return { ok: false, message: "5 项全部未写入：" + rk[0] };
+		}
+		return { ok: false, message: "部分失败：" + fails.join(" / ") };
+	}
 	return { ok: true, message: "已把 5 项不安全部" + (val ? "恢复（重新勾选）" : "解除（取消勾选）") };
 }
 function mbCEAttitudeUndo(key) { return undoCheatModValue("vanilla-attitudes", key); }
@@ -25243,6 +25892,7 @@ function mbCEUndoOne(key) {
 		crime: "犯罪记录全清",
 		antique: "古董收藏与成就",
 		title: "头衔（雷米疤面）",
+		feats: "一键解锁全部成就",
 		"avery-keep": "艾弗里庄园保留",
 		"avery-injury": "艾弗里保持受伤",
 		"rent-money": "每周租金金额",
@@ -25879,6 +26529,14 @@ function mbCEUndoOne(key) {
 			a.gwylanStagePrepare = mbCEGwylanStagePrepare;
 			a.gwylanStagePlay = mbCEGwylanStagePlay;
 			a.gwylanStageRestoreTick = mbCEGwylanStageRestoreTick;
+			a.gwylanRitualSkip = mbCEGwylanRitualSkip;
+			a.gwylanHypnoSkip = mbCEGwylanHypnoSkip;
+			a.gwylanRequestDone = mbCEGwylanRequestDone;
+			a.gwylanTalkSkip = mbCEGwylanTalkSkip;
+			a.gwylanLoveMax = mbCEGwylanLoveMax;
+			a.gwylanSetLove = mbCEGwylanSetLove;
+			a.gwylanLoveText = mbCEGwylanLoveText;
+			a.applyRolePlotActionResult = applyRolePlotActionResult;
 			if (typeof mbCEUndoItemName === "function") { a.mbCEUndoItemName = mbCEUndoItemName; }
 			/* v2.2.8 四项实机修复的测试/诊断入口 */
 			a.traitVarLabel = traitVarLabel;
@@ -25928,6 +26586,8 @@ function mbCEUndoOne(key) {
 			a.mbCEVanillaAntiqueSpecials = mbCEVanillaAntiqueSpecials;
 			a.MCE_VANILLA_SPECIAL_ANTIQUES = MCE_VANILLA_SPECIAL_ANTIQUES;
 			a.mbCEVanillaRemyScar = mbCEVanillaRemyScar;
+		a.mbCEVanillaFeatsUnlock = mbCEVanillaFeatsUnlock;
+		a.mbCEVanillaFeatsState = mbCEVanillaFeatsState;
 			a.mbCEVanillaExtState = mbCEVanillaExtState;
 			a.mbCEVanillaExtUndo = mbCEVanillaExtUndo;
 			a.mbCERenderVanillaExt = mbCERenderVanillaExt;
@@ -26318,6 +26978,7 @@ function mbCEExportPlayerGame() {
 				/* v1.4.5 角色一览恋爱候选过滤 */
 				isLoveCandidate: isLoveCandidate,
 				addLoveInterest: addLoveInterest,
+				ensureLoveAliasFunctions: ensureLoveAliasFunctions,
 				/* v1.5.0 誓言修复 + NPC 特质获取 */
 				getVowStatus: getVowStatus,
 				fixVows: fixVows,

@@ -71,7 +71,7 @@
 	/* 全局页 ⑧ 区块 */
 	function mbCERenderVanillaExt(pane) {
 		var sec = mceNewSec(pane, 10, "原版档案 · 收藏 · 头衔",
-			"三项原版直写：清犯罪记录（含案底）、收齐古董（只收集不上交）、雷米头衔写「疤面」；每项都能回退。");
+			"四项原版直写：清犯罪记录（含案底）、收齐古董（只收集不上交）、雷米头衔写「疤面」、一键解锁全部成就；每项都能回退。");
 		var V = getV();
 		if (!V) {
 			sec.appendChild(el("div", MCE_CLS.hint, "游戏尚未就绪，暂不可写。"));
@@ -227,4 +227,29 @@
 			undoBtn(tBody, "title", redrawTitle);
 		};
 		redrawTitle();
+
+		/* ⑧-4 一键解锁全部成就（v2.3.3） */
+		var fBody = makeBody("成就", "按 setup.feats 全集直写 $feats.currentSave（allSaves 存在时同步）；作弊模式下游戏内结算拿不到，所以走直写");
+		var redrawFeats = function () {
+			clearBody(fBody);
+			var st = mbCEVanillaFeatsState();
+			if (!st.total) {
+				fBody.appendChild(el("div", MCE_CLS.hint, "未找到成就定义表（setup.feats 为空），无法枚举成就名。"));
+				return;
+			}
+			fBody.appendChild(el("div", MCE_CLS.hint, "当前：本档已解锁 " + st.current + " / " + st.total + " 项"));
+			var grid4 = mceBtnGrid(fBody);
+			var b4 = el("button", "mce-btn mce-gold", "一键解锁全部成就（" + st.total + " 项）");
+			b4.type = "button";
+			b4.title = "只写还没有的成就；已有时间戳不动；可回退（只删本次新增）";
+			b4.addEventListener("click", function () {
+				var r = mbCEVanillaFeatsUnlock();
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redrawFeats(); }
+			});
+			grid4.appendChild(b4);
+			fBody.appendChild(mceFoldHint("原版 earnFeat 在作弊模式（$cheatsEnabled）下直接 return，所以开作弊后靠游戏内结算永远拿不到成就；本项按 CE 既有先例直接写成就表。成就条件本身不会被「重算」——解锁后菜单里的成就项与跨档累计（allSaves）直接显示已达成。"));
+			undoBtn(fBody, "feats", redrawFeats);
+		};
+		redrawFeats();
 	}

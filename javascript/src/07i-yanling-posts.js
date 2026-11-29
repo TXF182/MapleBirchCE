@@ -149,17 +149,9 @@
 		} catch (e) { return { ok: false, msg: "清除异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 贴吧第二批共用小工具（控制单函数复杂度，lint 棘轮只减不增） */
-	function mbCEYanlingEnsureDailyGwylan(V) {
-		var d = mbCEYanlingObj(V.daily);
-		if (!d) { d = {}; V.daily = d; }
-		var g = mbCEYanlingObj(d.gwylan);
-		if (!g) { g = {}; d.gwylan = g; }
-		return g;
-	}
-	function mbCEYanlingDeepOrEmpty(x) {
-		return mbCEYanlingDeep(x) || {};
-	}
+	/* 贴吧第二批共用小工具（控制单函数复杂度，lint 棘轮只减不增）。
+	   原 EnsureDailyGwylan / DeepOrEmpty / GwylanSeed 三个包装在委托完成后已无调用点，
+	   委托语义统一收进 07u 的 mbCEGwylanRequestDone，故一并删除。 */
 
 	/* ============ 第二批（截图补遗）：仪式 / 渴望 / 委托 / 宠物床 / 计数 / 催眠 cd ============
 	   全部按 DoL 0.5.12.13 原版行号复核（可复跑），对应 dol吧森林商店帖 7L / 8L / 11L / 12L / 15L / 17L。
@@ -213,41 +205,24 @@
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 委托 seed 递增（widget 393057-393060：0.001 步进、0.25-0.99 环） */
-	function mbCEYanlingGwylanSeed(g) {
-		if (!g || typeof g.requestSeed !== "number") { return; }
-		g.requestSeed = ((g.requestSeed - 0.25 + 0.001) % (0.99 - 0.25)) + 0.25;
+	/* 留痕用的完成前快照（$gwylan.request.event / requestCount），空值安全 */
+	function mbCEYanlingReqBefore(g) {
+		var req = g && g.request;
+		return { event: String((req && req.event) || ""), requestCount: g && g.requestCount };
 	}
 
 	/* ⑥ 格威岚 · 完成当前委托（11L「完成任务」= 原版 widget `<<gwylanRequestEnd>>`）：
-	   widget 定义 392995-393061：requestDone=true、requestCount++、daily.gwylan.request=true、
-	   给 `$gwylan.timer[当前 event]` 写 +14 天（防同一事件立刻重刷）、timer.requestLast=now、
-	   requestLast=旧 request 快照、request={}、requestSeed 递增。
-	   与帖主提醒一致：跳过「金首饰」这类前置任务后，原版靠 timer[event] 冷却 + 保险逻辑仍会把必要物品补回，
-	   本按钮只走同一语义，不额外发放物品。 */
+	   语义统一由 07u 的 mbCEGwylanRequestDone 实现（requestDone + count++ + daily.gwylan.requestCompleted
+	   + timer[event] +14 天 + request 清空 + seed 递增）；本函数只做留痕与 msg 文案适配。
+	   05v：getV() 在未读档时返回 {} 兜底（01-core.js:27-31），!V 分支不可达，已删。 */
 	function mbCEYanlingGwylanRequestDone() {
 		try {
-			var V = getV();
-			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var g = V.gwylan;
-			var req = g && g.request;
-			if (!req || !req.event) { return { ok: false, msg: "当前没有进行中的委托（$gwylan.request.event 为空）" }; }
-			var ev = String(req.event);
-			var before = { event: ev, requestDone: g.requestDone, requestCount: g.requestCount };
-			g.requestDone = true;
-			g.requestCount = (typeof g.requestCount === "number" ? g.requestCount : 0) + 1;
-			mbCEYanlingEnsureDailyGwylan(V).request = true;
-			var t = mbCEYanlingObj(g.timer);
-			if (!t) { t = {}; g.timer = t; }
-			var cool = mbCEYanlingDaysLater(14);
-			if (cool !== null) { t[ev] = cool; }
-			var now = mbCEYanlingDaysLater(0);
-			if (now !== null) { t.requestLast = now; }
-			g.requestLast = mbCEYanlingDeepOrEmpty(req);
-			g.request = {};
-			mbCEYanlingGwylanSeed(g);
-			mbCEYanlingTrace("gwylan_request_done", before, { event: ev, requestCount: g.requestCount });
-			return { ok: true, msg: "已完成格威岚的委托「" + ev + "」（requestCount=" + g.requestCount + "，同事件 14 天内不再刷出）" };
+			var g = mbCEYanlingObj(getV().gwylan);
+			var before = mbCEYanlingReqBefore(g);
+			var r = mbCEGwylanRequestDone();
+			if (!r.ok) { return { ok: false, msg: r.message }; }
+			mbCEYanlingTrace("gwylan_request_done", before, { event: before.event, requestCount: g.requestCount });
+			return { ok: true, msg: r.message + "（requestCount=" + g.requestCount + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 

@@ -48,19 +48,47 @@ function traitEval(V, C, expr) {
 		return !!fn(V, C, safeGetObj);
 	} catch (e) { return false; }
 }
-/* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段 */
-function parseTraitHas(expr) {
-	/** @type {{vars: Array<{path: string, op: string, val: string}>, includes: string|null, complex: boolean}} */
-	var out = { vars: [], includes: null, complex: false };
-	if (!expr) { return out; }
-	var re = /\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+(gte|gt|lte|lt|is|isnot)\s+(true|false|undefined|"[^"]*"|'[^']*'|\d+)/g;
-	var m;
-	while ((m = re.exec(expr)) !== null) {
-		out.vars.push({ path: m[1], op: m[2], val: m[3] });
+/* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段。
+   v2.3.3：每段带 neg（是否位于 !( ... ) 否定括号组内）；primary = 写入用清单 ——
+   跳过否定段，且同一路径只保留首个正向段（OR 组"A is 1 or A is 2"顺序全写会让后者覆盖前者）。 */
+/* 否定括号组区间：!( ... ) 以深度配对，记录 [start, end)；返回「位置是否落在否定组内」的判定函数（v2.3.3 拆出，控复杂度） */
+function mbCETraitNegTester(src) {
+	var negSpans = [], i = 0;
+	while ((i = src.indexOf("!(", i)) !== -1) {
+		var depth = 0, j = i + 1;
+		for (; j < src.length; j++) {
+			if (src.charAt(j) === "(") { depth++; }
+			else if (src.charAt(j) === ")") { depth--; if (depth === 0) { break; } }
+		}
+		negSpans.push([i, j + 1]);
+		i = j + 1;
 	}
-	var mi = expr.match(/includes\(\s*"([^"]+)"\s*\)/);
+	return function (pos) {
+		for (var k = 0; k < negSpans.length; k++) { if (pos >= negSpans[k][0] && pos < negSpans[k][1]) { return true; } }
+		return false;
+	};
+}
+function parseTraitHas(expr) {
+	/** @type {{vars: Array<{path: string, op: string, val: string, neg: boolean}>, primary: Array<{path: string, op: string, val: string, neg: boolean}>, includes: string|null, complex: boolean}} */
+	var out = { vars: [], primary: [], includes: null, complex: false };
+	if (!expr) { return out; }
+	var src = String(expr);
+	var inNeg = mbCETraitNegTester(src);
+	var re = /\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+(gte|gt|lte|lt|is|isnot)\s+(true|false|undefined|"[^"]*"|'[^']*'|\d+)/g;
+	var m, seenPath = {}, lastEnd = 0;
+	while ((m = re.exec(src)) !== null) {
+		var seg = { path: m[1], op: m[2], val: m[3], neg: inNeg(m.index) };
+		out.vars.push(seg);
+		/* 同路径多段：and 连接（Bratty：lte 850 and gt 500）两段都要写（顺序写 850→501 同时满足）；
+		   or 连接（Parasite Mother：... or ...）只留首个正向段，否则后段覆盖前段判成别的特质 */
+		var between = src.slice(lastEnd, m.index);
+		var isAnd = /^\s*(and|&&)\b/i.test(between);
+		if (!seg.neg && (isAnd || !seenPath[seg.path])) { seenPath[seg.path] = 1; out.primary.push(seg); }
+		lastEnd = m.index + m[0].length;
+	}
+	var mi = src.match(/includes\(\s*"([^"]+)"\s*\)/);
 	if (mi) { out.includes = mi[1]; }
-	if (/playerIsPregnant|playerAwareTheyArePregnant|playerNormalPregnancyTotal|playerBellySize|between\(|toUpperFirst/.test(expr)) {
+	if (/playerIsPregnant|playerAwareTheyArePregnant|playerNormalPregnancyTotal|playerBellySize|between\(|toUpperFirst/.test(src)) {
 		out.complex = true;
 	}
 	return out;
@@ -129,40 +157,54 @@ function traitOwned(t, V, C) {
 	if (t.hasFn) { try { return !!t.hasFn(); } catch (e) { return false; } }
 	return traitEval(V, C, t.has);
 }
+/* 获取 includes 段：目标 push 进 $backgroundTraits（数组缺失则建壳；已存在不重复） */
+function mbCEAddTraitIncludes(V, info, wrote) {
+	if (!info.includes) { return; }
+	var arr = safeGetObj(V, "backgroundTraits");
+	if (!Array.isArray(arr)) {
+		try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
+	}
+	if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
+}
+/* 移除 includes 段：从 $backgroundTraits 数组删掉目标（不存在则不写） */
+function mbCERemoveTraitIncludes(V, info, wrote) {
+	if (!info.includes) { return; }
+	var arr = safeGetObj(V, "backgroundTraits");
+	if (!Array.isArray(arr)) { return; }
+	var idx2 = arr.indexOf(info.includes);
+	if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
+}
 /* 获取特质：has 全部比较变量写满足值；includes 目标 push 进数组；无可写条件 → 强制获得标记 */
 function grantTrait(t, V, C) {
 	var info = parseTraitHas(t.has);
 	var wrote = [];
-	if (info.includes) {
-		var arr = safeGetObj(V, "backgroundTraits");
-		if (!Array.isArray(arr)) {
-			try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
-		}
-		if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
-	}
-	info.vars.forEach(function (v) {
+	mbCEAddTraitIncludes(V, info, wrote);
+	info.primary.forEach(function (v) {
 		var vv = String(v.val).replace(/["']/g, "");
 		/* isnot + 非布尔/数字字符串值（如 "none"/"prospective"）：无法推断满足值，跳过不写（防写坏） */
 		if (v.op === "isnot" && vv !== "true" && vv !== "false" && vv !== "undefined" && isNaN(parseFloat(vv))) { return; }
 		var w = traitWriteSatisfy(V, v.path, v.op, v.val);
 		if (w) { wrote.push(w); }
 	});
-	/* 无可写条件（复杂表达式/函数判定/isnot 字符串值）→ 直接获得：记入强制标记 */
-	if (!wrote.length) {
-		try {
-			if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
-			var fk = forcedTraitKey(t);
-			if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
-				V.mbCE_forcedTraits.push(fk);
-				wrote.push("mbCE_forcedTraits+" + (t.name || fk));
-			} else {
-				wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
-			}
-		} catch (e) { wrote.push("(强制获得失败) " + mbCEErr(e)); }
-	}
+	/* 无可写条件（复杂表达式/函数判定/isnot 字符串值）→ 直接获得：记入强制标记；
+	   v2.3.3：写了仍判未拥有（OR 跨路径 / 嵌套括号等推断失配）同样补强制标记，并在回显里说明 */
+	if (!wrote.length || !traitOwned(t, V, C)) { mbCEMarkForcedTrait(V, t, wrote); }
 	return wrote;
 }
-/* 移除特质：先清强制获得标记（若有）；再主变量（第一个比较变量）写回不满足值 */
+/* 强制获得标记：写 V.mbCE_forcedTraits；hadWrote=条件变量已写过但仍未判定拥有（回显注明） */
+function mbCEMarkForcedTrait(V, t, wrote) {
+	try {
+		if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
+		var fk = forcedTraitKey(t);
+		if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
+			V.mbCE_forcedTraits.push(fk);
+			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + (wrote.length ? "（条件变量写入后仍未判定拥有，已补强制标记）" : ""));
+		} else {
+			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
+		}
+	} catch (e) { wrote.push("(强制获得失败) " + mbCEErr(e)); }
+}
+/* 移除特质：先清强制获得标记（若有）；再主变量（首个正向比较变量）写回不满足值 */
 function revokeTrait(t, V, C) {
 	var info = parseTraitHas(t.has);
 	var wrote = [];
@@ -173,17 +215,18 @@ function revokeTrait(t, V, C) {
 			if (idx !== -1) { fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t))); }
 		} catch (e) {}
 	}
-	if (info.includes) {
-		var arr = safeGetObj(V, "backgroundTraits");
-		if (Array.isArray(arr)) {
-			var idx2 = arr.indexOf(info.includes);
-			if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
-		}
-	}
-	if (info.vars.length) {
-		var v0 = info.vars[0];
-		var w = traitWriteUnsatisfy(V, v0.path, v0.op, v0.val);
+	mbCERemoveTraitIncludes(V, info, wrote);
+	var vPick = info.primary.length ? info.primary[0] : (info.vars.length ? info.vars[0] : null);
+	if (vPick) {
+		var w = traitWriteUnsatisfy(V, vPick.path, vPick.op, vPick.val);
 		if (w) { wrote.push(w); }
+	}
+	/* v2.3.3：反写首个正向段后仍判拥有（OR 跨路径等）→ 其余正向段一并反写 */
+	if (traitOwned(t, V, C) && info.primary.length > 1) {
+		info.primary.slice(1).forEach(function (v) {
+			var w2 = traitWriteUnsatisfy(V, v.path, v.op, v.val);
+			if (w2) { wrote.push(w2); }
+		});
 	}
 	return wrote;
 }

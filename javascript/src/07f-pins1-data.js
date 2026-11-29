@@ -100,8 +100,8 @@ var SCENE_LOCATIONS = {
 		"PrisonSpirePrecipice": { loc: "prison", src: "reg: manualVariableChanges $location" },
 		"PrisonYardLocket": { loc: "prison", src: "reg: manualVariableChanges $location" },
 		/* v2.0.20 C 批：本体 $scenes 有、静态表缺失的 30 条（逐条来自 $scenes manualVariableChanges 或 startPassage 段落实证；
-		   v2.0.22 差集复核（用户点名「按场景注册表做差集」）：本体 $scenes 共 111 键，第 1 个 placeHolder 是被注释掉的
-		   模板样本（name:""）→ 真实场景 110 条，CE 的 VANILLA_SCENE_KEYS 111 键与之逐键相等（差异 0），运行时全量动态解析，
+		   v2.0.22 差集复核（用户点名「按场景注册表做差集」）：0.5.12.13 本体 $scenes 真实场景 110 条；
+		   0.5.13.8 适配后新增 6 键 → 真实场景 116 条，CE 的 VANILLA_SCENE_KEYS 116 键与之逐键相等（差异 0），运行时全量动态解析，
 		   剧情条目零遗漏。仍缺地点元数据的是 10 条（Tutorial / HalloweenWhitney / HalloweenKylar / AlexFarmSelfMilkingCaught /
 		   RobinCrossdressing4 / RobinCrossdressing5 / EdenRadioIntro / Pinch / RaulAndJanet / PrisonScarredInmate）—— 这 10 条的
 		   startPassage 分别是 SV Tutorial / Scene Viewer passages / Farm Barn Caught / Robin's Stand CD SV Intro /

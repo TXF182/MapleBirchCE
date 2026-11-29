@@ -143,8 +143,9 @@ setup.specialClothesSets = {
   "Town Outfit": { shop: ["town"] }
 };
 setup.specialClothes = [
-  { name: "Forest Garb", sets: {} },
-  { name: "Woodland Cloak", sets: {} }
+  /* 原版：衣服名 ≠ 套装名，归属关系在 item.sets 数组（字符串数组） */
+  { name: "forest-garb-top", sets: ["Forest Garb"] },
+  { name: "woodland-cloak", sets: ["Woodland Cloak"] }
 ];
 V.gwylan = { wary: 3 };
 V.gwylanSeen = [];
@@ -160,7 +161,15 @@ window.gwylanStatusCheck = function () {
   const npc = S.NPCName.find(n => n.nam === "Gwylan");
   const sets = setup.specialClothesSets || {};
   const totalSets = Object.keys(sets).filter(k => (sets[k].shop || []).includes("forest")).length;
-  const unlocked = (S.specialClothes || []).filter(c => c.unlocked >= 2).length;
+  const owned = new Set((S.specialClothes || []).filter(c => c && c.unlocked >= 2).map(c => c.name));
+  const groups = {};
+  (setup.specialClothes || []).forEach(it => {
+    (it && it.sets || []).forEach(g => {
+      const def = sets[g];
+      if (def && (def.shop || []).includes("forest")) { (groups[g] = groups[g] || []).push(it.name); }
+    });
+  });
+  const unlocked = Object.keys(groups).filter(g => groups[g].length && groups[g].every(n => owned.has(n))).length;
   const talked = (S.gwylanTalked || []).filter(s => sets[s] && (sets[s].shop || []).includes("forest")).length;
   const love = Math.ceil(unlocked + talked);
   if (npc) npc.love = love;
@@ -1793,6 +1802,17 @@ assert(api.isLoveCandidate("robin") === true, "23.8 恋爱候选：框架恋爱�
 setup.loveAlias = { Charlie: 1 };
 assert(api.isLoveCandidate("Charlie") === true, "23.9 恋爱候选：loveAlias 标记命中");
 delete setup.loveAlias;
+// 23.9b) loveAlias 被第三方模组改成字符串 → 归一为函数，原函数保持原样
+setup.loveAlias = { Gwylan: "爱慕", Robin: function () { return "Love"; } };
+var aliasFixed = api.ensureLoveAliasFunctions();
+assert(aliasFixed === 1, "23.9b 非函数别名归一计数, 实际 " + aliasFixed);
+assert(typeof setup.loveAlias.Gwylan === "function" && setup.loveAlias.Gwylan() === "爱慕", "23.9c 字符串别名包成函数且保留原文案");
+assert(setup.loveAlias.Robin() === "Love", "23.9d 原本就是函数的别名不被改写");
+delete setup.loveAlias;
+// 23.9e) loveAlias 本身是函数形态 → 保持原样，不替换成空对象
+setup.loveAlias = function () {};
+assert(api.ensureLoveAliasFunctions() === 0 && typeof setup.loveAlias === "function", "23.9e 函数形态别名表不被替换");
+delete setup.loveAlias;
 // 23.10) isLoveCandidate：纯路人（无恋爱条件/标记/列表项）→ 非候选
 assert(api.isLoveCandidate("路人甲") === false, "23.10 非恋爱候选：无恋爱标记的路人不显示");
 delete V.loveInterestList;
@@ -2153,9 +2173,19 @@ var sk1 = api24.isVanillaSceneKey("RobinCrossdressing1");
 assert(sk1 === true, "27.10 RobinCrossdressing1 属原版场景, 实际 " + sk1);
 var sk2 = api24.isVanillaSceneKey("SomeModNewScene");
 assert(sk2 === false, "27.10 非原版键判为 MOD 场景, 实际 " + sk2);
-assert(api24.VANILLA_SCENE_KEYS.length === 110, "27.10 原版场景键索引 110 条（v2.0.22 剔除 placeHolder 注释样本）, 实际 " + api24.VANILLA_SCENE_KEYS.length);
+assert(api24.VANILLA_SCENE_KEYS.length === 116, "27.10 原版场景键索引 116 条（v2.0.22 剔除 placeHolder；v2.3.3 纳入 0.5.13.8 新增 6 键）, 实际 " + api24.VANILLA_SCENE_KEYS.length);
 		assert(api24.VANILLA_SCENE_KEYS.indexOf("placeHolder") === -1, "27.10 placeHolder 不在原版键名单");
 		assert(api24.isVanillaSceneKey("placeHolder") === false, "27.10 isVanillaSceneKey 对 placeHolder 判否");
+/* v2.3.3 0.5.13.8 新增 6 场景键：必须全部归原版，且角色分组正确 */
+["NightmareMine", "AveryPubWinter", "AverySpa", "MansionReturnWalkDog", "AverySkyscraperFoundation", "AverySkyscraperStructure"].forEach(function (k) {
+  assert(api24.isVanillaSceneKey(k) === true, "27.10 0.5.13.8 新键 " + k + " 归原版");
+});
+assert(api24.sceneRoleOf("NightmareMine") === "噩梦梦境 Nightmare", "27.10 NightmareMine → 噩梦分组, 实际 " + api24.sceneRoleOf("NightmareMine"));
+assert(api24.sceneRoleOf("AveryPubWinter") === "艾弗里 Avery", "27.10 AveryPubWinter → 艾弗里分组, 实际 " + api24.sceneRoleOf("AveryPubWinter"));
+assert(api24.sceneRoleOf("AverySpa") === "艾弗里 Avery", "27.10 AverySpa → 艾弗里分组, 实际 " + api24.sceneRoleOf("AverySpa"));
+assert(api24.sceneRoleOf("MansionReturnWalkDog") === "艾弗里 Avery", "27.10 MansionReturnWalkDog → 艾弗里分组, 实际 " + api24.sceneRoleOf("MansionReturnWalkDog"));
+assert(api24.sceneRoleOf("AverySkyscraperFoundation") === "艾弗里 Avery", "27.10 AverySkyscraperFoundation → 艾弗里分组, 实际 " + api24.sceneRoleOf("AverySkyscraperFoundation"));
+assert(api24.sceneRoleOf("AverySkyscraperStructure") === "艾弗里 Avery", "27.10 AverySkyscraperStructure → 艾弗里分组, 实际 " + api24.sceneRoleOf("AverySkyscraperStructure"));
 assert(api24.sceneRoleOf("AveryHelicopter") === "艾弗里 Avery", "27.10 AveryHelicopter → 艾弗里分组, 实际 " + api24.sceneRoleOf("AveryHelicopter"));
 assert(api24.sceneRoleOf("TempleVigil") === "神殿 Temple", "27.10 TempleVigil → 神殿分组, 实际 " + api24.sceneRoleOf("TempleVigil"));
 assert(api24.sceneRoleOf("RobinUndergroundDice") === "罗宾 Robin", "27.10 RobinUndergroundDice → 罗宾分组, 实际 " + api24.sceneRoleOf("RobinUndergroundDice"));
@@ -3029,6 +3059,14 @@ assert(w39.ok && V.temple_burden === 25, "39.5 神殿之担数值改 25 成功, 
 assert(V.mbCE_wrote && V.mbCE_wrote["cheat:player-self:trait:temple_burden"], "39.5 留痕键 trait:temple_burden 存在");
 let u39 = api39.undoCheatModValue("player-self", "trait:temple_burden");
 assert(u39.ok && V.temple_burden === 0, "39.5 数值回退还原 0, 实际 " + V.temple_burden);
+// 39.5b) v2.3.3：原版根（farm_stage）条件数值不再被 04b 原版保护拒绝（与「获取」口径一致）；直接调 cheatWriteValue 仍受保护
+var fsBefore39 = V.farm_stage;
+let w39f = api39.traitWriteValue({ name: "farm", text: "" }, V, "farm_stage", "3");
+assert(w39f.ok && V.farm_stage === 3, "39.5b 原版根 farm_stage 特质数值改 3 成功, 实际 " + V.farm_stage + " / " + (w39f.message || ""));
+let w39g = api39.cheatWriteValue("player-self", "x", "value_set", "farm_stage", "5", "number");
+assert(!w39g.ok && /原版变量/.test(w39g.message), "39.5b 不带 allowVanilla 的通用通道仍拒绝原版根");
+let u39f = api39.undoCheatModValue("player-self", "trait:farm_stage");
+assert(u39f.ok && V.farm_stage === fsBefore39, "39.5b farm_stage 回退还原 " + fsBefore39 + ", 实际 " + V.farm_stage);
 // 39.6) 表达式求值器：复杂 and/or/嵌套/全局函数兜底不崩
 const tKylar39 = findT39("Stockholm Syndrome: Kylar");
 V.syndromekylar = 1; V.location = "prison";
@@ -5419,7 +5457,7 @@ try {
   assert(r4.ok === false && r4.message.indexOf("均未怀孕") !== -1, "58.18 数值不足时孕育意愿如实说明不达成（" + r4.message + "）");
   /* 数值充足 → 内置原版公式路径（vanillaComputeStatus）判达成 */
   global.setup.specialClothesSets = { f1: { shop: ["forest"] }, f2: { shop: ["forest"] } };
-  global.setup.specialClothes = [{ name: "f1", sets: ["forest"] }, { name: "f2", sets: ["forest"] }];
+  global.setup.specialClothes = [{ name: "f1-item", sets: ["f1"] }, { name: "f2-item", sets: ["f2"] }];
   V8.specialClothes = [];
   V8.gwylanTalked = [];
   V8.gwylanSeen = [];
@@ -6251,6 +6289,27 @@ try {
   const u633 = api63.mbCEVanillaExtUndo("title");
   assert(u633.ok === true && V63.NPCName[2].title === "high elk" && V63.NPCName[1].title === "high elk",
     "63.21 回退还原 Remy / Harper / Avery 三个头衔");
+
+  // 63.21b v2.3.3 一键解锁全部成就：按 setup.feats 全集直写，只写缺的，allSaves 同步，回退只删本次新增
+  global.setup.feats = { "Feat A": { title: "Feat A" }, "Feat B": { title: "Feat B" }, "Feat C": { title: "Feat C" } };
+  const keepDate = new Date(2020, 0, 1);
+  V63.feats = { currentSave: { "Feat A": keepDate }, allSaves: { "Feat A": keepDate } };
+  const fs63 = api63.mbCEVanillaFeatsState();
+  assert(fs63.total === 3 && fs63.current === 1 && fs63.hasFeats === true, "63.21b 成就状态回读：全集 3 / 本档 1");
+  const uf63 = api63.mbCEVanillaFeatsUnlock();
+  assert(uf63.ok === true && uf63.added === 2 && V63.feats.currentSave["Feat B"] !== undefined && V63.feats.currentSave["Feat C"] !== undefined,
+    "63.21b 一键解锁：补 2 项（A 已有不动）");
+  assert(V63.feats.currentSave["Feat A"] === keepDate && V63.feats.allSaves["Feat B"] !== undefined && Object.keys(V63.feats.allSaves).length === 3,
+    "63.21b 已有时间戳保持原样；allSaves 同步 3 项");
+  const uf63b = api63.mbCEVanillaFeatsUnlock();
+  assert(uf63b.ok === true && uf63b.added === 0 && /本已全部解锁/.test(uf63b.message), "63.21b 重复点击 → 不重复写入并说明");
+  const nu63 = api63.mbCEVanillaExtUndo("feats");
+  assert(nu63.ok === true && V63.feats.currentSave["Feat B"] === undefined && V63.feats.currentSave["Feat C"] === undefined && V63.feats.currentSave["Feat A"] === keepDate,
+    "63.21b 回退只删本次新增 2 项，原有 A 保留");
+  global.setup.feats = {};
+  const uf63c = api63.mbCEVanillaFeatsUnlock();
+  assert(uf63c.ok === false && /未找到成就定义表/.test(uf63c.message), "63.21b setup.feats 为空 → 明确拒绝");
+  delete global.setup.feats;
 
   // 63.22 非飞升线：只写 Remy，不动 Harper/Avery
   V63.avery_fate = "saved";

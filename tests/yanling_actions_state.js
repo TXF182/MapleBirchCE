@@ -162,7 +162,8 @@ assert(/未知天气类型/.test(api.yanlingWeather("snow").msg), "未知类型 
 const wOk = api.yanlingWeather("thunderstorm");
 assert(wOk.ok === true && /雷暴/.test(wOk.msg), "合法类型 → 中文名回显");
 assert(weatherArgs && weatherArgs[0] === "thunderstorm" && weatherArgs[1] === true, "调用 setWeather(type, true)（强制切换）");
-assert(Object.keys(api.YANLING_WEATHER).length === 4, "天气映射表 4 档（clear / heavyClouds / heavyPrecipitation / thunderstorm）");
+assert(Object.keys(api.YANLING_WEATHER).length === 7 && ["clear","lightClouds","heavyClouds","lightPrecipitation","heavyPrecipitation","storm","thunderstorm"].every(function (k) { return !!api.YANLING_WEATHER[k]; }),
+  "天气映射表 7 档（对齐原版 0.5.12.13 Weather.genSettings.weatherTypes，v2.3.3 由 4 档补齐）");
 
 /* ================= 8. NPC 槽位解析 ================= */
 section("8 yanlingNpc 与 Gwylan / Kylar / Whitney");
@@ -328,10 +329,13 @@ V.daily = { gwylan: {} };
 V.gwylan = { request: { event: "jewel", items: [] }, requestCount: 2, timer: {} };
 const rq = api.yanlingGwylanRequestDone();
 assert(rq.ok === true && V.gwylan.requestDone === true && V.gwylan.requestCount === 3, "完成委托 → requestDone=true + requestCount++");
-assert(V.daily.gwylan.request === true, "当日 request 标记 true（同 widget 393001）");
+assert(V.daily.gwylan.requestCompleted === true, "当日 requestCompleted 标记 true（原版 3201）");
 assert(V.gwylan.timer.jewel === 5000 + 14 * 86400, "event 冷却 +14 天（同 widget 393052）");
 assert(V.gwylan.request && Object.keys(V.gwylan.request).length === 0, "request 清空（393056）");
 assert(!!V.mbCE_wrote["yanling:gwylan_request_done"], "留痕写入");
+
+V.gwylan = { get request() { throw new Error("kw"); } };
+assert(/写入异常/.test(api.yanlingGwylanRequestDone().msg), "底层抛错 → 包装为写入异常（不崩页）");
 
 V.gwylan = {};
 assert(/尚未开启格威岚线/.test(api.yanlingGwylanPetBed().msg), "无 timer → 拒绝");

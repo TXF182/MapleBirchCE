@@ -370,7 +370,8 @@ function traitWriteValue(t, V, path, raw) {
 	if (isNaN(num)) { return { ok: false, message: "请输入数字（当前值 " + (safeGetObj(V, path) === undefined ? "?" : safeGetObj(V, path)) + "）" }; }
 	var before = safeGetObj(V, path);
 	/* v1.8.12：保留原始字符串传给 cheatWriteValue，使 +N / -N 相对语法生效（parseFloat 仅作合法性校验） */
-	var res = cheatWriteValue("player-self", "trait:" + path, "value_set", path, raw, "number");
+	/* v2.3.3：末参 allowVanilla=true —— farm_stage 等原版根此前「获取」能写、「改数值」被 04b 原版保护拒绝，口径统一为都走留痕通道 */
+	var res = cheatWriteValue("player-self", "trait:" + path, "value_set", path, raw, "number", undefined, undefined, undefined, true);
 	if (!res || !res.ok) { return { ok: false, message: "写入失败：" + (res && res.message ? res.message : "未知错误") }; }
 	var after = safeGetObj(V, path);
 	return { ok: true, message: "「" + traitDisplayName(t, V) + "」数值 " + path + "：" + (before === undefined ? "?" : before) + " → " + after + "（可回退）" };

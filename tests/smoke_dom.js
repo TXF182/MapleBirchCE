@@ -542,6 +542,15 @@ const placeStageBtn = placesPane.querySelector('.mce-inner button[data-place="st
 assert(!!placeStageBtn, "场景页「地点」子页签按钮存在（jsdom）");
 placeStageBtn.click();
 assert(placesPane.textContent.indexOf("市政改造") !== -1 && placesPane.textContent.indexOf("拉满") !== -1, "点击「地点」页签 → 地点阶段任务区渲染（jsdom），实际 " + placesPane.textContent.slice(0, 80));
+/* v2.3.3：地点阶段 6 组改可折叠（默认展开，点组头收起，状态持久化到 mbCEUiState.collapsed） */
+const stageHeads = [].slice.call(placesPane.querySelectorAll(".mce-grp-t.mce-collapse-head")).filter(function (h) { return /▾|▸/.test(h.textContent); });
+assert(stageHeads.length >= 6, "地点阶段 6 组都有折叠组头，实际 " + stageHeads.length);
+const head0 = stageHeads[0], body0 = head0.parentNode.querySelector(".mce-grp-body");
+assert(body0 && body0.getAttribute("data-collapsed") === "0" && /^▾/.test(head0.textContent), "默认展开（data-collapsed=0，箭头 ▾）");
+head0.click();
+assert(body0.getAttribute("data-collapsed") === "1" && /^▸/.test(head0.textContent), "点组头 → 收起（data-collapsed=1，箭头 ▸）");
+head0.click();
+assert(body0.getAttribute("data-collapsed") === "0", "再点 → 展开");
 /* renderPlaces 重建 pane 子节点 → 按钮被替换，需重新查询（旧引用 classList 不更新） */
 const stageBtnNew = placesPane.querySelector('.mce-inner button[data-place="stage"]');
 assert(!!stageBtnNew && stageBtnNew.classList.contains("mce-active"), "「地点」页签 classList 含 mce-active（真实 classList.toggle 语义）");
@@ -684,7 +693,10 @@ assert(ylSad.length === 1, "「施虐 / 受虐拉满」按钮存在");
 if (ylSad[0]) { ylSad[0].click(); }
 assert(V.sadism === 1000 && V.masochism === 1000, "点击后 $sadism / $masochism = 1000，实际 " + V.sadism + "/" + V.masochism);
 const ylWx = [].slice.call(document.querySelector('[data-pane="yanling"]').querySelectorAll("button")).filter(function (b) { return b.textContent.indexOf("切到「") !== -1; });
-assert(ylWx.length === 4, "天气 4 档按钮齐备（晴 / 阴云 / 大雨大雪 / 雷暴），实际 " + ylWx.length);
+assert(ylWx.length === 7, "天气 7 档按钮齐备（原版 weatherTypes 全表：晴 / 少云 / 阴云 / 小雨小雪 / 大雨大雪 / 暴风 / 雷暴），实际 " + ylWx.length);
+["少云", "小雨 / 小雪", "暴风"].forEach(function (zh) {
+  assert(ylWx.some(function (b) { return b.textContent.indexOf("「" + zh + "」") !== -1; }), "天气按钮含「" + zh + "」");
+});
 const ylBanish = [].slice.call(document.querySelector('[data-pane="yanling"]').querySelectorAll("button")).filter(function (b) { return b.textContent.indexOf("格威岚 · 放逐 9 天") !== -1; });
 assert(ylBanish.length === 1, "「格威岚 · 放逐 9 天」按钮存在（原版 scorned 线语义）");
 
@@ -806,7 +818,7 @@ assert(JSON.stringify(ylFp.secs) === JSON.stringify([
   "⑧|角色放逐", "⑨|监狱庇护", "⑬|格威岚 · 森林商店", "⑭|绝望轮回 · 结局与成就",
   "⑪|艾弗里办公室（补）", "⑫|作弊模式", "|"
 ]), "言灵页业务区块编号+标题指纹与拆分前一致，实际 " + JSON.stringify(ylFp.secs));
-assert(ylFp.btnCount === 79 && ylFp.btnHash === "67d492d5726d", "言灵页按钮数+文案哈希与拆分前一致（v2.2.7 有意改「精液补满」「奶量补满（上限 6000）」两条文案，故哈希随之更新），实际 " + ylFp.btnCount + " / " + ylFp.btnHash);
+assert(ylFp.btnCount === 82 && ylFp.btnHash === "9fff5bb5d720", "言灵页按钮数+文案哈希与拆分前一致（v2.2.7 改两条文案；v2.3.3 天气 4 档→7 档 +3 钮），实际 " + ylFp.btnCount + " / " + ylFp.btnHash);
 V.mbCE_yanling = { noCross: true, noTrait: false };
 ylApi.yanlingInstall();
 const ylHookRef = window.isCrossdressing;
@@ -1113,7 +1125,24 @@ const uTitle = vcBtn(vcPane, "回退");
 assert(!!uTitle, "⑧ 头衔组出现「回退」按钮");
 uTitle.click();
 assert(V.NPCName[2].title === "high elk" && V.NPCName[1].title === "high elk", "点「回退」→ Remy / Harper 头衔还原");
+
+/* v2.3.3 ⑧-4 一键解锁全部成就：按 setup.feats 全集直写 + 回退只删新增 */
+const vcFeatsBk = V.feats;
+global.setup.feats = { "Feat A": { title: "Feat A" }, "Feat B": { title: "Feat B" } };
+V.feats = { currentSave: { "Feat A": new Date(2020, 0, 1) } };
+vcPane = vcRender();
+const bFeats = vcBtn(vcPane, "一键解锁全部成就");
+assert(!!bFeats, "⑧-4 成就组含「一键解锁全部成就」按钮");
+bFeats.click();
+assert(V.feats.currentSave["Feat B"] !== undefined && !!V.mbCE_wrote["vcore:feats"], "点「一键解锁全部成就」→ 缺的成就写入 + vcore:feats 留痕");
+assert(/本档已解锁 2 \/ 2/.test(vcPane.textContent), "点后局部刷新：本档已解锁 2 / 2");
+const uFeats = vcBtn(vcPane, "回退");
+assert(!!uFeats, "⑧-4 成就组出现「回退」按钮");
+uFeats.click();
+assert(V.feats.currentSave["Feat B"] === undefined && V.feats.currentSave["Feat A"] !== undefined, "点「回退」→ 只删本次新增的成就");
 vcPane.remove();
+global.setup.feats = {};
+if (vcFeatsBk === undefined) { delete V.feats; } else { V.feats = vcFeatsBk; }
 
 /* 收尾还原（避免污染后续用例） */
 if (vcBk.crime === undefined) { delete V.crime; } else { V.crime = vcBk.crime; }
@@ -1622,7 +1651,7 @@ setTimeout(function () {
   const spane = document.querySelector('[data-pane="mods"]');
   assert(spane.textContent.indexOf("○ 童贞") !== -1 || spane.textContent.indexOf("● 童贞") !== -1, "搜索「童贞」时收起组的匹配行可见（懒渲染搜索边界），实际前 120 字 " + spane.textContent.slice(0, 120));
   api.mbCEUiSave({ filter: "" });
-  /* ---------- 15. v1.9.2 玩家真实路径自查：本体 111 键全量渲染 + 剧情进度控件真实点击 + 救星三按钮真实点击 ---------- */
+  /* ---------- 15. v1.9.2 玩家真实路径自查：本体 116 键全量渲染 + 剧情进度控件真实点击 + 救星三按钮真实点击 ---------- */
   try {
     /* 原版 HTML 优先（MCE_DOL_HTML 可覆盖），缺失回退 tests/fixtures/scenes-widget.twee：
        两者都没有才算失败（fixture 已入库，缺失=仓库坏了，不再 SKIP）。 */
@@ -1658,8 +1687,10 @@ setTimeout(function () {
       /* v1.9.4：折叠状态持久化到 mbCEUiState.collapsed（13 节展开过会污染）——重置后验证默认收起 */
       api.mbCEUiSave({ collapsed: {} });
       const sptxt = clickTabSafe("scenes");
-      assert(sptxt.indexOf("THREW") === -1, "15 本体 111 键全量渲染不崩（THREW 检测）");
-      assert(sptxt.indexOf("原版剧情（游戏本体注册，117 场景）") !== -1, "15 原版区计数 = 117（本体 110 真实键 + v2.2.8 初见 7 条归原版），实际 " + sptxt.slice(sptxt.indexOf("原版剧情"), sptxt.indexOf("原版剧情") + 60));
+      assert(sptxt.indexOf("THREW") === -1, "15 本体 116 键全量渲染不崩（THREW 检测）");
+      const sceneDefsForCount = (api.getScenesDefs() || {}).defs || {};
+      const expectedVanilla = Object.keys(sceneDefsForCount).filter(function (k) { return api.isVanillaSceneKey(k); }).length;
+      assert(sptxt.indexOf("原版剧情（游戏本体注册，" + expectedVanilla + " 场景）") !== -1, "15 原版区计数 = " + expectedVanilla + "（按实际 $scenes 键动态计算：0.5.12.13=117 / 0.5.13.8=123），实际 " + sptxt.slice(sptxt.indexOf("原版剧情"), sptxt.indexOf("原版剧情") + 60));
       assert(sptxt.indexOf("MOD 剧情（第三方模组注册，3 场景）") !== -1, "15 MOD 区计数 = 3（widget 注入 1 + 运行时注入 1 + EXTRA 非角色 1；格威岚 13 归独立角色组），实际 " + sptxt.slice(sptxt.indexOf("MOD 剧情"), sptxt.indexOf("MOD 剧情") + 60));
       /* v1.9.16：角色译名统一——Alex 分组标题「亚历克斯」→「艾利克斯」（与 01-core 角色名表一致） */
       assert(sptxt.indexOf("艾利克斯 Alex") !== -1 && sptxt.indexOf("亚历克斯 Alex") === -1, "15 角色译名：Alex 分组标题 = 艾利克斯 Alex（修复前显示 亚历克斯），实际 " + sptxt.slice(sptxt.indexOf("艾利克斯"), sptxt.indexOf("艾利克斯") + 30));

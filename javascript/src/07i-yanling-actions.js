@@ -229,12 +229,8 @@
 	}
 
 	/* 天气：0.5 起走 window.setWeather（旧 $weather 已被 190032 unset，写它无效） */
-	var mbCEYanlingWeatherMap = {
-		clear: "晴",
-		heavyClouds: "阴云",
-		heavyPrecipitation: "大雨 / 大雪",
-		thunderstorm: "雷暴"
-	};
+	var mbCEYanlingWeatherMap = { clear: "晴", lightClouds: "少云", heavyClouds: "阴云",
+		lightPrecipitation: "小雨 / 小雪", heavyPrecipitation: "大雨 / 大雪", storm: "暴风", thunderstorm: "雷暴" };
 	function mbCEYanlingWeather(type) {
 		try {
 			if (typeof window === "undefined" || typeof window.setWeather !== "function") {

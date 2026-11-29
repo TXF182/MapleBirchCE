@@ -12,6 +12,8 @@
 			a.mbCEVanillaAntiqueSpecials = mbCEVanillaAntiqueSpecials;
 			a.MCE_VANILLA_SPECIAL_ANTIQUES = MCE_VANILLA_SPECIAL_ANTIQUES;
 			a.mbCEVanillaRemyScar = mbCEVanillaRemyScar;
+		a.mbCEVanillaFeatsUnlock = mbCEVanillaFeatsUnlock;
+		a.mbCEVanillaFeatsState = mbCEVanillaFeatsState;
 			a.mbCEVanillaExtState = mbCEVanillaExtState;
 			a.mbCEVanillaExtUndo = mbCEVanillaExtUndo;
 			a.mbCERenderVanillaExt = mbCERenderVanillaExt;

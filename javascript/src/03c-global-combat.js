@@ -108,9 +108,15 @@
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			var cat = Array.isArray(setup.specialClothes) ? setup.specialClothes : [];
 			cat.forEach(function (item) {
-				if (!item || !item.name) { return; }
-				var set = sets[item.name];
-				if (!set || !Array.isArray(set.shop) || set.shop.indexOf("forest") === -1) { return; }
+				if (!item || !item.name || !Array.isArray(item.sets)) { return; }
+				/* 衣服→套装关系在 item.sets（数组）；拿衣服名查套装表永远查不到，
+				   会导致「解了衣服但爱意只有一半」——2026-11-29 按原版
+				   getUnlockedSpecialSets 口径修正。 */
+				var forest = item.sets.some(function (g) {
+					var def = sets[g];
+					return def && Array.isArray(def.shop) && def.shop.indexOf("forest") !== -1;
+				});
+				if (!forest) { return; }
 				var entry = null, i;
 				for (i = 0; i < V.specialClothes.length; i++) {
 					if (V.specialClothes[i] && V.specialClothes[i].name === item.name) { entry = V.specialClothes[i]; break; }
@@ -121,6 +127,7 @@
 				}
 				entry.unlocked = Math.max(Number(entry.unlocked || 0), 2);
 			});
+			if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
 		} catch (e) { mbCECatch("combat:forestClothesUnlock", e); }
 	}
 	function clearGwylanWary() {
@@ -151,8 +158,24 @@
 			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; }
 		});
 		var unlocked = 0;
-		if (Array.isArray(V.specialClothes)) {
-			V.specialClothes.forEach(function (c) { if (c && Number(c.unlocked) >= 2) { unlocked += 1; } });
+		if (typeof mbCEGwylanUnlockedSetKeys === "function") {
+			unlocked = mbCEGwylanUnlockedSetKeys(V).length;
+		} else if (Array.isArray(V.specialClothes)) {
+			/* 兜底副本：整套解锁才算 1 套（衣服名 ≠ 套装名，按 item.sets 归组） */
+			var owned = {}, groups = {};
+			V.specialClothes.forEach(function (c) { if (c && c.name && Number(c.unlocked) >= 2) { owned[c.name] = 1; } });
+			(Array.isArray(setup.specialClothes) ? setup.specialClothes : []).forEach(function (item) {
+				if (!item || !item.name || !Array.isArray(item.sets)) { return; }
+				item.sets.forEach(function (g) {
+					var def = sets[g];
+					if (!def || !Array.isArray(def.shop) || def.shop.indexOf("forest") === -1) { return; }
+					if (!groups[g]) { groups[g] = []; }
+					groups[g].push(item.name);
+				});
+			});
+			Object.keys(groups).forEach(function (g) {
+				if (groups[g].length && groups[g].every(function (n) { return owned[n]; })) { unlocked += 1; }
+			});
 		}
 		var talked = 0;
 		if (Array.isArray(V.gwylanTalked)) {

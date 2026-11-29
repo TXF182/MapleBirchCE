@@ -1,4 +1,23 @@
 /* 职责：阶段页 —— 数据卡 + 双层内层标签 */
+	/* 格威岚的爱意是原版每次进段重算的派生值（已解锁森林套装 + 已讲套装），
+	   直接写 npc.love 必被覆盖 → 改走 mbCEGwylanSetLove（只动 $gwylanTalked / $specialClothes）。 */
+	function mbCEStageIsGwylanLove(name, def) {
+		return String(name).toLowerCase() === "gwylan" && def && def.key === "love"
+			&& typeof mbCEGwylanSetLove === "function";
+	}
+	function mbCEStageShownValue(npc, name, def) {
+		if (mbCEStageIsGwylanLove(name, def)) { return mbCEGwylanLoveInfo().love; }
+		return statValue(npc, name, def);
+	}
+	function mbCEStageWrite(npc, name, def, val) {
+		if (mbCEStageIsGwylanLove(name, def)) {
+			var r = mbCEGwylanSetLove(val);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			return;
+		}
+		writeStat(npc, name, def, val);
+	}
+
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */
 	function renderStagePane() {
 		var pane = root.querySelector('[data-pane="stage"]');
@@ -33,17 +52,17 @@
 		defs.forEach(function (def) {
 			var row = el("div", "mce-statrow");
 			row.appendChild(el("span", "mce-label", def.label));
-			row.appendChild(el("span", "mce-value", String(statValue(npc, curName, def))));
+			row.appendChild(el("span", "mce-value", String(mbCEStageShownValue(npc, curName, def))));
 			var m10 = el("button", MCE_CLS.btn, "-10");
 			m10.type = "button";
 			m10.addEventListener("click", function () {
-				writeStat(npc, curName, def, statValue(npc, curName, def) - 10);
+				mbCEStageWrite(npc, curName, def, mbCEStageShownValue(npc, curName, def) - 10);
 				renderStagePane();
 			});
 			var p10 = el("button", MCE_CLS.btn, "+10");
 			p10.type = "button";
 			p10.addEventListener("click", function () {
-				writeStat(npc, curName, def, statValue(npc, curName, def) + 10);
+				mbCEStageWrite(npc, curName, def, mbCEStageShownValue(npc, curName, def) + 10);
 				renderStagePane();
 			});
 			row.appendChild(m10);
@@ -57,8 +76,13 @@
 		fillBtn.title = "爱意/情欲/支配/服从/信任 → 100，警戒/嫉妒 → 0（自定义属性取注册上限）";
 		fillBtn.addEventListener("click", function () {
 			var n = fillStats(npc, curName);
+			var extra = "";
+			if (String(curName).toLowerCase() === "gwylan" && typeof mbCEGwylanLoveMax === "function") {
+				var rl = mbCEGwylanLoveMax();
+				extra = "；" + rl.message;
+			}
 			renderStagePane();
-			setStatus("已补齐「" + displayNameEx(curName) + "」" + n + " 项数值", MCE_CLS.ok);
+			setStatus("已补齐「" + displayNameEx(curName) + "」" + n + " 项数值" + extra, MCE_CLS.ok);
 		});
 		var romBtn = el("button", "mce-btn mce-gold", "一键解锁全部恋爱阶段");
 		romBtn.type = "button";

@@ -186,28 +186,6 @@
 			map[k].dom = 0;
 		});
 	}
-	function mbCEPGTentacleState(V) {
-		if (!V.tentacles || typeof V.tentacles !== "object") { V.tentacles = { max: 0, active: 0 }; }
-		V.tentacles.max = 2;
-		V.tentacles.active = 2;
-	}
-	function mbCEPGTentacleBase(st, V) {
-		if (st.meta.tentacleBase) { return st.meta.tentacleBase; }
-		var base = {};
-		MB_CE_PG_CORE_STATS.forEach(function (p) { base[p] = Number(V[p]) || 0; });
-		st.meta.tentacleBase = base;
-		return base;
-	}
-	function mbCEPGTentacleTick(V, st) {
-		if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
-		if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
-		if (st.on.tentacle_grow !== 1) { return; }
-		var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
-		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
-			if ((Number(V[p]) || 0) < target) { V[p] = target; }
-		});
-	}
 	function mbCEPGInnerDay(st) {
 		st.meta.eternalLevel = Math.min(20, (Number(st.meta.eternalLevel) || 0) + 1);
 	}

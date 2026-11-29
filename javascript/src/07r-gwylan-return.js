@@ -134,4 +134,32 @@
 			mbCEVanillaEconUiUndoGrid(body, redraw, [[MCE_GWYLAN_WAIT_KEY, "回退消失期"]]);
 		};
 		redraw();
+		mbCEGwylanLoveRender(pane);
+	}
+	/* 阶段页区块：格威岚的爱意（游戏内显示「兴趣」）不是可直写数值，
+	   原版进段会按「已解锁森林套装 + 已讲套装」重算；这里给出真实来源与两条一键入口。 */
+	function mbCEGwylanLoveRender(pane) {
+		if (!pane || typeof mbCEGwylanLoveInfo !== "function") { return; }
+		var body = mceNewGroup(pane, "格威岚 · 兴趣与故事", "爱意 = 已解锁森林特装套装 + 已讲过的套装；原版每次进段重算，直写数值无效");
+		var redraw = function () {
+			mbCEVanillaEconUiClear(body);
+			var info = mbCEGwylanLoveInfo();
+			mbCEVanillaEconUiKv(body, [
+				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"],
+				["已解锁套装", info.unlocked + " / " + info.total],
+				["已讲套装", info.talked + " / " + info.total],
+				["警惕扣减", info.wary > 1 ? "wary=" + info.wary + "（-2×wary）" : "无"]
+			]);
+			var g = mceBtnGrid(body);
+			mbCEVanillaEconUiBtn(g, "兴趣拉满（解锁特装 + 补全故事）", "mce-gold", function () {
+				mbCEVanillaEconUiRun(mbCEGwylanLoveMax(), redraw);
+			});
+			mbCEVanillaEconUiBtn(g, "跳过今日讲故事限制", "mce-gold", function () {
+				mbCEVanillaEconUiRun(mbCEGwylanTalkSkip(), redraw);
+			});
+			body.appendChild(mceFoldHint("「改天再听更多故事」= 原版 $daily.gwylan.clothesTalk 满 3 件后置 enoughTalk；"
+				+ "这里把当日计数压到 -1000 并解锁标记，只当日有效，跨日自动恢复 3 件限制。"
+				+ "兴趣停在 50% 是因为只解锁了衣服、没补已讲套装；停在 80% 多半是阶段回放临时补的故事，离开商店会还原。"));
+		};
+		redraw();
 	}

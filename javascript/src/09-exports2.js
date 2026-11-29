@@ -295,6 +295,7 @@
 				/* v1.4.5 角色一览恋爱候选过滤 */
 				isLoveCandidate: isLoveCandidate,
 				addLoveInterest: addLoveInterest,
+				ensureLoveAliasFunctions: ensureLoveAliasFunctions,
 				/* v1.5.0 誓言修复 + NPC 特质获取 */
 				getVowStatus: getVowStatus,
 				fixVows: fixVows,

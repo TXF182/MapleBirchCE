@@ -27,6 +27,25 @@
 		return Array.isArray(list) ? list : [];
 	}
 	/* 原生恋爱 NPC 判定（不走 Maplebirch 注册池，如阿电：V.loveInterest / setup.loveAlias / T.npcConfig 标记） */
+	/* 兼容修复（0.5.12.13 实机报错）：原版 <<social>> / text.js 把 setup.loveAlias[name] 当函数调用，
+	   但部分第三方模组（如 Cheat Extended 1.20.x）会把别名表改成字符串/数字，导致
+	   “setup.loveAlias[T.npcData.nam] is not a function” 在 Gwylan Hypnosis End、Forest Shop Entrance 等段落炸掉。
+	   这里只做幂等归一：非函数条目包成 () => String(原值)；已有函数原样保留，不改任何角色的显示文案。 */
+	function ensureLoveAliasFunctions() {
+		var fixed = 0;
+		try {
+			if (typeof setup === "undefined" || !setup) { return 0; }
+			if (typeof setup.loveAlias === "function") { return 0; }
+			if (!setup.loveAlias || typeof setup.loveAlias !== "object") { setup.loveAlias = {}; }
+			Object.keys(setup.loveAlias).forEach(function (k) {
+				var v = setup.loveAlias[k];
+				if (typeof v === "function") { return; }
+				setup.loveAlias[k] = function () { return v == null ? "Love" : String(v); };
+				fixed += 1;
+			});
+		} catch (e) { return fixed; }
+		return fixed;
+	}
 	function checkNativeLove(name) {
 		try {
 			var V = getV();

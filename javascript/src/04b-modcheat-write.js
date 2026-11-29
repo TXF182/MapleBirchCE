@@ -36,13 +36,18 @@
 		return !!(path && mbCEAdapterPaths[path]);
 	}
 	/* varPath 解析：父级对象链必须存在（禁止写入 undefined 对象）；叶子允许缺失（正常初始化）。 */
+	/* 原版根拦截：v2.3.3 allowVanilla=true 放行（仅特质条件数值通道——「获取」能写、「改数值」却拒绝的口径不一致） */
+	/** @returns {boolean} */
+	function mbCEVanillaRootBlocked(root, path, allowVanilla) {
+		return !allowVanilla && cheatIsVanillaRoot(root) && !mbCEIsDeclaredAdapterPath(path);
+	}
 	/** @returns {{ok: false, reason: string, root?: string, path?: string} | {ok: true, parent: any, leaf: string, exists: boolean}} */
-	function cheatResolvePath(path) {
+	function cheatResolvePath(path, allowVanilla) {
 		var V = getV();
 		if (!V) { return { ok: false, reason: "存档变量不可用" }; }
 		var parts = String(path || "").split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, reason: "空路径" }; }
-		if (cheatIsVanillaRoot(parts[0]) && !mbCEIsDeclaredAdapterPath(path)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
+		if (mbCEVanillaRootBlocked(parts[0], path, allowVanilla)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {
@@ -103,7 +108,7 @@
 	/* 通用写入执行器（幂等防崩）：类型校验 + 保留下限 + 留痕（保留首次 before，回退可还原）。
 	   v1.9.10 用户需求：数值上限不钳制——声明 max 仅作 UI 参考范围提示，写入原样落档
 	   （模组自身 clamp 由其源码负责；CE 不做面板上限拦截）。下限仍钳 0 防负值破坏。 */
-	function cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData) {
+	function cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla) {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, message: "存档变量不可用" }; }
@@ -112,7 +117,7 @@
 			   lurker / attitude / fert 的 res.message（TS18047）。 */
 			var pureNo = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo) { return pureNo; }
-			var r = cheatResolvePath(path);
+			var r = cheatResolvePath(path, allowVanilla);
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };
@@ -219,13 +224,15 @@
 			var key = "cheat:" + modId + ":" + itemKey;
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
-			var r = cheatResolvePath(rec.path);
+			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */
+			var av = String(itemKey).indexOf("trait:") === 0;
+			var r = cheatResolvePath(rec.path, av);
 			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + rec.path + "）" }; }
 			var skipped = [], i, s, sr;
 			if (Array.isArray(rec.sync)) {
 				for (i = rec.sync.length - 1; i >= 0; i--) {
 					s = rec.sync[i];
-					sr = cheatResolvePath(s.path);
+					sr = cheatResolvePath(s.path, av);
 					if (sr.ok !== true) { skipped.push(s.path); continue; }
 					if (s.had) { sr.parent[sr.leaf] = s.before; } else { try { delete sr.parent[sr.leaf]; } catch (e) { sr.parent[sr.leaf] = undefined; } }
 				}
