@@ -1,4 +1,11 @@
 /* 职责：角色一览卡片 —— 按类型分子页 / 搜索实时过滤 / 懒建卡片 */
+	/* v2.3.4：角色卡数值用真实 <b> 节点（el() 走 textContent，拼标签字符串会原样显示） */
+	function mbCECardStat(label, val) {
+		var sp = el("span", "");
+		sp.appendChild(el("span", "", label + " "));
+		sp.appendChild(el("b", "", String(val)));
+		return sp;
+	}
 	/* ---- 角色一览卡片（v1.9.0：按类型拆子页面，按钮展开/收起） ---- */
 	/* v1.9.29 角色页搜索词（mbCEUiLoad 恢复时同步；input 实时过滤后重建卡片） */
 	var charSearch = "";
@@ -43,10 +50,10 @@
 			top.appendChild(badge);
 			card.appendChild(top);
 			var stats = el("div", "mce-card-stats");
-			stats.appendChild(el("span", "", "爱意 <b>" + statValue(npc, name, STAT_DEFS[0]) + "</b>"));
-			stats.appendChild(el("span", "", "支配 <b>" + statValue(npc, name, STAT_DEFS[2]) + "</b>"));
-			stats.appendChild(el("span", "", "情欲 <b>" + statValue(npc, name, STAT_DEFS[1]) + "</b>"));
-			stats.appendChild(el("span", "", "警戒 <b>" + statValue(npc, name, STAT_DEFS[5]) + "</b>"));
+			stats.appendChild(mbCECardStat("爱意", statValue(npc, name, STAT_DEFS[0])));
+			stats.appendChild(mbCECardStat("支配", statValue(npc, name, STAT_DEFS[2])));
+			stats.appendChild(mbCECardStat("情欲", statValue(npc, name, STAT_DEFS[1])));
+			stats.appendChild(mbCECardStat("警戒", statValue(npc, name, STAT_DEFS[5])));
 			card.appendChild(stats);
 			card.addEventListener("click", function () {
 				curName = name;

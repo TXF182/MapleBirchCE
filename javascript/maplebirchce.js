@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.3";
+	var MCE_VERSION = "2.3.4";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -984,7 +984,7 @@
 		var n = 0;
 		chars.forEach(function (name) {
 			var npc = findNpc(name);
-			n += fillStats(npc, name);
+			n += mbCEFillStatsTracked(name, npc);
 		});
 		return { characters: chars.length, stats: n };
 	}
@@ -1571,12 +1571,15 @@
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 		} catch (e) { /* 留痕失败不影响本次恋爱写入结果（留痕仅供回退） */ }
 	}
-	function recordVanillaWrite(key) {
+	function recordVanillaWrite(key, snap) {
 		try {
 			var V = getV();
 			if (!V) { return; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
-			V.mbCE_wrote["vanilla:" + key] = { type: "vanilla", key: key, npc: "Gwylan", t: Date.now() };
+			var rk = "vanilla:" + key;
+			var prev = V.mbCE_wrote[rk];
+			/* v2.3.4：连带记录写入前的关键快照（首次写入前），回退时一并还原，避免「回退只撤阶段标志」 */
+			V.mbCE_wrote[rk] = { type: "vanilla", key: key, npc: "Gwylan", t: Date.now(), snap: (prev && prev.snap) ? prev.snap : snap };
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 		} catch (e) { /* 留痕失败不影响原版写入结果（留痕仅供回退） */ }
 	}
@@ -1753,11 +1756,44 @@
 			return { key: s.key, label: s.label, desc: s.desc, ok: !!data.okMap[s.key] };
 		});
 	}
+	/* v2.3.4：原版恋爱写入前的关键状态快照（只存被本通道改动的键，specialClothes 解锁不回收） */
+	/* 单个键写入前快照：had=false 表示原本没有该键；对象值深拷贝 */
+	function mbCESnapGrab(out, p, val) {
+		var had = val !== undefined, v = val;
+		if (had && v && typeof v === "object") { try { v = JSON.parse(JSON.stringify(v)); } catch (e) { v = Array.isArray(v) ? v.slice() : v; } }
+		out[p] = { had: had, v: v };
+	}
+	/* 角色 dom/lust 快照（按名字找 NPCName 下标，找不到不写） */
+	function mbCESnapNpc(out, name, V) {
+		try {
+			var nl = V.NPCName;
+			if (!Array.isArray(nl)) { return; }
+			var k = String(name).toLowerCase();
+			for (var i = 0; i < nl.length; i++) {
+				var n = nl[i];
+				if (n && n.nam && String(n.nam).toLowerCase() === k) {
+					mbCESnapGrab(out, "NPCName." + i + ".dom", n.dom);
+					mbCESnapGrab(out, "NPCName." + i + ".lust", n.lust);
+				}
+			}
+		} catch (e) { /* 快照失败按缺失处理，不阻断写入 */ }
+	}
+	function mbCESnapVanillaStage(name) {
+		var V = getV(), out = {};
+		if (!V) { return out; }
+		try { mbCESnapGrab(out, "gwylanSeen", V.gwylanSeen); mbCESnapGrab(out, "gwylanTalked", V.gwylanTalked); mbCESnapGrab(out, "gwylan", V.gwylan); } catch (e) {}
+		try {
+			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", V.weekly.gwylanNoHeat); }
+		} catch (e) {}
+		mbCESnapNpc(out, name, V);
+		return out;
+	}
 	function completeVanillaStage(name, key) {
 		if (!hasVanillaRomance(name)) { return { ok: false, message: "该角色没有原版恋爱阶段系统" }; }
 		var npc = findNpc(name);
 		if (!npc) { return { ok: false, message: "未找到该角色运行时对象（V.NPCName）" }; }
 		var V = getV();
+		var snap = mbCESnapVanillaStage(name);
 		try {
 			if (key === "ritual_sex") {
 				gwylanSeenAdd("ritual_sex");
@@ -1806,7 +1842,7 @@
 		} catch (e) {
 			return { ok: false, message: "执行异常：" + mbCEErr(e) };
 		}
-		recordVanillaWrite(key);
+		recordVanillaWrite(key, snap);
 		var data = readVanillaStageData();
 		var ok = !!data.okMap[key];
 		if (key === "wantsPregnancy" && !ok) {
@@ -4527,10 +4563,17 @@ function mbCEFertRenderChildren(container) {
 				/* v1.9.10：上限不再钳制（声明 max 仅参考）；写低值不受影响 */
 			} else if (type === "boolean") {
 				val = (val === true || val === 1 || val === "1" || val === "true" || val === "on");
+			} else if (type === "json") {
+				/* v2.3.4：数组/整块快照（scenePassages / 特质数组）按原样写入；不做字符串化 */
+				val = raw;
 			} else {
 				val = String(val);
 			}
 			var before = r.parent[r.leaf];
+			/* json 快照必须先深拷贝：后续原地 push/splice 会连带改掉 before，回退就丢了原状 */
+			if (type === "json" && before && typeof before === "object") {
+				try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = before.slice ? before.slice() : before; }
+			}
 			var prev = V.mbCE_wrote && V.mbCE_wrote["cheat:" + modId + ":" + itemKey];
 			/* 留痕语义与地点通道一致：before 始终保留「首次面板写入前」状态（含 undefined=原本无字段），
 			   用 in 判断避免二次写入把 before 覆盖成当前值、回退丢失删除语义 */
@@ -4546,6 +4589,7 @@ function mbCEFertRenderChildren(container) {
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
 			var recKey = "cheat:" + modId + ":" + itemKey;
 			V.mbCE_wrote[recKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: val, t: Date.now() };
+			if (allowVanilla) { V.mbCE_wrote[recKey].av = true; }
 			/* v2.2.2：联动键快照并入同一条留痕，undo 才能连带还原；二次写入沿用首次 sync（与 before 同语义） */
 			var syncLog = (prev && Array.isArray(prev.sync)) ? prev.sync.slice() : [];
 			applyCheatSync(V, syncData, val, syncLog); /* 联动修正（主写入成功后） */
@@ -4555,6 +4599,23 @@ function mbCEFertRenderChildren(container) {
 		} catch (e) {
 			return { ok: false, message: "操作异常：" + mbCEErr(e) };
 		}
+	}
+	/* v2.3.4：直接写入后的补记留痕（写入方已改值，本函数只落 before/after，不改值）。
+	   用于阶段数值 / 剧情段落 / 特质条件这些历史直写通道；before 沿用「首次面板写入前」语义。 */
+	function mbCETrackValue(modId, itemKey, path, before, after, allowVanilla) {
+		try {
+			var V = getV();
+			if (!V) { return false; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+			var key = "cheat:" + modId + ":" + itemKey;
+			var prev = V.mbCE_wrote[key];
+			if (prev && "before" in prev) { before = prev.before; }
+			/** @type {any} */ var rec = { type: "cheat", modId: modId, op: "value_set", path: path, before: before, after: after, t: Date.now() };
+			if (allowVanilla) { rec.av = true; }
+			V.mbCE_wrote[key] = rec;
+			mbCEWroteTrim(V);
+			return true;
+		} catch (e) { return false; }
 	}
 	/* 列表型写入（v1.4.0 扩展）：varPath 指向字符串数组，on=true 追加 / on=false 移除；
 	   留痕 before/after 为数组快照（before 保留首次面板写入前状态）。 */
@@ -4609,7 +4670,7 @@ function mbCEFertRenderChildren(container) {
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
 			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */
-			var av = String(itemKey).indexOf("trait:") === 0;
+			var av = String(itemKey).indexOf("trait:") === 0 || rec.av === true;
 			var r = cheatResolvePath(rec.path, av);
 			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + rec.path + "）" }; }
 			var skipped = [], i, s, sr;
@@ -5581,7 +5642,11 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 				msgs.push(r3 && r3.ok ? "弹药 " + cap : "弹药写入失败");
 			}
 		}
-		return { ok: allOk, message: "已获得「" + WEAPON_LABEL[w] + "」：" + msgs.join("，") };
+		/* v2.3.4：失败/待确认时不再以「已获得」开头（原先误导为成功） */
+		if (!allOk) {
+			return { ok: false, message: "获得「" + WEAPON_LABEL[w] + "」未完成：" + msgs.join("，") };
+		}
+		return { ok: true, message: "已获得「" + WEAPON_LABEL[w] + "」：" + msgs.join("，") };
 	}
 	function grantAllWeapons() {
 		var done = 0, fails = [];
@@ -6400,15 +6465,23 @@ function mbCEAddTraitIncludes(V, info, wrote) {
 	if (!Array.isArray(arr)) {
 		try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
 	}
-	if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
+	var before = Array.isArray(arr) ? arr.slice() : undefined;
+	if (arr && arr.indexOf(info.includes) === -1) {
+		arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes);
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
+	}
 }
 /* 移除 includes 段：从 $backgroundTraits 数组删掉目标（不存在则不写） */
 function mbCERemoveTraitIncludes(V, info, wrote) {
 	if (!info.includes) { return; }
 	var arr = safeGetObj(V, "backgroundTraits");
 	if (!Array.isArray(arr)) { return; }
+	var before = arr.slice();
 	var idx2 = arr.indexOf(info.includes);
-	if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
+	if (idx2 !== -1) {
+		arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes);
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
+	}
 }
 /* 获取特质：has 全部比较变量写满足值；includes 目标 push 进数组；无可写条件 → 强制获得标记 */
 function grantTrait(t, V, C) {
@@ -6432,8 +6505,10 @@ function mbCEMarkForcedTrait(V, t, wrote) {
 	try {
 		if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
 		var fk = forcedTraitKey(t);
+		var before = V.mbCE_forcedTraits.slice();
 		if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
 			V.mbCE_forcedTraits.push(fk);
+			if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", before, V.mbCE_forcedTraits.slice(), true); }
 			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + (wrote.length ? "（条件变量写入后仍未判定拥有，已补强制标记）" : ""));
 		} else {
 			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
@@ -6448,7 +6523,11 @@ function revokeTrait(t, V, C) {
 		try {
 			var fl = V.mbCE_forcedTraits;
 			var idx = fl.indexOf(forcedTraitKey(t));
-			if (idx !== -1) { fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t))); }
+			if (idx !== -1) {
+				var beforeFl = fl.slice();
+				fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t)));
+				if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", beforeFl, fl.slice(), true); }
+			}
 		} catch (e) {}
 	}
 	mbCERemoveTraitIncludes(V, info, wrote);
@@ -6471,42 +6550,42 @@ function traitWriteSatisfy(V, path, op, valRaw) {
 	/* 十二巡修复：isnot 语义是「不等于」——满足 isnot true → 写 false；isnot false → 写 true；
 	   isnot undefined → 写 1；isnot N → 写 N-1。此前与 is 共用分支导致布尔写反 */
 	if (op === "isnot") {
-		if (String(valRaw) === "true") { setPathVal(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "false") { setPathVal(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "undefined") { setPathVal(V, path, 1); return path + "=1"; }
-		setPathVal(V, path, num - 1); return path + "=" + (num - 1);
+		if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
+		if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
+		if (String(valRaw) === "undefined") { traitSetPath(V, path, 1); return path + "=1"; }
+		traitSetPath(V, path, num - 1); return path + "=" + (num - 1);
 	}
-	if (String(valRaw) === "true") { setPathVal(V, path, true); return path + "=true"; }
-	if (String(valRaw) === "false") { setPathVal(V, path, false); return path + "=false"; }
+	if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
+	if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
 	if (String(valRaw) === "undefined") { return null; }
-	if (isNaN(num)) { setPathVal(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-	if (op === "lte") { setPathVal(V, path, num); return path + "=" + num; }
-	if (op === "lt") { setPathVal(V, path, num - 1); return path + "=" + (num - 1); }
+	if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
+	if (op === "lte") { traitSetPath(V, path, num); return path + "=" + num; }
+	if (op === "lt") { traitSetPath(V, path, num - 1); return path + "=" + (num - 1); }
 	/* 四巡自查修复：gt（严格大于）条件满足值必须是 num+1——此前与 gte/is 共用写 num，
 	   写后 "x > num" 恒 false → 获取按钮显示已写但判定仍「未获得」
 	   （原版受影响特质：Purity Boost $featsPurityBoost gt 0、Bratty $submissive lte 850 and gt 500） */
-	if (op === "gt") { setPathVal(V, path, num + 1); return path + "=" + (num + 1); }
-	setPathVal(V, path, num); return path + "=" + num;
+	if (op === "gt") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
+	traitSetPath(V, path, num); return path + "=" + num;
 }
 function traitWriteUnsatisfy(V, path, op, valRaw) {
 	/** @type {any} */ var num = (String(valRaw) === "true" || String(valRaw) === "false") ? null : parseFloat(String(valRaw).replace(/["']/g, ""));
 	/* 十二巡修复：移除时让 isnot 条件变 false——isnot true → 写 true；isnot false → 写 false；
 	   isnot undefined → 写 undefined（属性值为 undefined 时 undefined !== undefined 为 false）；isnot N → 写 N */
 	if (op === "isnot") {
-		if (String(valRaw) === "true") { setPathVal(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "false") { setPathVal(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "undefined") { setPathVal(V, path, undefined); return path + "=undefined"; }
+		if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
+		if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
+		if (String(valRaw) === "undefined") { traitSetPath(V, path, undefined); return path + "=undefined"; }
 		/* v2.0.6：isnot 非布尔/非数字字符串值（"banned"/"none"）→ 写回该字符串本身，
 		   使 `x !== "banned"` 为假；此前落 num-1 = NaN，会让面板显示的「已移除」失效 */
-		if (isNaN(num)) { setPathVal(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-		setPathVal(V, path, num); return path + "=" + num;
+		if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
+		traitSetPath(V, path, num); return path + "=" + num;
 	}
-	if (String(valRaw) === "true") { setPathVal(V, path, false); return path + "=false"; }
-	if (String(valRaw) === "false") { setPathVal(V, path, true); return path + "=true"; }
-	if (isNaN(num)) { setPathVal(V, path, ""); return path + '=""'; }
-	if (op === "lte") { setPathVal(V, path, num + 1); return path + "=" + (num + 1); }
-	if (op === "lt") { setPathVal(V, path, num); return path + "=" + num; }
-	setPathVal(V, path, 0); return path + "=0";
+	if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
+	if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
+	if (isNaN(num)) { traitSetPath(V, path, ""); return path + '=""'; }
+	if (op === "lte") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
+	if (op === "lt") { traitSetPath(V, path, num); return path + "=" + num; }
+	traitSetPath(V, path, 0); return path + "=0";
 }
 function setPathVal(V, path, val) {
 	var parts = String(path).split(".");
@@ -6516,6 +6595,18 @@ function setPathVal(V, path, val) {
 		cur = cur[parts[i]];
 	}
 	cur[parts[parts.length - 1]] = val;
+}
+/* v2.3.4：特质条件变量写入 + 留痕；setPathVal 保持纯写入（锁定 tick 等共用方不该产生特质留痕） */
+function traitSetPath(V, path, val) {
+	var parts = String(path).split("."), cur = V, i;
+	for (i = 0; i < parts.length - 1; i++) {
+		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
+		cur = cur[parts[i]];
+	}
+	var leaf = parts[parts.length - 1], before = cur[leaf];
+	if (before && typeof before === "object") { try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = Array.isArray(before) ? before.slice() : before; } }
+	setPathVal(V, path, val);
+	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + path, path, before, val, true); }
 }
 /* 编译本体特质表（懒执行） */
 function compileVanillaTraits() {
@@ -8709,6 +8800,13 @@ function mbCEShell4Init() {
 	} catch (e) { /* 无障碍初始化失败不阻断面板 */ }
 }
 /* 职责：角色一览卡片 —— 按类型分子页 / 搜索实时过滤 / 懒建卡片 */
+	/* v2.3.4：角色卡数值用真实 <b> 节点（el() 走 textContent，拼标签字符串会原样显示） */
+	function mbCECardStat(label, val) {
+		var sp = el("span", "");
+		sp.appendChild(el("span", "", label + " "));
+		sp.appendChild(el("b", "", String(val)));
+		return sp;
+	}
 	/* ---- 角色一览卡片（v1.9.0：按类型拆子页面，按钮展开/收起） ---- */
 	/* v1.9.29 角色页搜索词（mbCEUiLoad 恢复时同步；input 实时过滤后重建卡片） */
 	var charSearch = "";
@@ -8753,10 +8851,10 @@ function mbCEShell4Init() {
 			top.appendChild(badge);
 			card.appendChild(top);
 			var stats = el("div", "mce-card-stats");
-			stats.appendChild(el("span", "", "爱意 <b>" + statValue(npc, name, STAT_DEFS[0]) + "</b>"));
-			stats.appendChild(el("span", "", "支配 <b>" + statValue(npc, name, STAT_DEFS[2]) + "</b>"));
-			stats.appendChild(el("span", "", "情欲 <b>" + statValue(npc, name, STAT_DEFS[1]) + "</b>"));
-			stats.appendChild(el("span", "", "警戒 <b>" + statValue(npc, name, STAT_DEFS[5]) + "</b>"));
+			stats.appendChild(mbCECardStat("爱意", statValue(npc, name, STAT_DEFS[0])));
+			stats.appendChild(mbCECardStat("支配", statValue(npc, name, STAT_DEFS[2])));
+			stats.appendChild(mbCECardStat("情欲", statValue(npc, name, STAT_DEFS[1])));
+			stats.appendChild(mbCECardStat("警戒", statValue(npc, name, STAT_DEFS[5])));
 			card.appendChild(stats);
 			card.addEventListener("click", function () {
 				curName = name;
@@ -8896,13 +8994,50 @@ function mbCEShell4Init() {
 		if (mbCEStageIsGwylanLove(name, def)) { return mbCEGwylanLoveInfo().love; }
 		return statValue(npc, name, def);
 	}
+	function mbCEStageStats(name) { return (typeof statDefsFor === "function") ? statDefsFor(name) : []; }
+	/* 角色在 V.NPCName 的下标：留痕路径必须落到存档真实对象上才能回退 */
+	function mbCEStageNpcIndex(name, npc) {
+		try {
+			var nl = getV().NPCName;
+			if (!Array.isArray(nl)) { return -1; }
+			var k = String(name || "").toLowerCase();
+			for (var i = 0; i < nl.length; i++) {
+				if (nl[i] === npc) { return i; }
+				if (nl[i] && nl[i].nam && String(nl[i].nam).toLowerCase() === k) { return i; }
+			}
+		} catch (e) { /* 查询失败按不可留痕处理，退回直写 */ }
+		return -1;
+	}
+	/* v2.3.4：阶段数值统一走留痕通道（cheatWriteValue + allowVanilla），回退中心可撤销 */
+	function mbCEStageStatWrite(name, npc, def, val) {
+		if (!npc || !def) { return { ok: false, message: "缺少角色或属性定义" }; }
+		var min = def.min != null ? def.min : 0;
+		var v = Math.max(min, Math.round(Number(val) || 0));
+		var idx = mbCEStageNpcIndex(name, npc);
+		if (idx < 0) { writeStat(npc, name, def, v); return { ok: true, tracked: false, after: npc[def.key] }; }
+		/** @type {any} */ var r = cheatWriteValue("stage", "stage:" + String(name).toLowerCase() + ":" + def.key,
+			"value_set", "NPCName." + idx + "." + def.key, v, "number", min, def.max, null, true);
+		if (r && r.ok && r.after === undefined) { r.after = npc[def.key]; }
+		return r || { ok: false, message: "写入失败" };
+	}
+	/* 一键补齐（阶段页 / 全局页共用）：逐项走留痕，返回成功项数 */
+	function mbCEFillStatsTracked(name, npc) {
+		var n = 0;
+		mbCEStageStats(name).forEach(function (def) { /* 属性清单按角色取，custom 由 statDefsFor 合并 */
+			var cur = statValue(npc, name, def);
+			var r = mbCEStageStatWrite(name, npc, def, def.fill != null ? def.fill : cur);
+			if (r && r.ok) { n += 1; }
+		});
+		return n;
+	}
 	function mbCEStageWrite(npc, name, def, val) {
 		if (mbCEStageIsGwylanLove(name, def)) {
 			var r = mbCEGwylanSetLove(val);
 			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
 			return;
 		}
-		writeStat(npc, name, def, val);
+		/** @type {any} */ var w = mbCEStageStatWrite(name, npc, def, val);
+		if (w && w.ok === false && !w.pending) { setStatus(w.message, MCE_CLS.err); }
 	}
 
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */
@@ -8962,7 +9097,7 @@ function mbCEShell4Init() {
 		fillBtn.type = "button";
 		fillBtn.title = "爱意/情欲/支配/服从/信任 → 100，警戒/嫉妒 → 0（自定义属性取注册上限）";
 		fillBtn.addEventListener("click", function () {
-			var n = fillStats(npc, curName);
+			var n = mbCEFillStatsTracked(curName, npc);
 			var extra = "";
 			if (String(curName).toLowerCase() === "gwylan" && typeof mbCEGwylanLoveMax === "function") {
 				var rl = mbCEGwylanLoveMax();
@@ -11173,17 +11308,25 @@ function mbCETryOnShell(nm, V2) {
 		while ((m = re.exec(src)) !== null) { vals.push(m[1]); }
 		return vals;
 	}
+	function sceneTrackKey(def) { return def.key || def.name || def.startPassage || "?"; }
 	function completeScene(def) {
 		var V = getV();
-		var arr = V.scenePassages;
-		if (!Array.isArray(arr)) { arr = []; V.scenePassages = arr; }
+		var hadArr = Array.isArray(V.scenePassages);
+		var before = hadArr ? V.scenePassages.slice() : undefined;
+		var arr = hadArr ? V.scenePassages.slice() : [];
+		var added = 0;
 		function push(v) {
-			if (typeof v === "string" && v && arr.indexOf(v) === -1) { arr.push(v); }
+			if (typeof v === "string" && v && arr.indexOf(v) === -1) { arr.push(v); added += 1; }
 		}
 		var vals = sceneUnlockValues(def);
 		vals.forEach(push);
 		if (def.startPassage) { push(def.startPassage); }
 		(def.passages || []).forEach(push);
+		if (added > 0) {
+			V.scenePassages = arr;
+			/* v2.3.4：整表快照留痕（before 深拷贝，回退中心可还原到解锁前） */
+			mbCETrackValue("scenes", "scene:" + sceneTrackKey(def), "scenePassages", before, arr.slice(), true);
+		}
 		var st = sceneStatus(def);
 		var ok = st.state === "pass";
 		/* v1.4.8：unlocked 解锁标记（scenePassages.includes 字面量）已写入即达成——
@@ -11348,33 +11491,52 @@ function mbCETryOnShell(nm, V2) {
 		for (; i < segs.length - 1; i++) { if (o === null || typeof o !== "object") { return undefined; } o = o[segs[i]]; }
 		return o === null || typeof o !== "object" ? undefined : o[segs[i]];
 	}
-	function setDotPath(varPath, val) {
+	function mbCEDeepCopy(v) {
+		if (v && typeof v === "object") { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; } }
+		return v;
+	}
+	function mbCEDotParent(varPath, create) {
 		var segs = String(varPath || "").split("."), o = getV(), i = 0;
-		for (; i < segs.length - 1; i++) { var k = segs[i]; if (o === null || typeof o !== "object") { return; } if (typeof o[k] !== "object" || o[k] === null) { o[k] = {}; } o = o[k]; }
-		if (o !== null && typeof o === "object") { o[segs[i]] = val; }
+		for (; i < segs.length - 1; i++) {
+			var k = segs[i];
+			if (!o || typeof o !== "object") { return null; }
+			if (create && (!o[k] || typeof o[k] !== "object")) { o[k] = {}; }
+			o = o[k];
+		}
+		if (!o || typeof o !== "object") { return null; }
+		return { o: o, leaf: segs[i] };
+	}
+	function setDotPath(varPath, val, itemKey) {
+		var p = mbCEDotParent(varPath, true);
+		if (!p) { return; }
+		var before = mbCEDeepCopy(p.o[p.leaf]);
+		p.o[p.leaf] = val;
+		/* v2.3.4：剧情进度应用也进回退中心（原为裸写） */
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, val, true); }
 	}
 	/* 一次性剧情动作（对应 item.action） */
 	function applyRolePlotAction(action) {
 		var V = getV(); if (!V) { return "状态对象不可用"; }
 		if (action === "partyGuests") {
-			if (typeof V.avery_party !== "object" || V.avery_party === null) { V.avery_party = {}; }
-			if (!Array.isArray(V.avery_party.guests)) { V.avery_party.guests = []; }
+			var guests = (V.avery_party && Array.isArray(V.avery_party.guests)) ? V.avery_party.guests.slice() : [];
 			["lounge", "display", "garden", "pool", "atrium"].forEach(function (g) {
-				if (V.avery_party.guests.indexOf(g) === -1) { V.avery_party.guests.push(g); }
+				if (guests.indexOf(g) === -1) { guests.push(g); }
 			});
-			return "已补全派对来宾区域记录（" + V.avery_party.guests.join("/") + "）";
+			setDotPath("avery_party.guests", guests, "partyGuests");
+			return "已补全派对来宾区域记录（" + guests.join("/") + "）";
 		}
 		if (action === "kylarWatch") {
-			V.kylarwatched = 1;
-			V.kylarwatchedtimer = 2;
+			setDotPath("kylarwatched", 1, "kylarWatch");
+			setDotPath("kylarwatchedtimer", 2, "kylarWatchTimer");
 			return "已进入被监视状态（街上走动即触发凯拉尔监视事件链）";
 		}
 		if (action === "kylarSeen") {
-			if (!Array.isArray(V.kylarSeen)) { V.kylarSeen = []; }
+			var seen = Array.isArray(V.kylarSeen) ? V.kylarSeen.slice() : [];
 			["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"].forEach(function (t) {
-				if (V.kylarSeen.indexOf(t) === -1) { V.kylarSeen.push(t); }
+				if (seen.indexOf(t) === -1) { seen.push(t); }
 			});
-			return "已补全凯拉尔剧情标记（" + V.kylarSeen.length + " 项）";
+			setDotPath("kylarSeen", seen, "kylarSeen");
+			return "已补全凯拉尔剧情标记（" + seen.length + " 项）";
 		}
 		return "未知动作";
 	}
@@ -21459,18 +21621,26 @@ function mbCEGwylanStagePlay(n) {
 }
 /* 跳过“下一次仪式还要等 N 天”：原版 widgets.twee:281 只看 $gwylan.timer.ritual 与当天差值；
    清零后 289 行走 ritualSexIntro 分支，直接出现仪式链接。保留 timer 其它字段。 */
+/* 取 $gwylan.timer（不存在返回 null，不建壳） */
+function mbCEGwylanRitualTimer(V) {
+	var g = V && V.gwylan;
+	if (!g || typeof g !== "object") { return null; }
+	var t = g.timer;
+	return (t && typeof t === "object") ? t : null;
+}
 function mbCEGwylanRitualSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var t0 = mbCEGwylanRitualTimer(V);
+	var before = t0 ? t0.ritual : undefined;
+	/* 本来就可开始：不建对象、不写键，避免「未改动」却留下结构（v2.3.4） */
+	if (!(Number(before) > 0)) {
+		return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+	}
 	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
 	if (!V.gwylan.timer || typeof V.gwylan.timer !== "object") { V.gwylan.timer = {}; }
-	var had = Object.prototype.hasOwnProperty.call(V.gwylan.timer, "ritual");
-	var before = V.gwylan.timer.ritual;
 	V.gwylan.timer.ritual = 0;
-	if (had && Number(before) > 0) {
-		return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
-	}
-	return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+	return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
 }
 /* 读/补一个对象字段；返回可写对象，避免主函数里堆 `!x || typeof x !== object` 分支。 */
 function mbCEGwylanEnsureObj(owner, key) {
@@ -21549,19 +21719,36 @@ function mbCEGwylanRequestDone() {
    81 行 $daily.gwylan.hypnosis（每天一次，所有催眠服务共用）；171 行 $hypnosisTimers[$phase].time > max/2
    （“效果仍强”只挡当前 phase）。这里只清每日标记 + 压 insight（解决幻觉）的计时，
    不动 peace/slumber/devotion 等其它效果，避免副作用。 */
+/* 只读判断：今日标记是否要清、insight 计时是否过半（不建壳） */
+function mbCEGwylanDaily(V) {
+	var d = V.daily;
+	return (d && typeof d === "object" && d.gwylan && typeof d.gwylan === "object") ? d.gwylan : null;
+}
+function mbCEGwylanInsightCap(V) {
+	var t = V.hypnosisTimers;
+	var e = (t && typeof t === "object") ? t.insight : null;
+	if (!e) { return { cap: NaN, time: NaN }; }
+	var max0 = Number(e.max), time0 = Number(e.time);
+	if (!isFinite(max0) || max0 <= 0 || !isFinite(time0)) { return { cap: NaN, time: NaN }; }
+	return { cap: Math.floor(max0 / 2), time: time0 };
+}
+function mbCEGwylanHypnoState(V) {
+	var dg = mbCEGwylanDaily(V), ic = mbCEGwylanInsightCap(V);
+	return { cleared: !!(dg && dg.hypnosis), cap: ic.cap, capNeeded: isFinite(ic.cap) && ic.time > ic.cap };
+}
 function mbCEGwylanHypnoSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var st = mbCEGwylanHypnoState(V);
+	if (!st.cleared && !st.capNeeded) {
+		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
+	}
 	var daily = mbCEGwylanEnsureObj(V, "daily");
 	var dg = mbCEGwylanEnsureObj(daily, "gwylan");
-	var clearedDaily = !!dg.hypnosis;
 	dg.hypnosis = false;
 	var timers = mbCEGwylanEnsureObj(V, "hypnosisTimers");
 	var note = mbCEGwylanCapTimer(timers.insight);
-	if (!clearedDaily && !note) {
-		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
-	}
-	return { ok: true, message: "催眠冷却已跳过（" + (clearedDaily ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
+	return { ok: true, message: "催眠冷却已跳过（" + (st.cleared ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
 }
 
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */
@@ -21672,9 +21859,10 @@ function mbCEGwylanUnlockClothes(V) {
 /* 把全部森林套装写进 $gwylanTalked（= 原版「都讲过了」）；返回新增条数 */
 function mbCEGwylanFillTalked(V) {
 	var sets = mbCEGwylanForestSets();
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : null;
 	var n = 0;
 	sets.forEach(function (k) {
+		if (!talk) { talk = []; V.gwylanTalked = talk; }
 		if (talk.indexOf(k) === -1) { talk.push(k); n += 1; }
 	});
 	return n;
@@ -25267,11 +25455,41 @@ function mbCEUndoNative(key) {
 	return { ok: !!okN, msg: okN ? "已从恋人卡槽移除「" + nm + "」" : "回退未生效（恋爱状态可能已被原版改写）" };
 }
 
-/* vanilla：原版恋爱阶段（rec.key / rec.npc 优先，缺省从 key 反推） */
+/* 原版恋爱阶段回退（rec.key / rec.npc 优先，缺省从 key 反推）；v2.3.4 连带还原写入前快照 */
 function mbCEUndoVanilla(key, rec) {
 	var vk = rec.key || key.replace(/^vanilla:/, "");
-	var r5 = /** @type {any} */ (undoVanillaStage(rec.npc || "Gwylan", vk));
-	return { ok: !!(r5 && r5.ok), msg: (r5 && (r5.message || r5.msg)) || "原版阶段回退失败" };
+	var r5 = /** @type {any} */ (undoVanillaStage(rec.npc || "Gwylan", vk)) || {};
+	var snap = mbCEVanillaSnapRestore(rec);
+	var msg5 = r5.message || r5.msg || (r5.ok ? "原版阶段已回退" : "原版阶段回退失败");
+	if (snap.count > 0) { msg5 += "；已还原写入前快照 " + snap.count + " 项"; }
+	return { ok: !!(r5.ok || snap.count > 0), msg: msg5 };
+}
+/* 单条快照落位：had=true 写回（对象深拷贝），had=false 删叶子；父路径缺失则跳过 */
+function mbCESnapClone(v) {
+	if (!v || typeof v !== "object") { return v; }
+	try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; }
+}
+function mbCESnapApplyOne(V, p, cell) {
+	if (!cell) { return false; }
+	var segs = String(p).split("."), o = V, i;
+	for (i = 0; i < segs.length - 1; i++) { if (!o || typeof o !== "object") { return false; } o = o[segs[i]]; }
+	if (!o || typeof o !== "object") { return false; }
+	var leaf = segs[segs.length - 1];
+	if (!cell.had) {
+		try { delete o[leaf]; } catch (eD) { o[leaf] = undefined; }
+		return true;
+	}
+	o[leaf] = mbCESnapClone(cell.v);
+	return true;
+}
+/* 快照还原：不做留痕（回退动作本身不产生新记录） */
+function mbCEVanillaSnapRestore(rec) {
+	try {
+		if (!rec || !rec.snap || typeof rec.snap !== "object") { return { ok: true, count: 0 }; }
+		var V = getV(), n = 0;
+		Object.keys(rec.snap).forEach(function (p) { if (mbCESnapApplyOne(V, p, rec.snap[p])) { n += 1; } });
+		return { ok: true, count: n };
+	} catch (e) { return { ok: false, count: 0 }; }
 }
 
 /* vcore：v2.0.9 需求②③④：原版档案 / 收藏 / 头衔三项整块写入（07l-vanilla-ext.js）
@@ -26945,7 +27163,7 @@ function mbCEExportPlayerGame() {
 				sceneAnchorMeta: sceneAnchorMeta,
 				pendingPreconds: pendingPreconds,
 				precondDone: precondDone,
-				fillStats: fillStats,
+				fillStats: fillStats, fillStatsTracked: mbCEFillStatsTracked, stageStatWrite: mbCEStageStatWrite,
 				statDefsFor: statDefsFor,
 				globalFill: globalFill,
 				globalRomance: globalRomance,

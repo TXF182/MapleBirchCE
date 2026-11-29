@@ -86,9 +86,10 @@ function mbCEGwylanUnlockClothes(V) {
 /* 把全部森林套装写进 $gwylanTalked（= 原版「都讲过了」）；返回新增条数 */
 function mbCEGwylanFillTalked(V) {
 	var sets = mbCEGwylanForestSets();
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : null;
 	var n = 0;
 	sets.forEach(function (k) {
+		if (!talk) { talk = []; V.gwylanTalked = talk; }
 		if (talk.indexOf(k) === -1) { talk.push(k); n += 1; }
 	});
 	return n;

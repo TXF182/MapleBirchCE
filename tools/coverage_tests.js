@@ -208,7 +208,10 @@ const TESTS = [
   "tests/event_calendar.js",
   /* v2.3.0 玩家的游戏（07y）：63 项注册/唯一 id/7 分组、默认状态、逐项与子开关、全开全关恢复默认、
      四套预设、特质注册、财神 ×4/×0.5/×16、tick 全属性/技能/状态/战斗/三形/每日成长、真实页面 62 卡。 */
-  "tests/player_game_state.js"
+  "tests/player_game_state.js",
+  /* v2.3.4 写入留痕：剧情解锁整表快照、阶段页 ±10/一键补齐、特质获取条件、武器失败文案、
+     原版恋爱回退快照（含不回收服装的语义）。 */
+  "tests/ledger_write_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

@@ -143,10 +143,17 @@
 				/* v1.9.10：上限不再钳制（声明 max 仅参考）；写低值不受影响 */
 			} else if (type === "boolean") {
 				val = (val === true || val === 1 || val === "1" || val === "true" || val === "on");
+			} else if (type === "json") {
+				/* v2.3.4：数组/整块快照（scenePassages / 特质数组）按原样写入；不做字符串化 */
+				val = raw;
 			} else {
 				val = String(val);
 			}
 			var before = r.parent[r.leaf];
+			/* json 快照必须先深拷贝：后续原地 push/splice 会连带改掉 before，回退就丢了原状 */
+			if (type === "json" && before && typeof before === "object") {
+				try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = before.slice ? before.slice() : before; }
+			}
 			var prev = V.mbCE_wrote && V.mbCE_wrote["cheat:" + modId + ":" + itemKey];
 			/* 留痕语义与地点通道一致：before 始终保留「首次面板写入前」状态（含 undefined=原本无字段），
 			   用 in 判断避免二次写入把 before 覆盖成当前值、回退丢失删除语义 */
@@ -162,6 +169,7 @@
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
 			var recKey = "cheat:" + modId + ":" + itemKey;
 			V.mbCE_wrote[recKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: val, t: Date.now() };
+			if (allowVanilla) { V.mbCE_wrote[recKey].av = true; }
 			/* v2.2.2：联动键快照并入同一条留痕，undo 才能连带还原；二次写入沿用首次 sync（与 before 同语义） */
 			var syncLog = (prev && Array.isArray(prev.sync)) ? prev.sync.slice() : [];
 			applyCheatSync(V, syncData, val, syncLog); /* 联动修正（主写入成功后） */
@@ -171,6 +179,23 @@
 		} catch (e) {
 			return { ok: false, message: "操作异常：" + mbCEErr(e) };
 		}
+	}
+	/* v2.3.4：直接写入后的补记留痕（写入方已改值，本函数只落 before/after，不改值）。
+	   用于阶段数值 / 剧情段落 / 特质条件这些历史直写通道；before 沿用「首次面板写入前」语义。 */
+	function mbCETrackValue(modId, itemKey, path, before, after, allowVanilla) {
+		try {
+			var V = getV();
+			if (!V) { return false; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+			var key = "cheat:" + modId + ":" + itemKey;
+			var prev = V.mbCE_wrote[key];
+			if (prev && "before" in prev) { before = prev.before; }
+			/** @type {any} */ var rec = { type: "cheat", modId: modId, op: "value_set", path: path, before: before, after: after, t: Date.now() };
+			if (allowVanilla) { rec.av = true; }
+			V.mbCE_wrote[key] = rec;
+			mbCEWroteTrim(V);
+			return true;
+		} catch (e) { return false; }
 	}
 	/* 列表型写入（v1.4.0 扩展）：varPath 指向字符串数组，on=true 追加 / on=false 移除；
 	   留痕 before/after 为数组快照（before 保留首次面板写入前状态）。 */
@@ -225,7 +250,7 @@
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
 			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */
-			var av = String(itemKey).indexOf("trait:") === 0;
+			var av = String(itemKey).indexOf("trait:") === 0 || rec.av === true;
 			var r = cheatResolvePath(rec.path, av);
 			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + rec.path + "）" }; }
 			var skipped = [], i, s, sr;

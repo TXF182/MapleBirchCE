@@ -228,7 +228,7 @@ assert(/催眠/.test(skip.message), "催眠跳过返回中文结果");
 delete V.daily;
 delete V.hypnosisTimers;
 skip = api.gwylanHypnoSkip();
-assert(skip.ok === true && V.daily.gwylan.hypnosis === false, "缺 daily/hypnosisTimers 时也能安全补建并清标记");
+assert(skip.ok === true && !V.daily && !V.hypnosisTimers, "缺 daily/hypnosisTimers 时不崩，也不凭空建壳（无副作用）");
 
 V.gwylan = { stage: 0, wary: 0, progress: 3, timer: { ritual: 999 } };
 V.daily = { gwylan: { hypnosis: true } };

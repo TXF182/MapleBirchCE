@@ -169,18 +169,26 @@ function mbCEGwylanStagePlay(n) {
 }
 /* 跳过“下一次仪式还要等 N 天”：原版 widgets.twee:281 只看 $gwylan.timer.ritual 与当天差值；
    清零后 289 行走 ritualSexIntro 分支，直接出现仪式链接。保留 timer 其它字段。 */
+/* 取 $gwylan.timer（不存在返回 null，不建壳） */
+function mbCEGwylanRitualTimer(V) {
+	var g = V && V.gwylan;
+	if (!g || typeof g !== "object") { return null; }
+	var t = g.timer;
+	return (t && typeof t === "object") ? t : null;
+}
 function mbCEGwylanRitualSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var t0 = mbCEGwylanRitualTimer(V);
+	var before = t0 ? t0.ritual : undefined;
+	/* 本来就可开始：不建对象、不写键，避免「未改动」却留下结构（v2.3.4） */
+	if (!(Number(before) > 0)) {
+		return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+	}
 	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
 	if (!V.gwylan.timer || typeof V.gwylan.timer !== "object") { V.gwylan.timer = {}; }
-	var had = Object.prototype.hasOwnProperty.call(V.gwylan.timer, "ritual");
-	var before = V.gwylan.timer.ritual;
 	V.gwylan.timer.ritual = 0;
-	if (had && Number(before) > 0) {
-		return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
-	}
-	return { ok: true, message: "仪式等待本来就可开始（timer.ritual=0），未改动其它字段" };
+	return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
 }
 /* 读/补一个对象字段；返回可写对象，避免主函数里堆 `!x || typeof x !== object` 分支。 */
 function mbCEGwylanEnsureObj(owner, key) {
@@ -259,19 +267,36 @@ function mbCEGwylanRequestDone() {
    81 行 $daily.gwylan.hypnosis（每天一次，所有催眠服务共用）；171 行 $hypnosisTimers[$phase].time > max/2
    （“效果仍强”只挡当前 phase）。这里只清每日标记 + 压 insight（解决幻觉）的计时，
    不动 peace/slumber/devotion 等其它效果，避免副作用。 */
+/* 只读判断：今日标记是否要清、insight 计时是否过半（不建壳） */
+function mbCEGwylanDaily(V) {
+	var d = V.daily;
+	return (d && typeof d === "object" && d.gwylan && typeof d.gwylan === "object") ? d.gwylan : null;
+}
+function mbCEGwylanInsightCap(V) {
+	var t = V.hypnosisTimers;
+	var e = (t && typeof t === "object") ? t.insight : null;
+	if (!e) { return { cap: NaN, time: NaN }; }
+	var max0 = Number(e.max), time0 = Number(e.time);
+	if (!isFinite(max0) || max0 <= 0 || !isFinite(time0)) { return { cap: NaN, time: NaN }; }
+	return { cap: Math.floor(max0 / 2), time: time0 };
+}
+function mbCEGwylanHypnoState(V) {
+	var dg = mbCEGwylanDaily(V), ic = mbCEGwylanInsightCap(V);
+	return { cleared: !!(dg && dg.hypnosis), cap: ic.cap, capNeeded: isFinite(ic.cap) && ic.time > ic.cap };
+}
 function mbCEGwylanHypnoSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var st = mbCEGwylanHypnoState(V);
+	if (!st.cleared && !st.capNeeded) {
+		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
+	}
 	var daily = mbCEGwylanEnsureObj(V, "daily");
 	var dg = mbCEGwylanEnsureObj(daily, "gwylan");
-	var clearedDaily = !!dg.hypnosis;
 	dg.hypnosis = false;
 	var timers = mbCEGwylanEnsureObj(V, "hypnosisTimers");
 	var note = mbCEGwylanCapTimer(timers.insight);
-	if (!clearedDaily && !note) {
-		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
-	}
-	return { ok: true, message: "催眠冷却已跳过（" + (clearedDaily ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
+	return { ok: true, message: "催眠冷却已跳过（" + (st.cleared ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
 }
 
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */

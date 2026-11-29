@@ -9,13 +9,50 @@
 		if (mbCEStageIsGwylanLove(name, def)) { return mbCEGwylanLoveInfo().love; }
 		return statValue(npc, name, def);
 	}
+	function mbCEStageStats(name) { return (typeof statDefsFor === "function") ? statDefsFor(name) : []; }
+	/* 角色在 V.NPCName 的下标：留痕路径必须落到存档真实对象上才能回退 */
+	function mbCEStageNpcIndex(name, npc) {
+		try {
+			var nl = getV().NPCName;
+			if (!Array.isArray(nl)) { return -1; }
+			var k = String(name || "").toLowerCase();
+			for (var i = 0; i < nl.length; i++) {
+				if (nl[i] === npc) { return i; }
+				if (nl[i] && nl[i].nam && String(nl[i].nam).toLowerCase() === k) { return i; }
+			}
+		} catch (e) { /* 查询失败按不可留痕处理，退回直写 */ }
+		return -1;
+	}
+	/* v2.3.4：阶段数值统一走留痕通道（cheatWriteValue + allowVanilla），回退中心可撤销 */
+	function mbCEStageStatWrite(name, npc, def, val) {
+		if (!npc || !def) { return { ok: false, message: "缺少角色或属性定义" }; }
+		var min = def.min != null ? def.min : 0;
+		var v = Math.max(min, Math.round(Number(val) || 0));
+		var idx = mbCEStageNpcIndex(name, npc);
+		if (idx < 0) { writeStat(npc, name, def, v); return { ok: true, tracked: false, after: npc[def.key] }; }
+		/** @type {any} */ var r = cheatWriteValue("stage", "stage:" + String(name).toLowerCase() + ":" + def.key,
+			"value_set", "NPCName." + idx + "." + def.key, v, "number", min, def.max, null, true);
+		if (r && r.ok && r.after === undefined) { r.after = npc[def.key]; }
+		return r || { ok: false, message: "写入失败" };
+	}
+	/* 一键补齐（阶段页 / 全局页共用）：逐项走留痕，返回成功项数 */
+	function mbCEFillStatsTracked(name, npc) {
+		var n = 0;
+		mbCEStageStats(name).forEach(function (def) { /* 属性清单按角色取，custom 由 statDefsFor 合并 */
+			var cur = statValue(npc, name, def);
+			var r = mbCEStageStatWrite(name, npc, def, def.fill != null ? def.fill : cur);
+			if (r && r.ok) { n += 1; }
+		});
+		return n;
+	}
 	function mbCEStageWrite(npc, name, def, val) {
 		if (mbCEStageIsGwylanLove(name, def)) {
 			var r = mbCEGwylanSetLove(val);
 			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
 			return;
 		}
-		writeStat(npc, name, def, val);
+		/** @type {any} */ var w = mbCEStageStatWrite(name, npc, def, val);
+		if (w && w.ok === false && !w.pending) { setStatus(w.message, MCE_CLS.err); }
 	}
 
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */
@@ -75,7 +112,7 @@
 		fillBtn.type = "button";
 		fillBtn.title = "爱意/情欲/支配/服从/信任 → 100，警戒/嫉妒 → 0（自定义属性取注册上限）";
 		fillBtn.addEventListener("click", function () {
-			var n = fillStats(npc, curName);
+			var n = mbCEFillStatsTracked(curName, npc);
 			var extra = "";
 			if (String(curName).toLowerCase() === "gwylan" && typeof mbCEGwylanLoveMax === "function") {
 				var rl = mbCEGwylanLoveMax();

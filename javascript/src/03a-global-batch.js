@@ -5,7 +5,7 @@
 		var n = 0;
 		chars.forEach(function (name) {
 			var npc = findNpc(name);
-			n += fillStats(npc, name);
+			n += mbCEFillStatsTracked(name, npc);
 		});
 		return { characters: chars.length, stats: n };
 	}

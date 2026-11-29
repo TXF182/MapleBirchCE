@@ -32,7 +32,7 @@ const MAP = [
 	{ dir: "dolmod0990", adapter: "dolmod", name: "DolMod-（人物附加与生活质量提升）", slug: "0.1.990" },
 	{ dir: "dw258", adapter: "deadwood-reblooms", name: "枯木逢春", slug: "2.5.8" },
 	{ dir: "farm108", adapter: "more-farm-upgrade", name: "More Farm Upgrade", slug: "1.0.8" },
-	{ dir: "fw562", adapter: "maplebirch-framework", name: "Maplebirch Framework", slug: "5.6.2", noKeys: "框架本体走 declOverride 兼容记录，不是 CHEAT_ADAPTERS 适配器，audit/resolve 不适用" },
+	{ dir: "fw563", adapter: "maplebirch-framework", name: "Maplebirch Framework", slug: "5.6.3", noKeys: "框架本体走 declOverride 兼容记录，不是 CHEAT_ADAPTERS 适配器，audit/resolve 不适用" },
 	{ dir: "mli0180", adapter: "more_love_interests", name: "More Love Interests", slug: "1.8.0" },
 	{ dir: "opt1121", adapter: "dol-optimization", name: "Dol-Optimization", slug: "1.1.2.1" },
 	{ dir: "rv146", adapter: "revelation-the-book-of-return", name: "归途之书", slug: "1.4.6" },

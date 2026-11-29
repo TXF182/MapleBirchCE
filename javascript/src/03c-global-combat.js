@@ -86,12 +86,15 @@
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 		} catch (e) { /* 留痕失败不影响本次恋爱写入结果（留痕仅供回退） */ }
 	}
-	function recordVanillaWrite(key) {
+	function recordVanillaWrite(key, snap) {
 		try {
 			var V = getV();
 			if (!V) { return; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
-			V.mbCE_wrote["vanilla:" + key] = { type: "vanilla", key: key, npc: "Gwylan", t: Date.now() };
+			var rk = "vanilla:" + key;
+			var prev = V.mbCE_wrote[rk];
+			/* v2.3.4：连带记录写入前的关键快照（首次写入前），回退时一并还原，避免「回退只撤阶段标志」 */
+			V.mbCE_wrote[rk] = { type: "vanilla", key: key, npc: "Gwylan", t: Date.now(), snap: (prev && prev.snap) ? prev.snap : snap };
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 		} catch (e) { /* 留痕失败不影响原版写入结果（留痕仅供回退） */ }
 	}

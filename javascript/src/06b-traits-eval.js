@@ -164,15 +164,23 @@ function mbCEAddTraitIncludes(V, info, wrote) {
 	if (!Array.isArray(arr)) {
 		try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
 	}
-	if (arr && arr.indexOf(info.includes) === -1) { arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes); }
+	var before = Array.isArray(arr) ? arr.slice() : undefined;
+	if (arr && arr.indexOf(info.includes) === -1) {
+		arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes);
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
+	}
 }
 /* 移除 includes 段：从 $backgroundTraits 数组删掉目标（不存在则不写） */
 function mbCERemoveTraitIncludes(V, info, wrote) {
 	if (!info.includes) { return; }
 	var arr = safeGetObj(V, "backgroundTraits");
 	if (!Array.isArray(arr)) { return; }
+	var before = arr.slice();
 	var idx2 = arr.indexOf(info.includes);
-	if (idx2 !== -1) { arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes); }
+	if (idx2 !== -1) {
+		arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes);
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
+	}
 }
 /* 获取特质：has 全部比较变量写满足值；includes 目标 push 进数组；无可写条件 → 强制获得标记 */
 function grantTrait(t, V, C) {
@@ -196,8 +204,10 @@ function mbCEMarkForcedTrait(V, t, wrote) {
 	try {
 		if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
 		var fk = forcedTraitKey(t);
+		var before = V.mbCE_forcedTraits.slice();
 		if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
 			V.mbCE_forcedTraits.push(fk);
+			if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", before, V.mbCE_forcedTraits.slice(), true); }
 			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + (wrote.length ? "（条件变量写入后仍未判定拥有，已补强制标记）" : ""));
 		} else {
 			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
@@ -212,7 +222,11 @@ function revokeTrait(t, V, C) {
 		try {
 			var fl = V.mbCE_forcedTraits;
 			var idx = fl.indexOf(forcedTraitKey(t));
-			if (idx !== -1) { fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t))); }
+			if (idx !== -1) {
+				var beforeFl = fl.slice();
+				fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t)));
+				if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", beforeFl, fl.slice(), true); }
+			}
 		} catch (e) {}
 	}
 	mbCERemoveTraitIncludes(V, info, wrote);
@@ -235,42 +249,42 @@ function traitWriteSatisfy(V, path, op, valRaw) {
 	/* 十二巡修复：isnot 语义是「不等于」——满足 isnot true → 写 false；isnot false → 写 true；
 	   isnot undefined → 写 1；isnot N → 写 N-1。此前与 is 共用分支导致布尔写反 */
 	if (op === "isnot") {
-		if (String(valRaw) === "true") { setPathVal(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "false") { setPathVal(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "undefined") { setPathVal(V, path, 1); return path + "=1"; }
-		setPathVal(V, path, num - 1); return path + "=" + (num - 1);
+		if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
+		if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
+		if (String(valRaw) === "undefined") { traitSetPath(V, path, 1); return path + "=1"; }
+		traitSetPath(V, path, num - 1); return path + "=" + (num - 1);
 	}
-	if (String(valRaw) === "true") { setPathVal(V, path, true); return path + "=true"; }
-	if (String(valRaw) === "false") { setPathVal(V, path, false); return path + "=false"; }
+	if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
+	if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
 	if (String(valRaw) === "undefined") { return null; }
-	if (isNaN(num)) { setPathVal(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-	if (op === "lte") { setPathVal(V, path, num); return path + "=" + num; }
-	if (op === "lt") { setPathVal(V, path, num - 1); return path + "=" + (num - 1); }
+	if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
+	if (op === "lte") { traitSetPath(V, path, num); return path + "=" + num; }
+	if (op === "lt") { traitSetPath(V, path, num - 1); return path + "=" + (num - 1); }
 	/* 四巡自查修复：gt（严格大于）条件满足值必须是 num+1——此前与 gte/is 共用写 num，
 	   写后 "x > num" 恒 false → 获取按钮显示已写但判定仍「未获得」
 	   （原版受影响特质：Purity Boost $featsPurityBoost gt 0、Bratty $submissive lte 850 and gt 500） */
-	if (op === "gt") { setPathVal(V, path, num + 1); return path + "=" + (num + 1); }
-	setPathVal(V, path, num); return path + "=" + num;
+	if (op === "gt") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
+	traitSetPath(V, path, num); return path + "=" + num;
 }
 function traitWriteUnsatisfy(V, path, op, valRaw) {
 	/** @type {any} */ var num = (String(valRaw) === "true" || String(valRaw) === "false") ? null : parseFloat(String(valRaw).replace(/["']/g, ""));
 	/* 十二巡修复：移除时让 isnot 条件变 false——isnot true → 写 true；isnot false → 写 false；
 	   isnot undefined → 写 undefined（属性值为 undefined 时 undefined !== undefined 为 false）；isnot N → 写 N */
 	if (op === "isnot") {
-		if (String(valRaw) === "true") { setPathVal(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "false") { setPathVal(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "undefined") { setPathVal(V, path, undefined); return path + "=undefined"; }
+		if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
+		if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
+		if (String(valRaw) === "undefined") { traitSetPath(V, path, undefined); return path + "=undefined"; }
 		/* v2.0.6：isnot 非布尔/非数字字符串值（"banned"/"none"）→ 写回该字符串本身，
 		   使 `x !== "banned"` 为假；此前落 num-1 = NaN，会让面板显示的「已移除」失效 */
-		if (isNaN(num)) { setPathVal(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-		setPathVal(V, path, num); return path + "=" + num;
+		if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
+		traitSetPath(V, path, num); return path + "=" + num;
 	}
-	if (String(valRaw) === "true") { setPathVal(V, path, false); return path + "=false"; }
-	if (String(valRaw) === "false") { setPathVal(V, path, true); return path + "=true"; }
-	if (isNaN(num)) { setPathVal(V, path, ""); return path + '=""'; }
-	if (op === "lte") { setPathVal(V, path, num + 1); return path + "=" + (num + 1); }
-	if (op === "lt") { setPathVal(V, path, num); return path + "=" + num; }
-	setPathVal(V, path, 0); return path + "=0";
+	if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
+	if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
+	if (isNaN(num)) { traitSetPath(V, path, ""); return path + '=""'; }
+	if (op === "lte") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
+	if (op === "lt") { traitSetPath(V, path, num); return path + "=" + num; }
+	traitSetPath(V, path, 0); return path + "=0";
 }
 function setPathVal(V, path, val) {
 	var parts = String(path).split(".");
@@ -280,6 +294,18 @@ function setPathVal(V, path, val) {
 		cur = cur[parts[i]];
 	}
 	cur[parts[parts.length - 1]] = val;
+}
+/* v2.3.4：特质条件变量写入 + 留痕；setPathVal 保持纯写入（锁定 tick 等共用方不该产生特质留痕） */
+function traitSetPath(V, path, val) {
+	var parts = String(path).split("."), cur = V, i;
+	for (i = 0; i < parts.length - 1; i++) {
+		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
+		cur = cur[parts[i]];
+	}
+	var leaf = parts[parts.length - 1], before = cur[leaf];
+	if (before && typeof before === "object") { try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = Array.isArray(before) ? before.slice() : before; } }
+	setPathVal(V, path, val);
+	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + path, path, before, val, true); }
 }
 /* 编译本体特质表（懒执行） */
 function compileVanillaTraits() {

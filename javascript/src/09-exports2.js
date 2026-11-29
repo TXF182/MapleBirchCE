@@ -262,7 +262,7 @@
 				sceneAnchorMeta: sceneAnchorMeta,
 				pendingPreconds: pendingPreconds,
 				precondDone: precondDone,
-				fillStats: fillStats,
+				fillStats: fillStats, fillStatsTracked: mbCEFillStatsTracked, stageStatWrite: mbCEStageStatWrite,
 				statDefsFor: statDefsFor,
 				globalFill: globalFill,
 				globalRomance: globalRomance,

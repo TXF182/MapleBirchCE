@@ -119,11 +119,41 @@ function mbCEUndoNative(key) {
 	return { ok: !!okN, msg: okN ? "已从恋人卡槽移除「" + nm + "」" : "回退未生效（恋爱状态可能已被原版改写）" };
 }
 
-/* vanilla：原版恋爱阶段（rec.key / rec.npc 优先，缺省从 key 反推） */
+/* 原版恋爱阶段回退（rec.key / rec.npc 优先，缺省从 key 反推）；v2.3.4 连带还原写入前快照 */
 function mbCEUndoVanilla(key, rec) {
 	var vk = rec.key || key.replace(/^vanilla:/, "");
-	var r5 = /** @type {any} */ (undoVanillaStage(rec.npc || "Gwylan", vk));
-	return { ok: !!(r5 && r5.ok), msg: (r5 && (r5.message || r5.msg)) || "原版阶段回退失败" };
+	var r5 = /** @type {any} */ (undoVanillaStage(rec.npc || "Gwylan", vk)) || {};
+	var snap = mbCEVanillaSnapRestore(rec);
+	var msg5 = r5.message || r5.msg || (r5.ok ? "原版阶段已回退" : "原版阶段回退失败");
+	if (snap.count > 0) { msg5 += "；已还原写入前快照 " + snap.count + " 项"; }
+	return { ok: !!(r5.ok || snap.count > 0), msg: msg5 };
+}
+/* 单条快照落位：had=true 写回（对象深拷贝），had=false 删叶子；父路径缺失则跳过 */
+function mbCESnapClone(v) {
+	if (!v || typeof v !== "object") { return v; }
+	try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; }
+}
+function mbCESnapApplyOne(V, p, cell) {
+	if (!cell) { return false; }
+	var segs = String(p).split("."), o = V, i;
+	for (i = 0; i < segs.length - 1; i++) { if (!o || typeof o !== "object") { return false; } o = o[segs[i]]; }
+	if (!o || typeof o !== "object") { return false; }
+	var leaf = segs[segs.length - 1];
+	if (!cell.had) {
+		try { delete o[leaf]; } catch (eD) { o[leaf] = undefined; }
+		return true;
+	}
+	o[leaf] = mbCESnapClone(cell.v);
+	return true;
+}
+/* 快照还原：不做留痕（回退动作本身不产生新记录） */
+function mbCEVanillaSnapRestore(rec) {
+	try {
+		if (!rec || !rec.snap || typeof rec.snap !== "object") { return { ok: true, count: 0 }; }
+		var V = getV(), n = 0;
+		Object.keys(rec.snap).forEach(function (p) { if (mbCESnapApplyOne(V, p, rec.snap[p])) { n += 1; } });
+		return { ok: true, count: n };
+	} catch (e) { return { ok: false, count: 0 }; }
 }
 
 /* vcore：v2.0.9 需求②③④：原版档案 / 收藏 / 头衔三项整块写入（07l-vanilla-ext.js）

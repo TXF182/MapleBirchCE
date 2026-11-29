@@ -45,11 +45,44 @@
 			return { key: s.key, label: s.label, desc: s.desc, ok: !!data.okMap[s.key] };
 		});
 	}
+	/* v2.3.4：原版恋爱写入前的关键状态快照（只存被本通道改动的键，specialClothes 解锁不回收） */
+	/* 单个键写入前快照：had=false 表示原本没有该键；对象值深拷贝 */
+	function mbCESnapGrab(out, p, val) {
+		var had = val !== undefined, v = val;
+		if (had && v && typeof v === "object") { try { v = JSON.parse(JSON.stringify(v)); } catch (e) { v = Array.isArray(v) ? v.slice() : v; } }
+		out[p] = { had: had, v: v };
+	}
+	/* 角色 dom/lust 快照（按名字找 NPCName 下标，找不到不写） */
+	function mbCESnapNpc(out, name, V) {
+		try {
+			var nl = V.NPCName;
+			if (!Array.isArray(nl)) { return; }
+			var k = String(name).toLowerCase();
+			for (var i = 0; i < nl.length; i++) {
+				var n = nl[i];
+				if (n && n.nam && String(n.nam).toLowerCase() === k) {
+					mbCESnapGrab(out, "NPCName." + i + ".dom", n.dom);
+					mbCESnapGrab(out, "NPCName." + i + ".lust", n.lust);
+				}
+			}
+		} catch (e) { /* 快照失败按缺失处理，不阻断写入 */ }
+	}
+	function mbCESnapVanillaStage(name) {
+		var V = getV(), out = {};
+		if (!V) { return out; }
+		try { mbCESnapGrab(out, "gwylanSeen", V.gwylanSeen); mbCESnapGrab(out, "gwylanTalked", V.gwylanTalked); mbCESnapGrab(out, "gwylan", V.gwylan); } catch (e) {}
+		try {
+			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", V.weekly.gwylanNoHeat); }
+		} catch (e) {}
+		mbCESnapNpc(out, name, V);
+		return out;
+	}
 	function completeVanillaStage(name, key) {
 		if (!hasVanillaRomance(name)) { return { ok: false, message: "该角色没有原版恋爱阶段系统" }; }
 		var npc = findNpc(name);
 		if (!npc) { return { ok: false, message: "未找到该角色运行时对象（V.NPCName）" }; }
 		var V = getV();
+		var snap = mbCESnapVanillaStage(name);
 		try {
 			if (key === "ritual_sex") {
 				gwylanSeenAdd("ritual_sex");
@@ -98,7 +131,7 @@
 		} catch (e) {
 			return { ok: false, message: "执行异常：" + mbCEErr(e) };
 		}
-		recordVanillaWrite(key);
+		recordVanillaWrite(key, snap);
 		var data = readVanillaStageData();
 		var ok = !!data.okMap[key];
 		if (key === "wantsPregnancy" && !ok) {

@@ -22,17 +22,25 @@
 		while ((m = re.exec(src)) !== null) { vals.push(m[1]); }
 		return vals;
 	}
+	function sceneTrackKey(def) { return def.key || def.name || def.startPassage || "?"; }
 	function completeScene(def) {
 		var V = getV();
-		var arr = V.scenePassages;
-		if (!Array.isArray(arr)) { arr = []; V.scenePassages = arr; }
+		var hadArr = Array.isArray(V.scenePassages);
+		var before = hadArr ? V.scenePassages.slice() : undefined;
+		var arr = hadArr ? V.scenePassages.slice() : [];
+		var added = 0;
 		function push(v) {
-			if (typeof v === "string" && v && arr.indexOf(v) === -1) { arr.push(v); }
+			if (typeof v === "string" && v && arr.indexOf(v) === -1) { arr.push(v); added += 1; }
 		}
 		var vals = sceneUnlockValues(def);
 		vals.forEach(push);
 		if (def.startPassage) { push(def.startPassage); }
 		(def.passages || []).forEach(push);
+		if (added > 0) {
+			V.scenePassages = arr;
+			/* v2.3.4：整表快照留痕（before 深拷贝，回退中心可还原到解锁前） */
+			mbCETrackValue("scenes", "scene:" + sceneTrackKey(def), "scenePassages", before, arr.slice(), true);
+		}
 		var st = sceneStatus(def);
 		var ok = st.state === "pass";
 		/* v1.4.8：unlocked 解锁标记（scenePassages.includes 字面量）已写入即达成——
@@ -197,33 +205,52 @@
 		for (; i < segs.length - 1; i++) { if (o === null || typeof o !== "object") { return undefined; } o = o[segs[i]]; }
 		return o === null || typeof o !== "object" ? undefined : o[segs[i]];
 	}
-	function setDotPath(varPath, val) {
+	function mbCEDeepCopy(v) {
+		if (v && typeof v === "object") { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; } }
+		return v;
+	}
+	function mbCEDotParent(varPath, create) {
 		var segs = String(varPath || "").split("."), o = getV(), i = 0;
-		for (; i < segs.length - 1; i++) { var k = segs[i]; if (o === null || typeof o !== "object") { return; } if (typeof o[k] !== "object" || o[k] === null) { o[k] = {}; } o = o[k]; }
-		if (o !== null && typeof o === "object") { o[segs[i]] = val; }
+		for (; i < segs.length - 1; i++) {
+			var k = segs[i];
+			if (!o || typeof o !== "object") { return null; }
+			if (create && (!o[k] || typeof o[k] !== "object")) { o[k] = {}; }
+			o = o[k];
+		}
+		if (!o || typeof o !== "object") { return null; }
+		return { o: o, leaf: segs[i] };
+	}
+	function setDotPath(varPath, val, itemKey) {
+		var p = mbCEDotParent(varPath, true);
+		if (!p) { return; }
+		var before = mbCEDeepCopy(p.o[p.leaf]);
+		p.o[p.leaf] = val;
+		/* v2.3.4：剧情进度应用也进回退中心（原为裸写） */
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, val, true); }
 	}
 	/* 一次性剧情动作（对应 item.action） */
 	function applyRolePlotAction(action) {
 		var V = getV(); if (!V) { return "状态对象不可用"; }
 		if (action === "partyGuests") {
-			if (typeof V.avery_party !== "object" || V.avery_party === null) { V.avery_party = {}; }
-			if (!Array.isArray(V.avery_party.guests)) { V.avery_party.guests = []; }
+			var guests = (V.avery_party && Array.isArray(V.avery_party.guests)) ? V.avery_party.guests.slice() : [];
 			["lounge", "display", "garden", "pool", "atrium"].forEach(function (g) {
-				if (V.avery_party.guests.indexOf(g) === -1) { V.avery_party.guests.push(g); }
+				if (guests.indexOf(g) === -1) { guests.push(g); }
 			});
-			return "已补全派对来宾区域记录（" + V.avery_party.guests.join("/") + "）";
+			setDotPath("avery_party.guests", guests, "partyGuests");
+			return "已补全派对来宾区域记录（" + guests.join("/") + "）";
 		}
 		if (action === "kylarWatch") {
-			V.kylarwatched = 1;
-			V.kylarwatchedtimer = 2;
+			setDotPath("kylarwatched", 1, "kylarWatch");
+			setDotPath("kylarwatchedtimer", 2, "kylarWatchTimer");
 			return "已进入被监视状态（街上走动即触发凯拉尔监视事件链）";
 		}
 		if (action === "kylarSeen") {
-			if (!Array.isArray(V.kylarSeen)) { V.kylarSeen = []; }
+			var seen = Array.isArray(V.kylarSeen) ? V.kylarSeen.slice() : [];
 			["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"].forEach(function (t) {
-				if (V.kylarSeen.indexOf(t) === -1) { V.kylarSeen.push(t); }
+				if (seen.indexOf(t) === -1) { seen.push(t); }
 			});
-			return "已补全凯拉尔剧情标记（" + V.kylarSeen.length + " 项）";
+			setDotPath("kylarSeen", seen, "kylarSeen");
+			return "已补全凯拉尔剧情标记（" + seen.length + " 项）";
 		}
 		return "未知动作";
 	}
