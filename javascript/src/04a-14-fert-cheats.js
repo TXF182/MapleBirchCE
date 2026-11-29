@@ -48,13 +48,22 @@ var MB_CE_FERT_VAL_CN = {
 	beastTransform: { bird: "鸟", cat: "猫", fox: "狐", wolf: "狼", cow: "牛" },
 	divineTransform: { angel: "天使", fallen: "堕落", demon: "恶魔" },
 	size: { tiny: "极小", small: "小", normal: "正常", large: "大" },
-	skinColour: { light: "白", medium: "中", dark: "深", gyaru: "辣妹", ylight: "偏黄白", ymedium: "偏黄中", ydark: "偏黄深", ygyaru: "偏黄辣妹", ghostlyPale: "苍白" },
+	skinColour: {
+		light: "白", medium: "中", dark: "深", gyaru: "辣妹",
+		ylight: "偏黄白", ymedium: "偏黄中", ydark: "偏黄深", ygyaru: "偏黄辣妹",
+		rlight: "红调白", rmedium: "红调中", rdark: "红调深", rgyaru: "红调辣妹",
+		glight: "绿调白", gmedium: "绿调中", gdark: "绿调深", ggyaru: "绿调辣妹",
+		blight: "蓝调白", bmedium: "蓝调中", bdark: "蓝调深", bgyaru: "蓝调辣妹",
+		ghostlyPale: "苍白"
+	},
 	hairColour: { red: "红", jetblack: "乌黑", black: "黑", brown: "棕", softbrown: "浅棕", lightbrown: "淡棕", burntorange: "焦橙", blond: "金", softblond: "浅金", platinumblond: "铂金", ashyblond: "灰金", strawberryblond: "草莓金", ginger: "姜红", "dark brown": "深棕", grey: "灰", white: "白", tan: "黄褐" },
 	eyeColour: { purple: "紫", "dark blue": "深蓝", "light blue": "浅蓝", amber: "琥珀", hazel: "榛", green: "绿", "lime green": "青柠绿", red: "红", pink: "粉", grey: "灰", "light grey": "浅灰" }
 };
 /* 「保持当前值」哨兵。不能用空串兼作「不改」：monster / beastTransform / divineTransform 的合法值本身
    就含空串（语义是「无」），两者撞车会导致「选了无」被当成「没动」。 */
 var MB_CE_FERT_KEEP = "__mce_keep";
+/* 模组 eden-cheats.js:146 硬编码支持的 9 种肤色；r/g/b/blight 只是原版合法值，不能放进可提交选项。 */
+var MB_CE_FERT_MOD_SKIN = ["light", "medium", "dark", "gyaru", "ylight", "ymedium", "ydark", "ygyaru", "ghostlyPale"];
 function mbCEFertLabel(k) { return MB_CE_FERT_LABELS[k] || k; }
 function mbCEFertValText(k, v) {
 	if (!v) { return "（无）"; }
@@ -66,7 +75,10 @@ function mbCEFertValText(k, v) {
 function mbCEFertOptions(k, api, child) {
 	var arr = null;
 	try { if (api && child && typeof api.choices === "function") { arr = api.choices(child)[k]; } } catch (e) { arr = null; }
-	if (!arr || !arr.length) { var cn = MB_CE_FERT_VAL_CN[k]; arr = cn ? Object.keys(cn) : []; }
+	if (!arr || !arr.length) {
+		if (k === "skinColour") { arr = MB_CE_FERT_MOD_SKIN.slice(); }
+		else { var cn = MB_CE_FERT_VAL_CN[k]; arr = cn ? Object.keys(cn) : []; }
+	}
 	return arr;
 }
 /* 身份单行：下拉 + 首项「保持当前值」。当前值不在选项里（旧版本遗留值）时补一条，
@@ -76,6 +88,7 @@ function mbCEFertIdRow(parent, k, cur, opt) {
 	row.setAttribute("data-mce-key", "fert.id:" + k);
 	row.appendChild(el("span", MCE_CLS.rowLbl, mbCEFertLabel(k) + "（" + k + "）："));
 	var sel2 = el("select", "mce-sel");
+	if (k === "skinColour") { sel2.title = "模组只支持固定肤色选项；原版 r/g/b/blight 系列会原样保留，不会被改掉"; }
 	var keep = el("option", "", "（保持当前值）"); keep.value = MB_CE_FERT_KEEP; sel2.appendChild(keep);
 	var has = false;
 	opt.forEach(function (v) {
@@ -83,7 +96,13 @@ function mbCEFertIdRow(parent, k, cur, opt) {
 		if (String(v) === String(cur)) { has = true; }
 		sel2.appendChild(o);
 	});
-	if (!has && cur) { var co = el("option", "", mbCEFertValText(k, cur) + " · 当前值不在模组选项内"); co.value = String(cur); sel2.appendChild(co); }
+	if (!has && cur) {
+		var note = (k === "skinColour") ? "原版肤色·保留" : "当前值不在模组选项内";
+		var co = el("option", "", mbCEFertValText(k, cur) + " · " + note);
+		co.value = String(cur);
+		if (k === "skinColour") { co.title = "保存其它字段时会保留这个原版肤色；只有主动选择模组支持的肤色才会改写"; }
+		sel2.appendChild(co);
+	}
 	sel2.value = cur ? String(cur) : MB_CE_FERT_KEEP;
 	row.appendChild(sel2);
 	parent.appendChild(row);

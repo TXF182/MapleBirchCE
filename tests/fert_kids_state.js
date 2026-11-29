@@ -235,6 +235,22 @@ const infoNoApi = (function () {
 assert(infoNoApi.ageDays === null || typeof infoNoApi.ageDays === "number", "API 缺失时 ageDays 走记录回退（" + infoNoApi.ageDays + "）");
 installFixture(); /* 上一步删了模组 API，这里复原，否则后面的写入全被判「孩子已不存在」 */
 
+/* ================= 5b 两张截图回归 ================= */
+section("5b 截图回归");
+assert(/未初始化|确认后创建/.test(api.mbCEPreviewFmt(undefined)), "空字段预览不再显示「无此字段」，实际 " + api.mbCEPreviewFmt(undefined));
+assert(api.mbCEFertValText("skinColour", "blight").indexOf("蓝调白") !== -1, "blight 有中文说明，实际 " + api.mbCEFertValText("skinColour", "blight"));
+assert(api.MB_CE_FERT_MOD_SKIN.length === 9 && api.MB_CE_FERT_MOD_SKIN.indexOf("blight") === -1, "模组可提交肤色仍是 9 种，blight 不在可提交列表");
+const skinHost = document.createElement("div");
+const skinSel = api.mbCEFertIdRow(skinHost, "skinColour", "blight", ["light", "ghostlyPale"]);
+assert(skinSel.value === "blight", "当前 blight 被保留为选中项，不被 select 静默改成第一项");
+const skinOpt = Array.from(skinSel.options).find(function (o) { return o.value === "blight"; });
+assert(!!skinOpt && /原版肤色/.test(skinOpt.textContent), "blight 选项标注为原版肤色，实际 " + (skinOpt && skinOpt.textContent));
+const hairHost = document.createElement("div");
+const hairSel = api.mbCEFertIdRow(hairHost, "hairColour", "silver", ["red"]);
+const hairOpt = Array.from(hairSel.options).find(function (o) { return o.value === "silver"; });
+assert(!!hairOpt && /当前值不在模组选项内/.test(hairOpt.textContent) && !/原版肤色/.test(hairOpt.textContent), "非肤色字段的越界值仍用通用提示，不误标肤色，实际 " + (hairOpt && hairOpt.textContent));
+assert(!hairSel.title, "非肤色下拉不挂肤色专用 title");
+
 /* ================= 6. 好感写入（钳制 + 留痕） ================= */
 section("6 mbCEFertKidSetAffection");
 assert(api.mbCEFertKidSetAffection("404", 50).ok === false, "没有养育记录 → 拒绝（" + api.mbCEFertKidSetAffection("404", 50).message + "）");

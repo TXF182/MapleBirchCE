@@ -104,19 +104,19 @@
 			if (needle && visible) { body.setAttribute("data-collapsed", "0"); }
 		});
 		var c = pane.querySelector(".mce-pg-count");
-		if (c) { c.textContent = needle ? ("匹配 " + hits + " / 62") : ("已启用 " + mbCEPGStatus().on + " / 62"); }
+		if (c) { c.textContent = needle ? ("匹配 " + hits + " / " + MB_CE_PG_REGISTRY.length) : ("已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length); }
 	}
 	function mbCEPGRenderToolbar(sec, st, pane) {
 		var bar = el("div", "mce-pg-toolbar");
 		var act = el("div", "mce-pg-actions");
 		var bOn = el("button", "mce-btn mce-gold", "一键全开");
-		bOn.type = "button"; bOn.title = "62 项 + 特质被动全开；不改变爽玩/原版模式";
+		bOn.type = "button"; bOn.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全开；不改变爽玩/原版模式";
 		bOn.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(true)); renderPlayerGame(); });
 		var bOff = el("button", "mce-btn mce-red", "一键全关");
-		bOff.type = "button"; bOff.title = "62 项 + 特质被动全关；特质保留";
+		bOff.type = "button"; bOff.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全关；特质保留";
 		bOff.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(false)); renderPlayerGame(); });
 		var bReset = el("button", "mce-btn", "恢复默认");
-		bReset.type = "button"; bReset.title = "62 项关 + 特质被动开 + 爽玩；特质保留";
+		bReset.type = "button"; bReset.title = MB_CE_PG_REGISTRY.length + " 项关 + 特质被动开 + 爽玩；特质保留";
 		bReset.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGReset()); renderPlayerGame(); });
 		var bPass = el("button", "mce-btn" + (st.passive ? " mce-btn-active" : ""), "特质被动" + (st.passive ? "：开" : "：关"));
 		bPass.type = "button"; bPass.title = "特质被动：全属性 +10%，可单独关；特质本体永久保留";
@@ -127,6 +127,7 @@
 		[["fun", "爽玩"], ["vanilla", "原版"]].forEach(function (p) {
 			var mb = el("button", "mce-btn" + (st.mode === p[0] ? " mce-gold" : ""), p[1]);
 			mb.type = "button";
+			mb.title = p[0] === "vanilla" ? "运行时钩子暂停；静态数值卡仍按开关生效" : "运行时钩子按开关生效";
 			mb.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGSetMode(p[0])); renderPlayerGame(); });
 			mode.appendChild(mb);
 		});
@@ -165,6 +166,28 @@
 			gbody.appendChild(grid);
 		});
 	}
+	function mbCEPGRenderDiag(sec) {
+		if (typeof mbCEPGDiagSnapshot !== "function") { return; }
+		var d = mbCEPGDiagSnapshot();
+		var box = el("div", "mce-hint mce-pg-diag");
+		box.appendChild(el("div", "", "运行诊断：宏钩子 " + d.macroReady + "/9 · money 宏 " + d.moneyMacro
+			+ " · 状态宏 " + d.statMacro + " · money 直写 " + d.moneyDirect));
+		if (d.lastLoot.length) {
+			var hit = d.lastLoot[0];
+			box.appendChild(el("div", "", "最近战利品：来源 " + hit.source + " · ×" + hit.mult + " · 原始 " + hit.amount));
+		}
+		sec.appendChild(box);
+	}
+	function mbCEPGQuotaBadges() {
+		var st = mbCEPGState(), V = mbCEPGV(), today = (typeof mbCEPGToday === "function") ? mbCEPGToday(V) : 0;
+		var used = Number(st.meta.fateRerollUsed) || 0;
+		var chips = Number(V && V.mbCE_pg_chips) || 0;
+		var eternal = Number(st.meta.eternalLevel) || 0;
+		var tentacle = Number(V && V.mbCE_pg_tentacleLevel) || 0;
+		var cog = st.on.cognition_rewrite === 1 ? ((st.meta.cogDay === today) ? "今日已完成" : "今日待执行") : "未启用";
+		return ["筹码 " + chips + "/99", "重掷 " + (3 - Math.min(3, used)) + "/3",
+			"永恒 +" + eternal + "/20", "触手 " + tentacle + "/20", "认知 " + cog];
+	}
 	function renderPlayerGame() {
 		var pane = root ? root.querySelector('[data-pane="player"]') : null;
 		if (!pane) { return; }
@@ -172,7 +195,7 @@
 		var keepTop = (bodyEl && pane.classList.contains("mce-active")) ? bodyEl.scrollTop : 0;
 		pane.textContent = "";
 		var st = mbCEPGState();
-		var sec = mceNewSec(pane, 1, "总览", "62 项纯增益 · 每项独立开关 · 不依赖任何外部模组");
+		var sec = mceNewSec(pane, 1, "总览", MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关 · 不依赖任何外部模组");
 		var hero = el("div", "mce-pg-hero");
 		if (typeof MB_CE_PG_ART === "string" && MB_CE_PG_ART) {
 			hero.setAttribute("data-art", "embedded");
@@ -183,9 +206,10 @@
 		heroText.appendChild(el("div", "mce-pg-title", "玩家的游戏"));
 		heroText.appendChild(el("div", "mce-pg-sub", "把整座图书馆的权柄收进一个页签；打开任一项，特质「玩家的游戏」永久到手。"));
 		var badges = el("div", "mce-pg-badges");
-		badges.appendChild(el("span", "mce-pg-badge", "已启用 " + mbCEPGStatus().on + " / 62"));
+		badges.appendChild(el("span", "mce-pg-badge", "已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length));
 		badges.appendChild(el("span", "mce-pg-badge", st.trait === 1 ? "特质：已授予" : "特质：待首次启用"));
-		badges.appendChild(el("span", "mce-pg-badge", "模式：" + (st.mode === "fun" ? "爽玩" : "原版")));
+		badges.appendChild(el("span", "mce-pg-badge", "模式：" + (st.mode === "fun" ? "爽玩（钩子生效）" : "原版（钩子暂停）")));
+		mbCEPGQuotaBadges().forEach(function (t) { badges.appendChild(el("span", "mce-pg-badge", t)); });
 		heroText.appendChild(badges);
 		hero.appendChild(el("div", "mce-pg-hero-mark", "玩"));
 		hero.appendChild(heroText);
@@ -193,10 +217,11 @@
 
 		mbCEPGRenderToolbar(sec, st, pane);
 		mbCEPGRenderPresets(sec, st);
-		sec.appendChild(el("div", "mce-hint", "默认 62 项全关；打开任一项即授予特质。主开关关闭时子开关逻辑关闭但状态保留；单独点子开关会自动打开主开关。"));
+		sec.appendChild(el("div", "mce-hint", "默认 " + MB_CE_PG_REGISTRY.length + " 项全关；打开任一项即授予特质。主开关关闭时子开关逻辑关闭但状态保留；单独点子开关会自动打开主开关。"));
+		mbCEPGRenderDiag(sec);
 		mbCEPGRenderGroups(sec, st);
 		var count = el("div", "mce-pg-count");
-		count.textContent = "已启用 " + mbCEPGStatus().on + " / 62";
+		count.textContent = "已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length;
 		pane.appendChild(count);
 		mbCEPlayerGameFilter(pane, st.filter);
 		mceRestoreScroll(bodyEl, keepTop);
@@ -210,11 +235,11 @@
 		left.appendChild(el("span", "mce-pg-entry-ico", "玩"));
 		var txt = el("div", "mce-pg-entry-t");
 		txt.appendChild(el("div", "mce-pg-entry-name", "玩家的游戏"));
-		txt.appendChild(el("div", "mce-pg-entry-sub", "62 项纯增益 · 每项独立开关 · 不依赖外部模组"));
+		txt.appendChild(el("div", "mce-pg-entry-sub", MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关 · 不依赖外部模组"));
 		left.appendChild(txt);
 		card.appendChild(left);
 		var right = el("div", "mce-pg-entry-r");
-		right.appendChild(el("span", "mce-pg-badge", n + " / 62 已开"));
+		right.appendChild(el("span", "mce-pg-badge", n + " / " + MB_CE_PG_REGISTRY.length + " 已开"));
 		right.appendChild(el("span", "mce-pg-badge", st.trait === 1 ? "特质已授予" : "待首次启用"));
 		var openBtn = el("button", "mce-btn mce-gold", "打开玩家的游戏 →");
 		openBtn.type = "button";

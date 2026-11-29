@@ -472,12 +472,27 @@
     {
       "file": "07y-player-game-core.js",
       "layer": "ui",
-      "note": "v2.3.0 玩家的游戏 · 引擎：V.mbCE_playerGame 存档状态、62 项开关/子开关、全开全关恢复默认、四套预设、财神 statChange.money 包装、战斗/状态 tick、基础 traits 注册"
+      "note": "v2.3.0 玩家的游戏 · 引擎：V.mbCE_playerGame 存档状态、63 项开关/子开关、全开全关恢复默认、四套预设、战斗/状态 tick、基础 traits 注册"
+    },
+    {
+      "file": "07y-player-game-money.js",
+      "layer": "ui",
+      "note": "v2.3.1 补丁 · 玩家的游戏 · 宏层钩子：包装 Macro.get 的 money/8 状态宏 handler，补齐 <<money>> 与状态宏路径；战利品来源按 thievery/combat 子开关分流；钓鱼必中钩子；运行诊断计数"
     },
     {
       "file": "07y-player-game-hooks.js",
       "layer": "ui",
       "note": "v2.3.0 玩家的游戏 · 真实钩子与可逆快照：statChange 数值免疫 / Time.pass 免耗时 / 地图全开 / 犯罪清零 / 喷雾无限；关闭时按路径引用计数还原，不误改其它已开项"
+    },
+    {
+      "file": "07y-player-game-danger.js",
+      "layer": "ui",
+      "note": "v2.3.1 补丁 · 玩家的游戏 · 遇敌压制：锁 T.danger=1，覆盖无参与 reroll=true 的 dangerEvent 调用；关闭时还原原属性描述符"
+    },
+    {
+      "file": "07y-player-game-advanced.js",
+      "layer": "ui",
+      "note": "v2.3.2 增强效果兑现：currentSkillValue 检定加成 / combatSkillCheck 失败改判 / statChange.skill 学习倍率 / enemyhealth 伤害倍率 / 日循环（认知、内在永恒、触手、命运筹码）；钓鱼必中钩子"
     },
     {
       "file": "07y-player-game-ui.js",

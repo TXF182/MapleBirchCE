@@ -65,10 +65,8 @@
 	function mbCEPGEntryPaths(entry, V) {
 		var out = [], seen = {};
 		(entry.eff || []).forEach(function (op) { mbCEPGCollectOpPaths(out, seen, op, V); });
-		if (entry.id === "infinite_items" || entry.id === "wolf_firepower") { mbCEPGAddPaths(out, seen, ["infinitespray", "spray", "spraymax"]); }
-		if (entry.id === "library_unlock") { mbCEPGAddPaths(out, seen, ["sciencetrait", "mathstrait", "englishtrait", "historytrait"]); }
-		if (entry.id === "charmer") { mbCEPGAddPath(out, seen, "allure"); }
-		if (entry.id === "stealth") { mbCEPGAddPath(out, seen, "crime"); }
+		var extra = MB_CE_PG_EXTRA_PATHS[entry.id];
+		if (extra) { mbCEPGAddPaths(out, seen, extra); }
 		return out;
 	}
 	function mbCEPGPathBusy(V, st, path, exceptId) {
@@ -124,6 +122,7 @@
 		if (!bak) { return; }
 		mbCEPGRestorePathEntries(bak, V, st, entry);
 		mbCEPGRestoreExtra(bak, V);
+		if (entry.id === "allmap" && typeof mbCEPGDangerUnlock === "function") { mbCEPGDangerUnlock(); }
 		delete st.meta.bak[entry.id];
 	}
 	function mbCEPGRealRestoreAll(V, st) {
@@ -171,6 +170,7 @@
 			});
 		}
 		st.meta.passiveDone = 1;
+		mbCEPGClampPhysique(V);
 	}
 	function mbCEPGRealPassiveRestore(V, st) {
 		if (!V || !st || !st.meta || !st.meta.passiveBak) { return; }
@@ -202,17 +202,22 @@
 	}
 	function mbCEPGStatAmount(name, amount, st, V) {
 		var n = Number(amount);
-		if (!isFinite(n) || !st || mbCEPGBlocked()) { return amount; }
+		if (!isFinite(n) || !st || st.mode === "vanilla" || mbCEPGBlocked()) { return amount; }
 		var rule = MB_CE_PG_STAT_RULES[name];
 		if (!rule) { return amount; }
 		var out = rule(n, st, V);
 		return (out === undefined) ? amount : out;
 	}
+	function mbCEPGPainCap(n, V) {
+		var cur = Number(V.pain) || 0;
+		return (cur >= 99) ? 0 : Math.min(n, 99 - cur);
+	}
 	var MB_CE_PG_STAT_RULES = {
-		pain: function (n, st) {
+		pain: function (n, st, V) {
 			if (n <= 0) { return n; }
 			if (st.on.absolute_defense === 1 || st.on.fun_mode === 1) { return 0; }
 			if (st.on.status_lock === 1 && mbCEPGSubOn("status_lock", "pain", st)) { return 0; }
+			if (st.on.defeat_guard === 1 && V && Number(V.combat) === 1) { return mbCEPGPainCap(n, V); }
 			return n;
 		},
 		tiredness: function (n, st) {
@@ -249,6 +254,8 @@
 	};
 	function mbCEPGInstallHooks() {
 		try {
+			mbCEPGInstallMacroHooks();
+			if (typeof mbCEPGInstallAdvancedHooks === "function") { mbCEPGInstallAdvancedHooks(); }
 			if (typeof window === "undefined" || window.__mbCEPGStatHooks === true) { return true; }
 			var sc = window.statChange;
 			if (!sc || typeof sc !== "object") { return false; }
@@ -282,7 +289,7 @@
 	}
 	function mbCEPGTimeAmount(seconds, st, V) {
 		var n = Number(seconds);
-		if (!isFinite(n) || n <= 0 || !st) { return seconds; }
+		if (!isFinite(n) || n <= 0 || !st || st.mode === "vanilla") { return seconds; }
 		if (st.on.time_control === 1 && n <= 600) { return 0; }
 		if (!mbCEPGInReading(V) || n > 600) { return seconds; }
 		var reading = mbCEPGTimeReadingAmount(n, st);
@@ -317,7 +324,7 @@
 			window.dangerEvent = function () {
 				try {
 					var st = mbCEPGState();
-					if (!mbCEPGBlocked() && st.on.allmap === 1) { return false; }
+					if (!mbCEPGBlocked() && st.mode !== "vanilla" && st.on.allmap === 1) { return false; }
 				} catch (e) { /* 钩子异常走原版 */ }
 				return orig.apply(window, arguments);
 			};
@@ -327,7 +334,9 @@
 		} catch (e2) { return false; }
 	}
 	function mbCEPGBookCount(st) {
-		return MB_CE_PG_REGISTRY.filter(function (e) { return e.group === "books" && st.on[e.id] === 1; }).length;
+		var n = MB_CE_PG_REGISTRY.filter(function (e) { return e.group === "books" && st.on[e.id] === 1; }).length;
+		if (st.on.page_link === 1) { return Math.max(10, n); }
+		return n;
 	}
 	function mbCEPGBookPercent(st, n) {
 		var tiers = [{ id: "b2", n: 2, pct: 5 }, { id: "b4", n: 4, pct: 10 }, { id: "b6", n: 6, pct: 15 },
@@ -347,19 +356,24 @@
 		});
 	}
 	var MB_CE_PG_REAL_AFTER = {
-		allmap: function (V) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); },
+		allmap: function (V, st) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); mbCEPGDangerLock(); },
 		stealth: function (V) { V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); },
 		charmer: function (V) { V.allure = Math.max(Number(V.allure) || 0, 10000); mbCEPGZeroCrime(V); },
 		common_sense: function (V) { mbCEPGZeroCrime(V); },
 		time_control: function () { mbCEPGInstallTimeHook(); },
+		loot_carnival: function () { mbCEPGInstallFishingHook(); },
 		absolute_defense: function (V) { V.pain = 0; mbCEPGInstallHooks(); },
+		defeat_guard: function (V) {
+			if (Number(V.combat) === 1) { V.pain = Math.min(Number(V.pain) || 0, 99); V.willpower = Math.max(Number(V.willpower) || 0, 1); }
+			mbCEPGInstallHooks();
+		},
 		infinite_body: function (V) { V.tiredness = 0; },
-		infinite_items: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 8); V.spray = V.spraymax; },
-		wolf_firepower: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 8); V.spray = Math.max(Number(V.spray) || 0, V.spraymax); },
+		infinite_items: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = V.spraymax; },
+		wolf_firepower: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = Math.max(Number(V.spray) || 0, V.spraymax); },
 		library_unlock: function (V) { V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4; },
 			mirror_lord: function (V) { V.mbCE_pg_mirrorLevel = 6; },
 		tentacle_king: function (V) { V.mbCE_pg_tentacleLevel = Math.max(Number(V.mbCE_pg_tentacleLevel) || 0, 1); },
-		fun_mode: function (V) { V.pain = 0; },
+		fun_mode: function (V, st) { if (!st || st.mode !== "vanilla") { V.pain = 0; } },
 		fate_driver: function (V) { if (Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; } },
 		library_owner: function (V) { V.mbCE_pg_libraryOwner = 1; },
 		book_resonance: function (V, st) { mbCEPGApplyBookRes(V, st); }
@@ -369,4 +383,5 @@
 		var h = MB_CE_PG_REAL_AFTER[entry.id];
 		if (h) { h(V, st, entry); }
 		if (entry.id === "one_hit" && Number(V.combat) === 1) { mbCEPGZeroEnemies(V); }
+		if (typeof mbCEPGAdvancedAfter === "function") { mbCEPGAdvancedAfter(entry, V, st); }
 	}

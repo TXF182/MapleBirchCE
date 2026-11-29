@@ -1,5 +1,5 @@
 /* 职责：玩家的游戏 · 核心引擎。
-   状态：V.mbCE_playerGame（存档内持久）。默认 62 项全关、特质被动开、爽玩模式。
+   状态：V.mbCE_playerGame（存档内持久）。默认 63 项全关、特质被动开、爽玩模式。
    写入口径：开启时执行一次效果；每次 passage tick 对已开启项复写，防原版结算冲掉。
    零依赖：不读取 DoLSims 的变量/文件/特质；特质注册到基础游戏 traits 表。 */
 	function mbCEPGV() {
@@ -12,11 +12,34 @@
 		return null;
 	}
 	function mbCEPGBlocked() { try { return typeof mbCEPureIsOn === "function" && mbCEPureIsOn() === true; } catch (e) { return false; } }
+	var MB_CE_PG_EXTRA_PATHS = {
+		infinite_items: ["infinitespray", "spray", "spraymax", "condoms", "lubeBought"],
+		wolf_firepower: ["infinitespray", "spray", "spraymax"],
+		library_unlock: ["sciencetrait", "mathstrait", "englishtrait", "historytrait", "science_exam", "maths_exam", "english_exam", "history_exam"],
+		library_owner: ["sciencetrait", "mathstrait", "englishtrait", "historytrait", "science_exam", "maths_exam", "english_exam", "history_exam"],
+		charmer: ["allure", "fame.good", "crime", "seductionskill", "oralskill", "handskill", "vaginalskill", "analskill", "feetskill", "bottomskill", "thighskill", "chestskill", "penileskill"],
+		stealth: ["crime"],
+		common_sense: ["crime"],
+		absolute_defense: ["controlled"],
+		defeat_guard: ["pain", "willpower"],
+		mind_wall: ["controlled"],
+		emperor_aegis: ["controlled"],
+		infinite_body: ["physiquesize"],
+		fujin_toy: ["enemyanger"],
+		inner_eternal: MB_CE_PG_CORE_STATS.concat(["demon", "angel", "fallenangel"]),
+		transform_free: MB_CE_PG_CORE_STATS.concat(["demon", "angel", "fallenangel"]),
+		tentacle_king: ["tentacles"],
+		tentacle_weapon: ["tentacles"],
+		tentacle_grow: ["tentacles"].concat(MB_CE_PG_CORE_STATS)
+	};
 	function mbCEPGMap(st, key) {
 		if (!st[key] || typeof st[key] !== "object") { st[key] = {}; }
 	}
 	function mbCEPGNormalize(st) {
 		["on", "subs", "fav", "flags", "meta"].forEach(function (k) { mbCEPGMap(st, k); });
+		if (st.subs["fortune_bless|free"] === undefined) { st.subs["fortune_bless|free"] = 0; }
+		if (st.subs["cognition_rewrite|all"] === undefined) { st.subs["cognition_rewrite|all"] = 0; }
+		if (st.subs["loot_carnival|drop"] === undefined) { st.subs["loot_carnival|drop"] = 1; }
 		st.passive = (st.passive === 0) ? 0 : 1;
 		st.mode = (st.mode === "vanilla") ? "vanilla" : "fun";
 		st.trait = (st.trait === 1) ? 1 : 0;
@@ -63,12 +86,22 @@
 			}
 		} catch (e) { /* 缺键不造键 */ }
 	}
-	function mbCEPGStatsMax(entry, V, st) {
-		var hasSubs = entry.subs && entry.subs.length > 0;
+	function mbCEPGMaxCoreStats(V, entry, st) {
+		var hasSubs = entry && entry.subs && entry.subs.length > 0;
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			if (!hasSubs || mbCEPGSubOn(entry.id, p, st)) { V[p] = 999999; }
+			if (hasSubs && !mbCEPGSubOn(entry.id, p, st)) { return; }
+			if (p !== "physique") { V[p] = 999999; return; }
+			var cap = Number(V.physiquesize);
+			/* 体能上限是 physiquesize；写成 999999 会让原版 Toned muscles 惩罚压过女性外观。 */
+			V[p] = (isFinite(cap) && cap > 0) ? cap : 999999;
 		});
 		V.purity = 2000;
+	}
+	function mbCEPGStatsMax(entry, V, st) { mbCEPGMaxCoreStats(V, entry, st); }
+	function mbCEPGClampPhysique(V) {
+		if (!V) { return; }
+		var cap = Number(V.physiquesize), cur = Number(V.physique);
+		if (isFinite(cap) && cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
 	}
 	function mbCEPGSkillsMax(entry, V, st) {
 		var hasSubs = entry.subs && entry.subs.length > 0;
@@ -129,12 +162,11 @@
 		},
 		dailyGrow: function (c) { mbCEPGDailyGrow(c.op, c.V, c.st); },
 		chips: function (c) {
-			c.V.mbCE_pg_chips = Math.max(Number(c.V.mbCE_pg_chips) || 0, Number(c.op.val) || 0);
+			c.V.mbCE_pg_chips = Math.min(99, Math.max(Number(c.V.mbCE_pg_chips) || 0, Number(c.op.val) || 0));
 		},
 		bookRes: function (c) {
 			if ((c.entry.subs || []).some(function (s) { return mbCEPGSubOn(c.entry.id, s.id, c.st); })) {
-				MB_CE_PG_CORE_STATS.forEach(function (p) { c.V[p] = 999999; });
-				c.V.purity = 2000;
+				mbCEPGMaxCoreStats(c.V);
 			}
 		},
 		purityBranch: function (c) { mbCEPGPurityBranch(c.V, c.st); }
@@ -149,6 +181,7 @@
 		if (typeof mbCEPGRealBefore === "function") { mbCEPGRealBefore(entry, V, st); }
 		(entry.eff || []).forEach(function (op) { mbCEPGApplyOp(op, entry, V, st); });
 		if (typeof mbCEPGRealAfter === "function") { mbCEPGRealAfter(entry, V, st); }
+		mbCEPGClampPhysique(V);
 	}
 	function mbCEPGApplyAll(V, st) {
 		MB_CE_PG_REGISTRY.forEach(function (e) {
@@ -167,7 +200,7 @@
 			has: function () { return mbCEPGState().trait === 1; },
 			text: function () {
 				var st = mbCEPGState();
-				return "枫桦扩展 · 62 项纯增益总开关；首次启用任一项后永久获得。" +
+				return "枫桦扩展 · 63 项纯增益总开关；首次启用任一项后永久获得。" +
 					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。");
 			}
 		};
@@ -224,39 +257,6 @@
 		var cfg = mbCEPGTraitConfig();
 		return mbCEPGTraitFramework(cfg) || mbCEPGTraitFallback(cfg);
 	}
-	function mbCEPGInstallMoneyHook() {
-		try {
-			if (typeof window === "undefined" || !window.statChange || typeof window.statChange.money !== "function") { return false; }
-			var sc = window.statChange;
-			if (sc.money.__mbCEPG === true) { return true; }
-			var orig = sc.money;
-			var wrapped = function (amount, source, optional) {
-				return orig.call(sc, mbCEPGMoneyAmount(amount, source, optional), source, optional);
-			};
-			wrapped.__mbCEPG = true;
-			wrapped.__mbCEPGOrig = orig;
-			sc.money = wrapped;
-			return true;
-		} catch (e) { return false; }
-	}
-	function mbCEPGIncomeMult(st, source) {
-		var mult = 1;
-		if (st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "income", st)) { mult *= 4; }
-		if (st.on.loot_carnival === 1 && /(combat|loot|defeat|reward|rob|mug|battle|fight|arena)/i.test(String(source || ""))) { mult *= 4; }
-		return mult;
-	}
-	function mbCEPGMoneyAmount(amount, source, optional) {
-		var n = Number(amount);
-		if (!isFinite(n)) { return amount; }
-		if (optional && optional.recordOnly) { return n; }
-		if (mbCEPGBlocked()) { return n; }
-		var st = mbCEPGState();
-		if (n > 0) { return Math.floor(n * mbCEPGIncomeMult(st, source)); }
-		if (n < 0 && st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "expense", st)) {
-			return -Math.floor(Math.abs(n) * 0.5);
-		}
-		return n;
-	}
 	function mbCEPGZeroEnemies(V) {
 		try {
 			if (Array.isArray(V.NPCList)) {
@@ -280,10 +280,13 @@
 		var st = mbCEPGState();
 		if (!st) { return; }
 		mbCEPGInstallMoneyHook();
+		mbCEPGInstallFishingHook();
 		MB_CE_PG_REGISTRY.forEach(function (e) {
 			if (st.on[e.id] === 1) { mbCEPGApplyEntry(e, V, st); }
 		});
 		if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
+		if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
+		mbCEPGClampPhysique(V);
 		if (Number(V.combat) === 1) {
 			if (st.on.absolute_defense === 1 || st.on.blood_rage === 1) { V.pain = 0; }
 		}
@@ -333,7 +336,7 @@
 			mbCEPGApplyAll(mbCEPGV(), st);
 			mbCEPGInstallMoneyHook();
 		}
-		return { ok: true, message: on ? "已一键全开 62 项 + 特质被动" : "已一键全关 62 项 + 特质被动" };
+		return { ok: true, message: on ? "已一键全开 63 项 + 特质被动" : "已一键全关 63 项 + 特质被动" };
 	}
 	function mbCEPGReset() {
 		var st = mbCEPGState();
@@ -341,7 +344,7 @@
 		st.passive = 1;
 		st.mode = "fun";
 		if (typeof mbCEPGRealRestoreAll === "function") { mbCEPGRealRestoreAll(mbCEPGV(), st); }
-		return { ok: true, message: "已恢复默认：62 项全关、特质被动开、爽玩模式；特质保留" };
+		return { ok: true, message: "已恢复默认：63 项全关、特质被动开、爽玩模式；特质保留" };
 	}
 	function mbCEPGPreset(key) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，预设写入被拒绝" }; }
@@ -376,7 +379,7 @@
 	function mbCEPGSetPassive(on) {
 		var st = mbCEPGState();
 		st.passive = on ? 1 : 0;
-		if (on) { st.trait = 1; mbCEPGRegisterTrait(); mbCEPGPassiveOnce(mbCEPGV(), st); }
+		if (on) { st.trait = 1; mbCEPGRegisterTrait(); mbCEPGPassiveOnce(mbCEPGV(), st); mbCEPGClampPhysique(mbCEPGV()); }
 		if (!on && typeof mbCEPGRealPassiveRestore === "function") { mbCEPGRealPassiveRestore(mbCEPGV(), st); }
 		return { ok: true, message: "特质被动已" + (on ? "开启" : "关闭") };
 	}

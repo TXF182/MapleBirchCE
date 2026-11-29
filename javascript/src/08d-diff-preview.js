@@ -25,7 +25,7 @@
 		try { return !!(mbCEUiState && mbCEUiState.diffPreview === "1"); } catch (e) { return false; }
 	}
 	function mbCEPreviewFmt(v) {
-		if (v === undefined) { return "（无此字段）"; }
+		if (v === undefined) { return "未初始化（确认后创建）"; }
 		if (v === null) { return "null"; }
 		try {
 			var s = JSON.stringify(v);

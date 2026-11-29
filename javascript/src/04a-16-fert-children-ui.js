@@ -3,6 +3,7 @@
 // 构建按文件名升序拼接，两层同处一个作用域，可直接互调。
 // 符号：mbCEFertKidCard（单孩子卡片）/ mbCEFertRenderChildren（整块孩子页）/ 尾部 IIFE 把本页挂到适配器面板最下面。
 /* 单个孩子的卡片 */
+function mbCEFertPending(res) { return !!(res && typeof res === "object" && "pending" in res && res.pending); }
 function mbCEFertKidCard(info, refresh) {
 	var box = el("div", "mce-grp");
 	var head = el("div", MCE_CLS.row);
@@ -30,10 +31,10 @@ function mbCEFertKidCard(info, refresh) {
 	affRow.appendChild(affInp);
 	var affBtn = el("button", "mce-btn mce-gold", "写好感");
 	affBtn.type = "button";
-	affBtn.title = "写 V.eden.children." + info.id + ".affection（模组 eden-adult.js 用该值判定亲疏/汇款/亲密难度）";
+	affBtn.title = "写 V.eden.children." + info.id + ".affection（未初始化时确认后创建；模组 eden-adult.js 用该值判定亲疏/汇款/亲密难度）";
 	affBtn.addEventListener("click", function () {
 		var res = mbCEFertKidSetAffection(info.id, String(affInp.value || "").trim());
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	affRow.appendChild(affBtn);
@@ -41,7 +42,7 @@ function mbCEFertKidCard(info, refresh) {
 	affHint.type = "button";
 	affHint.addEventListener("click", function () {
 		var res = mbCEFertKidSetAffection(info.id, 100);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	affRow.appendChild(affHint);
@@ -69,7 +70,7 @@ function mbCEFertKidCard(info, refresh) {
 		var patch = {};
 		MB_CE_FERT_KID_SKILLS.forEach(function (k) { patch[k] = String(skInp[k].value || "").trim(); });
 		var res = mbCEFertKidSaveSkills(info.id, patch);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	skRow.appendChild(skBtn);
@@ -96,7 +97,7 @@ function mbCEFertKidCard(info, refresh) {
 		var patch = {};
 		MB_CE_FERT_KID_INNATE.forEach(function (k) { patch[k] = String(inInp[k].value || "").trim(); });
 		var res = mbCEFertKidSaveInnate(info.id, patch);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	inRow.appendChild(inBtn);
@@ -123,7 +124,7 @@ function mbCEFertKidCard(info, refresh) {
 	sendBtn.addEventListener("click", function () {
 		var custom = String(locInp.value || "").trim();
 		var res = mbCEFertKidSetLocation(info.id, custom || sel.value);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	locRow.appendChild(sendBtn);
@@ -132,7 +133,7 @@ function mbCEFertKidCard(info, refresh) {
 	callBtn.title = "把孩子的居所对齐到玩家当前位置（模组只认 eden_home/home，其余位置退回 eden_home 并提示）";
 	callBtn.addEventListener("click", function () {
 		var res = mbCEFertKidCallToMe(info.id);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	locRow.appendChild(callBtn);
@@ -144,7 +145,7 @@ function mbCEFertKidCard(info, refresh) {
 	growBtn.title = "forcedAdult=true + EdenAge.syncRecord（lifeStage 直接成年，不改未来结算状态）";
 	growBtn.addEventListener("click", function () {
 		var res = mbCEFertKidGrowUp(info.id, false);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(growBtn);
@@ -153,7 +154,7 @@ function mbCEFertKidCard(info, refresh) {
 	settleBtn.title = "调 EdenCheats.settleAdult：要求已成年 + 已出生 + 在 eden_home + 未结算";
 	settleBtn.addEventListener("click", function () {
 		var res = mbCEFertRun("fert_adult", info.id, null);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(settleBtn);
@@ -163,7 +164,7 @@ function mbCEFertKidCard(info, refresh) {
 		if (typeof window === "undefined" || typeof window.confirm !== "function") { return; }
 		if (!window.confirm("确认删除 #" + info.id + " " + info.name + "？该操作不可恢复（等价模组 removeChild）。")) { return; }
 		var res = mbCEFertRun("fert_remove", info.id, null);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(delBtn);

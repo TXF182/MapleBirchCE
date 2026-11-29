@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.1";
+	var MCE_VERSION = "2.3.2";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -3382,13 +3382,22 @@ var MB_CE_FERT_VAL_CN = {
 	beastTransform: { bird: "鸟", cat: "猫", fox: "狐", wolf: "狼", cow: "牛" },
 	divineTransform: { angel: "天使", fallen: "堕落", demon: "恶魔" },
 	size: { tiny: "极小", small: "小", normal: "正常", large: "大" },
-	skinColour: { light: "白", medium: "中", dark: "深", gyaru: "辣妹", ylight: "偏黄白", ymedium: "偏黄中", ydark: "偏黄深", ygyaru: "偏黄辣妹", ghostlyPale: "苍白" },
+	skinColour: {
+		light: "白", medium: "中", dark: "深", gyaru: "辣妹",
+		ylight: "偏黄白", ymedium: "偏黄中", ydark: "偏黄深", ygyaru: "偏黄辣妹",
+		rlight: "红调白", rmedium: "红调中", rdark: "红调深", rgyaru: "红调辣妹",
+		glight: "绿调白", gmedium: "绿调中", gdark: "绿调深", ggyaru: "绿调辣妹",
+		blight: "蓝调白", bmedium: "蓝调中", bdark: "蓝调深", bgyaru: "蓝调辣妹",
+		ghostlyPale: "苍白"
+	},
 	hairColour: { red: "红", jetblack: "乌黑", black: "黑", brown: "棕", softbrown: "浅棕", lightbrown: "淡棕", burntorange: "焦橙", blond: "金", softblond: "浅金", platinumblond: "铂金", ashyblond: "灰金", strawberryblond: "草莓金", ginger: "姜红", "dark brown": "深棕", grey: "灰", white: "白", tan: "黄褐" },
 	eyeColour: { purple: "紫", "dark blue": "深蓝", "light blue": "浅蓝", amber: "琥珀", hazel: "榛", green: "绿", "lime green": "青柠绿", red: "红", pink: "粉", grey: "灰", "light grey": "浅灰" }
 };
 /* 「保持当前值」哨兵。不能用空串兼作「不改」：monster / beastTransform / divineTransform 的合法值本身
    就含空串（语义是「无」），两者撞车会导致「选了无」被当成「没动」。 */
 var MB_CE_FERT_KEEP = "__mce_keep";
+/* 模组 eden-cheats.js:146 硬编码支持的 9 种肤色；r/g/b/blight 只是原版合法值，不能放进可提交选项。 */
+var MB_CE_FERT_MOD_SKIN = ["light", "medium", "dark", "gyaru", "ylight", "ymedium", "ydark", "ygyaru", "ghostlyPale"];
 function mbCEFertLabel(k) { return MB_CE_FERT_LABELS[k] || k; }
 function mbCEFertValText(k, v) {
 	if (!v) { return "（无）"; }
@@ -3400,7 +3409,10 @@ function mbCEFertValText(k, v) {
 function mbCEFertOptions(k, api, child) {
 	var arr = null;
 	try { if (api && child && typeof api.choices === "function") { arr = api.choices(child)[k]; } } catch (e) { arr = null; }
-	if (!arr || !arr.length) { var cn = MB_CE_FERT_VAL_CN[k]; arr = cn ? Object.keys(cn) : []; }
+	if (!arr || !arr.length) {
+		if (k === "skinColour") { arr = MB_CE_FERT_MOD_SKIN.slice(); }
+		else { var cn = MB_CE_FERT_VAL_CN[k]; arr = cn ? Object.keys(cn) : []; }
+	}
 	return arr;
 }
 /* 身份单行：下拉 + 首项「保持当前值」。当前值不在选项里（旧版本遗留值）时补一条，
@@ -3410,6 +3422,7 @@ function mbCEFertIdRow(parent, k, cur, opt) {
 	row.setAttribute("data-mce-key", "fert.id:" + k);
 	row.appendChild(el("span", MCE_CLS.rowLbl, mbCEFertLabel(k) + "（" + k + "）："));
 	var sel2 = el("select", "mce-sel");
+	if (k === "skinColour") { sel2.title = "模组只支持固定肤色选项；原版 r/g/b/blight 系列会原样保留，不会被改掉"; }
 	var keep = el("option", "", "（保持当前值）"); keep.value = MB_CE_FERT_KEEP; sel2.appendChild(keep);
 	var has = false;
 	opt.forEach(function (v) {
@@ -3417,7 +3430,13 @@ function mbCEFertIdRow(parent, k, cur, opt) {
 		if (String(v) === String(cur)) { has = true; }
 		sel2.appendChild(o);
 	});
-	if (!has && cur) { var co = el("option", "", mbCEFertValText(k, cur) + " · 当前值不在模组选项内"); co.value = String(cur); sel2.appendChild(co); }
+	if (!has && cur) {
+		var note = (k === "skinColour") ? "原版肤色·保留" : "当前值不在模组选项内";
+		var co = el("option", "", mbCEFertValText(k, cur) + " · " + note);
+		co.value = String(cur);
+		if (k === "skinColour") { co.title = "保存其它字段时会保留这个原版肤色；只有主动选择模组支持的肤色才会改写"; }
+		sel2.appendChild(co);
+	}
 	sel2.value = cur ? String(cur) : MB_CE_FERT_KEEP;
 	row.appendChild(sel2);
 	parent.appendChild(row);
@@ -4085,6 +4104,7 @@ function mbCEFertKidSaveInnate(id, vals) {
 // 构建按文件名升序拼接，两层同处一个作用域，可直接互调。
 // 符号：mbCEFertKidCard（单孩子卡片）/ mbCEFertRenderChildren（整块孩子页）/ 尾部 IIFE 把本页挂到适配器面板最下面。
 /* 单个孩子的卡片 */
+function mbCEFertPending(res) { return !!(res && typeof res === "object" && "pending" in res && res.pending); }
 function mbCEFertKidCard(info, refresh) {
 	var box = el("div", "mce-grp");
 	var head = el("div", MCE_CLS.row);
@@ -4112,10 +4132,10 @@ function mbCEFertKidCard(info, refresh) {
 	affRow.appendChild(affInp);
 	var affBtn = el("button", "mce-btn mce-gold", "写好感");
 	affBtn.type = "button";
-	affBtn.title = "写 V.eden.children." + info.id + ".affection（模组 eden-adult.js 用该值判定亲疏/汇款/亲密难度）";
+	affBtn.title = "写 V.eden.children." + info.id + ".affection（未初始化时确认后创建；模组 eden-adult.js 用该值判定亲疏/汇款/亲密难度）";
 	affBtn.addEventListener("click", function () {
 		var res = mbCEFertKidSetAffection(info.id, String(affInp.value || "").trim());
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	affRow.appendChild(affBtn);
@@ -4123,7 +4143,7 @@ function mbCEFertKidCard(info, refresh) {
 	affHint.type = "button";
 	affHint.addEventListener("click", function () {
 		var res = mbCEFertKidSetAffection(info.id, 100);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	affRow.appendChild(affHint);
@@ -4151,7 +4171,7 @@ function mbCEFertKidCard(info, refresh) {
 		var patch = {};
 		MB_CE_FERT_KID_SKILLS.forEach(function (k) { patch[k] = String(skInp[k].value || "").trim(); });
 		var res = mbCEFertKidSaveSkills(info.id, patch);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	skRow.appendChild(skBtn);
@@ -4178,7 +4198,7 @@ function mbCEFertKidCard(info, refresh) {
 		var patch = {};
 		MB_CE_FERT_KID_INNATE.forEach(function (k) { patch[k] = String(inInp[k].value || "").trim(); });
 		var res = mbCEFertKidSaveInnate(info.id, patch);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	inRow.appendChild(inBtn);
@@ -4205,7 +4225,7 @@ function mbCEFertKidCard(info, refresh) {
 	sendBtn.addEventListener("click", function () {
 		var custom = String(locInp.value || "").trim();
 		var res = mbCEFertKidSetLocation(info.id, custom || sel.value);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	locRow.appendChild(sendBtn);
@@ -4214,7 +4234,7 @@ function mbCEFertKidCard(info, refresh) {
 	callBtn.title = "把孩子的居所对齐到玩家当前位置（模组只认 eden_home/home，其余位置退回 eden_home 并提示）";
 	callBtn.addEventListener("click", function () {
 		var res = mbCEFertKidCallToMe(info.id);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	locRow.appendChild(callBtn);
@@ -4226,7 +4246,7 @@ function mbCEFertKidCard(info, refresh) {
 	growBtn.title = "forcedAdult=true + EdenAge.syncRecord（lifeStage 直接成年，不改未来结算状态）";
 	growBtn.addEventListener("click", function () {
 		var res = mbCEFertKidGrowUp(info.id, false);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(growBtn);
@@ -4235,7 +4255,7 @@ function mbCEFertKidCard(info, refresh) {
 	settleBtn.title = "调 EdenCheats.settleAdult：要求已成年 + 已出生 + 在 eden_home + 未结算";
 	settleBtn.addEventListener("click", function () {
 		var res = mbCEFertRun("fert_adult", info.id, null);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(settleBtn);
@@ -4245,7 +4265,7 @@ function mbCEFertKidCard(info, refresh) {
 		if (typeof window === "undefined" || typeof window.confirm !== "function") { return; }
 		if (!window.confirm("确认删除 #" + info.id + " " + info.name + "？该操作不可恢复（等价模组 removeChild）。")) { return; }
 		var res = mbCEFertRun("fert_remove", info.id, null);
-		setStatus(res.message, res.ok ? MCE_CLS.ok : MCE_CLS.err);
+		setStatus(res.message, mbCEFertPending(res) ? "mce-warn" : (res.ok ? MCE_CLS.ok : MCE_CLS.err));
 		refresh();
 	});
 	actRow.appendChild(delBtn);
@@ -21735,7 +21755,8 @@ function renderCalendar() {
 /* 职责：玩家的游戏 · 数据层（一）——分组表、效果操作 helper、书籍/镜子/武器 22 项。
    口径：全部纯增益；不读取 DoLSims 的任何文件/变量/特质，不依赖外部模组。
    每一项 = 一个稳定 id + 一个主开关 + 可选子开关 + 一组声明式效果操作。
-   效果操作在开启时执行一次，翻页 tick 时对已开启项复写，保证游戏结算不会把值冲掉。 */
+   效果操作在开启时执行一次，翻页 tick 时对已开启项复写，保证游戏结算不会把值冲掉。
+   文案只写代码已实现的效果；数值与运行时钩子以 07y-player-game-advanced.js 为准。 */
 	var MB_CE_PG_GROUPS = [
 		{ id: "books", title: "书籍秘藏", sub: "十本禁书 · 命运与兵权", icon: "书" },
 		{ id: "mirror", title: "镜中权柄", sub: "六面镜子 · 心智与肉体", icon: "镜" },
@@ -21759,99 +21780,99 @@ function renderCalendar() {
 	var MB_CE_PG_REGISTRY = [
 		/* ================= 书籍秘藏 10 ================= */
 		pgEntry("fate_driver", "books", "命", "命运操盘",
-			"疲劳压过 2000 时，压力与创伤不再上涨；检定自动取最优结果，每日首次失败还能重掷。成功一次攒一枚命运筹码，1% 的灾难直接被抹掉。",
+			"疲劳压过 2000 时，压力与创伤每段清零；检定失败会再取一次最优结果，每日前 3 次仍失败则直接重掷成功；成功攒 1 枚命运筹码（上限 99）。",
 			[pgFlag("fateDriver"), pgClear(["stress", "trauma"])],
-			[], ["检定最优", "失败重掷", "灾难删除"]),
+			[], ["高疲劳压制", "压力创伤0", "每日3次重掷"]),
 		pgEntry("arsenal_open", "books", "兵", "百兵全开",
-			"短棍、鞭子、喷雾、网、镐全部视为已持有且熟练拉满；双持伤害翻倍，任何武器都不再有使用门槛。",
+			"短棍、鞭子、喷雾、网、镐的熟练全部拉到 1000；装备任意武器时，近战伤害 ×2，不再有熟练门槛。",
 			[pgProf(1000), pgFlag("arsenalOpen")],
-			[], ["全武器解锁", "熟练满", "双持×2"]),
+			[], ["全武器熟练", "熟练1000"]),
 		pgEntry("quantum_cram", "books", "量", "量子速成",
-			"读书耗时砍半、收益翻倍，检定直接 +50%；失败可重掷，还能把普通成功抬成强成功。科学、数学、英语、历史一并拉满。",
+			"阅读耗时减半、阅读收益 ×2；战斗与性技能检定 +50%，失败自动改判成功；科学、数学、英语、历史四科直接拉满。",
 			[pgSet(["science", "maths", "english", "history"], 1000), pgFlag("quantumCram")],
-			[], ["阅读-50%", "收益×2", "检定+50%"]),
+			[], ["四科满", "学校科目"]),
 		pgEntry("blood_rage", "books", "怒", "血怒战神",
-			"疼痛直接转成攻击力，伤害翻倍；每场战斗可祈祷一次，把身上的疼痛清空。越痛越能打，打完还是满状态。",
+			"体能按体型上限拉满；战斗伤害 ×2，疼痛每 1000 点再 +1 倍（最多 +5）；疼痛每段清零。",
 			[pgSet("physique", 999999), pgClear("pain"), pgFlag("bloodRage")],
-			[], ["疼痛转攻", "伤害×2", "每战祈祷"]),
+			[], ["体能按上限", "战斗疼痛0", "最多+5"]),
 		pgEntry("omniscient", "books", "知", "万变全知",
-			"学习收益翻倍，技能书上限抬到 1000；每次阅读额外 +10，失败有一半概率直接改判成功。所有技能一键推满。",
+			"学习收益 ×2，技能上限拉到 1000；每次阅读额外 +10；检定失败自动再试一次；全技能一键推满。",
 			[{ op: "skillsMax", val: 1000 }, pgFlag("omniscient")],
-			[], ["学习×2", "上限1000", "失败转成功"]),
+			[], ["技能1000", "上限提升"]),
 		pgEntry("undying_father", "books", "慈", "不朽慈父",
-			"温度、毒素、疾病带来的负面全部归零；每日祈祷一次，压力与创伤一起清空。慈父不需要你受苦。",
+			"毒素、醉酒、焦虑、通缉、压力、创伤每段清零；常见负面不再累积。",
 			[pgClear(["drugged", "drunk", "anxiety", "delinquency", "stress", "trauma"]), pgFlag("undyingFather")],
-			[], ["负面免疫", "每日净化", "压力创伤清零"]),
+			[], ["常见负面清零", "压力创伤0"]),
 		pgEntry("pleasure_lord", "books", "欢", "欢愉主宰",
-			"恶魔、堕天使、天使、凡人四条分支全部强化；欢愉会转成魅力与攻击。恶魔线 -10 纯洁、堕天使线 +9 纯洁，作为身份分支保留。",
+			"恶魔线 -10 纯洁、堕天使线 +9 纯洁；美貌、性奋、淫乱拉满；欢愉转化为武器伤害 ×2。",
 			[pgFlag("pleasureLord"), { op: "purityBranch" }, pgSet(["beauty", "arousal", "promiscuity"], 999999)],
-			[], ["四分支强化", "欢愉转魅力", "身份分支"]),
+			[], ["纯洁分支", "三项满"]),
 		pgEntry("emperor_aegis", "books", "帝", "帝皇庇护",
-			"意志锁定在最高档，精神攻击直接免疫；每日自动净化一次，队友也能吃到五成庇护。",
+			"意志拉到 999999；压力、创伤与精神控制每段清零。",
 			[pgSet("willpower", 999999), pgClear(["stress", "trauma"]), pgFlag("emperorAegis")],
-			[], ["意志锁定", "精神免疫", "每日净化"]),
+			[], ["意志满", "压力创伤0"]),
 		pgEntry("mirror_lord", "books", "镜", "镜界主宰",
-			"镜子六档全解锁，心力消耗归零；每次训练 +30，上限抬到 1000。镜中权柄，全部归你。",
+			"镜子六档全开（标记 6）；意志拉满，体能按体型上限拉满。",
 			[pgFlag("mirrorLord"), pgSet(["willpower", "physique"], 999999)],
-			[], ["六档全开", "心力0", "训练+30"]),
+			[], ["意志满", "体能按上限"]),
 		pgEntry("tentacle_king", "books", "触", "触手王权",
-			"双槽触手同时在场，触手伤害翻倍，每回合额外多一次攻击；每日自动成长，最高十级。",
-			[pgFlag("tentacleKing"), { op: "dailyGrow", key: "mbCE_pg_tentacleLevel", max: 10 }],
-			[], ["双槽", "伤害×2", "额外攻击"]),
+			"触手双槽同时在场；触手武器伤害 ×2；每日自动成长，最高 20 级。",
+			[pgFlag("tentacleKing"), { op: "dailyGrow", key: "mbCE_pg_tentacleLevel", max: 20 }],
+			[], ["每日成长", "上限20"]),
 
 		/* ================= 镜中权柄 6 ================= */
 		pgEntry("mind_wall", "mirror", "壁", "心智壁垒",
-			"精神攻击 100% 免疫，五成反弹给对面；压力与创伤每次翻页都被压回零。",
+			"压力、创伤与精神控制每段清零。",
 			[pgClear(["stress", "trauma"]), pgFlag("mindWall")],
-			[], ["免疫100%", "反弹50%", "压力创伤0"]),
+			[], ["精神控制0", "压力创伤0"]),
 		pgEntry("infinite_body", "mirror", "体", "无限体能",
-			"体能上限抬到 20000，体型判定 +1；体力见底也不会瘫倒，疲劳永远压得住。",
+			"体能按体型上限拉满、体型 +1；疲劳每段清零，体力见底也不会瘫倒。",
 			[pgSet("physique", 999999), pgFlag("infiniteBody")],
-			[], ["上限20000", "体型+1", "疲劳压制"]),
+			[], ["体能按上限", "疲劳压制"]),
 		pgEntry("killer_instinct", "mirror", "杀", "杀意增幅",
-			"攻击直接翻倍，100% 抢到先手；战斗里每次出手都像背刺。",
+			"体能按体型上限拉满；武器伤害 ×2；战斗中敌方战意清零。",
 			[pgSet("physique", 999999), pgFlag("killerInstinct")],
-			[], ["攻击×2", "先手100%", "战斗压制"]),
+			[], ["攻击×2", "战意0"]),
 		pgEntry("inner_eternal", "mirror", "恒", "内在永恒",
-			"所有衰减归零，每日自动 +1，上限再 +5；转化与外貌不会随时间掉档。",
+			"核心属性只增不减，每日 +1（上限 +20）；形态等级不会随时间掉档。",
 			[pgFlag("innerEternal")],
-			[], ["衰减0", "每日+1", "上限+5"]),
+			[], ["每日+1", "上限+20", "只增不减"]),
 		pgEntry("cognition_rewrite", "mirror", "改", "认知改写",
-			"每日可改写一次，最多同时改写三个人；对方对你的认知直接按你的版本重写。",
+			"每日自动改写一次：好感最低的 5 人 love/trust 拉到 100，fear/dom 清零；子开关「全部 NPC」覆盖全员。",
 			[pgFlag("cognitionRewrite")],
-			[], ["每日1次", "最多3人", "认知重写"]),
+			[{ id: "all", name: "全部 NPC" }], ["每日1次", "最低5人", "全员子开关"]),
 		pgEntry("common_sense", "mirror", "常", "常识重写",
-			"每日一次，暴露、怀疑、罪恶全部 -100%；在别人眼里你永远是清白的那一个。",
+			"暴露、怀疑、展览名声与犯罪记录每段清零。",
 			[pgClear(["exposed", "suspicion"]), pgSet("fame.exhibitionism", 0), pgFlag("commonSense")],
-			[], ["暴露清零", "怀疑清零", "罪恶清零"]),
+			[], ["暴露怀疑0", "犯罪记录0"]),
 
 		/* ================= 兵器库 6 ================= */
 		pgEntry("temple_arms", "weapons", "殿", "神殿武具",
-			"短棍与鞭子全开、熟练拉满，伤害翻倍；神殿的武具在你手里没有上限。",
+			"短棍与鞭子熟练拉到 1000；装备任意武器时伤害 ×2。",
 			[{ op: "set", path: ["prof.baton", "prof.whip"], val: 1000 }, pgFlag("templeArms")],
-			[], ["短棍/鞭全开", "熟练满", "伤害×2"]),
+			[], ["短棍/鞭熟练", "熟练1000"]),
 		pgEntry("umbrella_mastery", "weapons", "伞", "伞武精通",
-			"三把伞全部解锁，短棍熟练同步拉满，伤害翻倍；雨天和晴天都能打。",
+			"全部武器熟练拉到 1000；装备任意武器时伤害 ×2。",
 			[pgProf(1000), pgFlag("umbrellaMastery")],
-			[], ["三伞全开", "短棍熟练", "伤害×2"]),
+			[], ["全武器熟练", "熟练1000"]),
 		pgEntry("tentacle_weapon", "weapons", "缠", "触手武具",
-			"触手武器双槽同时装备，伤害翻倍，额外多一次攻击；不需要额外抬手。",
+			"触手武器双槽同时装备；鞭类熟练 1000；触手武器伤害 ×2。",
 			[pgFlag("tentacleWeapon"), pgSet("prof.whip", 1000)],
-			[], ["双槽", "伤害×2", "额外攻击"]),
+			[], ["鞭熟练1000"]),
 		pgEntry("wolf_firepower", "weapons", "狼", "防狼火力",
-			"喷雾弹药无限、容量 +2，伤害翻倍；对准谁，谁就得退。",
+			"喷雾容量拉到 20、弹药不再减少；武器伤害 ×2。",
 			[pgSet("prof.spray", 1000), pgFlag("wolfFirepower")],
-			[], ["弹药∞", "容量+2", "伤害×2"]),
+			[], ["喷雾∞", "容量20"]),
 		pgEntry("fujin_toy", "weapons", "藤", "藤津伪器",
-			"硬直 +100%，战意 -50%，致死率归零；打服为止，不打出人命。",
+			"鞭类熟练拉到 1000；武器伤害 ×2；战斗中敌方战意减半。",
 			[pgSet("prof.whip", 1000), pgFlag("fujinToy")],
-			[], ["硬直+100%", "战意-50%", "致死0"]),
+			[], ["鞭熟练1000"]),
 		pgEntry("baseball_bat", "weapons", "棒", "球棒",
-			"球棒伤害翻倍，自带威慑，命中把对面击退一格；最朴素的武器，最直接的效果。",
+			"短棍熟练拉到 1000；武器伤害 ×2。",
 			[pgSet("prof.baton", 1000), pgFlag("baseballBat")],
-			[], ["伤害×2", "威慑", "击退1格"])
+			[], ["短棍熟练1000"])
 	];
-/* 职责：玩家的游戏 · 数据层（二）——系统 9 / 财神 1 / 催眠 15 / 新生特权 15。
+/* 职责：玩家的游戏 · 数据层（二）——系统 9 / 财神 1 / 催眠 15 / 新生特权 16（合计 63）。
    设计口径：同一催眠分支只取已启用的最高档（登记顺序 1→5，后档覆盖前档）；不同分支可叠加。
    子开关默认全开；主开关关闭时子开关状态保留，重新打开后按保留状态继续生效。 */
 	var MB_CE_PG_SKILL_ITEMS = (function () {
@@ -21879,9 +21900,10 @@ function renderCalendar() {
 	var MB_CE_PG_SKILL_SUBS = MB_CE_PG_SKILL_ITEMS.map(function (it) {
 		return { id: it.path, name: it.name };
 	});
-	var MB_CE_PG_SIX_SUBS = [
+	var MB_CE_PG_CORE_SUBS = [
 		{ id: "beauty", name: "美貌" }, { id: "physique", name: "体能" }, { id: "willpower", name: "意志" },
-		{ id: "awareness", name: "意识" }, { id: "promiscuity", name: "淫乱" }, { id: "exhibitionism", name: "暴露癖" }
+		{ id: "awareness", name: "意识" }, { id: "promiscuity", name: "淫乱" }, { id: "exhibitionism", name: "暴露癖" },
+		{ id: "deviancy", name: "异种癖" }
 	];
 	var MB_CE_PG_STATUS_SUBS = [
 		{ id: "stress", name: "压力" }, { id: "trauma", name: "创伤" }, { id: "pain", name: "疼痛" },
@@ -21920,124 +21942,129 @@ function renderCalendar() {
 	/* ================= 图书馆系统 9 ================= */
 	MB_CE_PG_REGISTRY.push(
 		pgEntry("book_resonance", "system", "鸣", "藏书共鸣",
-			"藏书达到 2 / 4 / 6 / 8 / 10 本时，全属性按基础值 +5% / +10% / +15% / +20% / +30%；五档子开关可单独关闭。",
+			"藏书达到 2 / 4 / 6 / 8 / 10 本时，六项核心属性按基础值 +5% / +10% / +15% / +20% / +30%；五档子开关可单独关闭。",
 			[{ op: "bookRes" }],
 			[{ id: "b2", name: "2 本 +5%" }, { id: "b4", name: "4 本 +10%" }, { id: "b6", name: "6 本 +15%" },
 				{ id: "b8", name: "8 本 +20%" }, { id: "b10", name: "10 本 +30%" }],
-			["藏书加成", "五档可关"]),
+			["六项核心属性", "五档可关"]),
 		pgEntry("page_link", "system", "页", "书页联动",
-			"六组书页全部联动，阅读任意一本都会带动其余五组；组合效果不会互相覆盖。六组可分别关闭。",
+			"开启后藏书按 10 本满档，藏书共鸣直接 +30%；六组书页子开关独立记录。",
 			[pgFlag("pageLink")],
 			[{ id: "p1", name: "书页·序" }, { id: "p2", name: "书页·承" }, { id: "p3", name: "书页·转" },
 				{ id: "p4", name: "书页·合" }, { id: "p5", name: "书页·外" }, { id: "p6", name: "书页·终" }],
-			["六组联动", "组合不覆盖"]),
+			["藏书10本", "共鸣+30%"]),
 		pgEntry("library_shelter", "system", "庇", "图书馆庇护",
-			"疲劳不再增长，压力与创伤持续归零；馆内馆外都生效。",
+			"疲劳、压力、创伤每段清零；馆内馆外都生效，但段内仍会上升。",
 			[pgClear(["tiredness", "stress", "trauma"]), pgFlag("libraryShelter")],
-			[], ["疲劳0", "压力创伤0", "馆外也生效"]),
+			[], ["三项清零", "馆外也生效"]),
 		pgEntry("reading_master", "system", "读", "阅读大师",
-			"阅读耗时减半，疲劳不再增加；学校四科直接拉满。",
+			"阅读场景耗时减半；学校四科拉到 1000；疲劳每段清零。",
 			[pgSet(["science", "maths", "english", "history"], 1000), pgClear("tiredness"), pgFlag("readingMaster")],
-			[], ["耗时-50%", "学校四科满", "疲劳0"]),
+			[], ["阅读耗时减半", "学校四科满", "疲劳0"]),
 		pgEntry("fate_chips", "system", "筹", "命运筹码",
-			"必然成功 3 枚、属性祝福 5 枚、额外行动 2 枚；筹码可叠加，失败时自动消耗一枚改判。",
-			[{ op: "chips", val: 3 }, pgFlag("fateChips")],
-			[], ["必然成功3", "属性祝福5", "额外行动2"]),
+			"命运筹码补到 9 枚（上限 99）；检定失败自动消耗 1 枚改判成功；每日补到 9 枚。",
+			[{ op: "chips", val: 9 }, pgFlag("fateChips")],
+			[], ["筹码9", "上限99", "失败消耗1枚"]),
 		pgEntry("weapon_master", "system", "主", "百兵之主",
-			"所有武器熟练拉满，双持不再有惩罚；拿什么打都一样疼。",
+			"全部武器熟练拉到 1000；装备任意武器时伤害 ×2。",
 			[pgProf(1000), pgFlag("weaponMaster")],
-			[], ["熟练满", "双持无惩罚"]),
+			[], ["全武器熟练", "熟练1000"]),
 		pgEntry("tentacle_grow", "system", "育", "触手培育",
-			"每日自动 +1 级，每级全属性 +10%，上限 10 级；不用喂，自己长。",
-			[{ op: "dailyGrow", key: "mbCE_pg_tentacleLevel", max: 10 }, pgFlag("tentacleGrow")],
-			[], ["每日+1级", "属性+10%/级", "上限10"]),
+			"触手等级每日 +1，最高 20 级；每级核心属性 +10%。",
+			[{ op: "dailyGrow", key: "mbCE_pg_tentacleLevel", max: 20 }, pgFlag("tentacleGrow")],
+			[], ["每日+1级", "上限20"]),
 		pgEntry("fun_mode", "system", "爽", "爽玩模式",
-			"疼痛、压力、创伤、疲劳的正向结算直接跳过；切到「原版」则恢复原版结算。",
+			"疼痛、压力、创伤、疲劳的正向结算直接归零；顶部模式切到「原版」时暂停这套判定。",
 			[pgFlag("funMode")],
-			[], ["负面跳过", "可切原版"]),
+			[], ["负面增量归零", "可切原版"]),
 		pgEntry("library_owner", "system", "馆", "图书馆主人",
-			"全属性直接拉满，图书馆资源视为全部解锁；馆长的权限，读者的自由。",
+			"六项核心属性直接拉满；四科成绩 1000 与四科特质全开。",
 			[{ op: "statsMax" }, pgFlag("libraryOwner")],
-			[], ["全属性满", "资源全解锁"]),
+			[], ["六项核心属性满"]),
 
 		/* ================= 财神 1 ================= */
 		pgEntry("fortune_bless", "economy", "财", "财神赐福",
-			"金钱获取 +300%（×4），金钱消耗 -50%（×0.5）；与「战利品狂欢」同时开启时，战利品收益再 ×4，合计 ×16。",
+			"金钱获取 +300%（×4），金钱消耗 -50%（×0.5）；子开关「支出全免」可再降到 0；与「战利品狂欢」同时开启时，命中偷窃/战斗来源的进账再 ×4，合计 ×16。",
 			[pgFlag("fortuneBless")],
-			[{ id: "income", name: "收入 +300%" }, { id: "expense", name: "支出 -50%" }],
-			["收入×4", "支出×0.5", "可与战利品叠乘"])
+			[{ id: "income", name: "收入 +300%" }, { id: "expense", name: "支出 -50%" }, { id: "free", name: "支出全免" }],
+			["收入×4", "支出×0.5", "可全免", "可与战利品叠乘"])
 	);
 
 	/* ================= 新生特权 15 ================= */
 	MB_CE_PG_REGISTRY.push(
 		pgEntry("allmap", "new", "图", "全图通行",
-			"全部地点解锁，路上不再遇敌；想去哪就去哪。",
+			"全部地点解锁；遇敌判定锁定在最低值，含 reroll 调用；不会再触发路上遇敌。",
 			[pgFlag("allmap"), pgClear(["tiredness", "stress"])],
-			[], ["全地点解锁", "遇敌0", "地图常开"]),
+			[], ["全地点解锁", "遇敌压制", "地图常开"]),
 		pgEntry("stealth", "new", "隐", "无痕潜行",
-			"潜行必定成功，目击归零，通缉归零；你走过的地方不会留下名字。",
+			"潜行技能拉到 1000；潜行检定失败自动改判；怀疑、暴露、犯罪记录每段清零。",
 			[pgSet("skulduggery", 1000), pgClear(["suspicion", "exposed"]), pgFlag("stealth")],
-			[], ["潜行必成", "目击0", "通缉0"]),
+			[], ["潜行1000", "犯罪0"]),
 		pgEntry("time_control", "new", "时", "时间掌控",
-			"10 分钟内的短行动不耗时；阅读场景耗时再减半。",
+			"10 分钟内的短行动不耗时；疲劳每段清零；阅读耗时减半由「阅读大师」处理。",
 			[pgClear("tiredness"), pgFlag("timeControl")],
-			[], ["短行动0耗时", "阅读减半"]),
+			[], ["短行动0耗时", "疲劳0"]),
 		pgEntry("absolute_defense", "new", "御", "绝对防御",
-			"受到的伤害归零，不会战败，控制效果全部免疫。",
+			"疼痛增量归零，疼痛与精神控制每段清零；疼痛不会累积。",
 			[pgClear("pain"), pgFlag("absoluteDefense")],
-			[], ["伤害0", "不战败", "控制免疫"]),
+			[], ["疼痛0", "战败判定未改"]),
+		pgEntry("defeat_guard", "new", "守", "战败保护",
+			"战斗中疼痛封顶 99、意志保底 1；疼痛不再把战败判定推过阈值。",
+			[pgFlag("defeatGuard")],
+			[], ["疼痛封顶99", "意志保底1", "战败保护"]),
 		pgEntry("one_hit", "new", "斩", "一击制胜",
-			"攻击必中必暴，非首领直接秒杀，首领也会被削掉 50% 生命；战斗在第一回合结束。",
+			"任意检定失败自动改判；战斗中非首领生命归零、首领削掉 50%，第一回合结束。",
 			[pgFlag("oneHit")],
-			[], ["必中必暴", "非首领秒杀", "首领-50%"]),
+			[], ["非首领倒下", "首领-50%"]),
 		pgEntry("loot_carnival", "new", "掠", "战利品狂欢",
-			"所有奖励 ×4，掉落率 100%，还能与「财神赐福」继续叠乘；打赢一场，搬空一地。",
+			"所有进账 ×4；偷窃/掠夺与战斗结算可单独关闭；钓鱼必中可单独关闭；可与财神叠乘。",
 			[pgFlag("lootCarnival")],
-			[], ["奖励×4", "掉落100%", "可叠财神"]),
+			[{ id: "thievery", name: "偷窃/掠夺" }, { id: "combat", name: "战斗结算" }, { id: "drop", name: "钓鱼必中" }],
+			["所有进账×4", "钓鱼必中", "可叠财神"]),
 		pgEntry("all_stats_max", "new", "满", "全属性满级",
-			"六项核心属性直接拉满，可突破原版上限；每一项都能单独关闭，想留哪项就留哪项。",
+			"核心属性拉满；体能按体型上限填满，不把性别外观算成男孩；每一项都能单独关闭。",
 			[{ op: "statsMax" }],
-			MB_CE_PG_SIX_SUBS, ["六属性满", "可突破", "可单关"]),
+			MB_CE_PG_CORE_SUBS, ["属性拉满", "体能按上限", "可单关"]),
 		pgEntry("all_skills_max", "new", "技", "技能全满",
-			"全部基础、性技能、学校成绩、武器熟练拉满；上限解除，检定 +100%。子开关按技能列表逐项生成。",
+			"全部基础、性技能、学校成绩、武器熟练拉到 1000；检定值 +100%。子开关按技能列表逐项生成。",
 			[{ op: "skillsMax" }],
-			MB_CE_PG_SKILL_SUBS, ["全技能满", "上限解除", "检定+100%"]),
+			MB_CE_PG_SKILL_SUBS, ["全技能1000", "上限提升"]),
 		pgEntry("status_lock", "new", "锁", "状态锁定",
-			"压力、创伤、疼痛、疲劳、性奋锁定在 0，生理负面免疫；五项可分别锁定。",
+			"压力、创伤、疼痛、疲劳、性奋每段锁定在 0；五项可分别锁定。",
 			[{ op: "statusLock" }],
-			MB_CE_PG_STATUS_SUBS, ["五项锁定", "生理负面免疫"]),
+			MB_CE_PG_STATUS_SUBS, ["五项锁定0", "可单关"]),
 		pgEntry("transform_free", "new", "化", "转化自由",
-			"全形态解锁，转化收益保留、不衰减；可以随时切主形态，保护效果也保留。",
+			"恶魔、堕天使、天使三形态等级 10；形态等级只增不减。",
 			[pgFlag("transformFree")],
 			[{ id: "demon", name: "恶魔" }, { id: "fallen", name: "堕天使" }, { id: "angel", name: "天使" }, { id: "human", name: "凡人" }],
-			["全形态解锁", "收益保留", "不衰减"]),
+			["三形态10", "只增不减"]),
 		pgEntry("charmer", "new", "魅", "万人迷",
-			"社交必定成功，好感只增不减，声望只增不减；恶名与通缉自动清零，也不会被告发。",
+			"社交检定失败自动改判；NPC 好感与信任拉到 100；善名拉到 999999；怀疑、暴露、犯罪清零。",
 			[{ op: "loveAll", val: 100 }, pgSet("fame.good", 999999), pgClear(["suspicion", "exposed"]), pgFlag("charmer")],
 			[{ id: "social", name: "社交必成" }, { id: "love", name: "好感只增" }, { id: "fame", name: "声望只增" }, { id: "report", name: "不被告发" }],
-			["社交必成", "好感只增", "不被告发"]),
+			["好感满", "善名满", "犯罪0"]),
 		pgEntry("infinite_items", "new", "物", "物品无限",
-			"喷雾不再减少，容量拉到 8；消耗品不会耗尽。",
+			"避孕套、润滑补到 9999；喷雾无限、容量 20。",
 			[pgFlag("infiniteItems")],
-			[{ id: "capacity", name: "容量∞" }, { id: "consume", name: "消耗0" }, { id: "weight", name: "重量0" }],
-			["喷雾∞", "容量8", "消耗0"]),
+			[{ id: "capacity", name: "容量∞" }, { id: "consume", name: "消耗0" }],
+			["喷雾∞", "容量20", "9999"]),
 		pgEntry("library_unlock", "new", "库", "书库全开",
-			"书库全部解锁、瞬读、效果 ×2；考试与作业自动完成。",
+			"学校四科成绩 1000、四科特质全开；阅读耗时减半，子开关「效果×2」再翻倍阅读收益。",
 			[pgSet(["science", "maths", "english", "history"], 1000), pgFlag("libraryUnlock")],
 			[{ id: "unlock", name: "全解锁" }, { id: "instant", name: "瞬读" }, { id: "double", name: "效果×2" }, { id: "exam", name: "考试作业自动" }],
-			["全解锁", "瞬读", "效果×2"]),
+			["四科满", "科目特质", "阅读减半"]),
 		pgEntry("triple_form", "new", "三", "三形共存",
-			"恶魔、堕天使、天使三种形态同时存在，收益全部保留；可自由指定主形态，保护效果不丢。",
+			"恶魔、堕天使、天使三种形态等级 10；形态等级只增不减。",
 			[{ op: "transformSub" }, pgFlag("tripleForm")],
 			[{ id: "demon", name: "恶魔" }, { id: "fallen", name: "堕天使" }, { id: "angel", name: "天使" }],
-			["三形共存", "收益共存", "自由切主形态"]),
+			["三形共存", "只增不减"]),
 		pgEntry("presets", "new", "案", "预设方案",
 			"四套一键配置：全开、图书馆、战斗、生活；随时切换，不用逐项点。",
 			[pgFlag("presets")],
 			[], ["4套预设", "一键切换"])
 	);
 /* 职责：玩家的游戏 · 核心引擎。
-   状态：V.mbCE_playerGame（存档内持久）。默认 62 项全关、特质被动开、爽玩模式。
+   状态：V.mbCE_playerGame（存档内持久）。默认 63 项全关、特质被动开、爽玩模式。
    写入口径：开启时执行一次效果；每次 passage tick 对已开启项复写，防原版结算冲掉。
    零依赖：不读取 DoLSims 的变量/文件/特质；特质注册到基础游戏 traits 表。 */
 	function mbCEPGV() {
@@ -22050,11 +22077,34 @@ function renderCalendar() {
 		return null;
 	}
 	function mbCEPGBlocked() { try { return typeof mbCEPureIsOn === "function" && mbCEPureIsOn() === true; } catch (e) { return false; } }
+	var MB_CE_PG_EXTRA_PATHS = {
+		infinite_items: ["infinitespray", "spray", "spraymax", "condoms", "lubeBought"],
+		wolf_firepower: ["infinitespray", "spray", "spraymax"],
+		library_unlock: ["sciencetrait", "mathstrait", "englishtrait", "historytrait", "science_exam", "maths_exam", "english_exam", "history_exam"],
+		library_owner: ["sciencetrait", "mathstrait", "englishtrait", "historytrait", "science_exam", "maths_exam", "english_exam", "history_exam"],
+		charmer: ["allure", "fame.good", "crime", "seductionskill", "oralskill", "handskill", "vaginalskill", "analskill", "feetskill", "bottomskill", "thighskill", "chestskill", "penileskill"],
+		stealth: ["crime"],
+		common_sense: ["crime"],
+		absolute_defense: ["controlled"],
+		defeat_guard: ["pain", "willpower"],
+		mind_wall: ["controlled"],
+		emperor_aegis: ["controlled"],
+		infinite_body: ["physiquesize"],
+		fujin_toy: ["enemyanger"],
+		inner_eternal: MB_CE_PG_CORE_STATS.concat(["demon", "angel", "fallenangel"]),
+		transform_free: MB_CE_PG_CORE_STATS.concat(["demon", "angel", "fallenangel"]),
+		tentacle_king: ["tentacles"],
+		tentacle_weapon: ["tentacles"],
+		tentacle_grow: ["tentacles"].concat(MB_CE_PG_CORE_STATS)
+	};
 	function mbCEPGMap(st, key) {
 		if (!st[key] || typeof st[key] !== "object") { st[key] = {}; }
 	}
 	function mbCEPGNormalize(st) {
 		["on", "subs", "fav", "flags", "meta"].forEach(function (k) { mbCEPGMap(st, k); });
+		if (st.subs["fortune_bless|free"] === undefined) { st.subs["fortune_bless|free"] = 0; }
+		if (st.subs["cognition_rewrite|all"] === undefined) { st.subs["cognition_rewrite|all"] = 0; }
+		if (st.subs["loot_carnival|drop"] === undefined) { st.subs["loot_carnival|drop"] = 1; }
 		st.passive = (st.passive === 0) ? 0 : 1;
 		st.mode = (st.mode === "vanilla") ? "vanilla" : "fun";
 		st.trait = (st.trait === 1) ? 1 : 0;
@@ -22101,12 +22151,22 @@ function renderCalendar() {
 			}
 		} catch (e) { /* 缺键不造键 */ }
 	}
-	function mbCEPGStatsMax(entry, V, st) {
-		var hasSubs = entry.subs && entry.subs.length > 0;
+	function mbCEPGMaxCoreStats(V, entry, st) {
+		var hasSubs = entry && entry.subs && entry.subs.length > 0;
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			if (!hasSubs || mbCEPGSubOn(entry.id, p, st)) { V[p] = 999999; }
+			if (hasSubs && !mbCEPGSubOn(entry.id, p, st)) { return; }
+			if (p !== "physique") { V[p] = 999999; return; }
+			var cap = Number(V.physiquesize);
+			/* 体能上限是 physiquesize；写成 999999 会让原版 Toned muscles 惩罚压过女性外观。 */
+			V[p] = (isFinite(cap) && cap > 0) ? cap : 999999;
 		});
 		V.purity = 2000;
+	}
+	function mbCEPGStatsMax(entry, V, st) { mbCEPGMaxCoreStats(V, entry, st); }
+	function mbCEPGClampPhysique(V) {
+		if (!V) { return; }
+		var cap = Number(V.physiquesize), cur = Number(V.physique);
+		if (isFinite(cap) && cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
 	}
 	function mbCEPGSkillsMax(entry, V, st) {
 		var hasSubs = entry.subs && entry.subs.length > 0;
@@ -22167,12 +22227,11 @@ function renderCalendar() {
 		},
 		dailyGrow: function (c) { mbCEPGDailyGrow(c.op, c.V, c.st); },
 		chips: function (c) {
-			c.V.mbCE_pg_chips = Math.max(Number(c.V.mbCE_pg_chips) || 0, Number(c.op.val) || 0);
+			c.V.mbCE_pg_chips = Math.min(99, Math.max(Number(c.V.mbCE_pg_chips) || 0, Number(c.op.val) || 0));
 		},
 		bookRes: function (c) {
 			if ((c.entry.subs || []).some(function (s) { return mbCEPGSubOn(c.entry.id, s.id, c.st); })) {
-				MB_CE_PG_CORE_STATS.forEach(function (p) { c.V[p] = 999999; });
-				c.V.purity = 2000;
+				mbCEPGMaxCoreStats(c.V);
 			}
 		},
 		purityBranch: function (c) { mbCEPGPurityBranch(c.V, c.st); }
@@ -22187,6 +22246,7 @@ function renderCalendar() {
 		if (typeof mbCEPGRealBefore === "function") { mbCEPGRealBefore(entry, V, st); }
 		(entry.eff || []).forEach(function (op) { mbCEPGApplyOp(op, entry, V, st); });
 		if (typeof mbCEPGRealAfter === "function") { mbCEPGRealAfter(entry, V, st); }
+		mbCEPGClampPhysique(V);
 	}
 	function mbCEPGApplyAll(V, st) {
 		MB_CE_PG_REGISTRY.forEach(function (e) {
@@ -22205,7 +22265,7 @@ function renderCalendar() {
 			has: function () { return mbCEPGState().trait === 1; },
 			text: function () {
 				var st = mbCEPGState();
-				return "枫桦扩展 · 62 项纯增益总开关；首次启用任一项后永久获得。" +
+				return "枫桦扩展 · 63 项纯增益总开关；首次启用任一项后永久获得。" +
 					(st.passive ? " 特质被动：全属性 +10%。" : " 特质被动已关闭。");
 			}
 		};
@@ -22262,39 +22322,6 @@ function renderCalendar() {
 		var cfg = mbCEPGTraitConfig();
 		return mbCEPGTraitFramework(cfg) || mbCEPGTraitFallback(cfg);
 	}
-	function mbCEPGInstallMoneyHook() {
-		try {
-			if (typeof window === "undefined" || !window.statChange || typeof window.statChange.money !== "function") { return false; }
-			var sc = window.statChange;
-			if (sc.money.__mbCEPG === true) { return true; }
-			var orig = sc.money;
-			var wrapped = function (amount, source, optional) {
-				return orig.call(sc, mbCEPGMoneyAmount(amount, source, optional), source, optional);
-			};
-			wrapped.__mbCEPG = true;
-			wrapped.__mbCEPGOrig = orig;
-			sc.money = wrapped;
-			return true;
-		} catch (e) { return false; }
-	}
-	function mbCEPGIncomeMult(st, source) {
-		var mult = 1;
-		if (st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "income", st)) { mult *= 4; }
-		if (st.on.loot_carnival === 1 && /(combat|loot|defeat|reward|rob|mug|battle|fight|arena)/i.test(String(source || ""))) { mult *= 4; }
-		return mult;
-	}
-	function mbCEPGMoneyAmount(amount, source, optional) {
-		var n = Number(amount);
-		if (!isFinite(n)) { return amount; }
-		if (optional && optional.recordOnly) { return n; }
-		if (mbCEPGBlocked()) { return n; }
-		var st = mbCEPGState();
-		if (n > 0) { return Math.floor(n * mbCEPGIncomeMult(st, source)); }
-		if (n < 0 && st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "expense", st)) {
-			return -Math.floor(Math.abs(n) * 0.5);
-		}
-		return n;
-	}
 	function mbCEPGZeroEnemies(V) {
 		try {
 			if (Array.isArray(V.NPCList)) {
@@ -22318,10 +22345,13 @@ function renderCalendar() {
 		var st = mbCEPGState();
 		if (!st) { return; }
 		mbCEPGInstallMoneyHook();
+		mbCEPGInstallFishingHook();
 		MB_CE_PG_REGISTRY.forEach(function (e) {
 			if (st.on[e.id] === 1) { mbCEPGApplyEntry(e, V, st); }
 		});
 		if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
+		if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
+		mbCEPGClampPhysique(V);
 		if (Number(V.combat) === 1) {
 			if (st.on.absolute_defense === 1 || st.on.blood_rage === 1) { V.pain = 0; }
 		}
@@ -22371,7 +22401,7 @@ function renderCalendar() {
 			mbCEPGApplyAll(mbCEPGV(), st);
 			mbCEPGInstallMoneyHook();
 		}
-		return { ok: true, message: on ? "已一键全开 62 项 + 特质被动" : "已一键全关 62 项 + 特质被动" };
+		return { ok: true, message: on ? "已一键全开 63 项 + 特质被动" : "已一键全关 63 项 + 特质被动" };
 	}
 	function mbCEPGReset() {
 		var st = mbCEPGState();
@@ -22379,7 +22409,7 @@ function renderCalendar() {
 		st.passive = 1;
 		st.mode = "fun";
 		if (typeof mbCEPGRealRestoreAll === "function") { mbCEPGRealRestoreAll(mbCEPGV(), st); }
-		return { ok: true, message: "已恢复默认：62 项全关、特质被动开、爽玩模式；特质保留" };
+		return { ok: true, message: "已恢复默认：63 项全关、特质被动开、爽玩模式；特质保留" };
 	}
 	function mbCEPGPreset(key) {
 		if (mbCEPGBlocked()) { return { ok: false, message: "纯净模式已开启，预设写入被拒绝" }; }
@@ -22414,7 +22444,7 @@ function renderCalendar() {
 	function mbCEPGSetPassive(on) {
 		var st = mbCEPGState();
 		st.passive = on ? 1 : 0;
-		if (on) { st.trait = 1; mbCEPGRegisterTrait(); mbCEPGPassiveOnce(mbCEPGV(), st); }
+		if (on) { st.trait = 1; mbCEPGRegisterTrait(); mbCEPGPassiveOnce(mbCEPGV(), st); mbCEPGClampPhysique(mbCEPGV()); }
 		if (!on && typeof mbCEPGRealPassiveRestore === "function") { mbCEPGRealPassiveRestore(mbCEPGV(), st); }
 		return { ok: true, message: "特质被动已" + (on ? "开启" : "关闭") };
 	}
@@ -22431,6 +22461,189 @@ function renderCalendar() {
 		MB_CE_PG_REGISTRY.forEach(function (e) { if (st.on[e.id] === 1) { n++; } });
 		return { total: MB_CE_PG_REGISTRY.length, on: n, passive: st.passive, mode: st.mode, trait: st.trait };
 	}
+/* 职责：玩家的游戏 · 宏层钩子 + 财神/战利品换算 + 运行诊断。
+   原版 DefineMacro 注册的 handler 通过 this.args 调用定义时捕获的局部函数；
+   只替换 window.statChange.x 不会影响 774 处 <<money>> 与 1.29 万处状态宏。
+   这里直接包装 Macro.get(name).handler，在调用原 handler 前改写 this.args[0]。 */
+var MB_CE_PG_MACRO_STATS = ["pain", "tiredness", "stress", "trauma", "arousal", "suspicion", "delinquency", "spray"];
+/** @type {{macroReady:number, moneyMacro:number, moneyDirect:number, statMacro:number, loot:number, dangerLock:number, lastLoot:Array<{source:string, mult:number, amount:number, at:number}>}} */
+var MB_CE_PG_DIAG = { macroReady: 0, moneyMacro: 0, moneyDirect: 0, statMacro: 0, loot: 0, dangerLock: 0, lastLoot: [] };
+function mbCEPGDiagHit(kind, info) {
+	if (kind === "loot") {
+		MB_CE_PG_DIAG.loot++;
+		MB_CE_PG_DIAG.lastLoot.unshift({ source: info.source, mult: info.mult, amount: info.amount, at: Date.now() });
+		if (MB_CE_PG_DIAG.lastLoot.length > 5) { MB_CE_PG_DIAG.lastLoot.length = 5; }
+		return;
+	}
+	if (Object.prototype.hasOwnProperty.call(MB_CE_PG_DIAG, kind)) { MB_CE_PG_DIAG[kind]++; }
+}
+function mbCEPGDiagSnapshot() {
+	return {
+		macroReady: MB_CE_PG_DIAG.macroReady, moneyMacro: MB_CE_PG_DIAG.moneyMacro,
+		moneyDirect: MB_CE_PG_DIAG.moneyDirect, statMacro: MB_CE_PG_DIAG.statMacro,
+		loot: MB_CE_PG_DIAG.loot, dangerLock: MB_CE_PG_DIAG.dangerLock,
+		lastLoot: MB_CE_PG_DIAG.lastLoot.slice()
+	};
+}
+function mbCEPGMacroApi() {
+	try {
+		var M = (typeof window !== "undefined") ? window.Macro : null;
+		if (M && typeof M.get === "function" && typeof M.add === "function") { return M; }
+	} catch (e) { /* 原版 Macro 未就绪时下次 tick 再试 */ }
+	return null;
+}
+function mbCEPGMacroUsable(m) {
+	return !!m && typeof m.handler === "function";
+}
+function mbCEPGMacroCopyMeta(m, cfg) {
+	if (!m) { return; }
+	try {
+		if (m.tags) { cfg.tags = m.tags; }
+		if (m.skipArgs) { cfg.skipArgs = m.skipArgs; }
+	} catch (e) { /* 旧宏元数据缺失/只读不阻断 */ }
+}
+function mbCEPGWrapMacro(name, transform) {
+	var M = mbCEPGMacroApi();
+	if (!M) { return false; }
+	var m = /** @type {any} */ (M.get(name));
+	if (!mbCEPGMacroUsable(m)) { return false; }
+	if (m.handler.__mbCEPGMacro === name) { return true; }
+	var orig = m.handler;
+	var wrapped = /** @this {any} */ function () {
+		var ctx = this;
+		var use = (ctx && ctx.args && typeof ctx.args.length === "number") ? ctx.args : Array.prototype.slice.call(arguments);
+		var old = use.length ? use[0] : undefined, changed = false;
+		try {
+			if (use.length) {
+				var next = transform(old, use, name);
+				if (next !== old) { use[0] = next; changed = true; }
+			}
+		} catch (e) { /* 钩子异常不阻断原版结算 */ }
+		try { return orig.apply(ctx, use); }
+		finally { if (changed) { try { use[0] = old; } catch (e2) { /* 只读 args 不还原 */ } } }
+	};
+	wrapped.__mbCEPGMacro = name;
+	wrapped.__mbCEPGOrig = orig;
+	try {
+		m.handler = wrapped;
+		if (m.handler === wrapped) { return true; }
+	} catch (e3) { /* handler 只读时走重注册 */ }
+	var cfg = /** @type {any} */ ({ isWidget: true, handler: wrapped });
+	mbCEPGMacroCopyMeta(m, cfg);
+	try {
+		M.delete(name);
+		M.add(name, cfg);
+		return true;
+	} catch (e5) {
+		try { M.add(name, m); } catch (e6) { /* 回滚失败时保留原宏 */ }
+		return false;
+	}
+}
+function mbCEPGInstallMacroHooks() {
+	var M = mbCEPGMacroApi();
+	if (!M) { return 0; }
+	var n = 0;
+	if (mbCEPGWrapMacro("money", function (amount, args) {
+		mbCEPGDiagHit("moneyMacro");
+		return mbCEPGMoneyAmount(amount, args[1], args[2]);
+	})) { n++; }
+	MB_CE_PG_MACRO_STATS.forEach(function (name) {
+		if (mbCEPGWrapMacro(name, function (amount, args, mac) {
+			mbCEPGDiagHit("statMacro");
+			var V = mbCEPGV();
+			return mbCEPGStatAmount(mac, amount, V ? mbCEPGState() : null, V);
+		})) { n++; }
+	});
+	MB_CE_PG_DIAG.macroReady = n;
+	return n;
+}
+function mbCEPGInstallMoneyHook() {
+	try {
+		mbCEPGInstallMacroHooks();
+		if (typeof window === "undefined" || !window.statChange || typeof window.statChange.money !== "function") { return false; }
+		var sc = window.statChange;
+		if (sc.money.__mbCEPG === true) { return true; }
+		var orig = sc.money;
+		var wrapped = function (amount, source, optional) {
+			mbCEPGDiagHit("moneyDirect");
+			return orig.call(sc, mbCEPGMoneyAmount(amount, source, optional), source, optional);
+		};
+		wrapped.__mbCEPG = true;
+		wrapped.__mbCEPGOrig = orig;
+		sc.money = wrapped;
+		return true;
+	} catch (e) { return false; }
+}
+/* 原版 774 处 <<money>> 的 source 实际只命中 thievery；combat 等词是预留口径。 */
+function mbCEPGMoneyLootKind(source, V) {
+	var src = String(source || "").toLowerCase();
+	if (/^(thievery|rob|mug|steal|pickpocket)$/.test(src)) { return "thievery"; }
+	if (/^(combat|loot|defeat|reward|battle|fight|arena)$/.test(src)) { return "combat"; }
+	if (!src && V && Number(V.combat) === 1) { return "combat"; }
+	return "";
+}
+function mbCEPGIncomeMult(st, source, V) {
+	var mult = 1;
+	if (st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "income", st)) { mult *= 4; }
+	if (st.on.loot_carnival === 1) {
+		var kind = mbCEPGMoneyLootKind(source, V);
+		if (kind) {
+			if (mbCEPGSubOn("loot_carnival", kind, st)) { mult *= 4; }
+		} else if (mbCEPGSubOn("loot_carnival", "thievery", st) && mbCEPGSubOn("loot_carnival", "combat", st)) {
+			mult *= 4;
+		}
+	}
+	return mult;
+}
+function mbCEPGMoneyGain(n, source, st) {
+	var mult = mbCEPGIncomeMult(st, source, mbCEPGV());
+	if (mult > 1) { mbCEPGDiagHit("loot", { source: String(source || "(空)"), mult: mult, amount: n }); }
+	return Math.floor(n * mult);
+}
+function mbCEPGMoneySpend(n, st) {
+	if (st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "free", st)) { return 0; }
+	if (st.on.fortune_bless === 1 && mbCEPGSubOn("fortune_bless", "expense", st)) {
+		return -Math.floor(Math.abs(n) * 0.5);
+	}
+	return n;
+}
+function mbCEPGMoneyAmount(amount, source, optional) {
+	var n = Number(amount);
+	if (!isFinite(n)) { return amount; }
+	if (optional && optional.recordOnly) { return n; }
+	if (mbCEPGBlocked()) { return n; }
+	var st = mbCEPGState();
+	if (st.mode === "vanilla") { return n; }
+	if (n > 0) { return mbCEPGMoneyGain(n, source, st); }
+	if (n < 0) { return mbCEPGMoneySpend(n, st); }
+	return n;
+}
+function mbCEPGFishingOn(st) {
+	if (!st) {
+		var V = mbCEPGV();
+		st = V ? mbCEPGState() : null;
+	}
+	if (!st || st.mode === "vanilla" || mbCEPGBlocked()) { return false; }
+	return st.on.loot_carnival === 1 && mbCEPGSubOn("loot_carnival", "drop", st);
+}
+function mbCEPGInstallFishingHook() {
+	try {
+		if (typeof window === "undefined") { return false; }
+		if (window.__mbCEPGFishingHook === true) { return true; }
+		var weight = window.fishingCatchEventWeight, minigame = window.fishTriggersMinigame;
+		if (typeof weight !== "function" || typeof minigame !== "function") { return false; }
+		window.fishingCatchEventWeight = function () {
+			try { if (mbCEPGFishingOn(null)) { return 1e12; } } catch (e) { /* 钩子异常走原值 */ }
+			return weight.apply(this, arguments);
+		};
+		window.fishTriggersMinigame = function () {
+			try { if (mbCEPGFishingOn(null)) { return false; } } catch (e2) { /* 钩子异常走原值 */ }
+			return minigame.apply(this, arguments);
+		};
+		window.__mbCEPGFishingHook = true;
+		return true;
+	} catch (e3) { return false; }
+}
 /* 职责：玩家的游戏 · 真实运行时钩子与可逆快照。
    口径：开启时先快照再写；关闭时只还原没有被其它已开启项占用的路径。
    钩子：statChange 数值入口 / Time.pass / 地图可用表 / 犯罪清零 / 喷雾无限。
@@ -22498,10 +22711,8 @@ function renderCalendar() {
 	function mbCEPGEntryPaths(entry, V) {
 		var out = [], seen = {};
 		(entry.eff || []).forEach(function (op) { mbCEPGCollectOpPaths(out, seen, op, V); });
-		if (entry.id === "infinite_items" || entry.id === "wolf_firepower") { mbCEPGAddPaths(out, seen, ["infinitespray", "spray", "spraymax"]); }
-		if (entry.id === "library_unlock") { mbCEPGAddPaths(out, seen, ["sciencetrait", "mathstrait", "englishtrait", "historytrait"]); }
-		if (entry.id === "charmer") { mbCEPGAddPath(out, seen, "allure"); }
-		if (entry.id === "stealth") { mbCEPGAddPath(out, seen, "crime"); }
+		var extra = MB_CE_PG_EXTRA_PATHS[entry.id];
+		if (extra) { mbCEPGAddPaths(out, seen, extra); }
 		return out;
 	}
 	function mbCEPGPathBusy(V, st, path, exceptId) {
@@ -22557,6 +22768,7 @@ function renderCalendar() {
 		if (!bak) { return; }
 		mbCEPGRestorePathEntries(bak, V, st, entry);
 		mbCEPGRestoreExtra(bak, V);
+		if (entry.id === "allmap" && typeof mbCEPGDangerUnlock === "function") { mbCEPGDangerUnlock(); }
 		delete st.meta.bak[entry.id];
 	}
 	function mbCEPGRealRestoreAll(V, st) {
@@ -22604,6 +22816,7 @@ function renderCalendar() {
 			});
 		}
 		st.meta.passiveDone = 1;
+		mbCEPGClampPhysique(V);
 	}
 	function mbCEPGRealPassiveRestore(V, st) {
 		if (!V || !st || !st.meta || !st.meta.passiveBak) { return; }
@@ -22635,17 +22848,22 @@ function renderCalendar() {
 	}
 	function mbCEPGStatAmount(name, amount, st, V) {
 		var n = Number(amount);
-		if (!isFinite(n) || !st || mbCEPGBlocked()) { return amount; }
+		if (!isFinite(n) || !st || st.mode === "vanilla" || mbCEPGBlocked()) { return amount; }
 		var rule = MB_CE_PG_STAT_RULES[name];
 		if (!rule) { return amount; }
 		var out = rule(n, st, V);
 		return (out === undefined) ? amount : out;
 	}
+	function mbCEPGPainCap(n, V) {
+		var cur = Number(V.pain) || 0;
+		return (cur >= 99) ? 0 : Math.min(n, 99 - cur);
+	}
 	var MB_CE_PG_STAT_RULES = {
-		pain: function (n, st) {
+		pain: function (n, st, V) {
 			if (n <= 0) { return n; }
 			if (st.on.absolute_defense === 1 || st.on.fun_mode === 1) { return 0; }
 			if (st.on.status_lock === 1 && mbCEPGSubOn("status_lock", "pain", st)) { return 0; }
+			if (st.on.defeat_guard === 1 && V && Number(V.combat) === 1) { return mbCEPGPainCap(n, V); }
 			return n;
 		},
 		tiredness: function (n, st) {
@@ -22682,6 +22900,8 @@ function renderCalendar() {
 	};
 	function mbCEPGInstallHooks() {
 		try {
+			mbCEPGInstallMacroHooks();
+			if (typeof mbCEPGInstallAdvancedHooks === "function") { mbCEPGInstallAdvancedHooks(); }
 			if (typeof window === "undefined" || window.__mbCEPGStatHooks === true) { return true; }
 			var sc = window.statChange;
 			if (!sc || typeof sc !== "object") { return false; }
@@ -22715,7 +22935,7 @@ function renderCalendar() {
 	}
 	function mbCEPGTimeAmount(seconds, st, V) {
 		var n = Number(seconds);
-		if (!isFinite(n) || n <= 0 || !st) { return seconds; }
+		if (!isFinite(n) || n <= 0 || !st || st.mode === "vanilla") { return seconds; }
 		if (st.on.time_control === 1 && n <= 600) { return 0; }
 		if (!mbCEPGInReading(V) || n > 600) { return seconds; }
 		var reading = mbCEPGTimeReadingAmount(n, st);
@@ -22750,7 +22970,7 @@ function renderCalendar() {
 			window.dangerEvent = function () {
 				try {
 					var st = mbCEPGState();
-					if (!mbCEPGBlocked() && st.on.allmap === 1) { return false; }
+					if (!mbCEPGBlocked() && st.mode !== "vanilla" && st.on.allmap === 1) { return false; }
 				} catch (e) { /* 钩子异常走原版 */ }
 				return orig.apply(window, arguments);
 			};
@@ -22760,7 +22980,9 @@ function renderCalendar() {
 		} catch (e2) { return false; }
 	}
 	function mbCEPGBookCount(st) {
-		return MB_CE_PG_REGISTRY.filter(function (e) { return e.group === "books" && st.on[e.id] === 1; }).length;
+		var n = MB_CE_PG_REGISTRY.filter(function (e) { return e.group === "books" && st.on[e.id] === 1; }).length;
+		if (st.on.page_link === 1) { return Math.max(10, n); }
+		return n;
 	}
 	function mbCEPGBookPercent(st, n) {
 		var tiers = [{ id: "b2", n: 2, pct: 5 }, { id: "b4", n: 4, pct: 10 }, { id: "b6", n: 6, pct: 15 },
@@ -22780,19 +23002,24 @@ function renderCalendar() {
 		});
 	}
 	var MB_CE_PG_REAL_AFTER = {
-		allmap: function (V) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); },
+		allmap: function (V, st) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); mbCEPGDangerLock(); },
 		stealth: function (V) { V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); },
 		charmer: function (V) { V.allure = Math.max(Number(V.allure) || 0, 10000); mbCEPGZeroCrime(V); },
 		common_sense: function (V) { mbCEPGZeroCrime(V); },
 		time_control: function () { mbCEPGInstallTimeHook(); },
+		loot_carnival: function () { mbCEPGInstallFishingHook(); },
 		absolute_defense: function (V) { V.pain = 0; mbCEPGInstallHooks(); },
+		defeat_guard: function (V) {
+			if (Number(V.combat) === 1) { V.pain = Math.min(Number(V.pain) || 0, 99); V.willpower = Math.max(Number(V.willpower) || 0, 1); }
+			mbCEPGInstallHooks();
+		},
 		infinite_body: function (V) { V.tiredness = 0; },
-		infinite_items: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 8); V.spray = V.spraymax; },
-		wolf_firepower: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 8); V.spray = Math.max(Number(V.spray) || 0, V.spraymax); },
+		infinite_items: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = V.spraymax; },
+		wolf_firepower: function (V) { V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = Math.max(Number(V.spray) || 0, V.spraymax); },
 		library_unlock: function (V) { V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4; },
 			mirror_lord: function (V) { V.mbCE_pg_mirrorLevel = 6; },
 		tentacle_king: function (V) { V.mbCE_pg_tentacleLevel = Math.max(Number(V.mbCE_pg_tentacleLevel) || 0, 1); },
-		fun_mode: function (V) { V.pain = 0; },
+		fun_mode: function (V, st) { if (!st || st.mode !== "vanilla") { V.pain = 0; } },
 		fate_driver: function (V) { if (Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; } },
 		library_owner: function (V) { V.mbCE_pg_libraryOwner = 1; },
 		book_resonance: function (V, st) { mbCEPGApplyBookRes(V, st); }
@@ -22802,6 +23029,456 @@ function renderCalendar() {
 		var h = MB_CE_PG_REAL_AFTER[entry.id];
 		if (h) { h(V, st, entry); }
 		if (entry.id === "one_hit" && Number(V.combat) === 1) { mbCEPGZeroEnemies(V); }
+		if (typeof mbCEPGAdvancedAfter === "function") { mbCEPGAdvancedAfter(entry, V, st); }
+	}
+/* 职责：玩家的游戏 · 遇敌压制。
+   原版 dangerEvent 是局部函数，327 处内部调用不读 window.dangerEvent；
+   锁 T.danger 后，无参和 reroll=true 的调用都会读到 1，低于任何正常遇敌阈值。 */
+function mbCEPGTemporary() {
+	try {
+		if (typeof State !== "undefined" && State && State.temporary) { return State.temporary; }
+		if (typeof T !== "undefined" && T) { return T; }
+		if (typeof window !== "undefined" && window.T) { return window.T; }
+	} catch (e) { /* 临时状态缺失时跳过 */ }
+	return null;
+}
+function mbCEPGDangerLock() {
+	var T = mbCEPGTemporary();
+	if (!T) { return false; }
+	if (T.__mbCEPGDangerLock) { return true; }
+	var desc = null;
+	try { desc = Object.getOwnPropertyDescriptor(T, "danger"); } catch (e) { desc = null; }
+	var had = Object.prototype.hasOwnProperty.call(T, "danger");
+	var old = T.danger;
+	if (!desc || desc.configurable) {
+		try {
+			Object.defineProperty(T, "danger", {
+				configurable: true, enumerable: desc ? desc.enumerable : true,
+				get: function () { return 1; }, set: function () { /* 锁定期不接收原版重掷 */ }
+			});
+			T.__mbCEPGDangerLock = { desc: desc, had: had, value: old, fallback: false };
+			mbCEPGDiagHit("dangerLock");
+			return true;
+		} catch (e2) { /* 属性不可重定义时走赋值兜底 */ }
+	}
+	try {
+		T.danger = 1;
+		T.__mbCEPGDangerLock = { desc: desc, had: had, value: old, fallback: true };
+		mbCEPGDiagHit("dangerLock");
+		return true;
+	} catch (e3) { return false; }
+}
+function mbCEPGDangerUnlock() {
+	var T = mbCEPGTemporary();
+	if (!T || !T.__mbCEPGDangerLock) { return; }
+	var lock = T.__mbCEPGDangerLock;
+	try {
+		if (lock.fallback) {
+			if (lock.had) { T.danger = lock.value; } else { delete T.danger; }
+		} else if (lock.desc) {
+			Object.defineProperty(T, "danger", lock.desc);
+		} else {
+			delete T.danger;
+		}
+	} catch (e) { /* 解锁失败时保留现值，不阻断关闭流程 */ }
+	try { delete T.__mbCEPGDangerLock; } catch (e2) { /* 忽略 */ }
+}
+/* 职责：玩家的游戏 · 增强效果兑现层。
+   口径：只包基础游戏已暴露的 window.currentSkillValue / window.combatSkillCheck /
+   statChange.skill / T.enemyhealth；所有入口先判存档开关与原版模式，纯净模式直接放行。
+   原则：不伪造物品、不写第三方模组；无法直接表达的机制用可验证的等价状态变更实现。 */
+	var MB_CE_PG_SOCIAL_SKILLS = ["hand", "oral", "vaginal", "penile", "anal", "feet", "bottom", "thigh", "chest", "seduction"];
+	var MB_CE_PG_DAMAGE_IDS = ["arsenal_open", "blood_rage", "temple_arms", "umbrella_mastery", "tentacle_weapon",
+		"wolf_firepower", "fujin_toy", "baseball_bat", "weapon_master", "killer_instinct", "pleasure_lord"];
+	var MB_CE_PG_TENTACLE_IDS = ["tentacle_king", "tentacle_weapon"];
+	function mbCEPGAnyOn(st, ids) { for (var i = 0; i < ids.length; i++) { if (st.on[ids[i]] === 1) { return true; } } return false; }
+	function mbCEPGAdvOn(st) { return !!st && st.mode !== "vanilla" && !mbCEPGBlocked(); }
+	function mbCEPGToday(V) {
+		try { if (typeof Time !== "undefined" && Time && typeof Time.days === "number") { return Time.days; } } catch (e) { /* 无 Time 走存档日 */ }
+		return Number(V && V.day) || 0;
+	}
+	function mbCEPGCheckMult(st) {
+		if (!mbCEPGAdvOn(st)) { return 1; }
+		if (st.on.all_skills_max === 1) { return 2; }
+		if (st.on.quantum_cram === 1) { return 1.5; }
+		return 1;
+	}
+	function mbCEPGWeaponMul(st) {
+		if (!mbCEPGAdvOn(st)) { return 1; }
+		var mult = 1;
+		if (mbCEPGAnyOn(st, MB_CE_PG_TENTACLE_IDS)) { mult = 2; }
+		else if (mbCEPGAnyOn(st, MB_CE_PG_DAMAGE_IDS)) { mult = 2; }
+		if (mult > 1 && st.on.blood_rage === 1) {
+			mult += Math.min(5, Math.floor((Number(mbCEPGV().pain) || 0) / 1000));
+		}
+		return mult;
+	}
+	function mbCEPGIsSocialCheck(skill) {
+		var n = String(skill || "").toLowerCase();
+		return MB_CE_PG_SOCIAL_SKILLS.indexOf(n) !== -1 || MB_CE_PG_SOCIAL_SKILLS.indexOf(n.replace(/skill$/, "")) !== -1;
+	}
+	function mbCEPGCheckForce(st, skill) {
+		if (!mbCEPGAdvOn(st)) { return false; }
+		if (st.on.one_hit === 1 || st.on.quantum_cram === 1) { return true; }
+		if (mbCEPGAnyOn(st, MB_CE_PG_DAMAGE_IDS) || mbCEPGAnyOn(st, MB_CE_PG_TENTACLE_IDS)) { return true; }
+		if (st.on.charmer === 1) { return mbCEPGSubOn("charmer", "social", st) && mbCEPGIsSocialCheck(skill); }
+		if (st.on.stealth === 1) { return /skuldug/i.test(String(skill || "")); }
+		return false;
+	}
+	function mbCEPGAddChip(V) {
+		V.mbCE_pg_chips = Math.min(99, (Number(V.mbCE_pg_chips) || 0) + 1);
+	}
+	function mbCEPGRetry(orig, ctx, args) {
+		return !!orig.apply(ctx, args);
+	}
+	function mbCEPGSpendChip(V) { var n = Number(V.mbCE_pg_chips) || 0; if (n <= 0) { return false; } V.mbCE_pg_chips = n - 1; return true; }
+	function mbCEPGDailyReroll(V, st) {
+		var today = mbCEPGToday(V);
+		if (st.meta.fateRerollDay !== today) { st.meta.fateRerollDay = today; st.meta.fateRerollUsed = 0; }
+		var used = Number(st.meta.fateRerollUsed) || 0;
+		if (used >= 3) { return false; }
+		st.meta.fateRerollUsed = used + 1;
+		return true;
+	}
+	function mbCEPGResolveFailure(orig, ctx, args, st, V, skill) {
+		if (mbCEPGCheckForce(st, skill)) { return true; }
+		if (st.on.fate_chips === 1 && mbCEPGSpendChip(V)) { return true; }
+		if (st.on.fate_driver === 1) {
+			if (mbCEPGRetry(orig, ctx, args)) { mbCEPGAddChip(V); return true; }
+			if (mbCEPGDailyReroll(V, st)) { return true; }
+		}
+		if (st.on.omniscient === 1 && mbCEPGRetry(orig, ctx, args)) { return true; }
+		return false;
+	}
+	function mbCEPGResolveCheck(orig, ctx, args, skill) {
+		var ok = orig.apply(ctx, args);
+		var V = mbCEPGV();
+		if (!V) { return ok; }
+		var st = mbCEPGState();
+		if (!st || st.mode === "vanilla" || mbCEPGBlocked()) { return ok; }
+		if (ok) {
+			if (st.on.fate_driver === 1) { mbCEPGAddChip(V); }
+			return true;
+		}
+		return mbCEPGResolveFailure(orig, ctx, args, st, V, skill);
+	}
+	function mbCEPGCurrentSkillValueHook(orig, skill, disableModifiers) {
+		var n = orig(skill, disableModifiers);
+		try {
+			if (Number(disableModifiers) >= 1) { return n; }
+			var mult = mbCEPGCheckMult(mbCEPGState());
+			if (mult > 1 && Number(n) > 0) { return Math.floor(Number(n) * mult); }
+		} catch (e) { /* 钩子异常走原值 */ }
+		return n;
+	}
+	function mbCEPGInstallCheckHooks() {
+		try {
+			if (typeof window === "undefined") { return false; }
+			if (typeof window.currentSkillValue === "function" && !window.currentSkillValue.__mbCEPGAdv) {
+				var skillFn = window.currentSkillValue;
+				window.currentSkillValue = function () { return mbCEPGCurrentSkillValueHook(skillFn, arguments[0], arguments[1]); };
+				window.currentSkillValue.__mbCEPGAdv = true;
+			}
+			if (typeof window.combatSkillCheck === "function" && !window.combatSkillCheck.__mbCEPGAdv) {
+				var checkFn = window.combatSkillCheck;
+				window.combatSkillCheck = function () { return mbCEPGResolveCheck(checkFn, this, arguments, arguments[0]); };
+				window.combatSkillCheck.__mbCEPGAdv = true;
+			}
+			return true;
+		} catch (e) { return false; }
+	}
+	function mbCEPGReadingGain(st, V) {
+		var mult = 1, bonus = 0;
+		if (st.on.omniscient === 1) { mult *= 2; }
+		if (mbCEPGInReading(V)) {
+			if (st.on.quantum_cram === 1) { mult *= 2; }
+			if (st.on.library_unlock === 1 && mbCEPGSubOn("library_unlock", "double", st)) { mult *= 2; }
+			if (st.on.omniscient === 1) { bonus += 10; }
+		}
+		return { mult: mult, bonus: bonus };
+	}
+	function mbCEPGSkillGainAmount(type, amount, st, V) {
+		var n = Number(amount);
+		if (!isFinite(n) || n <= 0 || !mbCEPGAdvOn(st)) { return amount; }
+		var g = mbCEPGReadingGain(st, V), out = Math.floor(n * g.mult) + g.bonus;
+		return out === n ? amount : out;
+	}
+	function mbCEPGInstallSkillGainHook() {
+		try {
+			var sc = window.statChange;
+			if (!sc || typeof sc.skill !== "function" || sc.skill.__mbCEPGAdv) { return false; }
+			var orig = sc.skill;
+			sc.skill = function (type, amount) {
+				var args = Array.prototype.slice.call(arguments);
+				try { args[1] = mbCEPGSkillGainAmount(type, amount, mbCEPGState(), mbCEPGV()); } catch (e) { /* 钩子异常走原值 */ }
+				return orig.apply(sc, args);
+			};
+			sc.skill.__mbCEPGAdv = true;
+			return true;
+		} catch (e2) { return false; }
+	}
+	function mbCEPGInstallEnemyHealthHook() {
+		try {
+			if (typeof window === "undefined") { return false; }
+			var T = mbCEPGTemporary();
+			if (!T) { return false; }
+			var desc = Object.getOwnPropertyDescriptor(T, "enemyhealth");
+			if (desc && typeof desc.get === "function") { return true; }
+			if (desc && desc.configurable === false) { return false; }
+			var value = Number(T.enemyhealth) || 0;
+			Object.defineProperty(T, "enemyhealth", {
+				configurable: true,
+				enumerable: desc ? desc.enumerable : true,
+				get: function () { return value; },
+				set: function (next) {
+					var n = Number(next);
+					try {
+						if (n < value && value > 0 && n > 0) {
+							var mul = mbCEPGWeaponMul(mbCEPGState());
+							if (mul > 1) { n = Math.max(0, Math.floor(value - (value - n) * mul)); }
+						}
+					} catch (e) { /* 钩子异常走原值 */ }
+					value = isFinite(n) ? n : next;
+				}
+			});
+			window.__mbCEPGEnemyHook = true;
+			return true;
+		} catch (e2) { return false; }
+	}
+	function mbCEPGInstallAdvancedHooks() {
+		var ok = mbCEPGInstallCheckHooks();
+		if (!mbCEPGInstallSkillGainHook()) { ok = false; }
+		if (!mbCEPGInstallEnemyHealthHook()) { ok = false; }
+		return ok;
+	}
+	function mbCEPGNpcMap() {
+		try {
+			if (typeof C !== "undefined" && C && C.npc && typeof C.npc === "object") { return C.npc; }
+			if (typeof window !== "undefined" && window.C && window.C.npc && typeof window.C.npc === "object") { return window.C.npc; }
+		} catch (e) { /* 无 NPC 容器 */ }
+		return null;
+	}
+	function mbCEPGRewriteCognition(st) {
+		var map = mbCEPGNpcMap();
+		if (!map) { return; }
+		var names = Object.keys(map).filter(function (k) { return map[k] && typeof map[k] === "object"; });
+		names.sort(function (a, b) { return (Number(map[a].love) || 0) - (Number(map[b].love) || 0); });
+		var limit = (st && mbCEPGSubOn("cognition_rewrite", "all", st)) ? names.length : 5;
+		names.slice(0, limit).forEach(function (k) {
+			map[k].love = 100;
+			map[k].trust = 100;
+			map[k].fear = 0;
+			map[k].dom = 0;
+		});
+	}
+	function mbCEPGTentacleState(V) {
+		if (!V.tentacles || typeof V.tentacles !== "object") { V.tentacles = { max: 0, active: 0 }; }
+		V.tentacles.max = 2;
+		V.tentacles.active = 2;
+	}
+	function mbCEPGTentacleBase(st, V) {
+		if (st.meta.tentacleBase) { return st.meta.tentacleBase; }
+		var base = {};
+		MB_CE_PG_CORE_STATS.forEach(function (p) { base[p] = Number(V[p]) || 0; });
+		st.meta.tentacleBase = base;
+		return base;
+	}
+	function mbCEPGTentacleTick(V, st) {
+		if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
+		if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
+		if (st.on.tentacle_grow !== 1) { return; }
+		var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
+		MB_CE_PG_CORE_STATS.forEach(function (p) {
+			var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
+			if ((Number(V[p]) || 0) < target) { V[p] = target; }
+		});
+	}
+	function mbCEPGInnerDay(st) {
+		st.meta.eternalLevel = Math.min(20, (Number(st.meta.eternalLevel) || 0) + 1);
+	}
+	function mbCEPGInnerTick(V, st) {
+		if (st.on.inner_eternal !== 1) { return; }
+		var base = st.meta.eternalBase;
+		if (!base) {
+			base = {};
+			MB_CE_PG_CORE_STATS.forEach(function (p) { base[p] = Number(V[p]) || 0; });
+			st.meta.eternalBase = base;
+		}
+		var lvl = Number(st.meta.eternalLevel) || 0;
+		MB_CE_PG_CORE_STATS.forEach(function (p) {
+			var target = (Number(base[p]) || 0) + lvl;
+			if ((Number(V[p]) || 0) < target) { V[p] = target; }
+		});
+		if (!st.meta.tfMax) { st.meta.tfMax = {}; }
+		["demon", "angel", "fallenangel"].forEach(function (k) {
+			var cur = Number(V[k]) || 0, max = Number(st.meta.tfMax[k]) || 0;
+			if (cur > max) { st.meta.tfMax[k] = cur; }
+			if (cur < max) { V[k] = max; }
+		});
+	}
+	function mbCEPGCharmerSocial(V, st) {
+		if (!mbCEPGSubOn("charmer", "social", st)) { return; }
+		V.seductionskill = 1000; V.oralskill = 1000; V.handskill = 1000;
+		V.vaginalskill = 1000; V.analskill = 1000; V.feetskill = 1000;
+		V.bottomskill = 1000; V.thighskill = 1000; V.chestskill = 1000; V.penileskill = 1000;
+		V.allure = Math.max(Number(V.allure) || 0, 10000);
+	}
+	function mbCEPGCharmerLove(V, st) {
+		if (!mbCEPGSubOn("charmer", "love", st)) { return; }
+		if (Array.isArray(V.NPCList)) { V.NPCList.forEach(function (n) { if (n && typeof n === "object") { n.love = 100; } }); }
+		var map = mbCEPGNpcMap();
+		if (map) { Object.keys(map).forEach(function (k) { if (map[k]) { map[k].love = 100; map[k].trust = 100; } }); }
+	}
+	function mbCEPGCharmerFame(V, st) {
+		if (mbCEPGSubOn("charmer", "fame", st) && V.fame && typeof V.fame === "object") {
+			V.fame.good = Math.max(Number(V.fame.good) || 0, 999999);
+			Object.keys(V.fame).forEach(function (k) {
+				if (k !== "good" && typeof V.fame[k] === "number") { V.fame[k] = 0; }
+			});
+		}
+	}
+	function mbCEPGCharmerReport(V, st) {
+		if (!mbCEPGSubOn("charmer", "report", st)) { return; }
+		mbCEPGZeroCrime(V);
+		V.suspicion = 0; V.exposed = 0;
+	}
+	function mbCEPGCharmerTick(V, st) {
+		if (st.on.charmer !== 1) { return; }
+		mbCEPGCharmerSocial(V, st);
+		mbCEPGCharmerLove(V, st);
+		mbCEPGCharmerFame(V, st);
+		mbCEPGCharmerReport(V, st);
+	}
+	function mbCEPGTransformAllowed(st, k) {
+		var sub = k === "fallenangel" ? "fallen" : k;
+		if (st.on.transform_free === 1 && mbCEPGSubOn("transform_free", sub, st)) { return true; }
+		if (st.on.triple_form === 1 && mbCEPGSubOn("triple_form", sub, st)) { return true; }
+		return false;
+	}
+	function mbCEPGTransformTick(V, st) {
+		if (st.on.transform_free !== 1 && st.on.triple_form !== 1) { return; }
+		if (!st.meta.tfMax) { st.meta.tfMax = {}; }
+		["demon", "angel", "fallenangel"].forEach(function (k) {
+			var cur = Number(V[k]) || 0, max = Number(st.meta.tfMax[k]) || 0;
+			if (cur > max) { st.meta.tfMax[k] = cur; }
+			if (cur < max && mbCEPGTransformAllowed(st, k)) { V[k] = max; }
+		});
+	}
+	function mbCEPGDefeatGuardTick(V) {
+		V.pain = Math.min(Number(V.pain) || 0, 99);
+		V.willpower = Math.max(Number(V.willpower) || 0, 1);
+	}
+	function mbCEPGDefenseTick(V, st) {
+		if (st.on.absolute_defense === 1) { V.pain = 0; V.controlled = 0; }
+		if (st.on.defeat_guard === 1 && Number(V.combat) === 1) { mbCEPGDefeatGuardTick(V); }
+		if (st.on.infinite_body === 1) {
+			V.tiredness = 0; V.physique = Math.max(Number(V.physique) || 0, 20000);
+			V.physiquesize = Math.max(Number(V.physiquesize) || 0, 1);
+		}
+		if (st.on.mind_wall === 1 || st.on.emperor_aegis === 1) { V.stress = 0; V.trauma = 0; V.controlled = 0; }
+	}
+	function mbCEPGNegativeTick(V, st) {
+		if (st.on.undying_father === 1) { V.drugged = 0; V.drunk = 0; V.anxiety = 0; V.delinquency = 0; }
+		if (st.on.infinite_items === 1) {
+			V.condoms = Math.max(Number(V.condoms) || 0, 9999);
+			V.lubeBought = Math.max(Number(V.lubeBought) || 0, 9999);
+			V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = V.spraymax;
+		}
+		if (st.on.library_unlock === 1 || st.on.library_owner === 1) {
+			V.science_exam = 1000; V.maths_exam = 1000; V.english_exam = 1000; V.history_exam = 1000;
+			V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4;
+		}
+	}
+	function mbCEPGCombatStatusTick(V, st) {
+		if (Number(V.combat) !== 1) { return; }
+		if (st.on.killer_instinct === 1) { V.enemyanger = 0; }
+		if (st.on.fujin_toy === 1) { V.enemyanger = Math.floor((Number(V.enemyanger) || 0) / 2); }
+	}
+	function mbCEPGStatusTick(V, st) {
+		mbCEPGDefenseTick(V, st);
+		mbCEPGNegativeTick(V, st);
+		mbCEPGCombatStatusTick(V, st);
+		mbCEPGTransformTick(V, st);
+	}
+	function mbCEPGAdvancedDaily(V, st) {
+		var day = mbCEPGToday(V);
+		if (st.meta.advDay === day) { return; }
+		st.meta.advDay = day;
+		st.meta.fateRerollDay = -1;
+		if (st.on.fate_chips === 1) { V.mbCE_pg_chips = Math.max(Number(V.mbCE_pg_chips) || 0, 9); }
+		if (st.on.cognition_rewrite === 1) { mbCEPGRewriteCognition(st); st.meta.cogDay = day; }
+		if (st.on.inner_eternal === 1) { mbCEPGInnerDay(st); }
+	}
+	function mbCEPGAdvancedTick(V, st) {
+		if (!V || !st || !mbCEPGAdvOn(st)) { return; }
+		mbCEPGInstallAdvancedHooks();
+		mbCEPGAdvancedDaily(V, st);
+		mbCEPGTentacleTick(V, st);
+		mbCEPGInnerTick(V, st);
+		mbCEPGCharmerTick(V, st);
+		mbCEPGStatusTick(V, st);
+	}
+	var MB_CE_PG_ADV_AFTER = {
+		arsenal_open: function () { mbCEPGInstallEnemyHealthHook(); },
+		quantum_cram: function () { mbCEPGInstallCheckHooks(); mbCEPGInstallSkillGainHook(); },
+		blood_rage: function () { mbCEPGInstallEnemyHealthHook(); },
+		omniscient: function () { mbCEPGInstallSkillGainHook(); },
+		undying_father: function (V) { V.drugged = 0; V.drunk = 0; V.anxiety = 0; V.delinquency = 0; },
+		emperor_aegis: function (V) { V.stress = 0; V.trauma = 0; V.controlled = 0; },
+		mirror_lord: function (V) { V.mbCE_pg_mirrorLevel = 6; },
+		tentacle_king: function (V) { mbCEPGTentacleState(V); },
+		mind_wall: function (V) { V.stress = 0; V.trauma = 0; },
+		infinite_body: function (V) { V.tiredness = 0; },
+		killer_instinct: function () { mbCEPGInstallEnemyHealthHook(); },
+		cognition_rewrite: function (V, st) {
+			if (st.meta.cognitionInit !== 1) { st.meta.cognitionInit = 1; st.meta.advDay = -1; }
+		},
+		inner_eternal: function (V, st) {
+			if (!st.meta.eternalBase) { st.meta.advDay = -1; mbCEPGInnerTick(V, st); }
+		},
+		common_sense: function (V) { mbCEPGZeroCrime(V); },
+		temple_arms: function () { mbCEPGInstallEnemyHealthHook(); },
+		umbrella_mastery: function () { mbCEPGInstallEnemyHealthHook(); },
+		tentacle_weapon: function (V) { mbCEPGTentacleState(V); mbCEPGInstallEnemyHealthHook(); },
+		wolf_firepower: function (V) { V.spraymax = Math.max(Number(V.spraymax) || 0, 20); mbCEPGInstallEnemyHealthHook(); },
+		fujin_toy: function () { mbCEPGInstallEnemyHealthHook(); },
+		baseball_bat: function () { mbCEPGInstallEnemyHealthHook(); },
+		library_shelter: function (V) { V.tiredness = 0; V.stress = 0; V.trauma = 0; },
+		reading_master: function (V) { V.tiredness = 0; },
+		fate_chips: function (V) { V.mbCE_pg_chips = Math.max(Number(V.mbCE_pg_chips) || 0, 9); },
+		weapon_master: function () { mbCEPGInstallEnemyHealthHook(); },
+		triple_form: function (V, st) {
+			if (!st.meta.tfMax) { st.meta.tfMax = {}; }
+			["demon", "angel", "fallenangel"].forEach(function (k) {
+				if (mbCEPGTransformAllowed(st, k)) {
+					V[k] = Math.max(Number(V[k]) || 0, Number(st.meta.tfMax[k]) || 0);
+				}
+			});
+		},
+		library_owner: function (V) { V.mbCE_pg_libraryOwner = 1; V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4; },
+		stealth: function (V) { V.skulduggery = 1000; mbCEPGZeroCrime(V); },
+		absolute_defense: function (V) { V.pain = 0; V.controlled = 0; },
+		defeat_guard: function (V) {
+			if (Number(V.combat) === 1) { V.pain = Math.min(Number(V.pain) || 0, 99); V.willpower = Math.max(Number(V.willpower) || 0, 1); }
+		},
+		one_hit: function () { mbCEPGInstallCheckHooks(); },
+		all_skills_max: function () { mbCEPGInstallCheckHooks(); },
+		transform_free: function (V, st) {
+			var tf = { demon: 10, angel: 10, fallenangel: 10 };
+			if (!st.meta.tfMax) { st.meta.tfMax = {}; }
+			Object.keys(tf).forEach(function (k) {
+				var sub = k === "fallenangel" ? "fallen" : k;
+				if (mbCEPGSubOn("transform_free", sub, st)) { V[k] = tf[k]; st.meta.tfMax[k] = tf[k]; }
+			});
+		},
+		charmer: function (V) { mbCEPGCharmerTick(V, mbCEPGState()); },
+		infinite_items: function (V) { V.infinitespray = 1; V.condoms = Math.max(Number(V.condoms) || 0, 9999); },
+		library_unlock: function (V) { V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4; }
+	};
+	function mbCEPGAdvancedAfter(entry, V, st) {
+		if (!entry || !V || !st || !mbCEPGAdvOn(st)) { return; }
+		var h = MB_CE_PG_ADV_AFTER[entry.id];
+		if (h) { h(V, st); }
 	}
 /* 职责：玩家的游戏 · 页面渲染（顶层页签 player）。
    结构：总览 hero → 工具条（全开/全关/恢复默认/被动/模式/搜索）→ 预设条 → 七个分组卡片。
@@ -22909,19 +23586,19 @@ function renderCalendar() {
 			if (needle && visible) { body.setAttribute("data-collapsed", "0"); }
 		});
 		var c = pane.querySelector(".mce-pg-count");
-		if (c) { c.textContent = needle ? ("匹配 " + hits + " / 62") : ("已启用 " + mbCEPGStatus().on + " / 62"); }
+		if (c) { c.textContent = needle ? ("匹配 " + hits + " / " + MB_CE_PG_REGISTRY.length) : ("已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length); }
 	}
 	function mbCEPGRenderToolbar(sec, st, pane) {
 		var bar = el("div", "mce-pg-toolbar");
 		var act = el("div", "mce-pg-actions");
 		var bOn = el("button", "mce-btn mce-gold", "一键全开");
-		bOn.type = "button"; bOn.title = "62 项 + 特质被动全开；不改变爽玩/原版模式";
+		bOn.type = "button"; bOn.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全开；不改变爽玩/原版模式";
 		bOn.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(true)); renderPlayerGame(); });
 		var bOff = el("button", "mce-btn mce-red", "一键全关");
-		bOff.type = "button"; bOff.title = "62 项 + 特质被动全关；特质保留";
+		bOff.type = "button"; bOff.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全关；特质保留";
 		bOff.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(false)); renderPlayerGame(); });
 		var bReset = el("button", "mce-btn", "恢复默认");
-		bReset.type = "button"; bReset.title = "62 项关 + 特质被动开 + 爽玩；特质保留";
+		bReset.type = "button"; bReset.title = MB_CE_PG_REGISTRY.length + " 项关 + 特质被动开 + 爽玩；特质保留";
 		bReset.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGReset()); renderPlayerGame(); });
 		var bPass = el("button", "mce-btn" + (st.passive ? " mce-btn-active" : ""), "特质被动" + (st.passive ? "：开" : "：关"));
 		bPass.type = "button"; bPass.title = "特质被动：全属性 +10%，可单独关；特质本体永久保留";
@@ -22932,6 +23609,7 @@ function renderCalendar() {
 		[["fun", "爽玩"], ["vanilla", "原版"]].forEach(function (p) {
 			var mb = el("button", "mce-btn" + (st.mode === p[0] ? " mce-gold" : ""), p[1]);
 			mb.type = "button";
+			mb.title = p[0] === "vanilla" ? "运行时钩子暂停；静态数值卡仍按开关生效" : "运行时钩子按开关生效";
 			mb.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGSetMode(p[0])); renderPlayerGame(); });
 			mode.appendChild(mb);
 		});
@@ -22970,6 +23648,28 @@ function renderCalendar() {
 			gbody.appendChild(grid);
 		});
 	}
+	function mbCEPGRenderDiag(sec) {
+		if (typeof mbCEPGDiagSnapshot !== "function") { return; }
+		var d = mbCEPGDiagSnapshot();
+		var box = el("div", "mce-hint mce-pg-diag");
+		box.appendChild(el("div", "", "运行诊断：宏钩子 " + d.macroReady + "/9 · money 宏 " + d.moneyMacro
+			+ " · 状态宏 " + d.statMacro + " · money 直写 " + d.moneyDirect));
+		if (d.lastLoot.length) {
+			var hit = d.lastLoot[0];
+			box.appendChild(el("div", "", "最近战利品：来源 " + hit.source + " · ×" + hit.mult + " · 原始 " + hit.amount));
+		}
+		sec.appendChild(box);
+	}
+	function mbCEPGQuotaBadges() {
+		var st = mbCEPGState(), V = mbCEPGV(), today = (typeof mbCEPGToday === "function") ? mbCEPGToday(V) : 0;
+		var used = Number(st.meta.fateRerollUsed) || 0;
+		var chips = Number(V && V.mbCE_pg_chips) || 0;
+		var eternal = Number(st.meta.eternalLevel) || 0;
+		var tentacle = Number(V && V.mbCE_pg_tentacleLevel) || 0;
+		var cog = st.on.cognition_rewrite === 1 ? ((st.meta.cogDay === today) ? "今日已完成" : "今日待执行") : "未启用";
+		return ["筹码 " + chips + "/99", "重掷 " + (3 - Math.min(3, used)) + "/3",
+			"永恒 +" + eternal + "/20", "触手 " + tentacle + "/20", "认知 " + cog];
+	}
 	function renderPlayerGame() {
 		var pane = root ? root.querySelector('[data-pane="player"]') : null;
 		if (!pane) { return; }
@@ -22977,7 +23677,7 @@ function renderCalendar() {
 		var keepTop = (bodyEl && pane.classList.contains("mce-active")) ? bodyEl.scrollTop : 0;
 		pane.textContent = "";
 		var st = mbCEPGState();
-		var sec = mceNewSec(pane, 1, "总览", "62 项纯增益 · 每项独立开关 · 不依赖任何外部模组");
+		var sec = mceNewSec(pane, 1, "总览", MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关 · 不依赖任何外部模组");
 		var hero = el("div", "mce-pg-hero");
 		if (typeof MB_CE_PG_ART === "string" && MB_CE_PG_ART) {
 			hero.setAttribute("data-art", "embedded");
@@ -22988,9 +23688,10 @@ function renderCalendar() {
 		heroText.appendChild(el("div", "mce-pg-title", "玩家的游戏"));
 		heroText.appendChild(el("div", "mce-pg-sub", "把整座图书馆的权柄收进一个页签；打开任一项，特质「玩家的游戏」永久到手。"));
 		var badges = el("div", "mce-pg-badges");
-		badges.appendChild(el("span", "mce-pg-badge", "已启用 " + mbCEPGStatus().on + " / 62"));
+		badges.appendChild(el("span", "mce-pg-badge", "已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length));
 		badges.appendChild(el("span", "mce-pg-badge", st.trait === 1 ? "特质：已授予" : "特质：待首次启用"));
-		badges.appendChild(el("span", "mce-pg-badge", "模式：" + (st.mode === "fun" ? "爽玩" : "原版")));
+		badges.appendChild(el("span", "mce-pg-badge", "模式：" + (st.mode === "fun" ? "爽玩（钩子生效）" : "原版（钩子暂停）")));
+		mbCEPGQuotaBadges().forEach(function (t) { badges.appendChild(el("span", "mce-pg-badge", t)); });
 		heroText.appendChild(badges);
 		hero.appendChild(el("div", "mce-pg-hero-mark", "玩"));
 		hero.appendChild(heroText);
@@ -22998,10 +23699,11 @@ function renderCalendar() {
 
 		mbCEPGRenderToolbar(sec, st, pane);
 		mbCEPGRenderPresets(sec, st);
-		sec.appendChild(el("div", "mce-hint", "默认 62 项全关；打开任一项即授予特质。主开关关闭时子开关逻辑关闭但状态保留；单独点子开关会自动打开主开关。"));
+		sec.appendChild(el("div", "mce-hint", "默认 " + MB_CE_PG_REGISTRY.length + " 项全关；打开任一项即授予特质。主开关关闭时子开关逻辑关闭但状态保留；单独点子开关会自动打开主开关。"));
+		mbCEPGRenderDiag(sec);
 		mbCEPGRenderGroups(sec, st);
 		var count = el("div", "mce-pg-count");
-		count.textContent = "已启用 " + mbCEPGStatus().on + " / 62";
+		count.textContent = "已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length;
 		pane.appendChild(count);
 		mbCEPlayerGameFilter(pane, st.filter);
 		mceRestoreScroll(bodyEl, keepTop);
@@ -23015,11 +23717,11 @@ function renderCalendar() {
 		left.appendChild(el("span", "mce-pg-entry-ico", "玩"));
 		var txt = el("div", "mce-pg-entry-t");
 		txt.appendChild(el("div", "mce-pg-entry-name", "玩家的游戏"));
-		txt.appendChild(el("div", "mce-pg-entry-sub", "62 项纯增益 · 每项独立开关 · 不依赖外部模组"));
+		txt.appendChild(el("div", "mce-pg-entry-sub", MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关 · 不依赖外部模组"));
 		left.appendChild(txt);
 		card.appendChild(left);
 		var right = el("div", "mce-pg-entry-r");
-		right.appendChild(el("span", "mce-pg-badge", n + " / 62 已开"));
+		right.appendChild(el("span", "mce-pg-badge", n + " / " + MB_CE_PG_REGISTRY.length + " 已开"));
 		right.appendChild(el("span", "mce-pg-badge", st.trait === 1 ? "特质已授予" : "待首次启用"));
 		var openBtn = el("button", "mce-btn mce-gold", "打开玩家的游戏 →");
 		openBtn.type = "button";
@@ -23257,7 +23959,7 @@ function renderCalendar() {
 		[
 			mceRenderThemePicker, mceRenderUiOpts, mcRenderFabSettings
 		].forEach(function (f) { f(gApp); });
-		var gPlayer = mceNewGroup(pane, "玩家的游戏", "62 项纯增益 · 每项独立开关", false);
+		var gPlayer = mceNewGroup(pane, "玩家的游戏", "63 项纯增益 · 每项独立开关", false);
 		mbCEPlayerGameRenderEntry(gPlayer);
 		var gBatch = mceNewGroup(pane, "批量与速成", "①~⑦ 批量 · 收集 · 时间 · 誓言 · 战斗 · 维护 · 腐化", true);
 		[
@@ -24231,7 +24933,7 @@ function mbCEUndoOne(key) {
 		try { return !!(mbCEUiState && mbCEUiState.diffPreview === "1"); } catch (e) { return false; }
 	}
 	function mbCEPreviewFmt(v) {
-		if (v === undefined) { return "（无此字段）"; }
+		if (v === undefined) { return "未初始化（确认后创建）"; }
 		if (v === null) { return "null"; }
 		try {
 			var s = JSON.stringify(v);
@@ -25277,7 +25979,7 @@ function mbCEExportYanlingPosts() {
 		a.yanlingCollarBreak = mbCEYanlingCollarBreak;
 	} catch (e) {}
 }
-/* 职责：v2.3.0「玩家的游戏」19 键对外 API 补齐（09-exports2.js 触 400 行门禁后拆段）。
+/* 职责：v2.3.0「玩家的游戏」对外 API 补齐（09-exports2.js 触 400 行门禁后拆段）。
    仿 09-exports3/4/5 模式：mountApi 赋值后调用，幂等；函数声明与 09-exports2 同处顶层 IIFE。 */
 function mbCEExportPlayerGame() {
 	try {
@@ -25307,6 +26009,14 @@ function mbCEExportPlayerGame() {
 		a.mbCEPlayerRegisterTrait = mbCEPGRegisterTrait;
 		a.mbCEPlayerGameMoneyAmount = mbCEPGMoneyAmount;
 		a.mbCEPlayerGameInstallMoneyHook = mbCEPGInstallMoneyHook;
+		a.mbCEPlayerGameInstallMacroHooks = mbCEPGInstallMacroHooks;
+		a.mbCEPlayerGameInstallEnemyHealthHook = mbCEPGInstallEnemyHealthHook;
+		a.mbCEPlayerGameInstallFishingHook = mbCEPGInstallFishingHook;
+		a.mbCEPlayerGameInstallAdvanced = mbCEPGInstallAdvancedHooks;
+		a.mbCEPlayerGameDiag = mbCEPGDiagSnapshot;
+		a.mbCEFertValText = mbCEFertValText;
+		a.mbCEFertIdRow = mbCEFertIdRow;
+		a.MB_CE_FERT_MOD_SKIN = MB_CE_FERT_MOD_SKIN;
 		a.mbCEPlayerGameRenderEntry = mbCEPlayerGameRenderEntry;
 		a.renderPlayerGame = renderPlayerGame;
 	} catch (e) {}
@@ -25649,7 +26359,7 @@ function mbCEExportPlayerGame() {
 				mbCEPreviewConfirm: mbCEPreviewConfirm,
 				mbCEPreviewConfirmAll: mbCEPreviewConfirmAll,
 				mbCEPreviewCancel: mbCEPreviewCancel,
-				mbCEPreviewGate: mbCEPreviewGate, mbCEPreviewSame: mbCEPreviewSame, mbCEAdapterAction: mbCEAdapterAction, hasV: hasV, CHEAT_ADAPTERS: CHEAT_ADAPTERS,
+				mbCEPreviewGate: mbCEPreviewGate, mbCEPreviewSame: mbCEPreviewSame, mbCEPreviewFmt: mbCEPreviewFmt, mbCEAdapterAction: mbCEAdapterAction, hasV: hasV, CHEAT_ADAPTERS: CHEAT_ADAPTERS,
 				mceDeclTypeLabel: mceDeclTypeLabel,
 				mbCEPaneRefresh: mbCEPaneRefresh,
 				/* v2.0.7 R1/R2/R3/R4：外观隐藏 + 小岛生存 + 地下妓院（07j / 07k） */

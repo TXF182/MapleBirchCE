@@ -1,7 +1,7 @@
 /* v2.3.0 玩家的游戏 · 自动化验收（TDD 红绿）
    覆盖：
-   A 62 项注册表 / 7 分组 / 唯一 id
-   B 默认状态（62 关、被动开、爽玩、特质未授予）
+   A 63 项注册表 / 7 分组 / 唯一 id
+   B 默认状态（63 关、被动开、爽玩、特质未授予）
    C 逐项开关 + 首次授予 + 关闭还原开启前值
    D 子开关自动开主项 + 财神收入/支出子项
    E 一键全开/全关/恢复默认 + 四套预设 + 模式/被动
@@ -39,7 +39,7 @@ localStorage.clear();
 
 const V = {
   player: {}, passage: "Room", money: 10000, day: 10,
-  physique: 100, willpower: 100, beauty: 100, awareness: 100, promiscuity: 100, exhibitionism: 100, deviancy: 100,
+  physique: 100, physiquesize: 12000, willpower: 100, beauty: 100, awareness: 100, promiscuity: 100, exhibitionism: 100, deviancy: 100,
   purity: 1000, stress: 100, trauma: 100, pain: 100, tiredness: 100, arousal: 100,
   drugged: 1, drunk: 100, anxiety: 2, delinquency: 100, suspicion: 50, exposed: 1,
   demon: 0, angel: 0, fallenangel: 0, combat: 0,
@@ -54,6 +54,17 @@ const V = {
 global.V = V;
 global.State = { variables: V, temporary: { traitLists: [{ title: "原版", traits: [] }] } };
 global.T = global.State.temporary;
+const Macro = {
+  _m: {},
+  add: function (name, cfg) { this._m[name] = cfg; },
+  get: function (name) { return this._m[name]; },
+  delete: function (name) { delete this._m[name]; }
+};
+global.Macro = Macro;
+window.Macro = Macro;
+["money", "pain", "tiredness", "stress", "trauma", "arousal", "suspicion", "delinquency", "spray"].forEach(function (name) {
+  Macro.add(name, { isWidget: true, handler: function () { this.seen = (this.args || []).slice(); } });
+});
 global.Time = { days: 10, passCalls: [], pass: function (seconds) { this.passCalls.push(seconds); } };
 global.$ = undefined;
 const setupObj = { foodstuff: {}, bodyparts: [] };
@@ -64,11 +75,28 @@ global.Story = { has: function () { return false; }, passages: [], size: 0, get:
 global.passage = function () { return "Room"; };
 window.statChange = {
   money: function (amount, source, optional) { this.calls = this.calls || []; this.calls.push({ amount: amount, source: source, optional: optional }); return amount; },
-  pain: function (amount) { this.lastPain = amount; return amount; },
+  pain: function (amount) { this.lastPain = amount; V.pain = (Number(V.pain) || 0) + Number(amount || 0); return amount; },
   spray: function (amount) { this.lastSpray = amount; return amount; },
-  suspicion: function (amount) { this.lastSuspicion = amount; return amount; }
+  suspicion: function (amount) { this.lastSuspicion = amount; return amount; },
+  skill: function (type, amount) { this.lastSkill = { type: type, amount: amount }; V[type] = (Number(V[type]) || 0) + Number(amount || 0); return amount; }
 };
 global.statChange = window.statChange;
+window.currentSkillValue = function (skill) { return Number(V[skill]) || 0; };
+window.__mbCheckQueue = null;
+window.combatSkillCheck = function () {
+  if (Array.isArray(window.__mbCheckQueue) && window.__mbCheckQueue.length) { return window.__mbCheckQueue.shift(); }
+  return window.__mbCheckResult !== false;
+};
+window.__mbCheckResult = true;
+global.C = { npc: {
+  Amy: { love: 10, trust: 10, fear: 10, dom: 10 },
+  Bea: { love: 20, trust: 20, fear: 10, dom: 10 },
+  Cid: { love: 30, trust: 30, fear: 10, dom: 10 },
+  Dot: { love: 40, trust: 40, fear: 10, dom: 10 },
+  Eve: { love: 50, trust: 50, fear: 10, dom: 10 },
+  Fay: { love: 60, trust: 60, fear: 10, dom: 10 }
+} };
+window.C = global.C;
 window.dangerEvent = function () { return true; };
 global.dangerEvent = window.dangerEvent;
 
@@ -83,7 +111,7 @@ assert(typeof api.mbCEPlayerGameRegistry === "function" && typeof api.mbCEPlayer
 /* ================= A 注册表 ================= */
 section("A 注册表");
 let reg = api.mbCEPlayerGameRegistry();
-assert(Array.isArray(reg) && reg.length === 62, "注册表 62 项，实际 " + reg.length);
+assert(Array.isArray(reg) && reg.length === 63, "注册表 63 项，实际 " + reg.length);
 let groups = api.mbCEPlayerGameGroups();
 assert(Array.isArray(groups) && groups.length === 7, "7 个分组，实际 " + groups.length);
 const ids = reg.map(function (e) { return e.id; });
@@ -95,20 +123,21 @@ assert(reg.filter(function (e) { return e.group === "weapons"; }).length === 6, 
 assert(reg.filter(function (e) { return e.group === "system"; }).length === 9, "系统 9 项");
 assert(reg.filter(function (e) { return e.group === "economy"; }).length === 1, "财神 1 项");
 assert(reg.filter(function (e) { return e.group === "hypno"; }).length === 15, "催眠 15 项");
-assert(reg.filter(function (e) { return e.group === "new"; }).length === 15, "新生特权 15 项");
+assert(reg.filter(function (e) { return e.group === "new"; }).length === 16, "新生特权 16 项");
 assert(!!reg.find(function (e) { return e.id === "tentacle_king" && e.name === "触手王权"; }), "书籍触手王权已改名");
 assert(!!reg.find(function (e) { return e.id === "tentacle_weapon" && e.name === "触手武具"; }), "武器触手武具已改名");
 assert(!!reg.find(function (e) { return e.id === "tentacle_grow" && e.name === "触手培育"; }), "系统触手培育独立");
 assert(JSON.stringify(reg).indexOf("DoLSims") === -1 && JSON.stringify(reg).indexOf("模拟人生") === -1, "游戏文案不含原模组名");
 assert(reg.every(function (e) { return !/「[A-Za-z_]+」/.test(e.desc); }), "能力描述不出现英文属性键名");
+assert(reg.every(function (e) { return !/尚未接入|仅登记开关|暂未生效|未接入/.test(e.desc); }), "文案无未接入残留");
 assert(!!reg.find(function (e) { return e.id === "desire_intox" && e.desc.indexOf("「美貌」") !== -1; }), "催眠描述属性名已中文化");
 
 /* ================= B 默认状态 ================= */
 section("B 默认状态");
 let st = api.mbCEPlayerGameState();
 assert(st.passive === 1 && st.mode === "fun" && st.trait === 0, "默认：被动开 / 爽玩 / 特质未授予");
-assert(Object.keys(st.on).length === 62, "on 有 62 个键");
-assert(ids.every(function (id) { return st.on[id] === 0; }), "62 项默认全关");
+assert(Object.keys(st.on).length === 63, "on 有 63 个键");
+assert(ids.every(function (id) { return st.on[id] === 0; }), "63 项默认全关");
 
 /* ================= C 逐项开关 ================= */
 section("C 逐项开关");
@@ -139,10 +168,10 @@ assert(r.ok === false && /未知子开关/.test(r.message), "未知子开关拒�
 /* ================= E 一键 / 预设 / 模式 ================= */
 section("E 一键 / 预设 / 模式");
 r = api.mbCEPlayerGameAll(true);
-assert(r.ok === true && api.mbCEPlayerGameStatus().on === 62, "一键全开 62 项");
+assert(r.ok === true && api.mbCEPlayerGameStatus().on === 63, "一键全开 63 项");
 assert(V.mbCE_playerGame.passive === 1, "一键全开包含特质被动");
 r = api.mbCEPlayerGameAll(false);
-assert(r.ok === true && api.mbCEPlayerGameStatus().on === 0 && V.mbCE_playerGame.passive === 0, "一键全关 62 项 + 被动关");
+assert(r.ok === true && api.mbCEPlayerGameStatus().on === 0 && V.mbCE_playerGame.passive === 0, "一键全关 63 项 + 被动关");
 assert(V.mbCE_playerGame.trait === 1, "一键全关后特质保留");
 r = api.mbCEPlayerGameReset();
 assert(r.ok === true && api.mbCEPlayerGameStatus().on === 0 && V.mbCE_playerGame.passive === 1 && V.mbCE_playerGame.mode === "fun", "恢复默认：全关 + 被动开 + 爽玩");
@@ -171,7 +200,7 @@ section("F 特质");
 const cfg = api.mbCEPlayerGameTraitConfig();
 assert(cfg.name === "玩家的游戏" && cfg.title === "枫桦扩展" && cfg.colour === "gold", "特质名称/分类/金色");
 assert(typeof cfg.has === "function" && cfg.has() === true, "has() 读取存档标志（已授予）");
-assert(typeof cfg.text === "function" && /62 项/.test(cfg.text()), "特质文案含 62 项");
+assert(typeof cfg.text === "function" && /63 项/.test(cfg.text()), "特质文案含 63 项");
 const reg2 = api.mbCEPlayerRegisterTrait();
 assert(reg2.ok === true, "重复注册幂等：" + reg2.message);
 assert(tr.traits.filter(function (t) { return t.name === "玩家的游戏"; }).length === 1, "traits 表不重复");
@@ -186,21 +215,48 @@ assert(api.mbCEPlayerGameMoneyAmount(100, "shop", { recordOnly: true }) === 100,
 assert(api.mbCEPlayerGameMoneyAmount(0, "shop", {}) === 0, "0 保持 0");
 api.mbCEPlayerGameSet("loot_carnival", true);
 assert(api.mbCEPlayerGameMoneyAmount(100, "combat", {}) === 1600, "财神 + 战利品 = ×16");
-assert(api.mbCEPlayerGameMoneyAmount(100, "shop", {}) === 400, "非战利品来源仍只 ×4");
+assert(api.mbCEPlayerGameMoneyAmount(100, "shop", {}) === 1600, "非战斗进账也 ×4（财神×战利品）");
 const hookOk = api.mbCEPlayerGameInstallMoneyHook();
 assert(hookOk === true && window.statChange.money.__mbCEPG === true, "statChange.money 已包装");
 window.statChange.money(100, "shop", {});
 const lastCall = window.statChange.calls[window.statChange.calls.length - 1];
-assert(lastCall.amount === 400, "包装后原函数收到 400");
+assert(lastCall.amount === 1600, "包装后原函数收到 1600");
+assert(api.mbCEPlayerGameInstallMacroHooks() === 9, "宏钩子 9 个（money + 8 状态）");
+assert(api.mbCEPlayerGameDiag().macroReady === 9, "诊断记录宏钩子 9/9");
+const moneyMacro = Macro.get("money");
+const mctx = { args: [100, "thievery"], seen: null };
+moneyMacro.handler.call(mctx);
+assert(mctx.seen && mctx.seen[0] === 1600, "money 宏路径：thievery 100 → 1600，实际 " + (mctx.seen && mctx.seen[0]));
+mctx.args = [100, ""]; V.combat = 1;
+moneyMacro.handler.call(mctx);
+assert(mctx.seen && mctx.seen[0] === 1600, "money 宏路径：战斗中无 source 100 → 1600");
+V.combat = 0;
+api.mbCEPlayerGameSet("status_lock", true);
+const painMacro = Macro.get("pain");
+const pctx = { args: [50], seen: null };
+painMacro.handler.call(pctx);
+assert(pctx.seen && pctx.seen[0] === 0, "pain 宏路径：状态锁定 50 → 0，实际 " + (pctx.seen && pctx.seen[0]));
+api.mbCEPlayerGameSet("status_lock", false);
+api.mbCEPlayerGameSetMode("vanilla");
+assert(api.mbCEPlayerGameMoneyAmount(100, "shop", {}) === 100, "原版模式暂停财神倍率");
+const pctx2 = { args: [50], seen: null };
+painMacro.handler.call(pctx2);
+assert(pctx2.seen && pctx2.seen[0] === 50, "原版模式暂停状态宏改写");
+api.mbCEPlayerGameSetMode("fun");
 api.mbCEPlayerGameSet("fortune_bless", false);
-assert(api.mbCEPlayerGameMoneyAmount(100, "shop", {}) === 100, "关闭财神后不再乘");
+api.mbCEPlayerGameSet("loot_carnival", false);
+assert(api.mbCEPlayerGameMoneyAmount(100, "shop", {}) === 100, "关闭财神与战利品后不再乘");
 
 /* ================= H tick ================= */
 section("H tick");
 api.mbCEPlayerGameReset();
+V.physique = 100; V.physiquesize = 12000;
 api.mbCEPlayerGameSet("all_stats_max", true);
 api.mbCEPlayerGameTick();
-assert(V.beauty === 999999 && V.physique === 999999 && V.willpower === 999999 && V.purity === 2000, "全属性满级写入");
+assert(V.beauty === 999999 && V.physique === 12000 && V.willpower === 999999 && V.purity === 2000, "全属性满级写入");
+assert(V.physique === V.physiquesize, "全属性满级：体能按体型上限封顶");
+var musclePenalty = Math.trunc(((V.physique + V.physiquesize / 2) / V.physiquesize) * -100);
+assert(musclePenalty >= -200, "全属性满级：肌肉惩罚保持正常档，不会压成男性外观");
 api.mbCEPlayerGameSetSub("all_stats_max", "beauty", false);
 V.beauty = 100;
 api.mbCEPlayerGameTick();
@@ -208,6 +264,9 @@ assert(V.beauty === 100, "全属性子项关闭时不复写该项");
 api.mbCEPlayerGameSetSub("all_stats_max", "beauty", true);
 api.mbCEPlayerGameTick();
 assert(V.beauty === 999999, "子项重新开启后复写");
+api.mbCEPlayerGameSet("all_stats_max", false);
+api.mbCEPlayerGameTick();
+assert(V.physique === 100 && V.physiquesize === 12000, "全属性满级关闭：体能按原值还原");
 
 api.mbCEPlayerGameSet("all_skills_max", true);
 api.mbCEPlayerGameTick();
@@ -252,9 +311,11 @@ assert(V.angel === 0, "三形子项关闭：天使不写");
 
 api.mbCEPlayerGameSet("charmer", true);
 V.NPCList.forEach(function (n) { n.love = 0; });
+V.fame.prostitution = 500; V.fame.sex = 300; V.fame.rape = 200;
 api.mbCEPlayerGameTick();
 assert(V.NPCList.every(function (n) { return n.love === 100; }), "万人迷：NPC 好感拉满");
 assert(V.fame.good === 999999, "万人迷：善名拉满");
+assert(V.fame.prostitution === 0 && V.fame.sex === 0 && V.fame.rape === 0, "万人迷：恶名与负声望清零");
 
 api.mbCEPlayerGameSet("tentacle_grow", true);
 V.mbCE_pg_tentacleLevel = 0;
@@ -267,6 +328,15 @@ api.mbCEPlayerGameTick();
 assert(V.mbCE_pg_tentacleLevel === 2, "触手培育：次日再 +1");
 api.mbCEPlayerGameTick();
 assert(V.mbCE_pg_tentacleLevel === 2, "触手培育：同一天不重复 +1");
+V.mbCE_pg_tentacleLevel = 19;
+V.mbCE_playerGame.meta.lastGrowDay = null;
+global.Time.days = 12;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_pg_tentacleLevel === 20, "触手培育：上限 20 级，实际 " + V.mbCE_pg_tentacleLevel);
+V.mbCE_playerGame.meta.lastGrowDay = null;
+global.Time.days = 13;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_pg_tentacleLevel === 20, "触手培育：到顶后不再增长");
 
 api.mbCEPlayerGameReset();
 V.mbCE_playerGame.meta.pleasureApplied = 0;
@@ -282,15 +352,16 @@ assert(tabs.length === 9 && tabs[0].getAttribute("data-tab") === "player" && tab
 tabs[0].click();
 const pane = document.querySelector('[data-pane="player"]');
 assert(pane && pane.classList.contains("mce-active"), "player 面板已激活");
-assert(pane.querySelectorAll(".mce-pg-card").length === 62, "页面渲染 62 张卡");
+assert(pane.querySelectorAll(".mce-pg-card").length === 63, "页面渲染 63 张卡");
 assert(pane.querySelector(".mce-pg-hero").getAttribute("data-art") === "embedded", "页面横幅使用内嵌图片，不依赖外部文件");
+assert(Array.from(pane.querySelectorAll(".mce-pg-badge")).some(function (b) { return /筹码/.test(b.textContent); }), "总览显示每日额度状态条");
 assert(Array.from(pane.querySelectorAll(".mce-pg-card")).every(function (c) {
   return c.querySelector(".mce-pg-card-h .mce-pg-sw") !== null;
 }), "每张卡一个主开关");
 const search = pane.querySelector(".mce-pg-search");
 search.value = "财神"; search.dispatchEvent(new window.Event("input", { bubbles: true }));
 const visible = Array.from(pane.querySelectorAll(".mce-pg-card")).filter(function (c) { return c.style.display !== "none"; }).length;
-assert(visible > 0 && visible < 62, "搜索过滤生效，可见 " + visible + " 项");
+assert(visible > 0 && visible < 63, "搜索过滤生效，可见 " + visible + " 项");
 assert(V.mbCE_playerGame.trait === 1, "搜索不改变特质状态");
 search.value = ""; search.dispatchEvent(new window.Event("input", { bubbles: true }));
 
@@ -321,7 +392,7 @@ assert(api.mbCEPlayerGameStatus().on === 25, "页面点「图书馆」预设生�
 const host = document.createElement("div");
 api.mbCEPlayerGameRenderEntry(host);
 assert(!!host.querySelector(".mce-pg-entry"), "全局页入口卡函数可渲染");
-assert(/62 项/.test(host.textContent), "入口卡显示 62 项说明");
+assert(/63 项/.test(host.textContent), "入口卡显示 63 项说明");
 
 /* ================= J 边界与脏状态 ================= */
 section("J 边界与脏状态");
@@ -352,14 +423,23 @@ assert(V.mbCE_playerGame.passive === 0 && V.mbCE_playerGame.mode === "fun" && V.
 section("K 真实钩子与可逆");
 api.mbCEPlayerGameReset();
 V.map = { arrayList: ["A", "B", "C"], available: { Room: ["A"], Other: ["B"] }, hideLinks: true };
+global.T.danger = 5000;
+const baseDanger = function (mod, floor, allure, reroll) {
+  if (!global.T.danger || reroll) { global.T.danger = 5000; }
+  return global.T.danger >= floor - allure * mod;
+};
+assert(baseDanger(1, 4000, 0, true) === true, "基线 dangerEvent：reroll 可触发");
 api.mbCEPlayerGameSet("allmap", true);
 api.mbCEPlayerGameTick();
 assert(V.map.available.Room.length === 3 && V.map.available.Other.length === 3, "全图通行：所有地点可达");
 assert(V.map.hideLinks === false, "全图通行：地图链接不再隐藏");
 assert(window.dangerEvent() === false, "全图通行：遇敌判定被拦截");
+assert(global.T.danger === 1, "全图通行：T.danger 锁到 1");
+assert(baseDanger(1, 9900, 0, true) === false, "全图通行：reroll=true 的局部 dangerEvent 也被压住");
 api.mbCEPlayerGameSet("allmap", false);
 assert(V.map.available.Room.length === 1 && V.map.hideLinks === true, "全图通行：关闭后还原原地图");
 assert(window.dangerEvent() === true, "全图通行：关闭后恢复遇敌判定");
+assert(global.T.danger === 5000, "全图通行：关闭后还原 T.danger，实际 " + global.T.danger);
 
 api.mbCEPlayerGameReset();
 V.beauty = 100;
@@ -408,10 +488,399 @@ assert(V.beauty === 110, "特质被动开启：全属性 +10%，实际 " + V.bea
 
 api.mbCEPlayerGameReset();
 V.beauty = 100;
+V.deviancy = 100;
 api.mbCEPlayerGameSet("all_stats_max", true);
 assert(V.beauty === 999999, "全属性满级：写入满值");
+assert(V.deviancy === 999999, "全属性满级：异种癖子项已写入");
 api.mbCEPlayerGameSetSub("all_stats_max", "beauty", false);
 assert(V.beauty === 100, "全属性子项关闭：单项还原");
+api.mbCEPlayerGameSetSub("all_stats_max", "deviancy", false);
+assert(V.deviancy === 100, "全属性满级：异种癖子项关闭后还原");
+
+api.mbCEPlayerGameReset();
+V.physiquesize = 12000;
+V.physique = 100;
+api.mbCEPlayerGameSet("blood_rage", true);
+assert(V.physique === 12000, "血怒战神：体能按体型上限封顶，实际 " + V.physique);
+api.mbCEPlayerGameReset();
+V.physique = 100;
+api.mbCEPlayerGameSet("mirror_lord", true);
+assert(V.physique === 12000, "镜界主宰：体能按体型上限封顶，实际 " + V.physique);
+api.mbCEPlayerGameReset();
+V.physique = 100;
+api.mbCEPlayerGameSet("infinite_body", true);
+assert(V.physique === 12000, "无限体能：体能按体型上限封顶，实际 " + V.physique);
+api.mbCEPlayerGameReset();
+V.physique = 100;
+api.mbCEPlayerGameSet("killer_instinct", true);
+assert(V.physique === 12000, "杀意增幅：体能按体型上限封顶，实际 " + V.physique);
+
+api.mbCEPlayerGameReset();
+V.physiquesize = 12000;
+V.physique = 12000;
+V.mbCE_playerGame.meta.passiveBak = null;
+V.mbCE_playerGame.meta.passiveDone = 0;
+api.mbCEPlayerGameSetPassive(true);
+assert(V.physique === 12000, "特质被动 +10%：体能不超过体型上限，实际 " + V.physique);
+
+api.mbCEPlayerGameReset();
+V.physiquesize = 12000;
+V.physique = 9000;
+api.mbCEPlayerGameSet("tentacle_grow", true);
+V.mbCE_pg_tentacleLevel = 20;
+V.mbCE_playerGame.meta.tentacleBase = null;
+V.mbCE_playerGame.meta.lastGrowDay = null;
+api.mbCEPlayerGameTick();
+assert(V.physique <= V.physiquesize, "触手培育 +10%/级：体能不超过体型上限，实际 " + V.physique);
+
+api.mbCEPlayerGameReset();
+V.physiquesize = 12000;
+V.physique = 12000;
+V.beauty = 100;
+api.mbCEPlayerGameSet("book_resonance", true);
+api.mbCEPlayerGameSet("page_link", true);
+api.mbCEPlayerGameTick();
+assert(V.physique === 12000, "藏书共鸣 +30%：体能不超过体型上限，实际 " + V.physique);
+
+/* ================= L 增强效果（文案兑现） ================= */
+section("L 增强效果");
+api.mbCEPlayerGameReset();
+V.skulduggery = 1000;
+api.mbCEPlayerGameSet("all_skills_max", true);
+assert(window.currentSkillValue("skulduggery") === 2000, "技能全满：检定 +100%，实际 " + window.currentSkillValue("skulduggery"));
+api.mbCEPlayerGameSet("all_skills_max", false);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_chips", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "命运筹码：失败自动改判成功");
+assert(V.mbCE_pg_chips === 8, "命运筹码：初始 9 枚，失败消耗 1 枚，实际 " + V.mbCE_pg_chips);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_driver", true);
+api.mbCEPlayerGameTick();
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "命运操盘：每日第 1 次失败重掷成功");
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "命运操盘：每日第 2 次失败仍可重掷");
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "命运操盘：每日第 3 次失败仍可重掷");
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === false, "命运操盘：同一天第 4 次失败不再重掷");
+V.mbCE_pg_chips = 0;
+window.__mbCheckResult = true;
+window.combatSkillCheck("handskill", 0, "", 1000, 100);
+assert(V.mbCE_pg_chips === 1, "命运操盘：成功攒 1 枚筹码");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("quantum_cram", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("science", 0, "", 1000, 100) === true, "量子速成：失败改判成功");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("charmer", true);
+api.mbCEPlayerGameTick();
+assert(V.seductionskill === 1000 && V.oralskill === 1000, "万人迷：社交技能拉满");
+assert(C.npc.Amy.love === 100, "万人迷：NPC 认知好感拉满，实际 " + C.npc.Amy.love);
+assert(V.fame.good === 999999, "万人迷：善名拉满");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("killer_instinct", true);
+assert(api.mbCEPlayerGameInstallEnemyHealthHook() === true, "杀意增幅：enemyhealth 钩子安装返回 true");
+T.enemyhealth = 100;
+T.enemyhealth = 90;
+assert(V.mbCE_playerGame.on.killer_instinct === 1, "杀意增幅：主开关已开");
+const ehd = Object.getOwnPropertyDescriptor(global.T, "enemyhealth");
+assert(!!ehd && typeof ehd.get === "function", "杀意增幅：enemyhealth 访问器已安装");
+assert(T.enemyhealth === 80, "杀意增幅：敌方 10 点伤害放大为 20，实际 " + T.enemyhealth);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("omniscient", true);
+V.skulduggery = 100;
+window.statChange.skill("skulduggery", 10);
+assert(V.skulduggery === 120, "万变全知：学习收益 ×2，实际 " + V.skulduggery);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("inner_eternal", true);
+V.beauty = 100;
+api.mbCEPlayerGameTick();
+assert(V.beauty >= 101, "内在永恒：每日 +1，实际 " + V.beauty);
+V.beauty = 90;
+api.mbCEPlayerGameTick();
+assert(V.beauty >= 101, "内在永恒：属性掉档后回补，实际 " + V.beauty);
+global.Time.days = 12;
+api.mbCEPlayerGameTick();
+assert(V.beauty >= 102, "内在永恒：次日继续 +1，实际 " + V.beauty);
+V.mbCE_playerGame.meta.eternalLevel = 19;
+global.Time.days = 13;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_playerGame.meta.eternalLevel === 20, "内在永恒：上限 20 级，实际 " + V.mbCE_playerGame.meta.eternalLevel);
+global.Time.days = 14;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_playerGame.meta.eternalLevel === 20, "内在永恒：到顶后不再增长");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("cognition_rewrite", true);
+C.npc.Amy.love = 10; C.npc.Bea.love = 20; C.npc.Cid.love = 30; C.npc.Dot.love = 40; C.npc.Eve.love = 50; C.npc.Fay.love = 60;
+global.Time.days = 12;
+api.mbCEPlayerGameTick();
+assert(C.npc.Amy.love === 100 && C.npc.Bea.love === 100 && C.npc.Cid.love === 100 && C.npc.Dot.love === 100 && C.npc.Eve.love === 100, "认知改写：最低 5 人好感改写为 100");
+assert(C.npc.Fay.love === 60, "认知改写：第 6 人默认不受影响，实际 " + C.npc.Fay.love);
+
+api.mbCEPlayerGameSetSub("cognition_rewrite", "all", true);
+C.npc.Fay.love = 10; C.npc.Fay.fear = 10; C.npc.Fay.dom = 10;
+global.Time.days = 13;
+api.mbCEPlayerGameTick();
+assert(C.npc.Fay.love === 100 && C.npc.Fay.trust === 100 && C.npc.Fay.fear === 0 && C.npc.Fay.dom === 0, "认知改写：全员子开关覆盖全部 NPC");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("tentacle_king", true);
+V.tentacles = { max: 0, active: 0 };
+api.mbCEPlayerGameTick();
+assert(V.tentacles.max === 2 && V.tentacles.active === 2, "触手王权：双槽同时在场");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("infinite_items", true);
+V.condoms = 0; V.spray = 0;
+api.mbCEPlayerGameTick();
+assert(V.condoms === 9999 && V.infinitespray === 1 && V.spraymax >= 20, "物品无限：避孕套补满 9999、喷雾容量 20");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("library_unlock", true);
+V.science_exam = 0;
+api.mbCEPlayerGameTick();
+assert(V.science_exam === 1000, "书库全开：考试自动完成，实际 " + V.science_exam);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("absolute_defense", true);
+V.controlled = 1;
+api.mbCEPlayerGameTick();
+assert(V.controlled === 0, "绝对防御：控制状态清零");
+
+api.mbCEPlayerGameReset();
+V.beauty = 100;
+api.mbCEPlayerGameSet("book_resonance", true);
+api.mbCEPlayerGameSet("page_link", true);
+api.mbCEPlayerGameTick();
+assert(V.beauty === 130, "书页联动：藏书按 10 本满档 +30%，实际 " + V.beauty);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("transform_free", true);
+V.demon = 0; V.angel = 0; V.fallenangel = 0;
+api.mbCEPlayerGameTick();
+assert(V.demon === 10 && V.angel === 10 && V.fallenangel === 10, "转化自由：三形态全解锁");
+V.demon = 3;
+api.mbCEPlayerGameTick();
+assert(V.demon === 10, "转化自由：形态掉档后回补，实际 " + V.demon);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("one_hit", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "一击制胜：失败自动改判");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_driver", true);
+window.__mbCheckQueue = [false, true];
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "命运操盘：失败后再取一次最优结果");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("omniscient", true);
+window.__mbCheckQueue = [false, true];
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === true, "万变全知：失败自动再试一次");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("charmer", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("seduction", 0, "", 1000, 100) === true, "万人迷：社交检定必成");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("blood_rage", true);
+V.pain = 1000;
+T.enemyhealth = 100;
+T.enemyhealth = 90;
+assert(T.enemyhealth === 70, "血怒战神：1000 疼痛把 10 点伤害放大到 30，实际 " + T.enemyhealth);
+V.pain = 5000; T.enemyhealth = 100; T.enemyhealth = 90;
+assert(T.enemyhealth === 30, "血怒战神：疼痛加成封顶 +5 倍，实际 " + T.enemyhealth);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("tentacle_weapon", true);
+V.tentacles = { max: 0, active: 0 };
+api.mbCEPlayerGameTick();
+assert(V.tentacles.max === 2 && V.tentacles.active === 2, "触手武具：双槽同时装备");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("wolf_firepower", true);
+V.spraymax = 0;
+api.mbCEPlayerGameTick();
+assert(V.spraymax >= 20, "防狼火力：喷雾容量 20，实际 " + V.spraymax);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("infinite_body", true);
+V.physiquesize = 0;
+api.mbCEPlayerGameTick();
+assert(V.physiquesize >= 1, "无限体能：体型 +1，实际 " + V.physiquesize);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_chips", true);
+V.mbCE_pg_chips = 0;
+global.Time.days = 13;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_pg_chips === 9, "命运筹码：每日补到 9 枚，实际 " + V.mbCE_pg_chips);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("library_unlock", true);
+V.passage = "Library";
+V.science = 0;
+window.statChange.skill("science", 10);
+assert(V.science === 20, "书库全开：阅读收益 ×2，实际 " + V.science);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("quantum_cram", true);
+V.passage = "Library";
+V.science = 0;
+window.statChange.skill("science", 10);
+assert(V.science === 20, "量子速成：阅读收益 ×2，实际 " + V.science);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("omniscient", true);
+V.passage = "Library";
+V.science = 0;
+window.statChange.skill("science", 10);
+assert(V.science === 30, "万变全知：阅读 ×2 并额外 +10，实际 " + V.science);
+
+api.mbCEPlayerGameReset();
+V.skulduggery = 1000;
+api.mbCEPlayerGameSet("all_skills_max", true);
+assert(window.currentSkillValue("skulduggery", 1) === 1000, "技能全满：disableModifiers=1 时透传原值");
+
+api.mbCEPlayerGameReset();
+V.skulduggery = 1000;
+api.mbCEPlayerGameSet("quantum_cram", true);
+assert(window.currentSkillValue("skulduggery") === 1500, "量子速成：检定 ×1.5，实际 " + window.currentSkillValue("skulduggery"));
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("all_skills_max", true);
+api.mbCEPlayerGameSetMode("vanilla");
+assert(window.currentSkillValue("skulduggery") === 1000, "原版模式：当前技能值不乘倍率");
+assert(api.mbCEPlayerGameStatus().mode === "vanilla", "原版模式：状态可查");
+api.mbCEPlayerGameReset();
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("charmer", true);
+api.mbCEPlayerGameSetSub("charmer", "social", false);
+V.seductionskill = 10;
+api.mbCEPlayerGameTick();
+assert(V.seductionskill === 10, "万人迷：关闭社交子开关后不拉满社交技能");
+api.mbCEPlayerGameSetSub("charmer", "social", true);
+api.mbCEPlayerGameTick();
+assert(V.seductionskill === 1000, "万人迷：重新打开社交子开关后生效");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("charmer", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("bottomskill", 0, "", 1000, 100) === true, "万人迷：bottomskill 后缀也识别为社交检定");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("stealth", true);
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("skulduggery", 0, "", 1000, 100) === true, "无痕潜行：潜行检定必成");
+assert(window.combatSkillCheck("science", 0, "", 1000, 100) === false, "无痕潜行：非潜行检定不强制成功");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_chips", true);
+V.mbCE_pg_chips = 0;
+window.__mbCheckResult = false;
+assert(window.combatSkillCheck("handskill", 0, "", 1000, 100) === false, "命运筹码：无筹码时不改判");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("tentacle_king", true);
+T.enemyhealth = 100;
+T.enemyhealth = 90;
+assert(T.enemyhealth === 80, "触手王权：敌方伤害 ×2，实际 " + T.enemyhealth);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fujin_toy", true);
+V.combat = 1; V.enemyanger = 100;
+api.mbCEPlayerGameTick();
+assert(V.enemyanger === 50, "风神玩具：战斗中敌方怒气减半，实际 " + V.enemyanger);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("killer_instinct", true);
+V.combat = 1; V.enemyanger = 100;
+api.mbCEPlayerGameTick();
+assert(V.enemyanger === 0, "杀意增幅：战斗中敌方怒气清零");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("transform_free", true);
+api.mbCEPlayerGameSetSub("transform_free", "angel", false);
+V.angel = 3;
+api.mbCEPlayerGameTick();
+assert(V.angel === 3, "转化自由：天使子开关关闭后不回补");
+api.mbCEPlayerGameSetSub("transform_free", "angel", true);
+api.mbCEPlayerGameTick();
+assert(V.angel === 10, "转化自由：重新打开天使子开关后回补");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("triple_form", true);
+V.demon = 3;
+api.mbCEPlayerGameState().meta.tfMax.demon = 10;
+api.mbCEPlayerGameTick();
+assert(V.demon === 10, "三重形态：历史最高档位回补");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("infinite_body", true);
+V.physique = 40000; V.physiquesize = 12000;
+api.mbCEPlayerGameTick();
+assert(V.physique === 12000 && V.physiquesize >= 12000, "无限体能：不超过体型上限，实际 " + V.physique + "/" + V.physiquesize);
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("mind_wall", true);
+V.stress = 100; V.trauma = 100;
+api.mbCEPlayerGameTick();
+assert(V.stress === 0 && V.trauma === 0, "心灵壁垒：压力与创伤清零");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fate_chips", true);
+V.mbCE_pg_chips = 5;
+global.Time.days = 14;
+api.mbCEPlayerGameTick();
+assert(V.mbCE_pg_chips === 9, "命运筹码：已有 5 枚时每日补到 9 枚");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("loot_carnival", true);
+assert(api.mbCEPlayerGameMoneyAmount(100, "shop") === 400, "战利品狂欢：所有进账 ×4");
+api.mbCEPlayerGameSetSub("loot_carnival", "thievery", false);
+assert(api.mbCEPlayerGameMoneyAmount(100, "shop") === 100, "战利品狂欢：关闭偷窃子开关后非战斗来源不再翻倍");
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("defeat_guard", true);
+V.combat = 1; V.pain = 90; V.willpower = 5;
+window.statChange.pain(20);
+assert(window.statChange.lastPain === 9 && V.pain === 99, "战败保护：战斗中疼痛封顶 99，实际 " + V.pain);
+V.pain = 120; V.willpower = 0;
+api.mbCEPlayerGameTick();
+assert(V.pain <= 99 && V.willpower >= 1, "战败保护：每段回写疼痛上限与意志保底");
+V.combat = 0;
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSet("fortune_bless", true);
+assert(api.mbCEPlayerGameMoneyAmount(-100, "shop") === -50, "财神赐福：默认支出减半");
+api.mbCEPlayerGameSetSub("fortune_bless", "free", true);
+assert(api.mbCEPlayerGameMoneyAmount(-100, "shop") === 0, "财神赐福：支出全免子开关");
+
+const prevFishWeight = window.fishingCatchEventWeight;
+const prevFishMinigame = window.fishTriggersMinigame;
+window.fishingCatchEventWeight = function () { return 7; };
+window.fishTriggersMinigame = function () { return true; };
+api.mbCEPlayerGameReset();
+assert(api.mbCEPlayerGameInstallFishingHook() === true, "钓鱼必中：钩子安装返回 true");
+api.mbCEPlayerGameSet("loot_carnival", true);
+assert(window.fishingCatchEventWeight("fishingBeach", 10) > 1e9, "钓鱼必中：咬钩权重拉满");
+assert(window.fishTriggersMinigame({ type: "fish" }) === false, "钓鱼必中：跳过钓鱼小游戏");
+api.mbCEPlayerGameSetSub("loot_carnival", "drop", false);
+assert(window.fishingCatchEventWeight("fishingBeach", 10) === 7 && window.fishTriggersMinigame({}) === true, "钓鱼必中：子开关关闭后走原版");
+api.mbCEPlayerGameSetSub("loot_carnival", "drop", true);
+api.mbCEPlayerGameSet("loot_carnival", false);
+assert(window.fishingCatchEventWeight("fishingBeach", 10) === 7, "钓鱼必中：主开关关闭后走原版");
+window.fishingCatchEventWeight = prevFishWeight;
+window.fishTriggersMinigame = prevFishMinigame;
 
 console.log("\n" + (failures ? "FAIL" : "PASS") + "：" + passes + " 通过 / " + failures + " 失败");
 process.exit(failures ? 1 : 0);

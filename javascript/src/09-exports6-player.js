@@ -1,4 +1,4 @@
-/* 职责：v2.3.0「玩家的游戏」19 键对外 API 补齐（09-exports2.js 触 400 行门禁后拆段）。
+/* 职责：v2.3.0「玩家的游戏」对外 API 补齐（09-exports2.js 触 400 行门禁后拆段）。
    仿 09-exports3/4/5 模式：mountApi 赋值后调用，幂等；函数声明与 09-exports2 同处顶层 IIFE。 */
 function mbCEExportPlayerGame() {
 	try {
@@ -28,6 +28,14 @@ function mbCEExportPlayerGame() {
 		a.mbCEPlayerRegisterTrait = mbCEPGRegisterTrait;
 		a.mbCEPlayerGameMoneyAmount = mbCEPGMoneyAmount;
 		a.mbCEPlayerGameInstallMoneyHook = mbCEPGInstallMoneyHook;
+		a.mbCEPlayerGameInstallMacroHooks = mbCEPGInstallMacroHooks;
+		a.mbCEPlayerGameInstallEnemyHealthHook = mbCEPGInstallEnemyHealthHook;
+		a.mbCEPlayerGameInstallFishingHook = mbCEPGInstallFishingHook;
+		a.mbCEPlayerGameInstallAdvanced = mbCEPGInstallAdvancedHooks;
+		a.mbCEPlayerGameDiag = mbCEPGDiagSnapshot;
+		a.mbCEFertValText = mbCEFertValText;
+		a.mbCEFertIdRow = mbCEFertIdRow;
+		a.MB_CE_FERT_MOD_SKIN = MB_CE_FERT_MOD_SKIN;
 		a.mbCEPlayerGameRenderEntry = mbCEPlayerGameRenderEntry;
 		a.renderPlayerGame = renderPlayerGame;
 	} catch (e) {}
