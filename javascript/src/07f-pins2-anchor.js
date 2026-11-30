@@ -182,7 +182,7 @@
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, message: "存档不可用，无法直达" }; }
-			if (V.replayScene) { return { ok: false, message: "已有剧情播放中，请先结束当前播放" }; }
+			if (V.replayScene) { return { ok: false, message: "已有剧情播放中，请先到「场景」页点「结束当前剧情」（或任意直达一次）再触发" }; }
 			var gd = typeof getScenesDefs === "function" ? getScenesDefs() : null;
 			var defs = gd && gd.defs ? gd.defs : gd; /* getScenesDefs 返回 {defs,live} 包装，兼容裸对象 */
 			var def = defs && defs[key];

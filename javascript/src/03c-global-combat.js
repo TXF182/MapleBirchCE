@@ -156,9 +156,9 @@
 		var npc = findNpc("Gwylan");
 		if (!npc) { return out; }
 		var sets = (typeof setup !== "undefined" && setup && setup.specialClothesSets) ? setup.specialClothesSets : {};
-		var totalSets = 0;
+		var totalSets = 0, forestKeys = [];
 		Object.keys(sets).forEach(function (k) {
-			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; }
+			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; forestKeys.push(String(k)); }
 		});
 		var unlocked = 0;
 		if (typeof mbCEGwylanUnlockedSetKeys === "function") {
@@ -181,8 +181,17 @@
 			});
 		}
 		var talked = 0;
-		if (Array.isArray(V.gwylanTalked)) {
-			V.gwylanTalked.forEach(function (s) { if (sets[s] && Array.isArray(sets[s].shop) && sets[s].shop.indexOf("forest") !== -1) { talked += 1; } });
+		if (typeof mbCEGwylanTalkedCount === "function") {
+			talked = mbCEGwylanTalkedCount(forestKeys, V.gwylanTalked);
+		} else if (Array.isArray(V.gwylanTalked)) {
+			/* 兜底副本：与面板同口径，重复套装名只计一次（旧档 / 第三方模组可能留重复项）。 */
+			var seenTalked = {};
+			V.gwylanTalked.forEach(function (s) {
+				var name = String(s);
+				if (seenTalked[name]) { return; }
+				seenTalked[name] = 1;
+				if (forestKeys.indexOf(name) !== -1) { talked += 1; }
+			});
 		}
 		var love = Math.ceil(unlocked + talked);
 		npc.love = love;

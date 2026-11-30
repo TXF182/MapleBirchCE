@@ -1,17 +1,4 @@
 /* 职责：剧情页渲染 —— 角色剧情分区 / 场景聚类 / renderScenes */
-	/* v2.0.0.002（C3 拆分回归修复）：sceneSectionKey / sceneStored / sceneSet 原本是 renderScenes() 的局部函数，
-	   而 renderSceneRegion 已拆到 07h-render3.js，跨文件调用会报 ReferenceError: sceneStored is not defined。
-	   三者只依赖模块级 mbCEUiState / mbCEUiSave，故提升到模块级供两处共用（语义与实现未变）。 */
-	function sceneSectionKey(role) { return "剧情:" + role; }
-	function sceneStored(role) {
-		return mbCEUiState.collapsed && mbCEUiState.collapsed[sceneSectionKey(role)] != null
-			? Number(mbCEUiState.collapsed[sceneSectionKey(role)]) : 1;
-	}
-	function sceneSet(role, val) {
-		mbCEUiState.collapsed = mbCEUiState.collapsed || {};
-		mbCEUiState.collapsed[sceneSectionKey(role)] = val;
-		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
-	}
 	function renderRolePlots(plots) {
 		if (!plots || !Array.isArray(plots.items)) { return null; }
 		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
@@ -89,22 +76,31 @@
 		block.appendChild(body);
 		return block;
 	}
+	function mbCESceneDone(st, key) {
+		return !!(st && (st.state === "pass" || isSceneCompleted(key)));
+	}
 	function renderSceneCluster(container, keys2, defs) {
 		var replaying = !!(getV() && getV().replayScene); /* v1.9.30 直达触发：播放中禁用 */
 		var defsSub = {};
 		keys2.forEach(function (k) { defsSub[k] = defs[k]; });
 		var cluster = listSceneLines(defsSub);
 		var lineTotal = cluster.lines.length, singleTotal = cluster.singles.length;
-		var lineDone = 0;
+		var lineDone = 0, stageTotal = 0;
 		cluster.lines.forEach(function (line) {
-			var done = line.items.filter(function (it) { return sceneStatus(it.def).state === "pass"; }).length;
+			/* 线头 / 行 / 底部汇总统一口径：条件通过或面板已播完（isSceneCompleted）都算完成。 */
+			var lineState = line.items.map(function (it) {
+				var st = sceneStatus(it.def);
+				return { st: st, completed: isSceneCompleted(it.key), done: mbCESceneDone(st, it.key) };
+			});
+			var done = lineState.filter(function (x) { return x.done; }).length;
 			lineDone += done;
+			stageTotal += line.items.length;
 			var block = el("div", "mce-stage");
 			var head = el("div", "mce-stage-head mce-line-head");
 			head.appendChild(el("span", "mce-dot", ""));
 			var stages = el("div", "mce-stages");
 			stages.style.display = "none"; /* v1.3：剧情线默认收起（合在一起不展开），点线头展开 */
-			head.appendChild(el("span", "mce-stage-name", "剧情线「" + (line.items[0].def.name || line.prefix) + "」系列　已达成 " + done + " / " + line.items.length + "　（" + line.items.length + " 个阶段，收起）"));
+			head.appendChild(el("span", "mce-stage-name", "剧情线「" + (line.items[0].def.name || line.prefix) + "」 阶段已达成 " + done + " / " + line.items.length + "（收起）"));
 			/* 锚定整线（v1.9.23）：已标注触发地点的阶段按顺序入队，走到地点交互时依次触发，触发完自动完成 */
 			var linePin = el("button", MCE_CLS.btn, "锚定整线");
 			linePin.type = "button";
@@ -126,14 +122,14 @@
 				stages.style.display = open ? "" : "none";
 				tog.textContent = open ? "收起各阶段" : "展开各阶段";
 				var nm = head.querySelector(".mce-stage-name");
-				if (nm) { nm.textContent = "剧情线「" + (line.items[0].def.name || line.prefix) + "」系列　已达成 " + done + " / " + line.items.length + "　（" + line.items.length + " 个阶段，" + (open ? "展开" : "收起") + "）"; }
+				if (nm) { nm.textContent = "剧情线「" + (line.items[0].def.name || line.prefix) + "」 阶段已达成 " + done + " / " + line.items.length + "（" + (open ? "展开" : "收起") + "）"; }
 			});
 			head.appendChild(tog);
 			block.appendChild(head);
-			line.items.forEach(function (it) {
-				var st = sceneStatus(it.def);
-				var completed = isSceneCompleted(it.key);
-				var done = st.state === "pass" || completed;
+			line.items.forEach(function (it, idx) {
+				var rec = lineState[idx];
+				var st = rec.st;
+				var done = rec.done;
 				var srow = el("div", "mce-stage " + (done ? "mce-pass" : st.state === "fail" ? "mce-fail" : ""));
 				var sh = el("div", "mce-stage-head");
 				sh.appendChild(el("span", "mce-dot", ""));
@@ -175,7 +171,7 @@
 				}
 				if (st.state === "pass") {
 					sh.appendChild(el("span", "mce-badge mce-on", "已达成"));
-				} else if (completed) {
+				} else if (rec.completed) {
 					sh.appendChild(el("span", "mce-badge mce-on", "已完成 ✓"));
 				} else {
 					var btn = el("button", "mce-btn mce-gold", "一键完成");
@@ -320,7 +316,10 @@
 		if (!cluster.lines.length && !cluster.singles.length) {
 			container.appendChild(el("div", MCE_CLS.hint, "本分组无场景。"));
 		} else {
-			container.appendChild(el("div", MCE_CLS.hint, "剧情线 " + lineTotal + " 条（已达成 " + lineDone + "），独立场景 " + singleTotal + " 个。"));
+			var summary = [];
+			if (lineTotal) { summary.push("剧情线 " + lineTotal + " 条（阶段已达成 " + lineDone + " / " + stageTotal + "）"); }
+			if (singleTotal) { summary.push("独立场景 " + singleTotal + " 个"); }
+			container.appendChild(el("div", MCE_CLS.hint, summary.join("；") + "。"));
 		}
 	}
 	function renderScenes() {

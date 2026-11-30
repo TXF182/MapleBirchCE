@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.6";
+	var MCE_VERSION = "2.3.9";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -509,6 +509,7 @@
 		});
 		return n;
 	}
+
 
 /* 职责：面板写入留痕 V.mbCE_wrote 有界化（v2.0.12 结构门禁拆段：01-core 因错误池涨到 415 行超 400 上限）；同一 IIFE 闭包内，函数声明提升，调用顺序不受影响 */
 	/* v1.8.15 九巡：面板写入留痕 V.mbCE_wrote 有界化——条目数 > 400 时按时间戳升序删除最旧一半。
@@ -1008,9 +1009,13 @@
 	}
 	function globalTransform() {
 		var chars = listCharacters();
-		var fixed = 0;
-		chars.forEach(function (name) { fixed += unlockAllTransform(name); });
-		return { characters: chars.length, stages: fixed };
+		var fixed = 0, touched = 0;
+		chars.forEach(function (name) {
+			var n = unlockAllTransform(name);
+			fixed += n;
+			if (n > 0) { touched += 1; }
+		});
+		return { characters: chars.length, stages: fixed, touched: touched };
 	}
 
 	/* ============ v1.9.26：特殊服装（setup.specialClothes 款式）+ 食谱一键解锁
@@ -1641,9 +1646,9 @@
 		var npc = findNpc("Gwylan");
 		if (!npc) { return out; }
 		var sets = (typeof setup !== "undefined" && setup && setup.specialClothesSets) ? setup.specialClothesSets : {};
-		var totalSets = 0;
+		var totalSets = 0, forestKeys = [];
 		Object.keys(sets).forEach(function (k) {
-			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; }
+			if (sets[k] && Array.isArray(sets[k].shop) && sets[k].shop.indexOf("forest") !== -1) { totalSets += 1; forestKeys.push(String(k)); }
 		});
 		var unlocked = 0;
 		if (typeof mbCEGwylanUnlockedSetKeys === "function") {
@@ -1666,8 +1671,17 @@
 			});
 		}
 		var talked = 0;
-		if (Array.isArray(V.gwylanTalked)) {
-			V.gwylanTalked.forEach(function (s) { if (sets[s] && Array.isArray(sets[s].shop) && sets[s].shop.indexOf("forest") !== -1) { talked += 1; } });
+		if (typeof mbCEGwylanTalkedCount === "function") {
+			talked = mbCEGwylanTalkedCount(forestKeys, V.gwylanTalked);
+		} else if (Array.isArray(V.gwylanTalked)) {
+			/* 兜底副本：与面板同口径，重复套装名只计一次（旧档 / 第三方模组可能留重复项）。 */
+			var seenTalked = {};
+			V.gwylanTalked.forEach(function (s) {
+				var name = String(s);
+				if (seenTalked[name]) { return; }
+				seenTalked[name] = 1;
+				if (forestKeys.indexOf(name) !== -1) { talked += 1; }
+			});
 		}
 		var love = Math.ceil(unlocked + talked);
 		npc.love = love;
@@ -7879,6 +7893,7 @@ function renderPlayerEdit() {
 	   07a-shell.js 已顶到 400 行门禁，按本段既定约定用 MB_CSS += 追加（07d 的 mce-place-more/-subs 已有规则，不重复）。 */
 	MB_CSS +=
 		".mce-stage-name{min-width:0;line-height:1.4;word-break:break-all}" +
+		".mce-place-hint{margin:2px 0 0 8px;line-height:1.5}" +
 		".mce-place-row{margin:5px 0 0;padding:4px 8px;border-left-width:2px;border-radius:var(--mce-radius-sm);background:var(--mce-bg-detail)}" +
 		".mce-place-row.mce-parallel{border-left-color:var(--mce-accent);background:var(--mce-bg-sel)}" +
 		".mce-line-head{margin-top:8px;padding-top:6px;border-top:1px solid var(--mce-border-dim)}" +
@@ -9449,7 +9464,7 @@ function teleportTo(name) {
 				setStatus("段落不存在：「" + name + "」（可能未安装对应剧情 MOD）", MCE_CLS.err);
 				return;
 			}
-			var ep = getEnginePlayFn();
+			var ep = getEnginePlayFn(); if (typeof mbCEForceEndReplay === "function") { mbCEForceEndReplay(); } /* v2.3.7：任意直达前先中止旧重放 */
 			if (!ep) {
 				var d1 = (typeof window !== "undefined" && window) ? (typeof window.Engine) : "no-window";
 				var d2 = (typeof Engine);
@@ -9644,6 +9659,23 @@ function teleportTo(name) {
 		var total = 0;
 		var V = getV();
 		var unlocked = (V && V.mbCE_unlockedPlaces && typeof V.mbCE_unlockedPlaces === "object") ? V.mbCE_unlockedPlaces : {};
+		/* v2.3.7：重放中存档被锁，玩家在场景页必须能看到「结束当前剧情」的实际出口，
+		   而不是只有一句“播放完就好”。按钮走 unpinScene（回触发前位置 + 清重放态）。 */
+		if (V && V.replayScene) {
+			var rpBar = el("div", "mce-warn");
+			rpBar.appendChild(el("div", "", "当前有剧情正在播放：「" + (V.replayScene.name || "未命名") + "」。播放期间无法存档；若剧情已结束仍停在这里，点右侧按钮强制结束并回到触发前的位置。"));
+			var rpEnd = el("button", "mce-btn mce-red", "结束当前剧情");
+			rpEnd.type = "button";
+			rpEnd.title = "清除剧情重放状态并回到触发前的位置，之后即可正常存档";
+			rpEnd.addEventListener("click", function () {
+				var ok = (typeof unpinScene === "function") ? unpinScene() : false;
+				if (!ok && typeof mbCEForceEndReplay === "function") { ok = mbCEForceEndReplay(); }
+				setStatus(ok ? "已结束当前剧情，可以正常存档了" : "结束失败：没有可清除的重放状态，请先进入任意游戏段落再试", ok ? MCE_CLS.ok : MCE_CLS.err);
+				renderPlaces();
+			});
+			rpBar.appendChild(rpEnd);
+			pane.appendChild(rpBar);
+		}
 		groups.forEach(function (entry) {
 			var g = entry.group;
 			total += entry.items.length;
@@ -9664,7 +9696,6 @@ function teleportTo(name) {
 				shU.appendChild(el("span", "mce-dot", ""));
 				shU.appendChild(el("span", "mce-stage-name", "已解锁 ★ " + g.name + "　（触发「" + (uc.name || uc.key || "") + "」后联动解锁）"));
 				var entryHint = (typeof WORLD_UNLOCKS === "object" && WORLD_UNLOCKS[g.id] && WORLD_UNLOCKS[g.id].entry) ? WORLD_UNLOCKS[g.id].entry : "";
-				if (entryHint) { shU.appendChild(el("div", "mce-stage-txt", "世界入口：已在游戏内解锁 → " + entryHint)); }
 				var btnU = el("button", "mce-btn mce-gold", "直达");
 				btnU.type = "button";
 				btnU.title = "跳转到：" + uc.startPassage;
@@ -9673,6 +9704,8 @@ function teleportTo(name) {
 				})(uc.startPassage);
 				shU.appendChild(btnU);
 				rowU.appendChild(shU);
+				/* v2.3.7：世界入口提示放 head 外，独占一行；放 flex 头里会被 flex:1 的名称挤成一字一行 */
+				if (entryHint) { rowU.appendChild(el("div", "mce-stage-txt mce-place-hint", "世界入口：已在游戏内解锁 → " + entryHint)); }
 				block.appendChild(rowU);
 			} else if (entry.items.indexOf(g.main) !== -1 && !(typeof mbCEIsUnplayableEntry === "function" && mbCEIsUnplayableEntry(g.main, mbCEPassageText(g.main)))) {
 				/* 只显示主场景（v1.2 精简：副场景段落不逐条列出） */
@@ -9701,7 +9734,7 @@ function teleportTo(name) {
 			}
 			pane.appendChild(block);
 		});
-		pane.appendChild(el("div", MCE_CLS.hint, "共枚举 " + total + " 个可直达段落（已按组精简：主场景常显，同组的子场景收在「更多入口」里点开才逐行展开；其余段落只计入统计）。点击「直达」立即跳转，不打断存档。"));
+		pane.appendChild(el("div", MCE_CLS.hint, "共枚举 " + total + " 个段落。主场景常显，子场景收在「更多入口」；不可安全直达的主场景只计入统计。点「直达」立即跳转，不打断存档。"));
 		/* v2.0.10：原版调试报告开关 —— 好友实测「雷米农场野兽战 ERROR: Unexpected $$NPCList[0].pronoun」
 		   取证（本体 0.5.12.13 三个 widget 段落逐字核对）：
 		     Widgets State Man @rel1196、Widgets Combat Man-Combat @rel160511、Widgets Text @rel51459。
@@ -12857,7 +12890,7 @@ var SCENE_LOCATIONS = {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, message: "存档不可用，无法直达" }; }
-			if (V.replayScene) { return { ok: false, message: "已有剧情播放中，请先结束当前播放" }; }
+			if (V.replayScene) { return { ok: false, message: "已有剧情播放中，请先到「场景」页点「结束当前剧情」（或任意直达一次）再触发" }; }
 			var gd = typeof getScenesDefs === "function" ? getScenesDefs() : null;
 			var defs = gd && gd.defs ? gd.defs : gd; /* getScenesDefs 返回 {defs,live} 包装，兼容裸对象 */
 			var def = defs && defs[key];
@@ -13749,12 +13782,14 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
 	var rp = V.replayScene;
 	var rpExit = rp.passages;
 	var exitDest = rp.exitpassage || "";
+	var chain = mbCEDirectSceneChain(rp);
+	mbCETrackDirectSceneVisit(dest, rp, chain);
 	if (dest === "Scene Viewer" || mbCEIsSceneViewerEndUi(dest)) {
 		/* 直达不应落到场景查看器 UI（原版 redirect 兜底）：清理 + 回原位 */
 		mbCEFinishReplayAndReturn(exitDest, passageArgs);
 		return;
 	}
-	if (mbCEIsDirectSceneExit(dest, rpExit)) {
+	if (mbCEIsDirectSceneExit(dest, rp)) {
 		/* 出口段点击（当前段「含结束信号」= 剧情已结束）→ 清理重放状态但保留 dest
 		   （剧情自身引导回主循环 = 走完正常发展） */
 		cleanupUsedPins();
@@ -13769,20 +13804,72 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
 		mbCEClearReplay();
 		return;
 	}
-	/* 剧情分支段：并入白名单防原版 redirect 改写为 Scene Viewer End，放行 */
+	/* 剧情分支段：并入白名单防原版 redirect 改写为 Scene Viewer End，放行。
+	   v2.3.7：rp.passages 仍按原版 redirect 契约追加；出口判定改用 mbCE_chain 的原始链快照，
+	   避免追加过的分支段把后续真实出口永久当成「链内段」。 */
 	mbCEAppendSceneChain(dest, rpExit);
 }
 
-/* 直达态出口判定：当前段「含结束信号」且 dest 不在本剧情白名单内。
+/* 直达链快照：rp.passages 会被 mbCEAppendSceneChain 追加分支段（供原版 redirect 白名单用），
+   不能反过来当作「原始剧情链」做出口判定。首次进入时冻结一份，后续只读。 */
+function mbCEDirectSceneChain(rp) {
+	if (!rp) { return []; }
+	if (!Array.isArray(rp.mbCE_chain)) {
+		rp.mbCE_chain = Array.isArray(rp.passages) ? rp.passages.slice() : [];
+	}
+	return rp.mbCE_chain;
+}
+/* 记录直达链内已访问段：用于「末段源码被翻译/第三方改写删掉结束信号」时的出口兜底 */
+function mbCETrackDirectSceneVisit(dest, rp, chain) {
+	if (!rp || !mbCEIsInSceneChain(dest, chain)) { return; }
+	if (!Array.isArray(rp.mbCE_seen)) { rp.mbCE_seen = []; }
+	if (rp.mbCE_seen.indexOf(dest) === -1) { rp.mbCE_seen.push(dest); }
+}
+/* 原始链内段是否全部访问过（只认 mbCE_chain，不认追加白名单） */
+function mbCEAllDirectChainSeen(rp, chain) {
+	if (!rp || !Array.isArray(chain) || !chain.length) { return false; }
+	var seen = Array.isArray(rp.mbCE_seen) ? rp.mbCE_seen : [];
+	for (var i = 0; i < chain.length; i++) {
+		if (seen.indexOf(chain[i]) === -1) { return false; }
+	}
+	return true;
+}
+/* 当前段源码里是否还有指回原始链的 [[...]] 链接；没有 = 已经走出剧情链 */
+function mbCESrcLinksToChain(src, chain) {
+	if (!src) { return false; }
+	var s = mbCEStripComments(src);
+	var re = /\[\[([^\]]+)\]\]/g, mm;
+	while ((mm = re.exec(s)) !== null) {
+		var inner = mm[1];
+		var pipe = inner.lastIndexOf("|");
+		var target = (pipe >= 0 ? inner.slice(pipe + 1) : inner).trim();
+		if (target && mbCEIsInSceneChain(target, chain)) { return true; }
+	}
+	return false;
+}
+
+/* 强制结束当前重放（只清状态，不跳转）：供「任意直达」在跳转前中止旧重放。
+   直达触发本身不冻结数值，正常重放则由 mbCEClearReplay 走 unfreeze。 */
+function mbCEForceEndReplay() {
+	var V = getV();
+	if (!V || !V.replayScene) { return false; }
+	try { V.sceneViewSwitch = "MB_CE_END"; } catch (e) { /* 播放器开关写失败不阻断清理 */ }
+	mbCEClearReplay();
+	return true;
+}
+
+/* 直达态出口判定：当前段「含结束信号」且 dest 不在原始链内。
    出口特征 = 字面 <<endevent>>/<<badEndTrackingEnd>>，或 v1.9.30.005 起：段内直接调用的 widget
    定义体内部含之（<<endcombat>> / <<girlfriend>> / <<nightmareEnd>> 等 94 条 depth=1，
    widget 运行时展开才可见），玩家点 Next 跳普通段。
-   v1.9.30.002/003-实机修复：移除 dest !== startPassage / exitDest 的排除——出口段一律以
-   「当前段含结束信号」为准（0.5.13.8 基线 116 场景全量实证：含 endevent 链内段 Next 离链均为主循环段/
-   触发点，语义即剧情结束），旧排除会制造 replayScene 残留 → 剧情页全部「直达触发」按钮永久禁用。 */
-function mbCEIsDirectSceneExit(dest, rpExit) {
+   v2.3.7 兜底：翻译/第三方改写可能把末段 <<endevent>> 删掉；原始链全部访问过，且当前段已没有
+   指回链内的链接时，直接按出口处理，避免 replayScene 永久残留锁存档。 */
+function mbCEIsDirectSceneExit(dest, rp) {
+	var chain = mbCEDirectSceneChain(rp);
+	if (mbCEIsInSceneChain(dest, chain)) { return false; }
 	var curSrc = mbCECurrentPassageSource();
-	return !!(curSrc && mbCESrcHasEndSignal(curSrc) && !mbCEIsInSceneChain(dest, rpExit));
+	if (curSrc && mbCESrcHasEndSignal(curSrc)) { return true; }
+	return !!(curSrc && mbCEAllDirectChainSeen(rp, chain) && !mbCESrcLinksToChain(curSrc, chain));
 }
 
 /* 非直达重放（原版 Scene Viewer 通道）分支：true = 已处理；false = Farm Work 落出（继续走固定触发判定）。
@@ -14318,19 +14405,6 @@ function hookUnfreezePlayerStats() {
 	/* ---- 特殊剧情页（$scenes 场景注册表动态枚举） ---- */
 	var sHeadGuardTimer = null; /* v1.9.5-自检：乱码兜底单定时器——renderScenes 频繁重建时清旧设新，防 800ms 闭包堆积扫描旧 pane */
 /* 职责：剧情页渲染 —— 角色剧情分区 / 场景聚类 / renderScenes */
-	/* v2.0.0.002（C3 拆分回归修复）：sceneSectionKey / sceneStored / sceneSet 原本是 renderScenes() 的局部函数，
-	   而 renderSceneRegion 已拆到 07h-render3.js，跨文件调用会报 ReferenceError: sceneStored is not defined。
-	   三者只依赖模块级 mbCEUiState / mbCEUiSave，故提升到模块级供两处共用（语义与实现未变）。 */
-	function sceneSectionKey(role) { return "剧情:" + role; }
-	function sceneStored(role) {
-		return mbCEUiState.collapsed && mbCEUiState.collapsed[sceneSectionKey(role)] != null
-			? Number(mbCEUiState.collapsed[sceneSectionKey(role)]) : 1;
-	}
-	function sceneSet(role, val) {
-		mbCEUiState.collapsed = mbCEUiState.collapsed || {};
-		mbCEUiState.collapsed[sceneSectionKey(role)] = val;
-		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
-	}
 	function renderRolePlots(plots) {
 		if (!plots || !Array.isArray(plots.items)) { return null; }
 		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
@@ -14408,22 +14482,31 @@ function hookUnfreezePlayerStats() {
 		block.appendChild(body);
 		return block;
 	}
+	function mbCESceneDone(st, key) {
+		return !!(st && (st.state === "pass" || isSceneCompleted(key)));
+	}
 	function renderSceneCluster(container, keys2, defs) {
 		var replaying = !!(getV() && getV().replayScene); /* v1.9.30 直达触发：播放中禁用 */
 		var defsSub = {};
 		keys2.forEach(function (k) { defsSub[k] = defs[k]; });
 		var cluster = listSceneLines(defsSub);
 		var lineTotal = cluster.lines.length, singleTotal = cluster.singles.length;
-		var lineDone = 0;
+		var lineDone = 0, stageTotal = 0;
 		cluster.lines.forEach(function (line) {
-			var done = line.items.filter(function (it) { return sceneStatus(it.def).state === "pass"; }).length;
+			/* 线头 / 行 / 底部汇总统一口径：条件通过或面板已播完（isSceneCompleted）都算完成。 */
+			var lineState = line.items.map(function (it) {
+				var st = sceneStatus(it.def);
+				return { st: st, completed: isSceneCompleted(it.key), done: mbCESceneDone(st, it.key) };
+			});
+			var done = lineState.filter(function (x) { return x.done; }).length;
 			lineDone += done;
+			stageTotal += line.items.length;
 			var block = el("div", "mce-stage");
 			var head = el("div", "mce-stage-head mce-line-head");
 			head.appendChild(el("span", "mce-dot", ""));
 			var stages = el("div", "mce-stages");
 			stages.style.display = "none"; /* v1.3：剧情线默认收起（合在一起不展开），点线头展开 */
-			head.appendChild(el("span", "mce-stage-name", "剧情线「" + (line.items[0].def.name || line.prefix) + "」系列　已达成 " + done + " / " + line.items.length + "　（" + line.items.length + " 个阶段，收起）"));
+			head.appendChild(el("span", "mce-stage-name", "剧情线「" + (line.items[0].def.name || line.prefix) + "」 阶段已达成 " + done + " / " + line.items.length + "（收起）"));
 			/* 锚定整线（v1.9.23）：已标注触发地点的阶段按顺序入队，走到地点交互时依次触发，触发完自动完成 */
 			var linePin = el("button", MCE_CLS.btn, "锚定整线");
 			linePin.type = "button";
@@ -14445,14 +14528,14 @@ function hookUnfreezePlayerStats() {
 				stages.style.display = open ? "" : "none";
 				tog.textContent = open ? "收起各阶段" : "展开各阶段";
 				var nm = head.querySelector(".mce-stage-name");
-				if (nm) { nm.textContent = "剧情线「" + (line.items[0].def.name || line.prefix) + "」系列　已达成 " + done + " / " + line.items.length + "　（" + line.items.length + " 个阶段，" + (open ? "展开" : "收起") + "）"; }
+				if (nm) { nm.textContent = "剧情线「" + (line.items[0].def.name || line.prefix) + "」 阶段已达成 " + done + " / " + line.items.length + "（" + (open ? "展开" : "收起") + "）"; }
 			});
 			head.appendChild(tog);
 			block.appendChild(head);
-			line.items.forEach(function (it) {
-				var st = sceneStatus(it.def);
-				var completed = isSceneCompleted(it.key);
-				var done = st.state === "pass" || completed;
+			line.items.forEach(function (it, idx) {
+				var rec = lineState[idx];
+				var st = rec.st;
+				var done = rec.done;
 				var srow = el("div", "mce-stage " + (done ? "mce-pass" : st.state === "fail" ? "mce-fail" : ""));
 				var sh = el("div", "mce-stage-head");
 				sh.appendChild(el("span", "mce-dot", ""));
@@ -14494,7 +14577,7 @@ function hookUnfreezePlayerStats() {
 				}
 				if (st.state === "pass") {
 					sh.appendChild(el("span", "mce-badge mce-on", "已达成"));
-				} else if (completed) {
+				} else if (rec.completed) {
 					sh.appendChild(el("span", "mce-badge mce-on", "已完成 ✓"));
 				} else {
 					var btn = el("button", "mce-btn mce-gold", "一键完成");
@@ -14639,7 +14722,10 @@ function hookUnfreezePlayerStats() {
 		if (!cluster.lines.length && !cluster.singles.length) {
 			container.appendChild(el("div", MCE_CLS.hint, "本分组无场景。"));
 		} else {
-			container.appendChild(el("div", MCE_CLS.hint, "剧情线 " + lineTotal + " 条（已达成 " + lineDone + "），独立场景 " + singleTotal + " 个。"));
+			var summary = [];
+			if (lineTotal) { summary.push("剧情线 " + lineTotal + " 条（阶段已达成 " + lineDone + " / " + stageTotal + "）"); }
+			if (singleTotal) { summary.push("独立场景 " + singleTotal + " 个"); }
+			container.appendChild(el("div", MCE_CLS.hint, summary.join("；") + "。"));
 		}
 	}
 	function renderScenes() {
@@ -14718,6 +14804,19 @@ function hookUnfreezePlayerStats() {
 
 	/* ---- 全局页 ---- */
 /* 职责：剧情页分区渲染（renderSceneRegion） */
+	/* v2.0.0.002（C3 拆分回归修复）：sceneSectionKey / sceneStored / sceneSet 原本是 renderScenes() 的局部函数，
+	   而 renderSceneRegion 已拆到 07h-render3.js，跨文件调用会报 ReferenceError: sceneStored is not defined。
+	   三者只依赖模块级 mbCEUiState / mbCEUiSave，故提升到模块级供两处共用（语义与实现未变）。 */
+	function sceneSectionKey(role) { return "剧情:" + role; }
+	function sceneStored(role) {
+		return mbCEUiState.collapsed && mbCEUiState.collapsed[sceneSectionKey(role)] != null
+			? Number(mbCEUiState.collapsed[sceneSectionKey(role)]) : 1;
+	}
+	function sceneSet(role, val) {
+		mbCEUiState.collapsed = mbCEUiState.collapsed || {};
+		mbCEUiState.collapsed[sceneSectionKey(role)] = val;
+		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
+	}
 	function renderSceneRegion(pane2, title, keys, defs, byRole) {
 		if (!keys.length) { return; }
 		pane2.appendChild(el("div", "mce-section", title));
@@ -17719,18 +17818,33 @@ function mbCEHideLookRead() {
 	return { ok: true, attractiveness: a, allure: l };
 }
 
-/* 当前隐藏部件数：用于提醒「已隐藏时开锁会锁到降低后的值」 */
-function mbCEHideHiddenCount() {
+/* 当前隐藏部件明细：本页两个开关只覆盖 traits 与四系翅膀；pubes/pits/cheeks/其它物种翅膀
+   也会计入原版 calculateallure 的扣减，必须单独列出来，不能只报一个总数让玩家找不到。 */
+function mbCEHideHiddenList() {
+	/** @type {{ total: number, inner: string[], wings: string[], other: string[] }} */
+	var out = { total: 0, inner: [], wings: [], other: [] };
 	var V = getV();
 	var parts = V && V.transformationParts;
-	if (!parts || typeof parts !== "object") { return 0; }
-	var n = 0;
-	Object.keys(parts).forEach(function (k) {
-		var c = parts[k];
+	if (!parts || typeof parts !== "object") { return out; }
+	var innerKeys = {}, wingKeys = {};
+	mbCEHideTargets(parts, "inner").forEach(function (t) { innerKeys[t[0] + "." + t[1]] = true; });
+	mbCEHideTargets(parts, "wings").forEach(function (t) { wingKeys[t[0] + "." + t[1]] = true; });
+	Object.keys(parts).forEach(function (sp) {
+		var c = parts[sp];
 		if (!c || typeof c !== "object") { return; }
-		Object.keys(c).forEach(function (p) { if (c[p] === "hidden") { n++; } });
+		Object.keys(c).forEach(function (p) {
+			if (c[p] !== "hidden") { return; }
+			var key = sp + "." + p;
+			out.total++;
+			if (innerKeys[key]) { out.inner.push(key); }
+			else if (wingKeys[key]) { out.wings.push(key); }
+			else { out.other.push(key); }
+		});
 	});
-	return n;
+	return out;
+}
+function mbCEHideHiddenCount() {
+	return mbCEHideHiddenList().total;
 }
 
 function mbCEHideLookOn() {
@@ -17755,11 +17869,17 @@ function mbCEHideLookOnApply() {
 		if (r && r.ok) { okN++; }
 	});
 	if (okN !== MB_CE_HIDE_LOOK_PATHS.length) { return { ok: false, message: "锁定失败（" + okN + "/" + MB_CE_HIDE_LOOK_PATHS.length + "）" }; }
-	var hid = mbCEHideHiddenCount();
+	var hd = mbCEHideHiddenList();
+	var bits = [];
+	if (hd.inner.length) { bits.push("内在 " + hd.inner.length); }
+	if (hd.wings.length) { bits.push("翅膀 " + hd.wings.length); }
+	if (hd.other.length) {
+		bits.push("其它 " + hd.other.length + "（" + hd.other.slice(0, 4).join("、") + (hd.other.length > 4 ? "…" : "") + "）");
+	}
 	return {
 		ok: true,
 		message: "已锁魅力 " + cur.attractiveness + " / 诱惑 " + cur.allure + "（隐藏后每秒写回）" +
-			(hid ? "；当前仍有 " + hid + " 个部件隐藏，锁到的是已降低的值——建议先取消隐藏再开锁" : "")
+			(hd.total ? "；当前仍有 " + hd.total + " 个部件隐藏（" + bits.join(" / ") + "），锁到的是已降低的值——建议先取消隐藏再开锁" : "")
 	};
 }
 
@@ -17846,6 +17966,10 @@ function renderTransformHideSec(pane) {
 	mk("隐藏内在（traits：尖牙/锐眼/追逐/炫耀/终身伴侣）", "inner", innerN, hiddenInner, "内在隐藏后 NPC 不会再因尖牙/锐眼等对你产生对应反应");
 	if (wingsN) { mk("隐藏翅膀（鸟 / 天使 / 堕落天使 / 恶魔）", "wings", wingsN, hiddenWings, "独立开关：只藏翅膀，不动其它部位；原版对翅膀隐藏有惩罚豁免"); }
 	else { sec.appendChild(el("div", MCE_CLS.hint, "翅膀：当前存档四系翅膀字段均未生成（还没有鸟类/天使/恶魔转化）。")); }
+	var otherHidden = mbCEHideHiddenList().other;
+	if (otherHidden.length) {
+		sec.appendChild(el("div", MCE_CLS.hint, "其它隐藏部位：" + otherHidden.join("、") + "（" + otherHidden.length + " 个）不在本页「内在 / 四系翅膀」两个开关内；原版同样按这些部位扣魅力/诱惑，建议先在游戏内取消这些部位的隐藏，再开锁。"));
+	}
 
 	/* 隐藏无惩罚 */
 	var npRow = el("div", MCE_CLS.row);
@@ -18740,8 +18864,13 @@ function renderNpcUndergroundSec(pane) {
 	function mbCEVanillaFeatsState() {
 		var V = getV();
 		var f = (V && V.feats && typeof V.feats === "object") ? V.feats : null;
-		var cur = (f && f.currentSave && typeof f.currentSave === "object") ? Object.keys(f.currentSave).length : 0;
-		return { total: mbCEFeatNames().length, current: cur, hasFeats: !!f };
+		var names = mbCEFeatNames();
+		var cs = (f && f.currentSave && typeof f.currentSave === "object") ? f.currentSave : {};
+		/* 只统计原版定义的成就：旧档残留键 / 第三方模组额外键不能把分子顶超分母。 */
+		var cur = names.filter(function (n) {
+			return Object.prototype.hasOwnProperty.call(cs, n) && cs[n] !== undefined && cs[n] !== null;
+		}).length;
+		return { total: names.length, current: cur, hasFeats: !!f };
 	}
 	/* 单键写入：只补缺的；返回 {save: boolean, all: boolean} 表示本键在两张表里各是否新写 */
 	function mbCEFeatsWriteKey(V, k, now, hasAll) {
@@ -18913,8 +19042,8 @@ function renderNpcUndergroundSec(pane) {
 				return;
 			}
 			aBody.appendChild(el("div", MCE_CLS.hint,
-				"当前：古董已发现 " + st.found + "/" + st.total + " · 已上交 " + st.museum + "/" + st.maxCount
-				+ " · 画作已发现 " + st.paintingsFound + "/" + st.paintings
+				"当前：古董待上交 " + st.found + "/" + st.total + " · 已上交 " + st.museum + "/" + st.maxCount
+				+ " · 画作待上交 " + st.paintingsFound + "/" + st.paintings
 				+ " · 成就「It Belongs in a Museum」" + (st.feat ? "已解锁" : "未解锁")));
 			var grid2 = mceBtnGrid(aBody);
 			var b2 = el("button", "mce-btn mce-gold", "一键收齐古董（只收集，不上交）");
@@ -20777,7 +20906,7 @@ function renderNpcUndergroundSec(pane) {
 			while (body.firstChild) { body.removeChild(body.firstChild); }
 			var st = mbCEFoodStats();
 			var kv = el("div", "mce-statrow");
-			[["鱼获总量", st.fishTotal + " 份"], ["已解锁鱼种", st.fishKeys + " / " + st.fishAll],
+			[["鱼获总量", st.fishTotal + " 份"], ["有库存鱼种", st.fishKeys + " / " + st.fishAll],
 				["食物种类", st.keys + " 种"], ["其余食材总量", st.otherTotal + " 份"]].forEach(function (p, i) {
 				if (i) { kv.appendChild(el("span", "mce-kv-sep", "｜")); }
 				kv.appendChild(el("span", MCE_CLS.rowLbl, p[0]));
@@ -21546,8 +21675,13 @@ function mbCEGwylanUnlockedCount() {
 	return mbCEGwylanUnlockedSetKeys(getV()).length;
 }
 function mbCEGwylanTalkedCount(sets, list) {
-	var talked = 0;
-	list.forEach(function (k) { if (sets.indexOf(String(k)) !== -1) { talked++; } });
+	var talked = 0, seen = {};
+	(Array.isArray(list) ? list : []).forEach(function (k) {
+		var name = String(k);
+		if (seen[name]) { return; }
+		seen[name] = 1;
+		if (sets.indexOf(name) !== -1) { talked++; }
+	});
 	return talked;
 }
 /* wary>1 且处于 active/scorned → 原版 love 扣 2*wary（见 07u 头注释公式） */
@@ -24915,7 +25049,7 @@ function mbCEPGTentacleTick(V, st) {
 		b3.type = "button";
 		b3.addEventListener("click", function () {
 			var r = globalTransform();
-			setStatus("已解锁 " + r.characters + " 个角色的 " + r.stages + " 个转化类型", MCE_CLS.ok);
+			setStatus("新解锁 " + r.touched + " 个角色 / " + r.stages + " 个转化类型（共检查 " + r.characters + " 个）", MCE_CLS.ok);
 		});
 		var b4 = el("button", "mce-btn mce-gold", "一键完成玩家扩展转化（兔子/人鱼等）");
 		b4.type = "button";
@@ -27095,7 +27229,7 @@ function mbCEExportPlayerGame() {
 				yanlingKylar: mbCEYanlingKylar,
 				yanlingWhitney: mbCEYanlingWhitney,
 				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff,
-				sceneStatus: sceneStatus,
+				sceneStatus: sceneStatus, mbCESceneDone: mbCESceneDone,
 				completeScene: completeScene,
 				listSceneLines: listSceneLines,
 				/* v1.9.2 剧情页分区：原版场景键索引 + 角色映射 */
@@ -27303,7 +27437,7 @@ function mbCEExportPlayerGame() {
 				mbCEHideTick: mbCEHideTick,
 				mbCEHideForce: mbCEHideForce,
 				mbCEHideNoPenalty: mbCEHideNoPenalty,
-				mbCEHideLookLock: mbCEHideLookLock, mbCEHideLookOn: mbCEHideLookOn, MB_CE_HIDE_LOOK_PATHS: MB_CE_HIDE_LOOK_PATHS, mbCEHideHiddenCount: mbCEHideHiddenCount,
+				mbCEHideLookLock: mbCEHideLookLock, mbCEHideLookOn: mbCEHideLookOn, MB_CE_HIDE_LOOK_PATHS: MB_CE_HIDE_LOOK_PATHS, mbCEHideHiddenCount: mbCEHideHiddenCount, mbCEHideHiddenList: mbCEHideHiddenList,
 				MB_CE_HIDE_WINGS_SPECIES: MB_CE_HIDE_WINGS_SPECIES,
 				mbCEIslandV: mbCEIslandV,
 				mbCEPlaceWriteRaw: mbCEPlaceWriteRaw,

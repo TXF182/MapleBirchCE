@@ -154,18 +154,33 @@ function mbCEHideLookRead() {
 	return { ok: true, attractiveness: a, allure: l };
 }
 
-/* 当前隐藏部件数：用于提醒「已隐藏时开锁会锁到降低后的值」 */
-function mbCEHideHiddenCount() {
+/* 当前隐藏部件明细：本页两个开关只覆盖 traits 与四系翅膀；pubes/pits/cheeks/其它物种翅膀
+   也会计入原版 calculateallure 的扣减，必须单独列出来，不能只报一个总数让玩家找不到。 */
+function mbCEHideHiddenList() {
+	/** @type {{ total: number, inner: string[], wings: string[], other: string[] }} */
+	var out = { total: 0, inner: [], wings: [], other: [] };
 	var V = getV();
 	var parts = V && V.transformationParts;
-	if (!parts || typeof parts !== "object") { return 0; }
-	var n = 0;
-	Object.keys(parts).forEach(function (k) {
-		var c = parts[k];
+	if (!parts || typeof parts !== "object") { return out; }
+	var innerKeys = {}, wingKeys = {};
+	mbCEHideTargets(parts, "inner").forEach(function (t) { innerKeys[t[0] + "." + t[1]] = true; });
+	mbCEHideTargets(parts, "wings").forEach(function (t) { wingKeys[t[0] + "." + t[1]] = true; });
+	Object.keys(parts).forEach(function (sp) {
+		var c = parts[sp];
 		if (!c || typeof c !== "object") { return; }
-		Object.keys(c).forEach(function (p) { if (c[p] === "hidden") { n++; } });
+		Object.keys(c).forEach(function (p) {
+			if (c[p] !== "hidden") { return; }
+			var key = sp + "." + p;
+			out.total++;
+			if (innerKeys[key]) { out.inner.push(key); }
+			else if (wingKeys[key]) { out.wings.push(key); }
+			else { out.other.push(key); }
+		});
 	});
-	return n;
+	return out;
+}
+function mbCEHideHiddenCount() {
+	return mbCEHideHiddenList().total;
 }
 
 function mbCEHideLookOn() {
@@ -190,11 +205,17 @@ function mbCEHideLookOnApply() {
 		if (r && r.ok) { okN++; }
 	});
 	if (okN !== MB_CE_HIDE_LOOK_PATHS.length) { return { ok: false, message: "锁定失败（" + okN + "/" + MB_CE_HIDE_LOOK_PATHS.length + "）" }; }
-	var hid = mbCEHideHiddenCount();
+	var hd = mbCEHideHiddenList();
+	var bits = [];
+	if (hd.inner.length) { bits.push("内在 " + hd.inner.length); }
+	if (hd.wings.length) { bits.push("翅膀 " + hd.wings.length); }
+	if (hd.other.length) {
+		bits.push("其它 " + hd.other.length + "（" + hd.other.slice(0, 4).join("、") + (hd.other.length > 4 ? "…" : "") + "）");
+	}
 	return {
 		ok: true,
 		message: "已锁魅力 " + cur.attractiveness + " / 诱惑 " + cur.allure + "（隐藏后每秒写回）" +
-			(hid ? "；当前仍有 " + hid + " 个部件隐藏，锁到的是已降低的值——建议先取消隐藏再开锁" : "")
+			(hd.total ? "；当前仍有 " + hd.total + " 个部件隐藏（" + bits.join(" / ") + "），锁到的是已降低的值——建议先取消隐藏再开锁" : "")
 	};
 }
 
@@ -281,6 +302,10 @@ function renderTransformHideSec(pane) {
 	mk("隐藏内在（traits：尖牙/锐眼/追逐/炫耀/终身伴侣）", "inner", innerN, hiddenInner, "内在隐藏后 NPC 不会再因尖牙/锐眼等对你产生对应反应");
 	if (wingsN) { mk("隐藏翅膀（鸟 / 天使 / 堕落天使 / 恶魔）", "wings", wingsN, hiddenWings, "独立开关：只藏翅膀，不动其它部位；原版对翅膀隐藏有惩罚豁免"); }
 	else { sec.appendChild(el("div", MCE_CLS.hint, "翅膀：当前存档四系翅膀字段均未生成（还没有鸟类/天使/恶魔转化）。")); }
+	var otherHidden = mbCEHideHiddenList().other;
+	if (otherHidden.length) {
+		sec.appendChild(el("div", MCE_CLS.hint, "其它隐藏部位：" + otherHidden.join("、") + "（" + otherHidden.length + " 个）不在本页「内在 / 四系翅膀」两个开关内；原版同样按这些部位扣魅力/诱惑，建议先在游戏内取消这些部位的隐藏，再开锁。"));
+	}
 
 	/* 隐藏无惩罚 */
 	var npRow = el("div", MCE_CLS.row);

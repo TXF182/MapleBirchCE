@@ -281,7 +281,7 @@ function teleportTo(name) {
 				setStatus("段落不存在：「" + name + "」（可能未安装对应剧情 MOD）", MCE_CLS.err);
 				return;
 			}
-			var ep = getEnginePlayFn();
+			var ep = getEnginePlayFn(); if (typeof mbCEForceEndReplay === "function") { mbCEForceEndReplay(); } /* v2.3.7：任意直达前先中止旧重放 */
 			if (!ep) {
 				var d1 = (typeof window !== "undefined" && window) ? (typeof window.Engine) : "no-window";
 				var d2 = (typeof Engine);

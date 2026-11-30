@@ -29,9 +29,13 @@
 	}
 	function globalTransform() {
 		var chars = listCharacters();
-		var fixed = 0;
-		chars.forEach(function (name) { fixed += unlockAllTransform(name); });
-		return { characters: chars.length, stages: fixed };
+		var fixed = 0, touched = 0;
+		chars.forEach(function (name) {
+			var n = unlockAllTransform(name);
+			fixed += n;
+			if (n > 0) { touched += 1; }
+		});
+		return { characters: chars.length, stages: fixed, touched: touched };
 	}
 
 	/* ============ v1.9.26：特殊服装（setup.specialClothes 款式）+ 食谱一键解锁

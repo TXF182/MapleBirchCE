@@ -102,8 +102,13 @@
 	function mbCEVanillaFeatsState() {
 		var V = getV();
 		var f = (V && V.feats && typeof V.feats === "object") ? V.feats : null;
-		var cur = (f && f.currentSave && typeof f.currentSave === "object") ? Object.keys(f.currentSave).length : 0;
-		return { total: mbCEFeatNames().length, current: cur, hasFeats: !!f };
+		var names = mbCEFeatNames();
+		var cs = (f && f.currentSave && typeof f.currentSave === "object") ? f.currentSave : {};
+		/* 只统计原版定义的成就：旧档残留键 / 第三方模组额外键不能把分子顶超分母。 */
+		var cur = names.filter(function (n) {
+			return Object.prototype.hasOwnProperty.call(cs, n) && cs[n] !== undefined && cs[n] !== null;
+		}).length;
+		return { total: names.length, current: cur, hasFeats: !!f };
 	}
 	/* 单键写入：只补缺的；返回 {save: boolean, all: boolean} 表示本键在两张表里各是否新写 */
 	function mbCEFeatsWriteKey(V, k, now, hasAll) {

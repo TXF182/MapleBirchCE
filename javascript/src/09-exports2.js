@@ -139,7 +139,7 @@
 				yanlingKylar: mbCEYanlingKylar,
 				yanlingWhitney: mbCEYanlingWhitney,
 				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff,
-				sceneStatus: sceneStatus,
+				sceneStatus: sceneStatus, mbCESceneDone: mbCESceneDone,
 				completeScene: completeScene,
 				listSceneLines: listSceneLines,
 				/* v1.9.2 剧情页分区：原版场景键索引 + 角色映射 */
@@ -347,7 +347,7 @@
 				mbCEHideTick: mbCEHideTick,
 				mbCEHideForce: mbCEHideForce,
 				mbCEHideNoPenalty: mbCEHideNoPenalty,
-				mbCEHideLookLock: mbCEHideLookLock, mbCEHideLookOn: mbCEHideLookOn, MB_CE_HIDE_LOOK_PATHS: MB_CE_HIDE_LOOK_PATHS, mbCEHideHiddenCount: mbCEHideHiddenCount,
+				mbCEHideLookLock: mbCEHideLookLock, mbCEHideLookOn: mbCEHideLookOn, MB_CE_HIDE_LOOK_PATHS: MB_CE_HIDE_LOOK_PATHS, mbCEHideHiddenCount: mbCEHideHiddenCount, mbCEHideHiddenList: mbCEHideHiddenList,
 				MB_CE_HIDE_WINGS_SPECIES: MB_CE_HIDE_WINGS_SPECIES,
 				mbCEIslandV: mbCEIslandV,
 				mbCEPlaceWriteRaw: mbCEPlaceWriteRaw,

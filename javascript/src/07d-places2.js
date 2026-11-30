@@ -76,6 +76,23 @@
 		var total = 0;
 		var V = getV();
 		var unlocked = (V && V.mbCE_unlockedPlaces && typeof V.mbCE_unlockedPlaces === "object") ? V.mbCE_unlockedPlaces : {};
+		/* v2.3.7：重放中存档被锁，玩家在场景页必须能看到「结束当前剧情」的实际出口，
+		   而不是只有一句“播放完就好”。按钮走 unpinScene（回触发前位置 + 清重放态）。 */
+		if (V && V.replayScene) {
+			var rpBar = el("div", "mce-warn");
+			rpBar.appendChild(el("div", "", "当前有剧情正在播放：「" + (V.replayScene.name || "未命名") + "」。播放期间无法存档；若剧情已结束仍停在这里，点右侧按钮强制结束并回到触发前的位置。"));
+			var rpEnd = el("button", "mce-btn mce-red", "结束当前剧情");
+			rpEnd.type = "button";
+			rpEnd.title = "清除剧情重放状态并回到触发前的位置，之后即可正常存档";
+			rpEnd.addEventListener("click", function () {
+				var ok = (typeof unpinScene === "function") ? unpinScene() : false;
+				if (!ok && typeof mbCEForceEndReplay === "function") { ok = mbCEForceEndReplay(); }
+				setStatus(ok ? "已结束当前剧情，可以正常存档了" : "结束失败：没有可清除的重放状态，请先进入任意游戏段落再试", ok ? MCE_CLS.ok : MCE_CLS.err);
+				renderPlaces();
+			});
+			rpBar.appendChild(rpEnd);
+			pane.appendChild(rpBar);
+		}
 		groups.forEach(function (entry) {
 			var g = entry.group;
 			total += entry.items.length;
@@ -96,7 +113,6 @@
 				shU.appendChild(el("span", "mce-dot", ""));
 				shU.appendChild(el("span", "mce-stage-name", "已解锁 ★ " + g.name + "　（触发「" + (uc.name || uc.key || "") + "」后联动解锁）"));
 				var entryHint = (typeof WORLD_UNLOCKS === "object" && WORLD_UNLOCKS[g.id] && WORLD_UNLOCKS[g.id].entry) ? WORLD_UNLOCKS[g.id].entry : "";
-				if (entryHint) { shU.appendChild(el("div", "mce-stage-txt", "世界入口：已在游戏内解锁 → " + entryHint)); }
 				var btnU = el("button", "mce-btn mce-gold", "直达");
 				btnU.type = "button";
 				btnU.title = "跳转到：" + uc.startPassage;
@@ -105,6 +121,8 @@
 				})(uc.startPassage);
 				shU.appendChild(btnU);
 				rowU.appendChild(shU);
+				/* v2.3.7：世界入口提示放 head 外，独占一行；放 flex 头里会被 flex:1 的名称挤成一字一行 */
+				if (entryHint) { rowU.appendChild(el("div", "mce-stage-txt mce-place-hint", "世界入口：已在游戏内解锁 → " + entryHint)); }
 				block.appendChild(rowU);
 			} else if (entry.items.indexOf(g.main) !== -1 && !(typeof mbCEIsUnplayableEntry === "function" && mbCEIsUnplayableEntry(g.main, mbCEPassageText(g.main)))) {
 				/* 只显示主场景（v1.2 精简：副场景段落不逐条列出） */
@@ -133,7 +151,7 @@
 			}
 			pane.appendChild(block);
 		});
-		pane.appendChild(el("div", MCE_CLS.hint, "共枚举 " + total + " 个可直达段落（已按组精简：主场景常显，同组的子场景收在「更多入口」里点开才逐行展开；其余段落只计入统计）。点击「直达」立即跳转，不打断存档。"));
+		pane.appendChild(el("div", MCE_CLS.hint, "共枚举 " + total + " 个段落。主场景常显，子场景收在「更多入口」；不可安全直达的主场景只计入统计。点「直达」立即跳转，不打断存档。"));
 		/* v2.0.10：原版调试报告开关 —— 好友实测「雷米农场野兽战 ERROR: Unexpected $$NPCList[0].pronoun」
 		   取证（本体 0.5.12.13 三个 widget 段落逐字核对）：
 		     Widgets State Man @rel1196、Widgets Combat Man-Combat @rel160511、Widgets Text @rel51459。

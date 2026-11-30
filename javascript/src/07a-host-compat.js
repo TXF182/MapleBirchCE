@@ -201,6 +201,7 @@
 	   07a-shell.js 已顶到 400 行门禁，按本段既定约定用 MB_CSS += 追加（07d 的 mce-place-more/-subs 已有规则，不重复）。 */
 	MB_CSS +=
 		".mce-stage-name{min-width:0;line-height:1.4;word-break:break-all}" +
+		".mce-place-hint{margin:2px 0 0 8px;line-height:1.5}" +
 		".mce-place-row{margin:5px 0 0;padding:4px 8px;border-left-width:2px;border-radius:var(--mce-radius-sm);background:var(--mce-bg-detail)}" +
 		".mce-place-row.mce-parallel{border-left-color:var(--mce-accent);background:var(--mce-bg-sel)}" +
 		".mce-line-head{margin-top:8px;padding-top:6px;border-top:1px solid var(--mce-border-dim)}" +

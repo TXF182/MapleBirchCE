@@ -153,6 +153,8 @@ try {
   if (rr) {
     const txt = pane.textContent;
     assert(txt.indexOf("食物与鱼获") !== -1, "6.1 区块标题渲染");
+    assert(txt.indexOf("有库存鱼种") !== -1 && txt.indexOf("已解锁鱼种") === -1,
+      "6.1b 鱼种统计按「有库存」口径命名，不把库存量冒充已解锁");
     assert(pane.querySelectorAll("button").length >= 3, "6.2 至少 3 个动作按钮");
     assert(txt.indexOf("1000000") === -1 && txt.indexOf("上限") !== -1, "6.3 说明里点明原版无数量上限");
   }

@@ -39,8 +39,13 @@ function mbCEGwylanUnlockedCount() {
 	return mbCEGwylanUnlockedSetKeys(getV()).length;
 }
 function mbCEGwylanTalkedCount(sets, list) {
-	var talked = 0;
-	list.forEach(function (k) { if (sets.indexOf(String(k)) !== -1) { talked++; } });
+	var talked = 0, seen = {};
+	(Array.isArray(list) ? list : []).forEach(function (k) {
+		var name = String(k);
+		if (seen[name]) { return; }
+		seen[name] = 1;
+		if (sets.indexOf(name) !== -1) { talked++; }
+	});
 	return talked;
 }
 /* wary>1 且处于 active/scorned → 原版 love 扣 2*wary（见 07u 头注释公式） */

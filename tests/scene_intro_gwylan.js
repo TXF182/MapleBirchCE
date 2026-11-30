@@ -310,6 +310,14 @@ assert(rd.ok === false && /尚未开启/.test(rd.message), "$gwylan 非对象 �
 
 /* ================= E 爱意（兴趣）真实写入 / 讲故事限制 ================= */
 section("E 格威岚爱意（兴趣）真实写入");
+/* 旧档 / 第三方模组可能留下重复套装名：已讲套装按唯一名称计数，不能把 X / total 顶超分母。 */
+V.specialClothes = [];
+V.gwylanTalked = ["forest-a", "forest-a", "forest-b"];
+V.gwylan = { wary: 0 };
+const dupLove = api.gwylanLoveInfo();
+assert(dupLove.talked === 2 && dupLove.love === 2,
+  "重复的已讲套装只计一次（talked 2 / love 2，而不是 3）");
+V.gwylanTalked = [];
 /* 原版公式：love = 整套解锁的森林套装数 + $gwylanTalked 中森林套装数；总分 = 套装数*2。
    mock 3 个森林套装（forest-a 2 件、forest-b 1 件、forest-c 1 件），非森林 town-d 不参与。 */
 V.specialClothes = [];

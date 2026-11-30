@@ -60,12 +60,14 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
 	var rp = V.replayScene;
 	var rpExit = rp.passages;
 	var exitDest = rp.exitpassage || "";
+	var chain = mbCEDirectSceneChain(rp);
+	mbCETrackDirectSceneVisit(dest, rp, chain);
 	if (dest === "Scene Viewer" || mbCEIsSceneViewerEndUi(dest)) {
 		/* 直达不应落到场景查看器 UI（原版 redirect 兜底）：清理 + 回原位 */
 		mbCEFinishReplayAndReturn(exitDest, passageArgs);
 		return;
 	}
-	if (mbCEIsDirectSceneExit(dest, rpExit)) {
+	if (mbCEIsDirectSceneExit(dest, rp)) {
 		/* 出口段点击（当前段「含结束信号」= 剧情已结束）→ 清理重放状态但保留 dest
 		   （剧情自身引导回主循环 = 走完正常发展） */
 		cleanupUsedPins();
@@ -80,20 +82,72 @@ function mbCEHandleDirectReplay(dest, passageArgs, V) {
 		mbCEClearReplay();
 		return;
 	}
-	/* 剧情分支段：并入白名单防原版 redirect 改写为 Scene Viewer End，放行 */
+	/* 剧情分支段：并入白名单防原版 redirect 改写为 Scene Viewer End，放行。
+	   v2.3.7：rp.passages 仍按原版 redirect 契约追加；出口判定改用 mbCE_chain 的原始链快照，
+	   避免追加过的分支段把后续真实出口永久当成「链内段」。 */
 	mbCEAppendSceneChain(dest, rpExit);
 }
 
-/* 直达态出口判定：当前段「含结束信号」且 dest 不在本剧情白名单内。
+/* 直达链快照：rp.passages 会被 mbCEAppendSceneChain 追加分支段（供原版 redirect 白名单用），
+   不能反过来当作「原始剧情链」做出口判定。首次进入时冻结一份，后续只读。 */
+function mbCEDirectSceneChain(rp) {
+	if (!rp) { return []; }
+	if (!Array.isArray(rp.mbCE_chain)) {
+		rp.mbCE_chain = Array.isArray(rp.passages) ? rp.passages.slice() : [];
+	}
+	return rp.mbCE_chain;
+}
+/* 记录直达链内已访问段：用于「末段源码被翻译/第三方改写删掉结束信号」时的出口兜底 */
+function mbCETrackDirectSceneVisit(dest, rp, chain) {
+	if (!rp || !mbCEIsInSceneChain(dest, chain)) { return; }
+	if (!Array.isArray(rp.mbCE_seen)) { rp.mbCE_seen = []; }
+	if (rp.mbCE_seen.indexOf(dest) === -1) { rp.mbCE_seen.push(dest); }
+}
+/* 原始链内段是否全部访问过（只认 mbCE_chain，不认追加白名单） */
+function mbCEAllDirectChainSeen(rp, chain) {
+	if (!rp || !Array.isArray(chain) || !chain.length) { return false; }
+	var seen = Array.isArray(rp.mbCE_seen) ? rp.mbCE_seen : [];
+	for (var i = 0; i < chain.length; i++) {
+		if (seen.indexOf(chain[i]) === -1) { return false; }
+	}
+	return true;
+}
+/* 当前段源码里是否还有指回原始链的 [[...]] 链接；没有 = 已经走出剧情链 */
+function mbCESrcLinksToChain(src, chain) {
+	if (!src) { return false; }
+	var s = mbCEStripComments(src);
+	var re = /\[\[([^\]]+)\]\]/g, mm;
+	while ((mm = re.exec(s)) !== null) {
+		var inner = mm[1];
+		var pipe = inner.lastIndexOf("|");
+		var target = (pipe >= 0 ? inner.slice(pipe + 1) : inner).trim();
+		if (target && mbCEIsInSceneChain(target, chain)) { return true; }
+	}
+	return false;
+}
+
+/* 强制结束当前重放（只清状态，不跳转）：供「任意直达」在跳转前中止旧重放。
+   直达触发本身不冻结数值，正常重放则由 mbCEClearReplay 走 unfreeze。 */
+function mbCEForceEndReplay() {
+	var V = getV();
+	if (!V || !V.replayScene) { return false; }
+	try { V.sceneViewSwitch = "MB_CE_END"; } catch (e) { /* 播放器开关写失败不阻断清理 */ }
+	mbCEClearReplay();
+	return true;
+}
+
+/* 直达态出口判定：当前段「含结束信号」且 dest 不在原始链内。
    出口特征 = 字面 <<endevent>>/<<badEndTrackingEnd>>，或 v1.9.30.005 起：段内直接调用的 widget
    定义体内部含之（<<endcombat>> / <<girlfriend>> / <<nightmareEnd>> 等 94 条 depth=1，
    widget 运行时展开才可见），玩家点 Next 跳普通段。
-   v1.9.30.002/003-实机修复：移除 dest !== startPassage / exitDest 的排除——出口段一律以
-   「当前段含结束信号」为准（0.5.13.8 基线 116 场景全量实证：含 endevent 链内段 Next 离链均为主循环段/
-   触发点，语义即剧情结束），旧排除会制造 replayScene 残留 → 剧情页全部「直达触发」按钮永久禁用。 */
-function mbCEIsDirectSceneExit(dest, rpExit) {
+   v2.3.7 兜底：翻译/第三方改写可能把末段 <<endevent>> 删掉；原始链全部访问过，且当前段已没有
+   指回链内的链接时，直接按出口处理，避免 replayScene 永久残留锁存档。 */
+function mbCEIsDirectSceneExit(dest, rp) {
+	var chain = mbCEDirectSceneChain(rp);
+	if (mbCEIsInSceneChain(dest, chain)) { return false; }
 	var curSrc = mbCECurrentPassageSource();
-	return !!(curSrc && mbCESrcHasEndSignal(curSrc) && !mbCEIsInSceneChain(dest, rpExit));
+	if (curSrc && mbCESrcHasEndSignal(curSrc)) { return true; }
+	return !!(curSrc && mbCEAllDirectChainSeen(rp, chain) && !mbCESrcLinksToChain(curSrc, chain));
 }
 
 /* 非直达重放（原版 Scene Viewer 通道）分支：true = 已处理；false = Farm Work 落出（继续走固定触发判定）。

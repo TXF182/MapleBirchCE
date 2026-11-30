@@ -539,6 +539,8 @@ if (linePinD) { linePinD.click(); }
 global.Story.passages = [];
 ptxt = clickTabSafe("places");
 assert(ptxt.indexOf("THREW") === -1 && ptxt.length > 0, "场景直达页渲染不崩，实际 " + ptxt.slice(0, 50));
+assert(ptxt.indexOf("共枚举") !== -1 && ptxt.indexOf("可直达段落") === -1,
+  "场景直达统计写「共枚举 N 个段落」，不再把枚举数冒充可直达数");
 /* v1.9.0 场景页双层页签：真实 jsdom classList/内容切换（mock 层盲区，jsdom 层验证真实 DOM 语义） */
 const placesPane = document.querySelector('[data-pane="places"]');
 const placeStageBtn = placesPane.querySelector('.mce-inner button[data-place="stage"]');
@@ -563,6 +565,26 @@ const directBtnNew = placesPane.querySelector('.mce-inner button[data-place="dir
 assert(!!directBtnNew && directBtnNew.classList.contains("mce-active") && placesPane.textContent.indexOf("场景直达") !== -1, "切回「场景直达」页签激活（jsdom）");
 /* v2.0.0.007 好友实测：场景直达补「妓院（含地下层）/ 雷米牧场牲口线 / 雷米农场」三组（组标题在 passages 为空时也必须渲染） */
 assert(placesPane.textContent.indexOf("妓院 · 含地下层 Brothel") !== -1 && placesPane.textContent.indexOf("雷米牧场 · 牲口线 Livestock") !== -1 && placesPane.textContent.indexOf("雷米农场 · The Farm") !== -1, "场景直达新增妓院/雷米牧场/雷米农场三组，实际 " + placesPane.textContent.slice(0, 200));
+/* v2.3.7：已解锁行的「世界入口」提示原先塞进 .mce-stage-head 的 flex 行，
+   长中英混排被 flex:1 的名称挤成一字一行（用户 v2.3.6 截图）。提示必须是行内 head 的兄弟节点。 */
+const savedUnlockedPlaces = V.mbCE_unlockedPlaces;
+V.mbCE_unlockedPlaces = { kylar_manor: { key: "KylarManorSecret", name: "凯拉尔庄园秘密", startPassage: "Manor Kylar Secret", t: 1 } };
+placesPane.querySelector('.mce-inner button[data-place="direct"]').click();
+const unlockedRow = [].slice.call(placesPane.querySelectorAll(".mce-place-row.mce-pass")).filter(function (r) { return r.textContent.indexOf("已解锁 ★") !== -1; })[0];
+assert(!!unlockedRow, "场景直达渲染「已解锁 ★」行（jsdom）");
+if (unlockedRow) {
+  const uHead = unlockedRow.querySelector(".mce-stage-head");
+  const uHint = unlockedRow.querySelector(".mce-stage-txt");
+  assert(!!uHead && !!uHint && uHint.parentNode === unlockedRow, "已解锁行世界入口提示不在 .mce-stage-head 内（竖排回归）");
+  assert(!!uHead && uHead.querySelectorAll(".mce-stage-txt").length === 0, "已解锁行 flex 头内无长提示节点");
+}
+V.mbCE_unlockedPlaces = savedUnlockedPlaces;
+/* v2.3.7：重放中场景页顶部必须有可点的「结束当前剧情」兜底，不能只靠用户自己找出口 */
+const savedReplayBanner = V.replayScene;
+V.replayScene = { name: "测试重放", startPassage: "Manor Kylar Secret", passages: ["Manor Kylar Secret"], exitpassage: "Room" };
+placesPane.querySelector('.mce-inner button[data-place="direct"]').click();
+assert(placesPane.textContent.indexOf("结束当前剧情") !== -1, "重放中场景页渲染「结束当前剧情」兜底按钮");
+V.replayScene = savedReplayBanner;
 /* 地点子页：监狱 / 雷米牧场档位组（原版 $prison.* / $livestock.* 实证键） */
 const stageBtnV7 = placesPane.querySelector('.mce-inner button[data-place="stage"]');
 assert(!!stageBtnV7, "地点阶段页签按钮可再次获取");
@@ -1098,6 +1120,8 @@ vcPane.remove();
 V.museumAntiques = { antiques: { a1: "notFound", a2: "notFound" }, paintings: { p1: "notFound" }, museumCount: 0 };
 V.feats = { currentSave: {} };
 vcPane = vcRender();
+assert(vcPane.textContent.indexOf("古董待上交") !== -1 && vcPane.textContent.indexOf("画作待上交") !== -1,
+  "⑧ 博物馆收藏按「待上交 / 已上交」两种状态分别命名，不用含糊的「已发现」");
 const bAnt = vcBtn(vcPane, "一键收齐古董");
 assert(!!bAnt, "⑧ 博物馆收藏组含「一键收齐古董（只收集，不上交）」按钮");
 bAnt.click();
@@ -2424,6 +2448,85 @@ setTimeout(function () {
       const coversR1Exit19 = cases19.some(function (c) { return c.rule === "R1" && c.scene === "SchoolInspectionBreast"; });
       assert(coversR3Exit19 && coversR1Exit19, "19.17 关键组合在表内（凯拉尔 R3 返回触发点 / 学校检查 R1 出口段），实际 " + coversR3Exit19 + "/" + coversR1Exit19);
     }
+    /* 19.17b v2.3.7 实机回归：凯拉尔庄园秘密 5 段线性链，末段 <<endevent>> 被翻译/第三方改写删掉时，
+       旧实现只看当前段源码 → 判不出出口 → replayScene 永久残留、存档被锁。 */
+    (function () {
+      const chain19b = ["Manor Kylar Secret", "Manor Kylar Secret 2", "Manor Kylar Secret 3", "Manor Kylar Secret 4", "Manor Kylar Secret 5"];
+      const savedP19b = global.State.passage;
+      const savedStory19b = global.Story;
+      const savedReplay19b = V.replayScene;
+      const savedOnce19b = V.mbCE_replayOnce;
+      const savedPending19b = V.mbCE_replayPending;
+      global.Story = global.Story || {};
+      const baseGet19b = function (name) {
+        const i = chain19b.indexOf(name);
+        if (i >= 0 && i < chain19b.length - 1) { return { source: "<<link [[Next|" + chain19b[i + 1] + "]]>><</link>>" }; }
+        if (i === chain19b.length - 1) { return { source: "<<link [[Next|Manor Kylar Room]]>><</link>>" }; }
+        return { source: "" };
+      };
+      global.Story.get = baseGet19b;
+      V.replayScene = { mbCE_direct: true, name: "Kylar Manor Secret", startPassage: chain19b[0], passages: chain19b.slice(), exitpassage: "Room" };
+      V.mbCE_replayOnce = true;
+      global.State.passage = "Room";
+      api.onPassageOverride({ name: chain19b[0] });
+      for (let i19b = 1; i19b < chain19b.length; i19b++) {
+        global.State.passage = chain19b[i19b - 1];
+        api.onPassageOverride({ name: chain19b[i19b] });
+      }
+      global.State.passage = chain19b[chain19b.length - 1];
+      const pa19b = { name: "Manor Kylar Room" };
+      api.onPassageOverride(pa19b);
+      assert(!V.replayScene, "19.17b 末段无 endevent（翻译删宏）仍清 replayScene");
+      assert(pa19b.name === "Manor Kylar Room", "19.17b 出口 dest 保留");
+      assert(V.mbCE_replayOnce === undefined, "19.17b 重放标记同步清理");
+      /* 分支段被并入白名单后，不能把后续真实出口永久当成链内段 */
+      V.replayScene = { mbCE_direct: true, name: "Kylar Manor Secret", startPassage: chain19b[0], passages: chain19b.slice(), exitpassage: "Room" };
+      V.mbCE_replayOnce = true;
+      global.State.passage = "Room";
+      api.onPassageOverride({ name: chain19b[0] });
+      global.State.passage = chain19b[0];
+      api.onPassageOverride({ name: chain19b[1] });
+      global.State.passage = chain19b[1];
+      api.onPassageOverride({ name: chain19b[2] });
+      global.Story.get = function (name) {
+        if (name === chain19b[2]) { return { source: "<<link [[Branch|Branch X]]>><</link>>" }; }
+        return baseGet19b(name);
+      };
+      global.State.passage = chain19b[2];
+      api.onPassageOverride({ name: "Branch X" });
+      global.Story.get = function (name) {
+        if (name === "Branch X") { return { source: "<<link [[Back|Manor Kylar Secret 3]]>><</link>>" }; }
+        return baseGet19b(name);
+      };
+      global.State.passage = "Branch X";
+      api.onPassageOverride({ name: chain19b[2] });
+      global.State.passage = chain19b[2];
+      api.onPassageOverride({ name: chain19b[3] });
+      global.State.passage = chain19b[3];
+      api.onPassageOverride({ name: chain19b[4] });
+      global.State.passage = chain19b[4];
+      const pa19b2 = { name: "Manor Kylar Room" };
+      api.onPassageOverride(pa19b2);
+      assert(!V.replayScene, "19.17b 追加分支后仍能识别真实出口（白名单污染回归）");
+      /* 任意「直达」必须先中止旧重放，否则玩家点场景直达也只是在旧重放里换段 */
+      const savedEngine19b = window.Engine;
+      const played19b = [];
+      window.Engine = { play: function (name) { played19b.push(name); } };
+      const savedHas19b = global.Story.has;
+      global.Story.has = function (name) { return name === "Manor Kylar Secret"; };
+      V.replayScene = { mbCE_direct: true, name: "测试重放", startPassage: "Manor Kylar Secret", passages: ["Manor Kylar Secret"], exitpassage: "Room" };
+      V.mbCE_replayOnce = true;
+      api.teleportTo("Manor Kylar Secret");
+      assert(!V.replayScene, "19.17b 任意直达前先中止旧重放");
+      assert(played19b.indexOf("Manor Kylar Secret") !== -1, "19.17b 中止旧重放后仍执行本次直达，实际 " + JSON.stringify(played19b));
+      window.Engine = savedEngine19b;
+      global.Story.has = savedHas19b;
+      global.State.passage = savedP19b;
+      if (savedStory19b) { global.Story = savedStory19b; } else { delete global.Story; }
+      V.replayScene = savedReplay19b;
+      V.mbCE_replayOnce = savedOnce19b;
+      V.mbCE_replayPending = savedPending19b;
+    })();
     /* 19.18 矩阵新鲜度护栏：矩阵是原版 HTML 的快照产物，HTML 版本更新/场景段改名后不重生成 → 回归跑的是
        过期数据（规模自洽也可能"全绿"假象）。meta.source 存在且可读时按字节数比对，不一致即失败并提示重生成。 */
     const mxPath19b = path.join(__dirname, "data", "direct_exit_matrix.json");
@@ -2635,6 +2738,19 @@ setTimeout(function () {
     const lkClose20 = btnByTxt20(paneOf20("stage"), "已锁（点此解锁）");
     if (lkClose20) { lkClose20.click(); }
     assert(api.mbCELockHas("attractiveness") === false && api.mbCELockHas("allure") === false, "20.10d 再点解锁 → 两项解除");
+    /* 20.10e v2.3.8：上方 0/10、0/4 只统计本页两个开关；底部总数还会算 pubes/pits/cheeks/其它物种翅膀。
+       旧文案只说「仍有 1 个部件隐藏」，玩家在页面上找不到这 1 个；必须点名具体部位。 */
+    V.transformationParts = { traits: { fangs: "default" }, bird: { wings: "default" }, human: { pubes: "hidden" } };
+    if (tfTab20) { tfTab20.click(); }
+    const otherTxt20 = paneOf20("stage") ? paneOf20("stage").textContent : "";
+    assert(otherTxt20.indexOf("其它隐藏部位") !== -1 && otherTxt20.indexOf("human.pubes") !== -1, "20.10f 页面补「其它隐藏部位」行并点名 human.pubes");
+    V.attractiveness = 1200; V.allure = 1600;
+    delete V.mbCE_lock;
+    const mixMsg20 = api.mbCEHideLookLock(true);
+    assert(mixMsg20.ok === true && mixMsg20.message.indexOf("human.pubes") !== -1, "20.10e 隐藏计数点名非本页部位（human.pubes）");
+    api.mbCEHideLookLock(false);
+    delete V.mbCE_lock;
+    V.transformationParts = { traits: { fangs: "default", sharpEyes: "default" }, bird: { wings: "default" }, angel: { wings: "default" }, demon: { wings: "hidden" }, fallenAngel: { wings: "default" } };
     delete V.attractiveness; delete V.allure;
 
     /* 20.11~20.34 地点阶段页「小岛」+「地下妓院」 */

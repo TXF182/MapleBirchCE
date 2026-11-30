@@ -136,8 +136,8 @@
 				return;
 			}
 			aBody.appendChild(el("div", MCE_CLS.hint,
-				"当前：古董已发现 " + st.found + "/" + st.total + " · 已上交 " + st.museum + "/" + st.maxCount
-				+ " · 画作已发现 " + st.paintingsFound + "/" + st.paintings
+				"当前：古董待上交 " + st.found + "/" + st.total + " · 已上交 " + st.museum + "/" + st.maxCount
+				+ " · 画作待上交 " + st.paintingsFound + "/" + st.paintings
 				+ " · 成就「It Belongs in a Museum」" + (st.feat ? "已解锁" : "未解锁")));
 			var grid2 = mceBtnGrid(aBody);
 			var b2 = el("button", "mce-btn mce-gold", "一键收齐古董（只收集，不上交）");

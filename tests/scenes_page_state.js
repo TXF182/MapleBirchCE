@@ -78,6 +78,11 @@ heads0.forEach(function (h) { h.click(); });
 console.log("（组内阶段控件：一键完成 " + btns(/^一键完成$/).length + " / 锚定 " + btns(/^锚定$/).length + " / 展开线 " + btns(/^展开各阶段$/).length + "）");
 assert(btns(/^一键完成$/).length > 0, "展开全部分组后出现「一键完成」按钮（" + btns(/^一键完成$/).length + " 个）");
 assert(btns(/^直达触发$/).length > 0, "阶段行有「直达触发」按钮");
+const lineHead0 = p0.querySelector(".mce-line-head .mce-stage-name");
+assert(!!lineHead0 && lineHead0.textContent.indexOf("阶段已达成") !== -1,
+  "剧情线行头按「阶段已达成 D / T」展示（" + (lineHead0 ? lineHead0.textContent : "无行头") + "）");
+assert(/剧情线 \d+ 条（阶段已达成 \d+ \/ \d+）/.test(p0.textContent),
+  "剧情页底部汇总把线数与阶段数分开（不再出现「剧情线 2 条（已达成 6）」）");
 
 /* ================= 3. 展开 / 收起剧情线 ================= */
 section("3 展开收起");

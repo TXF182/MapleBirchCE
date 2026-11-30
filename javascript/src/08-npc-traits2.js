@@ -91,7 +91,7 @@
 		b3.type = "button";
 		b3.addEventListener("click", function () {
 			var r = globalTransform();
-			setStatus("已解锁 " + r.characters + " 个角色的 " + r.stages + " 个转化类型", MCE_CLS.ok);
+			setStatus("新解锁 " + r.touched + " 个角色 / " + r.stages + " 个转化类型（共检查 " + r.characters + " 个）", MCE_CLS.ok);
 		});
 		var b4 = el("button", "mce-btn mce-gold", "一键完成玩家扩展转化（兔子/人鱼等）");
 		b4.type = "button";

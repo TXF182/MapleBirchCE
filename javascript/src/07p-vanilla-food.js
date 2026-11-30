@@ -164,7 +164,7 @@
 			while (body.firstChild) { body.removeChild(body.firstChild); }
 			var st = mbCEFoodStats();
 			var kv = el("div", "mce-statrow");
-			[["鱼获总量", st.fishTotal + " 份"], ["已解锁鱼种", st.fishKeys + " / " + st.fishAll],
+			[["鱼获总量", st.fishTotal + " 份"], ["有库存鱼种", st.fishKeys + " / " + st.fishAll],
 				["食物种类", st.keys + " 种"], ["其余食材总量", st.otherTotal + " 份"]].forEach(function (p, i) {
 				if (i) { kv.appendChild(el("span", "mce-kv-sep", "｜")); }
 				kv.appendChild(el("span", MCE_CLS.rowLbl, p[0]));

@@ -317,6 +317,12 @@ assert(vUnlock === 0, "重复执行 unlockVanillaAll 返回 0（已全部达成�
 const savedW = window.gwylanStatusCheck;
 delete window.gwylanStatusCheck;
 V.gwylanSeen = ["partners"];
+const npcW58 = V.NPCName.find(n => n.nam === "Gwylan");
+V.specialClothes = [];
+V.gwylanTalked = ["Forest Garb", "Forest Garb", "Woodland Cloak"];
+api.getVanillaStages("Gwylan");
+assert(npcW58.love === 2, "内置公式兜底：重复的已讲套装只计一次（love 2，不是 3）");
+V.gwylanTalked = [];
 let vb0 = api.getVanillaStages("Gwylan");
 assert(vb0.length === 7 && vb0.filter(s => !s.ok).length === 6, "内置公式兜底：仅恋人绿，其余 6 阶段未达成");
 let vbHeat = api.completeVanillaStage("Gwylan", "heat");
@@ -367,6 +373,8 @@ api.listCharacters().forEach(n => api.getRomanceStages(n).forEach(s => { if (!s.
 assert(left === 1, "全局后全角色仅剩 hasSexStat 1 条不可自动条件，实际 " + left);
 let gTf = api.globalTransform();
 assert(gTf.stages >= 3, "全局转化阶段解锁 >=3, 实际 " + gTf.stages);
+assert(typeof gTf.touched === "number" && gTf.touched >= 1 && gTf.touched < gTf.characters,
+  "全局转化提示只把实际写入的角色计为 touched（" + gTf.touched + " / 枚举 " + gTf.characters + "）");
 let gFill = api.globalFill();
 assert(gFill.stats >= 16, "全局数值补齐项数 >=16, 实际 " + gFill.stats);
 
@@ -688,6 +696,16 @@ assert(api.precondDone("RobinCrossdressing2") === true, "已完成场景 precond
 let repin = api.pinScene(robinLine2.items[1]);
 assert(repin.ok && V.mbCE_queue.length === 3 && V.mbCE_queue[2].key === "RobinCrossdressing2", "已完成可再自由锚定, 实际 " + JSON.stringify(V.mbCE_queue));
 V.mbCE_queue.splice(2, 1); /* 还原队列为 2 项 */
+/* 11.6d) 场景完成判定：条件未达成但已在面板播完（mbCE_completedScenes）也算完成，
+   与阶段行绿色口径一致，避免线头仍显示 0 / N。 */
+assert(typeof api.mbCESceneDone === "function", "场景完成判定 helper 已导出");
+if (typeof api.mbCESceneDone === "function") {
+  V.mbCE_completedScenes["__probe_done"] = { name: "Probe" };
+  assert(api.mbCESceneDone({ state: "fail" }, "__probe_done") === true, "已完成标记 → 判定为完成（即使解锁条件未 pass）");
+  assert(api.mbCESceneDone({ state: "pass" }, "__probe_none") === true, "条件 pass → 判定为完成");
+  assert(api.mbCESceneDone({ state: "fail" }, "__probe_none") === false, "既未 pass 也未完成 → 判定未完成");
+  delete V.mbCE_completedScenes["__probe_done"];
+}
 /* 模拟原版 Scene viewer redirect 收尾（真实游戏中玩家点「结束回放」后由原版执行） */
 window.wikifier("unfreezePlayerStats");
 delete V.replayScene;
@@ -6293,9 +6311,9 @@ try {
   // 63.21b v2.3.3 一键解锁全部成就：按 setup.feats 全集直写，只写缺的，allSaves 同步，回退只删本次新增
   global.setup.feats = { "Feat A": { title: "Feat A" }, "Feat B": { title: "Feat B" }, "Feat C": { title: "Feat C" } };
   const keepDate = new Date(2020, 0, 1);
-  V63.feats = { currentSave: { "Feat A": keepDate }, allSaves: { "Feat A": keepDate } };
+  V63.feats = { currentSave: { "Feat A": keepDate, "已移除的旧成就": keepDate }, allSaves: { "Feat A": keepDate } };
   const fs63 = api63.mbCEVanillaFeatsState();
-  assert(fs63.total === 3 && fs63.current === 1 && fs63.hasFeats === true, "63.21b 成就状态回读：全集 3 / 本档 1");
+  assert(fs63.total === 3 && fs63.current === 1 && fs63.hasFeats === true, "63.21b 成就状态回读：全集 3 / 本档 1（旧档残留键不计入分子）");
   const uf63 = api63.mbCEVanillaFeatsUnlock();
   assert(uf63.ok === true && uf63.added === 2 && V63.feats.currentSave["Feat B"] !== undefined && V63.feats.currentSave["Feat C"] !== undefined,
     "63.21b 一键解锁：补 2 项（A 已有不动）");

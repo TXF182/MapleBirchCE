@@ -1,4 +1,17 @@
 /* 职责：剧情页分区渲染（renderSceneRegion） */
+	/* v2.0.0.002（C3 拆分回归修复）：sceneSectionKey / sceneStored / sceneSet 原本是 renderScenes() 的局部函数，
+	   而 renderSceneRegion 已拆到 07h-render3.js，跨文件调用会报 ReferenceError: sceneStored is not defined。
+	   三者只依赖模块级 mbCEUiState / mbCEUiSave，故提升到模块级供两处共用（语义与实现未变）。 */
+	function sceneSectionKey(role) { return "剧情:" + role; }
+	function sceneStored(role) {
+		return mbCEUiState.collapsed && mbCEUiState.collapsed[sceneSectionKey(role)] != null
+			? Number(mbCEUiState.collapsed[sceneSectionKey(role)]) : 1;
+	}
+	function sceneSet(role, val) {
+		mbCEUiState.collapsed = mbCEUiState.collapsed || {};
+		mbCEUiState.collapsed[sceneSectionKey(role)] = val;
+		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
+	}
 	function renderSceneRegion(pane2, title, keys, defs, byRole) {
 		if (!keys.length) { return; }
 		pane2.appendChild(el("div", "mce-section", title));
