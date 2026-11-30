@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.10";
+	var MCE_VERSION = "2.3.11";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -4595,7 +4595,11 @@ function mbCEFertRenderChildren(container) {
 			/* v2.0.3 P4-2：写入前 diff 预览（默认关闭；开启时本函数不落档，改由确认条重放） */
 			var curNow = r.parent[r.leaf];
 			if (typeof mbCEPreviewGate === "function" && mbCEPreviewGate(path, curNow, val, function () {
-				return cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData);
+				return cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla);
+			}, {
+				/* P1：刷新后重建重放闭包所需的最小可序列化元数据（不存函数） */
+				kind: "cheat", modId: modId, itemKey: itemKey, op: op, path: path, raw: raw,
+				type: type, min: min, max: max, syncData: syncData, allowVanilla: allowVanilla
 			})) {
 				return { ok: false, pending: true, message: "待确认写入：" + path + "（" + mbCEPreviewFmt(curNow) + " → " + mbCEPreviewFmt(val) + "）" };
 			}
@@ -7900,6 +7904,12 @@ function renderPlayerEdit() {
 		".mce-line-head .mce-dot{display:none}" +
 		".mce-col{display:flex;flex-direction:column;gap:var(--mce-space-sm)}" +
 		".mce-statrow .mce-kv-sep{color:var(--mce-txt-star);font-size:var(--mce-fs-sm);margin:0 2px}";
+
+	/* 2026-11-30 衣装页：名称/状态与三按钮同排，窄屏自动换行；特殊徽标沿用 .mce-badge.mce-src。 */
+	MB_CSS +=
+		".mce-outfit-info{display:flex;align-items:center;gap:3px 8px;flex-wrap:wrap;flex:1 1 180px;min-width:0}" +
+		".mce-outfit-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto}" +
+		".mce-outfit-actions .mce-btn{padding:2px 7px}";
 /* 职责：面板外壳续 —— 外层页签分发（switchOuterTab）、页签状态持久化（mbCEUiLoad / mbCEUiSave / mbCEUiCollapsed）、主题切换 */
 	/* 2026-11-22 性能：全量重绘后恢复滚动位。pane.textContent="" 的瞬间内容高度归零，
 	   浏览器会把 .mce-body.scrollTop 钳到 0（在列表底部点「应用」会跳回顶部）。
@@ -7932,10 +7942,13 @@ function renderPlayerEdit() {
 			global: renderGlobal,
 			mods: renderModCheats,
 			yanling: renderYanling, /* v2.0.0.006 言灵页（07i-yanling.js） */
+			outfit: renderOutfit, /* 2026-11-30 衣装页（07z-outfit-*） */
 			calendar: renderCalendar /* v2.2.8 事件日历页（07x-calendar.js） */
 		};
 		var fn = renders[name];
 		if (typeof fn === "function") { fn(); }
+		/* P1：切换页签后按新活动 pane 重新挂确认条，避免旧 DOM 被清后条目“消失”。 */
+		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
 	}
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */
@@ -14736,6 +14749,7 @@ function hookUnfreezePlayerStats() {
 		   展开状态持久化到 mbCEUiState.collapsed——操作后 renderScenes() 重建不再全部收回去 */
 		/* 使用提示（v1.9.4-自检）：与修复后行为一致（触发一次自动停止、退出场景返回原位，不再被困） */
 		pane.appendChild(el("div", "mce-warn", "使用提示：锚定剧情后，走到该剧情发生地点并交互时会弹确认条（含地点/时间/前置说明），确认后触发、播放完标「已完成 ✓」；「暂不触发」保留待下次。旧「固定触发」已移除，「一键完成」「场景直达」保留；若需恢复原版随机触发，点顶部横幅「清空队列」即可。"));
+		/* P0（2026-11-30）：残留 $replayScene 横幅拆到 07h-render4-replay.js，不删锚定队列。 */ mbCERenderReplayBanner(pane);
 		/* 锚定触发状态横幅（v1.9.23：队列，显示全部未触发项） */
 		var pinnedBanner = getPinnedScene();
 		if (pinnedBanner && pinnedBanner.length) {
@@ -14912,6 +14926,34 @@ function hookUnfreezePlayerStats() {
 		});
 		g.appendChild(gb);
 		pane2.appendChild(g);
+	}
+/* 职责：剧情页 P0 残留重放横幅（2026-11-30）。
+   背景：07h-render2 的 replaying 判定只要 $replayScene 存在就禁用全部「直达触发」；
+   仅场景页有结束入口。此处把结束入口补到剧情页，且不删除锚定队列。
+   拆段原因：07h-render2 已触单段 400 行门禁。 */
+	function mbCERenderReplayBanner(pane) {
+		try {
+			if (!pane) { return; }
+			var V = getV();
+			if (!V || !V.replayScene) { return; }
+			var replayBanner = el("div", "mce-stage mce-err");
+			var rbh = el("div", "mce-stage-head");
+			rbh.appendChild(el("span", "mce-dot", ""));
+			rbh.appendChild(el("span", "mce-stage-name", "检测到残留剧情重放（$replayScene）：所有「直达触发」被禁用。点右侧「结束当前剧情」即可恢复直达；不会删除锚定队列。"));
+			var endReplayBtn = el("button", "mce-btn mce-red", "结束当前剧情（恢复直达）");
+			endReplayBtn.type = "button";
+			endReplayBtn.title = "清除 $replayScene / $sceneViewSwitch 残留；不删除已锚定的触发队列";
+			endReplayBtn.addEventListener("click", function () {
+				var was = false;
+				try { was = (typeof mbCEForceEndReplay === "function") ? mbCEForceEndReplay() : false; } catch (eR) { was = false; }
+				try { if (getV() && getV().replayScene) { delete getV().replayScene; was = true; } } catch (eD) {}
+				setStatus(was ? "已结束当前剧情，直达触发已恢复" : "未检测到可结束的剧情重放", was ? MCE_CLS.ok : "mce-warn");
+				renderScenes();
+			});
+			rbh.appendChild(endReplayBtn);
+			replayBanner.appendChild(rbh);
+			pane.appendChild(replayBanner);
+		} catch (e) { /* 横幅失败不阻断剧情页主体渲染 */ }
 	}
 	/* 职责：言灵页（07i）核心 —— 存档状态读写 / window.isCrossdressing 钩子装卸 / 三项存量净化 / 开关与 1s 守卫定时器。渲染见 07i-yanling-page.js，一键动作见 07i-yanling-actions.js。 */
 	/* ============ 言灵页（v2.0.0.006）：NPC 无视着装性别 / 异装残留净化 / 负面名声清零 ============
@@ -24821,6 +24863,618 @@ function mbCEPGTentacleTick(V, st) {
 		".mce-pg-entry-sub{font-size:10px;line-height:1.5;color:var(--mce-txt);opacity:.8;margin-top:2px}" +
 		".mce-pg-entry-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1 1 100%;justify-content:space-between}" +
 		"@media (max-width:560px){.mce-pg-grid{grid-template-columns:1fr}.mce-pg-hero{min-height:112px;padding:10px}.mce-pg-hero-mark{width:48px;height:48px;font-size:24px}.mce-pg-title{font-size:18px}.mce-pg-desc{min-height:0}.mce-pg-toolbar .mce-pg-search{flex-basis:100%}}";
+/* 职责：衣装页数据表（07k-outfit-*）——把 DoL 0.5.12.13 原始 HTML 中 26 件
+   `cursed = 1` 的服装按「颈部 / 面部 / 贞操 / 肢体拘束」四类收口。
+   约束：
+   - 只登记 26 条定义，不改 `setup.clothes` 模板；运行时按 slot + variable + name 查找，
+     同名的 `chastity belt`（genitals / under_lower）与 `gold shackles`（hands / legs）靠槽位区分。
+   - `straightjacket` 上/下两件在 UI 合并为 1 个操作项（members 两个条目），数据层仍保留 2 条定义，
+     所以页面显示「26 件定义 / 25 个操作项」。
+   - `special = true` 的条目在「去除」时二次确认；默认只脱、不销毁、不碰来源状态。 */
+
+	var MB_CE_OUTFIT_ITEMS = [
+		/* 颈部 4 */
+		{ id: "neck_collar", group: "neck", slot: "neck", name: "collar", variable: "collar", zh: "项圈", special: false, note: "普通锁扣项圈" },
+		{ id: "neck_freeuse", group: "neck", slot: "neck", name: "free use collar", variable: "freeuse", zh: "公用项圈", special: true, note: "与监狱 free use 惩罚绑定；默认只脱，不降惩罚" },
+		{ id: "neck_collar_leash", group: "neck", slot: "neck", name: "collar with leash", variable: "collarleash", zh: "带牵引绳项圈", special: false, note: "带牵引绳" },
+		{ id: "neck_freeuse_leash", group: "neck", slot: "neck", name: "free use collar with leash", variable: "freeuseleash", zh: "带牵引绳公用项圈", special: true, note: "与监狱 free use 惩罚绑定；默认只脱，不降惩罚" },
+		/* 面部 8（gagfetish 为 cursed=0，不纳入） */
+		{ id: "face_gag", group: "face", slot: "face", name: "gag", variable: "gag", zh: "口塞", special: true, note: "与监狱 gag 惩罚绑定；Prison Repunishment 可能补回" },
+		{ id: "face_blindfold", group: "face", slot: "face", name: "blindfold", variable: "blindfold", zh: "眼罩", special: true, note: "与监狱 blindfold 惩罚绑定；Prison Repunishment 可能补回" },
+		{ id: "face_gag_blindfold", group: "face", slot: "face", name: "gag and blindfold", variable: "gagblindfold", zh: "口塞眼罩", special: true, note: "口塞 + 眼罩组合；两个惩罚都可能补回" },
+		{ id: "face_muzzle", group: "face", slot: "face", name: "muzzle", variable: "muzzle", zh: "口笼", special: false, note: "犬型口笼" },
+		{ id: "face_bit_gag", group: "face", slot: "face", name: "bit gag", variable: "bitgag", zh: "嚼口塞", special: false, note: "马嚼式口塞" },
+		{ id: "face_wolf_muzzle", group: "face", slot: "face", name: "wolf muzzle", variable: "wolfmuzzle", zh: "狼口笼", special: false, note: "狼型口笼" },
+		{ id: "face_kitty_muzzle", group: "face", slot: "face", name: "kitty muzzle", variable: "kittymuzzle", zh: "猫口笼", special: false, note: "猫型口笼" },
+		{ id: "face_penis_gag", group: "face", slot: "face", name: "penis gag", variable: "penisgag", zh: "阴茎口塞", special: true, note: "口腔占用型；去除不清理其他口腔状态" },
+		/* 贞操 7（genitals 6 + under_lower 1） */
+		{ id: "gen_chastity_belt", group: "chastity", slot: "genitals", name: "chastity belt", variable: "chastitybelt", zh: "贞操带", special: false, note: "生殖器槽；与内裤槽同名，按槽位区分" },
+		{ id: "gen_chastity_cage", group: "chastity", slot: "genitals", name: "chastity cage", variable: "chastitycage", zh: "贞操笼", special: false, note: "生殖器槽" },
+		{ id: "gen_gold_belt", group: "chastity", slot: "genitals", name: "gold chastity belt", variable: "goldchastitybelt", zh: "金贞操带", special: true, note: "origin = Underwater Temple；成就「Locked In Gold」；古董金带是另一件，不误删" },
+		{ id: "gen_small_cage", group: "chastity", slot: "genitals", name: "small chastity cage", variable: "smallchastitycage", zh: "小贞操笼", special: false, note: "生殖器槽" },
+		{ id: "gen_flat_cage", group: "chastity", slot: "genitals", name: "flat chastity cage", variable: "flatchastitycage", zh: "平贞操笼", special: false, note: "生殖器槽" },
+		{ id: "gen_parasite", group: "chastity", slot: "genitals", name: "chastity parasite", variable: "slimechastitycage", zh: "寄生贞操笼", special: true, note: "来源状态：$vaginalchastityparasite / $penilechastityparasite / $analchastityparasite" },
+		{ id: "under_chastity_belt", group: "chastity", slot: "under_lower", name: "chastity belt", variable: "chastitybelt", zh: "贞操带（内裤层）", special: false, note: "内裤槽；与生殖器槽同名，按槽位区分" },
+		/* 肢体拘束 7 条定义（6 个操作项；拘束衣上下合并） */
+		{ id: "feet_ankle_cuffs", group: "restraint", slot: "feet", name: "ankle cuffs", variable: "anklecuffs", zh: "脚镣", special: false, note: "worn.feet.type 含 shackle；去除必须同时清 leftleg / rightleg / feetuse" },
+		{ id: "feet_ball_chain", group: "restraint", slot: "feet", name: "ball and chain", variable: "ballchain", zh: "球链", special: true, note: "监狱 cuffs 惩罚来源；默认只脱，不降惩罚" },
+		{ id: "feet_vines", group: "restraint", slot: "feet", name: "vines", variable: "vines", zh: "藤蔓束缚", special: true, note: "原版 remove_shackle 会加 broken/feetruined；本页默认只脱不毁" },
+		{ id: "hands_gold_shackles", group: "restraint", slot: "hands", name: "gold shackles", variable: "goldshackles", zh: "金手铐", special: false, note: "手部槽" },
+		{ id: "legs_gold_shackles", group: "restraint", slot: "legs", name: "gold shackles", variable: "goldshackles", zh: "金脚铐", special: false, note: "腿部槽；与手铐同名，按槽位区分" },
+		{ id: "upper_straightjacket", group: "restraint", slot: "upper", name: "straightjacket", variable: "straightjacket", zh: "拘束衣（上身）", special: true, note: "与 $asylumbound / pcAreArmsBound 绑定；去除必须解双臂" },
+		{ id: "lower_straightjacket", group: "restraint", slot: "lower", name: "straightjacket bottom", variable: "straightjacket", zh: "拘束衣（下身）", special: true, note: "outfitSecondary = upper/straightjacket；与上身合并为一个操作项" }
+	];
+
+	/* 25 个 UI 操作项：单件直接同 id；拘束衣上下合并。 */
+	var MB_CE_OUTFIT_VIEWS = [
+		{ id: "neck_collar", group: "neck", zh: "项圈", en: "collar", members: ["neck_collar"] },
+		{ id: "neck_freeuse", group: "neck", zh: "公用项圈", en: "free use collar", members: ["neck_freeuse"] },
+		{ id: "neck_collar_leash", group: "neck", zh: "带牵引绳项圈", en: "collar with leash", members: ["neck_collar_leash"] },
+		{ id: "neck_freeuse_leash", group: "neck", zh: "带牵引绳公用项圈", en: "free use collar with leash", members: ["neck_freeuse_leash"] },
+		{ id: "face_gag", group: "face", zh: "口塞", en: "gag", members: ["face_gag"] },
+		{ id: "face_blindfold", group: "face", zh: "眼罩", en: "blindfold", members: ["face_blindfold"] },
+		{ id: "face_gag_blindfold", group: "face", zh: "口塞眼罩", en: "gag and blindfold", members: ["face_gag_blindfold"] },
+		{ id: "face_muzzle", group: "face", zh: "口笼", en: "muzzle", members: ["face_muzzle"] },
+		{ id: "face_bit_gag", group: "face", zh: "嚼口塞", en: "bit gag", members: ["face_bit_gag"] },
+		{ id: "face_wolf_muzzle", group: "face", zh: "狼口笼", en: "wolf muzzle", members: ["face_wolf_muzzle"] },
+		{ id: "face_kitty_muzzle", group: "face", zh: "猫口笼", en: "kitty muzzle", members: ["face_kitty_muzzle"] },
+		{ id: "face_penis_gag", group: "face", zh: "阴茎口塞", en: "penis gag", members: ["face_penis_gag"] },
+		{ id: "gen_chastity_belt", group: "chastity", zh: "贞操带", en: "chastity belt", members: ["gen_chastity_belt"] },
+		{ id: "gen_chastity_cage", group: "chastity", zh: "贞操笼", en: "chastity cage", members: ["gen_chastity_cage"] },
+		{ id: "gen_gold_belt", group: "chastity", zh: "金贞操带", en: "gold chastity belt", members: ["gen_gold_belt"] },
+		{ id: "gen_small_cage", group: "chastity", zh: "小贞操笼", en: "small chastity cage", members: ["gen_small_cage"] },
+		{ id: "gen_flat_cage", group: "chastity", zh: "平贞操笼", en: "flat chastity cage", members: ["gen_flat_cage"] },
+		{ id: "gen_parasite", group: "chastity", zh: "寄生贞操笼", en: "chastity parasite", members: ["gen_parasite"] },
+		{ id: "under_chastity_belt", group: "chastity", zh: "贞操带（内裤层）", en: "chastity belt", members: ["under_chastity_belt"] },
+		{ id: "feet_ankle_cuffs", group: "restraint", zh: "脚镣", en: "ankle cuffs", members: ["feet_ankle_cuffs"] },
+		{ id: "feet_ball_chain", group: "restraint", zh: "球链", en: "ball and chain", members: ["feet_ball_chain"] },
+		{ id: "feet_vines", group: "restraint", zh: "藤蔓束缚", en: "vines", members: ["feet_vines"] },
+		{ id: "hands_gold_shackles", group: "restraint", zh: "金手铐", en: "gold shackles", members: ["hands_gold_shackles"] },
+		{ id: "legs_gold_shackles", group: "restraint", zh: "金脚铐", en: "gold shackles", members: ["legs_gold_shackles"] },
+		{ id: "straightjacket_set", group: "restraint", zh: "拘束衣（上+下）", en: "straightjacket", members: ["upper_straightjacket", "lower_straightjacket"] }
+	];
+
+	var MB_CE_OUTFIT_GROUPS = [
+		{ id: "neck", title: "颈部", sub: "4 件 · 项圈 / 牵引 / free use" },
+		{ id: "face", title: "面部", sub: "8 件 · 口塞 / 眼罩 / 口笼" },
+		{ id: "chastity", title: "贞操", sub: "7 件 · 贞操带 / 贞操笼 / 寄生" },
+		{ id: "restraint", title: "肢体拘束", sub: "7 条定义 / 6 个操作项 · 脚镣 / 手铐 / 拘束衣" }
+	];
+
+	var MB_CE_OUTFIT_ITEM_MAP = {};
+	var MB_CE_OUTFIT_VIEW_MAP = {};
+	MB_CE_OUTFIT_ITEMS.forEach(function (it) { MB_CE_OUTFIT_ITEM_MAP[it.id] = it; });
+	MB_CE_OUTFIT_VIEWS.forEach(function (v) { MB_CE_OUTFIT_VIEW_MAP[v.id] = v; });
+
+	/* 视图成员 → 条目数组；找不到的成员直接过滤（防御数据表被外部改坏） */
+	function mbCEOutfitViewEntries(view) {
+		if (!view || !Array.isArray(view.members)) { return []; }
+		return view.members.map(function (id) { return MB_CE_OUTFIT_ITEM_MAP[id]; }).filter(function (x) { return !!x; });
+	}
+	function mbCEOutfitViewSpecial(view) {
+		return mbCEOutfitViewEntries(view).some(function (it) { return it.special === true; });
+	}
+	function mbCEOutfitViewNotes(view) {
+		return mbCEOutfitViewEntries(view).map(function (it) { return it.note; }).filter(Boolean).join("；");
+	}
+/* 职责：衣装页三操作（获得 / 解锁 / 去除）——全部走实例级写入，不碰 setup.clothes 模板。
+   口径（用户 2026-11-30 拍板）：
+   - 获得 = 把模板副本放进衣柜，不直接穿；
+   - 解锁 = 只把当前穿着实例 / 衣柜副本的 cursed 置 0，保留颜色、耐久、origin、type；
+   - 去除 = 脱下并放回衣柜，不销毁；清该槽必需的解绑状态，来源状态默认不动，页内开关另开。
+   统一留痕 type=outfit，回退处理器在 08c-undo-center-handlers.js。 */
+
+	/**
+	 * 三操作统一返回形态；批量结果在此基础上补 failed/changed。
+	 * @typedef {Object} MbCEOutfitResult
+	 * @property {boolean} ok
+	 * @property {string} message
+	 * @property {number} [added]
+	 * @property {number} [unlocked]
+	 * @property {number} [removed]
+	 * @property {number} [skipped]
+	 * @property {number} [wardrobeAdded]
+	 * @property {number} [failed]
+	 * @property {number} [changed]
+	 * @property {boolean} [cleanSource]
+	 * @property {boolean} [cancelled]
+	 */
+
+	/**
+	 * 回退快照：槽位穿着/衣柜副本、根标志；来源状态开启时才补 punishments。
+	 * @typedef {Object} MbCEOutfitBefore
+	 * @property {Record<string, any>} worn
+	 * @property {Record<string, any>} wardrobe
+	 * @property {Record<string, any>} flags
+	 * @property {Record<string, any>} flagHads
+	 * @property {any} [punishments]
+	 */
+
+	function mbCEOutfitSetup() { try { return getSetup(); } catch (e) { return null; } }
+	function mbCEOutfitWardrobe(V) {
+		try {
+			if (V && V.wardrobe && typeof V.wardrobe === "object") { return V.wardrobe; }
+			return mbCEYanlingWardrobePick(V);
+		} catch (e) { return null; }
+	}
+	/* 精确查找：slot + variable + name；同槽同名不同 variable（gag / gagfetish）不会串。
+	   优先原版项（无 modder），只有模组覆盖时退回模组项，避免把第三方改版当成原版。 */
+	function mbCEOutfitFind(entry) {
+		var s = mbCEOutfitSetup();
+		if (!s || !s.clothes || !entry) { return null; }
+		var arr = s.clothes[entry.slot];
+		if (!Array.isArray(arr)) { return null; }
+		var fallback = null;
+		for (var i = 0; i < arr.length; i++) {
+			var it = arr[i];
+			if (!it || !mbCEOutfitMatch(it, entry)) { continue; }
+			if (!it.modder) { return it; }
+			if (!fallback) { fallback = it; }
+		}
+		return fallback;
+	}
+	function mbCEOutfitMatch(item, entry) {
+		if (!item || !entry || item.name !== entry.name) { return false; }
+		if (entry.variable && item.variable && item.variable !== entry.variable) { return false; }
+		return true;
+	}
+	function mbCEOutfitWornMatches(V, view) {
+		var out = [];
+		if (!V || !V.worn) { return out; }
+		mbCEOutfitViewEntries(view).forEach(function (entry) {
+			var it = V.worn[entry.slot];
+			if (mbCEOutfitMatch(it, entry)) { out.push({ entry: entry, item: it, slot: entry.slot }); }
+		});
+		return out;
+	}
+	function mbCEOutfitWardrobeMatches(w, view) {
+		var out = [];
+		if (!w || typeof w !== "object") { return out; }
+		mbCEOutfitViewEntries(view).forEach(function (entry) {
+			var arr = w[entry.slot];
+			if (!Array.isArray(arr)) { return; }
+			for (var i = 0; i < arr.length; i++) {
+				if (mbCEOutfitMatch(arr[i], entry)) { out.push({ entry: entry, item: arr[i], slot: entry.slot, index: i }); }
+			}
+		});
+		return out;
+	}
+	function mbCEOutfitStatus(viewId) {
+		var view = MB_CE_OUTFIT_VIEW_MAP[viewId];
+		var V = getV();
+		if (!view || !V) { return null; }
+		var worn = mbCEOutfitWornMatches(V, view);
+		var wm = mbCEOutfitWardrobeMatches(mbCEOutfitWardrobe(V), view);
+		var cursed = worn.filter(function (x) { return x.item && x.item.cursed; }).length;
+		return { worn: worn.length, wardrobe: wm.length, owned: worn.length + wm.length, cursedWorn: cursed };
+	}
+	function mbCEOutfitViewById(viewId) {
+		return MB_CE_OUTFIT_VIEW_MAP[viewId] || null;
+	}
+	function mbCEOutfitGroupViews(groupId) {
+		return MB_CE_OUTFIT_VIEWS.filter(function (v) { return !groupId || v.group === groupId; });
+	}
+	function mbCEOutfitState() {
+		var V = getV();
+		if (!V) { return null; }
+		if (!V.mbCE_outfit || typeof V.mbCE_outfit !== "object") { V.mbCE_outfit = { cleanSource: false }; }
+		V.mbCE_outfit.cleanSource = V.mbCE_outfit.cleanSource === true;
+		return V.mbCE_outfit;
+	}
+	function mbCEOutfitSetCleanSource(on) {
+		var st = mbCEOutfitState();
+		if (!st) { return { ok: false, cleanSource: false, message: "存档变量不可用" }; }
+		st.cleanSource = !!on;
+		return { ok: true, cleanSource: st.cleanSource, message: st.cleanSource ? "去除时连来源状态一起清（监狱惩罚 / 寄生虫 / 精神病院再拘束）" : "去除时只脱衣服，不碰来源状态" };
+	}
+	function mbCEOutfitTrace(op, viewId, before) {
+		try {
+			var V = getV();
+			if (!V) { return; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+			V.mbCE_wrote["outfit:" + op + ":" + viewId] = {
+				type: "outfit", modId: "vanilla", op: op, viewId: viewId,
+				path: "outfit:" + viewId, before: before, t: Date.now()
+			};
+		} catch (e) { /* 留痕失败不影响写入 */ }
+	}
+	function mbCEOutfitDeep(v) { return mbCEYanlingDeep(v); }
+	/** @returns {MbCEOutfitBefore} */
+	function mbCEOutfitBeforeSlots(V, slots, w) {
+		var before = { worn: {}, wardrobe: {}, flags: {}, flagHads: {} };
+		slots.forEach(function (slot) {
+			if (before.worn[slot] === undefined) { before.worn[slot] = mbCEOutfitDeep(V.worn[slot]); }
+			if (w && Array.isArray(w[slot]) && before.wardrobe[slot] === undefined) {
+				before.wardrobe[slot] = mbCEOutfitDeep(w[slot]);
+			}
+		});
+		return before;
+	}
+	function mbCEOutfitSnapFlags(V, before, keys) {
+		keys.forEach(function (k) {
+			if (Object.prototype.hasOwnProperty.call(before.flags, k)) { return; }
+			before.flagHads[k] = Object.prototype.hasOwnProperty.call(V, k);
+			try { before.flags[k] = mbCEOutfitDeep(V[k]); } catch (e) { before.flags[k] = V[k]; }
+		});
+	}
+	function mbCEOutfitPunishments(V, removeNames) {
+		var arr = V && V.prison && V.prison.active_punishments;
+		if (!Array.isArray(arr)) { return; }
+		for (var i = arr.length - 1; i >= 0; i--) {
+			if (removeNames.indexOf(String(arr[i])) !== -1) { arr.splice(i, 1); }
+		}
+	}
+	function mbCEOutfitSlots(items) {
+		var out = [];
+		items.forEach(function (x) { if (x && out.indexOf(x.slot) === -1) { out.push(x.slot); } });
+		return out;
+	}
+	/* 三操作共用的环境闸门：一次取齐 view / V / w，缺一即拒绝，避免各操作重复堆判断。 */
+	function mbCEOutfitReady(viewId) {
+		var view = mbCEOutfitViewById(viewId);
+		if (!view) { return { error: "未知衣装项：" + viewId }; }
+		var V = getV(), s = mbCEOutfitSetup();
+		if (!V || !V.worn) { return { error: "存档变量不可用" }; }
+		if (!s || !s.clothes) { return { error: "服装表不可用（setup.clothes 未初始化）" }; }
+		var w = mbCEOutfitWardrobe(V);
+		if (!w || typeof w !== "object") { return { error: "衣柜对象不可用（$wardrobe 未初始化）" }; }
+		return { view: view, V: V, w: w };
+	}
+	/* 获得预检：跳过已穿着/已在柜/原版跳过名单；容量与模板缺失按失败返回。 */
+	function mbCEOutfitAcquireCheck(V, w, entry, used) {
+		if (mbCEYanlingWardrobeSkip(entry.name)) { return { fail: "「" + entry.name + "」在原版入柜跳过名单里，无法放入衣柜" }; }
+		if (mbCEOutfitMatch(V.worn[entry.slot], entry)) { return { skip: true }; }
+		var arr = mbCEYanlingWardrobeSlot(w, entry.slot);
+		if (!arr) { return { fail: "衣柜槽不可用：" + entry.slot }; }
+		if (mbCEOutfitWardrobeMatches(w, { members: [entry.id] }).length) { return { skip: true }; }
+		var src = mbCEOutfitFind(entry);
+		if (!src) { return { fail: "服装表缺少「" + entry.zh + "」（" + entry.slot + "/" + entry.name + "）" }; }
+		var cap = typeof w.space === "number" ? w.space : 0;
+		var n = used[entry.slot] || 0;
+		if (cap > 0 && arr.length + n >= cap) { return { fail: "衣柜 " + entry.slot + " 槽已满（上限 " + w.space + "），未放入" }; }
+		used[entry.slot] = n + 1;
+		return { plan: { entry: entry, src: src, arr: arr } };
+	}
+
+	/* 获得：全部成员先做可写预检，再一次性入柜；重复项跳过，不产生重影。 */
+	/** @returns {MbCEOutfitResult} */
+	function mbCEOutfitAcquire(viewId) {
+		try {
+			var c = mbCEOutfitReady(viewId);
+			if (c.error) { return { ok: false, message: c.error }; }
+			var view = c.view, V = c.V, w = c.w;
+			var planned = [], skipped = 0, failed = 0, failMsg = "", used = {};
+			mbCEOutfitViewEntries(view).forEach(function (entry) {
+				var r = mbCEOutfitAcquireCheck(V, w, entry, used);
+				if (r.fail) { failed++; failMsg = r.fail; return; }
+				if (r.skip) { skipped++; return; }
+				planned.push(r.plan);
+			});
+			if (failed) { return { ok: false, added: 0, skipped: skipped, failed: failed, message: failMsg }; }
+			if (!planned.length) { return { ok: true, added: 0, skipped: skipped, failed: 0, message: "已全部拥有，无需重复获得" }; }
+			var before = mbCEOutfitBeforeSlots(V, mbCEOutfitSlots(planned.map(function (p) { return p.entry; })), w);
+			planned.forEach(function (p) {
+				/* 模板副本入柜；cursed 保留，玩家可再用「解锁」把副本改成可自由穿脱 */
+				p.arr.push(mbCEOutfitDeep(p.src));
+			});
+			mbCEOutfitTrace("add", view.id, before);
+			return { ok: true, added: planned.length, skipped: skipped, failed: 0, message: "已获得 " + view.zh + " " + planned.length + " 件 → 衣柜（未直接穿）" };
+		} catch (e) {
+			return { ok: false, message: "获得异常：" + (typeof mbCEErr === "function" ? mbCEErr(e) : String(e)) };
+		}
+	}
+
+	/* 解锁：优先当前穿着实例；没穿时解锁衣柜副本。二者都只改实例 cursed，模板恒不动。 */
+	/** @returns {MbCEOutfitResult} */
+	function mbCEOutfitUnlock(viewId) {
+		try {
+			var view = mbCEOutfitViewById(viewId);
+			if (!view) { return { ok: false, message: "未知衣装项：" + viewId }; }
+			var V = getV();
+			if (!V || !V.worn) { return { ok: false, message: "存档变量不可用" }; }
+			var w = mbCEOutfitWardrobe(V);
+			var worn = mbCEOutfitWornMatches(V, view);
+			var wm = mbCEOutfitWardrobeMatches(w, view);
+			if (!worn.length && !wm.length) { return { ok: false, unlocked: 0, message: "未拥有「" + view.zh + "」：先获得或穿上再解锁" }; }
+			var slots = [];
+			worn.forEach(function (x) { if (slots.indexOf(x.slot) === -1) { slots.push(x.slot); } });
+			wm.forEach(function (x) { if (slots.indexOf(x.slot) === -1) { slots.push(x.slot); } });
+			var before = mbCEOutfitBeforeSlots(V, slots, w);
+			var unlocked = 0;
+			worn.forEach(function (x) {
+				if (x.item && x.item.cursed) { x.item.cursed = 0; unlocked++; }
+			});
+			wm.forEach(function (x) {
+				if (x.item && x.item.cursed) { x.item.cursed = 0; unlocked++; }
+			});
+			if (unlocked) { mbCEOutfitTrace("unlock", view.id, before); }
+			return { ok: true, unlocked: unlocked, message: unlocked ? ("已解锁 " + view.zh + " " + unlocked + " 个实例（模板未改）") : ("「" + view.zh + "」已经是解锁状态") };
+		} catch (e) {
+			return { ok: false, message: "解锁异常：" + (typeof mbCEErr === "function" ? mbCEErr(e) : String(e)) };
+		}
+	}
+
+	/* 去除：先预检衣柜容量与 naked 模板，全部可写才动手；默认只脱并放回衣柜。 */
+	function mbCEOutfitCleanSourceOn(V, opts) {
+		if (opts.cleanSource === true) { return true; }
+		if (opts.cleanSource === false) { return false; }
+		return !!(V.mbCE_outfit && V.mbCE_outfit.cleanSource === true);
+	}
+	function mbCEOutfitRemoveConfirm(view, opts) {
+		if (!mbCEOutfitViewSpecial(view) || opts.skipConfirm) { return { ok: true, message: "" }; }
+		if (typeof window === "undefined" || typeof window.confirm !== "function") {
+			return { ok: false, message: "特殊件需要二次确认，当前环境不支持 confirm，已取消" };
+		}
+		var tip = "「" + view.zh + "」属于特殊束缚件。\n\n确认去除？默认只脱并放回衣柜，不销毁；来源状态（监狱惩罚 / 寄生虫 / 精神病院再拘束）按「来源状态」开关处理。";
+		if (!window.confirm(tip)) { return { ok: false, cancelled: true, removed: 0, message: "已取消去除「" + view.zh + "」" }; }
+		return { ok: true, message: "" };
+	}
+	function mbCEOutfitRemovePrecheck(w, worn) {
+		var naked = {}, used = {};
+		for (var i = 0; i < worn.length; i++) {
+			var x = worn[i];
+			var arr = mbCEYanlingWardrobeSlot(w, x.slot);
+			if (!arr) { return { ok: false, message: "衣柜槽不可用：" + x.slot }; }
+			if (mbCEYanlingWardrobeSkip(x.entry.name)) { return { ok: false, message: "「" + x.entry.name + "」在原版入柜跳过名单里，无法安全放回" }; }
+			var cap = typeof w.space === "number" ? w.space : 0;
+			var n = used[x.slot] || 0;
+			if (cap > 0 && arr.length + n >= cap) { return { ok: false, message: "衣柜 " + x.slot + " 槽已满（上限 " + w.space + "），未去除" }; }
+			used[x.slot] = n + 1;
+			var nk = mbCEYanlingNakedItem(x.slot);
+			if (!nk) { return { ok: false, message: "服装表缺少 " + x.slot + " 槽 naked 模板，未去除" }; }
+			naked[x.slot] = nk;
+		}
+		return { ok: true, naked: naked };
+	}
+	function mbCEOutfitSnapPunishments(V, before, clean) {
+		if (!clean || !V.prison || !Array.isArray(V.prison.active_punishments)) { return; }
+		before.punishments = mbCEOutfitDeep(V.prison.active_punishments);
+	}
+	function mbCEOutfitRemoveFlags(V, w, view, worn, clean) {
+		var flagKeys = [];
+		var hasFeet = worn.some(function (x) { return x.slot === "feet"; });
+		var hasSJ = view.members.indexOf("upper_straightjacket") !== -1 || view.members.indexOf("lower_straightjacket") !== -1;
+		if (hasFeet) { flagKeys.push("leftleg", "rightleg", "feetuse"); }
+		if (hasSJ) { flagKeys.push("leftarm", "rightarm", "leftboundcarry", "rightboundcarry", "head"); }
+		if (clean && view.id === "gen_parasite") { flagKeys.push("vaginalchastityparasite", "penilechastityparasite", "analchastityparasite"); }
+		if (clean && hasSJ) { flagKeys.push("asylumbound"); }
+		var before = mbCEOutfitBeforeSlots(V, mbCEOutfitSlots(worn), w);
+		mbCEOutfitSnapFlags(V, before, flagKeys);
+		mbCEOutfitSnapPunishments(V, before, clean);
+		return { before: before, hasFeet: hasFeet, hasSJ: hasSJ };
+	}
+	function mbCEOutfitRemoveApply(V, w, worn, naked, hasFeet, hasSJ) {
+		for (var i = 0; i < worn.length; i++) {
+			var x = worn[i];
+			mbCEYanlingWardrobeSlot(w, x.slot).push(mbCEOutfitDeep(x.item));
+			V.worn[x.slot] = naked[x.slot];
+		}
+		if (hasFeet) { V.leftleg = 0; V.rightleg = 0; V.feetuse = 0; }
+		if (hasSJ) {
+			V.leftarm = 0; V.rightarm = 0; V.leftboundcarry = 0; V.rightboundcarry = 0;
+			if (V.head === "bound") { V.head = 0; }
+		}
+	}
+	function mbCEOutfitPunishmentNames(view) {
+		var names = [];
+		if (view.group === "neck" && /free use/.test(view.en)) { names.push("free use"); }
+		if (view.id === "face_gag" || view.id === "face_gag_blindfold") { names.push("gag"); }
+		if (view.id === "face_blindfold" || view.id === "face_gag_blindfold") { names.push("blindfold"); }
+		if (view.id === "feet_ball_chain") { names.push("cuffs"); }
+		return names;
+	}
+	function mbCEOutfitRemoveSource(V, view, clean, hasSJ) {
+		if (!clean) { return; }
+		if (view.id === "gen_parasite") { V.vaginalchastityparasite = 0; V.penilechastityparasite = 0; V.analchastityparasite = 0; }
+		if (hasSJ) { V.asylumbound = 0; }
+		var names = mbCEOutfitPunishmentNames(view);
+		if (names.length) { mbCEOutfitPunishments(V, names); }
+	}
+	/** @returns {MbCEOutfitResult} */
+	function mbCEOutfitRemove(viewId, opts) {
+		opts = opts || {};
+		try {
+			var c = mbCEOutfitReady(viewId);
+			if (c.error) { return { ok: false, message: c.error }; }
+			var view = c.view, V = c.V, w = c.w;
+			var worn = mbCEOutfitWornMatches(V, view);
+			if (!worn.length) { return { ok: false, removed: 0, message: "未穿着「" + view.zh + "」，无物可去" }; }
+			var cf = mbCEOutfitRemoveConfirm(view, opts);
+			if (!cf.ok) { return cf; }
+			var pre = mbCEOutfitRemovePrecheck(w, worn);
+			if (!pre.ok) { return { ok: false, removed: 0, message: pre.message || "去除预检失败" }; }
+			var clean = mbCEOutfitCleanSourceOn(V, opts);
+			var f = mbCEOutfitRemoveFlags(V, w, view, worn, clean);
+			mbCEOutfitRemoveApply(V, w, worn, pre.naked, f.hasFeet, f.hasSJ);
+			mbCEOutfitRemoveSource(V, view, clean, f.hasSJ);
+			mbCEOutfitTrace("remove", view.id, f.before);
+			return {
+				ok: true, removed: worn.length, wardrobeAdded: worn.length, cleanSource: !!clean,
+				message: "已去除 " + view.zh + " " + worn.length + " 件 → 放回衣柜" + (clean ? "；来源状态已按开关清理" : "；来源状态未动")
+			};
+		} catch (e) {
+			return { ok: false, message: "去除异常：" + (typeof mbCEErr === "function" ? mbCEErr(e) : String(e)) };
+		}
+	}
+
+	/* 批量：组内逐项执行；remove 有特殊件时只弹一次确认，避免 25 次弹窗。 */
+	function mbCEOutfitNum(v) { return typeof v === "number" ? v : 0; }
+	function mbCEOutfitBatchConfirm(op, views, opts) {
+		if (op !== "remove" || opts.skipConfirm) { return { ok: true, message: "" }; }
+		var specials = views.filter(function (v) { return mbCEOutfitViewSpecial(v) && mbCEOutfitWornMatches(getV(), v).length; });
+		if (!specials.length) { return { ok: true, message: "" }; }
+		if (typeof window === "undefined" || typeof window.confirm !== "function") { return { ok: false, message: "特殊件需要二次确认，当前环境不支持 confirm" }; }
+		var names = specials.map(function (v) { return v.zh; }).join("、");
+		if (!window.confirm("本组包含特殊件：" + names + "。\n\n确认全部去除？默认只脱并放回衣柜，来源状态按「来源状态」开关处理。")) {
+			return { ok: false, cancelled: true, message: "已取消批量去除" };
+		}
+		return { ok: true, message: "" };
+	}
+	function mbCEOutfitBatchOne(op, view, opts) {
+		if (op === "add") { return mbCEOutfitAcquire(view.id); }
+		if (op === "unlock") { return mbCEOutfitUnlock(view.id); }
+		return mbCEOutfitRemove(view.id, { skipConfirm: true, cleanSource: opts.cleanSource });
+	}
+	function mbCEOutfitBatchAccumulate(acc, view, r) {
+		if (!r.ok) {
+			acc.failed++;
+			if (acc.msgs.length < 2) { acc.msgs.push(view.zh + "：" + r.message); }
+			return;
+		}
+		acc.changed++;
+		acc.added += mbCEOutfitNum(r.added);
+		acc.unlocked += mbCEOutfitNum(r.unlocked);
+		acc.removed += mbCEOutfitNum(r.removed);
+		acc.skipped += mbCEOutfitNum(r.skipped);
+	}
+	function mbCEOutfitBatchMessage(op, acc) {
+		var label = op === "add" ? "获得" : (op === "unlock" ? "解锁" : "去除");
+		var detail;
+		if (op === "add") { detail = "新增 " + acc.added + " / 跳过 " + acc.skipped; }
+		else if (op === "unlock") { detail = "解锁 " + acc.unlocked; }
+		else { detail = "去除 " + acc.removed; }
+		var tail = acc.failed ? ("；失败 " + acc.failed + " 项（" + acc.msgs.join("；") + "）") : "";
+		return "批量" + label + "完成：" + detail + tail;
+	}
+	/** @returns {MbCEOutfitResult} */
+	function mbCEOutfitBatch(op, groupId, opts) {
+		opts = opts || {};
+		try {
+			var views = mbCEOutfitGroupViews(groupId);
+			if (!views.length) { return { ok: false, message: "未知分组：" + groupId }; }
+			var cf = mbCEOutfitBatchConfirm(op, views, opts);
+			if (!cf.ok) { return cf; }
+			var acc = { added: 0, unlocked: 0, removed: 0, skipped: 0, failed: 0, changed: 0, msgs: [] };
+			views.forEach(function (v) { mbCEOutfitBatchAccumulate(acc, v, mbCEOutfitBatchOne(op, v, opts)); });
+			var ok = acc.failed === 0 && (acc.changed > 0 || op !== "remove");
+			return {
+				ok: ok, added: acc.added, unlocked: acc.unlocked, removed: acc.removed,
+				skipped: acc.skipped, failed: acc.failed, changed: acc.changed,
+				message: mbCEOutfitBatchMessage(op, acc)
+			};
+		} catch (e) {
+			return { ok: false, message: "批量操作异常：" + (typeof mbCEErr === "function" ? mbCEErr(e) : String(e)) };
+		}
+	}
+/* 职责：衣装页（07k）渲染——26 件定义 / 25 个操作项按四类分组；
+   每组与页首都有「一键获得 / 一键解锁 / 一键去除」，逐项行三按钮。
+   所有动作只调 07k-outfit-actions.js；本文件不直接改存档。 */
+
+	function mbCEOutfitSlotLabel(slot) {
+		var map = { neck: "颈部", face: "面部", genitals: "生殖器", under_lower: "内裤", feet: "脚部", hands: "手部", legs: "腿部", upper: "上身", lower: "下身" };
+		return map[slot] || slot;
+	}
+	function mbCEOutfitStatusText(s) {
+		if (!s) { return "未初始化"; }
+		var parts = [];
+		if (s.worn) { parts.push("穿着" + (s.cursedWorn ? "（锁）" : "（已解锁）")); }
+		if (s.wardrobe) { parts.push("衣柜 " + s.wardrobe); }
+		if (!s.owned) { parts.push("未拥有"); }
+		return parts.join(" · ");
+	}
+	function mbCEOutfitBtn(parent, text, title, fn, disabled) {
+		var b = el("button", MCE_CLS.btn, text);
+		b.type = "button";
+		b.title = title || text;
+		if (disabled) { b.disabled = true; }
+		b.addEventListener("click", function () { fn(b); });
+		parent.appendChild(b);
+		return b;
+	}
+	function mbCEOutfitRun(fn) {
+		var r = fn();
+		setStatus(r && r.message ? r.message : "操作完成", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		renderOutfit();
+		return r;
+	}
+	function mbCEOutfitBatchRun(op, groupId) {
+		mbCEOutfitRun(function () { return mbCEOutfitBatch(op, groupId); });
+	}
+	function mbCEOutfitRenderRow(parent, view) {
+		var st = mbCEOutfitStatus(view.id) || { worn: 0, wardrobe: 0, owned: 0, cursedWorn: 0 };
+		var row = el("div", MCE_CLS.row);
+		row.setAttribute("data-outfit-view", view.id);
+		var info = el("div", "mce-outfit-info");
+		var name = el("span", MCE_CLS.rowLbl, view.zh);
+		name.title = mbCEOutfitViewNotes(view) || view.en;
+		info.appendChild(name);
+		info.appendChild(el("span", "mce-hint", view.en + " · " + mbCEOutfitSlotLabel(mbCEOutfitViewEntries(view)[0] ? mbCEOutfitViewEntries(view)[0].slot : "")));
+		var state = el("span", "mce-value", mbCEOutfitStatusText(st));
+		state.title = "穿着 " + st.worn + " 件；衣柜 " + st.wardrobe + " 件" + (mbCEOutfitViewSpecial(view) ? "；特殊件去除会二次确认" : "");
+		info.appendChild(state);
+		if (mbCEOutfitViewSpecial(view)) { info.appendChild(el("span", "mce-badge mce-src", "特殊")); }
+		row.appendChild(info);
+		var actions = el("div", "mce-outfit-actions");
+		mbCEOutfitBtn(actions, "获得", "把模板副本放进衣柜（不直接穿）", function () { mbCEOutfitRun(function () { return mbCEOutfitAcquire(view.id); }); }, st.owned > 0);
+		mbCEOutfitBtn(actions, "解锁", "只把当前实例的 cursed 置 0，不改 setup.clothes 模板", function () { mbCEOutfitRun(function () { return mbCEOutfitUnlock(view.id); }); }, st.owned === 0);
+		mbCEOutfitBtn(actions, "去除", "脱下并放回衣柜；脚部/拘束衣连带必需解绑；特殊件二次确认", function () { mbCEOutfitRun(function () { return mbCEOutfitRemove(view.id); }); }, st.worn === 0);
+		row.appendChild(actions);
+		parent.appendChild(row);
+	}
+	function mbCEOutfitRenderGroup(parent, group) {
+		var views = mbCEOutfitGroupViews(group.id);
+		var body = mceNewGroup(parent, group.title, group.sub, false);
+		var top = el("div", "mce-row");
+		top.appendChild(el("span", MCE_CLS.rowLbl, "本组 " + views.length + " 个操作项"));
+		var grid = mceBtnGrid(top);
+		mbCEOutfitBtn(grid, "一键获得本组", "本组全部放入衣柜", function () { mbCEOutfitBatchRun("add", group.id); });
+		mbCEOutfitBtn(grid, "一键解锁本组", "解锁本组已拥有实例", function () { mbCEOutfitBatchRun("unlock", group.id); });
+		mbCEOutfitBtn(grid, "一键去除本组", "脱下本组已穿项并放回衣柜", function () { mbCEOutfitBatchRun("remove", group.id); });
+		body.appendChild(top);
+		views.forEach(function (v) { mbCEOutfitRenderRow(body, v); });
+	}
+	function mbCEEOutfitRenderHeader(pane) {
+		var st = mbCEOutfitState() || { cleanSource: false };
+		var block = el("div", "mce-block");
+		block.appendChild(el("div", "mce-sec-title", "衣装 · 束缚服装收纳（26 件定义 / 25 个操作项）"));
+		block.appendChild(el("div", "mce-hint", "获得 = 进衣柜，不直接穿；解锁 = 只改当前实例的 cursed，不动模板；去除 = 脱下并放回衣柜，不销毁。特殊件（金贞操带 / 寄生笼 / 拘束衣 / free use 项圈 / 球链 / 藤蔓）去除会二次确认。"));
+		var grid = mceBtnGrid(block);
+		mbCEOutfitBtn(grid, "一键获得全部（26）", "全部 26 条定义放入衣柜；同款已存在则跳过", function () { mbCEOutfitBatchRun("add", null); });
+		mbCEOutfitBtn(grid, "一键解锁全部", "解锁全部已拥有实例（穿着 + 衣柜副本）", function () { mbCEOutfitBatchRun("unlock", null); });
+		mbCEOutfitBtn(grid, "一键去除全部", "脱下全部已穿目标并放回衣柜", function () { mbCEOutfitBatchRun("remove", null); });
+		var row = el("div", MCE_CLS.row);
+		row.appendChild(el("span", MCE_CLS.rowLbl, "去除时来源状态："));
+		var b = el("button", "mce-btn " + (st.cleanSource ? "mce-gold" : ""), st.cleanSource ? "一起清（监狱惩罚 / 寄生虫 / 精神病院）" : "默认不清（只脱衣服）");
+		b.type = "button";
+		b.setAttribute("aria-pressed", st.cleanSource ? "true" : "false");
+		b.title = "关闭：只清脚部/拘束衣的必需解绑；开启：额外清监狱惩罚、寄生虫三标志、$asylumbound";
+		b.addEventListener("click", function () {
+			var r = mbCEOutfitSetCleanSource(!st.cleanSource);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			renderOutfit();
+		});
+		row.appendChild(b);
+		block.appendChild(row);
+		pane.appendChild(block);
+	}
+	function mbCEOutfitScrollPos(pane) {
+		try {
+			var scroller = pane && pane.closest ? pane.closest(".mce-body") : null;
+			return scroller ? { el: scroller, top: scroller.scrollTop } : null;
+		} catch (e) { return null; }
+	}
+	function mbCEOutfitRestoreScroll(pos) {
+		if (!pos || !pos.top) { return; }
+		try { pos.el.scrollTop = pos.top; } catch (e) { void e; }
+	}
+	function mbCEOutfitRenderUnavailable(pane) {
+		pane.appendChild(el("div", MCE_CLS.err, "服装表不可用（setup.clothes 未初始化），衣装页只显示说明；请先进入游戏读档。"));
+		pane.appendChild(el("div", MCE_CLS.hint, "数据来源：DoL 0.5.12.13 原始 HTML 的 26 件 cursed=1 定义；本页不硬编码物品数值，运行时按 slot + variable + name 查找。"));
+	}
+	function renderOutfit() {
+		try {
+			var pane = root ? root.querySelector('[data-pane="outfit"]') : null;
+			if (!pane) { return; }
+			var scroll = mbCEOutfitScrollPos(pane);
+			pane.textContent = "";
+			mbCEEOutfitRenderHeader(pane);
+			var s = mbCEOutfitSetup();
+			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); return; }
+			MB_CE_OUTFIT_GROUPS.forEach(function (g) { mbCEOutfitRenderGroup(pane, g); });
+			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。"));
+			mbCEOutfitRestoreScroll(scroll);
+		} catch (e) { /* 渲染失败不抛到 UI 主链 */ }
+	}
 /* 职责：NPC 特质获取 + 誓言修复 + 时间推进（Now / Advance / Jump） */
 	/* ============ v1.5.0 誓言修复 + NPC 特质获取（对应游戏「特质」页 · 一般/NPC 特质分组） ============ */
 	// NPC 特质：原版 0.5.12.13 Traits widget「NPC Traits」分组逐项照抄 has 条件与文案（汉化名）
@@ -25745,6 +26399,58 @@ function mbCEUndoAppend(key, rec, V) {
 	return { ok: true, msg: "已从 " + rec.path + " 移除「" + rec.value + "」" };
 }
 
+/* outfit：衣装页三操作（2026-11-30）。before 只快照受影响槽位：
+   worn[slot] / wardrobe[slot] / 根标志 flags + flagHads / 监狱惩罚数组 punishments。
+   回退按槽位恢复，不整表重写；flagHads=false 的键走 delete，还原「原本无此字段」。 */
+function mbCEUndoOutfitWorn(b, V) {
+	if (!b.worn || typeof b.worn !== "object") { return 0; }
+	var n = 0;
+	Object.keys(b.worn).forEach(function (s) { V.worn[s] = mbCESnapClone(b.worn[s]); n++; });
+	return n;
+}
+function mbCEUndoOutfitWardrobe(b, V) {
+	if (!b.wardrobe || typeof b.wardrobe !== "object" || !V.wardrobe) { return 0; }
+	var n = 0;
+	Object.keys(b.wardrobe).forEach(function (s) {
+		if (!Array.isArray(V.wardrobe[s])) { V.wardrobe[s] = []; }
+		var arr = V.wardrobe[s];
+		arr.length = 0;
+		(b.wardrobe[s] || []).forEach(function (it) { arr.push(mbCESnapClone(it)); });
+		n++;
+	});
+	return n;
+}
+function mbCEUndoOutfitFlags(b, V) {
+	if (!b.flags || typeof b.flags !== "object") { return 0; }
+	var n = 0;
+	Object.keys(b.flags).forEach(function (k) {
+		var had = !b.flagHads || b.flagHads[k] !== false;
+		if (!had) {
+			try { delete V[k]; } catch (eD) { V[k] = undefined; }
+		} else {
+			V[k] = mbCESnapClone(b.flags[k]);
+		}
+		n++;
+	});
+	return n;
+}
+function mbCEUndoOutfitPunishments(b, V) {
+	if (b.punishments === undefined || !V.prison || typeof V.prison !== "object") { return 0; }
+	V.prison.active_punishments = mbCESnapClone(b.punishments);
+	return 1;
+}
+function mbCEUndoOutfit(key, rec, V) {
+	try {
+		var b = rec && rec.before;
+		if (!b || typeof b !== "object") { return { ok: false, msg: "衣装留痕缺少 before 快照，无法回退" }; }
+		var n = mbCEUndoOutfitWorn(b, V) + mbCEUndoOutfitWardrobe(b, V) + mbCEUndoOutfitFlags(b, V) + mbCEUndoOutfitPunishments(b, V);
+		if (n > 0) { mbCEUndoDropRecord(V, key); }
+		return { ok: n > 0, msg: n > 0 ? ("已回退衣装操作（恢复 " + n + " 处状态）") : "衣装留痕没有可恢复内容" };
+	} catch (e) {
+		return { ok: false, msg: "衣装回退异常：" + mbCEErr(e) };
+	}
+}
+
 /* 类型 → 处理器注册表（函数声明已提升，段内求值即可用） */
 var MCE_UNDO_HANDLERS = {
 	cheat: mbCEUndoCheat,
@@ -25757,7 +26463,8 @@ var MCE_UNDO_HANDLERS = {
 	vanilla: mbCEUndoVanilla,
 	set: mbCEUndoSet,
 	clear: mbCEUndoClear,
-	append: mbCEUndoAppend
+	append: mbCEUndoAppend,
+	outfit: mbCEUndoOutfit
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */
@@ -25802,7 +26509,8 @@ function mbCEUndoOne(key) {
 		"vcore-econ": "原版经济 · 学业 · 农田 · 消耗品 · 身体涂鸦",
 		"vcore-bird": "原版鹰塔（大鹰塔）",
 		"vcore-leighton": "原版礼顿把柄（学校）",
-		lock: "数值锁定写回"
+		lock: "数值锁定写回",
+		outfit: "衣装操作"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }
@@ -25998,7 +26706,9 @@ function mbCEUndoOne(key) {
 	   D6 条上显示英文裸 varPath → 复用 mbCELockLabel 的三级中文回落，中文名 + 小字 path。
 	   另：mbCEUiState.diffPreview 的持久化缺口（mbCEUiLoad 无此白名单分支）在 07a-shell2.js 一并补。
 	   实现要点：
-	   - 待确认记录只存内存（含重放闭包），刷新页面即失效——避免把函数塞进存档；
+	   - 待确认记录只存内存（含重放闭包）；2026-11-30 P1 起：cheat 型写入额外带可序列化 replay 元数据，
+	     队列同步 sessionStorage，刷新后可重建闭包并确认；非 cheat 的旧闭包刷新后保留条目但明确提示
+	     「刷新前记录，请重新执行原操作」，不再静默消失；
 	   - 确认时置 mbCEPreviewReplay=true 重放，避免二次触发门控。 */
 
 	var mbCEPendingQueue = [];
@@ -26006,6 +26716,79 @@ function mbCEUndoOne(key) {
 	var mbCEPreviewReplay = false;
 	var mbCEPreviewBarId = "mce-preview-bar";
 	var MB_CE_PREVIEW_MAX = 8;
+	var mbCEPreviewStoreKey = "mbCE_pending_preview_v1";
+
+	function mbCEPreviewSerial(v) {
+		try {
+			var s = JSON.stringify(v);
+			if (s === undefined) { return null; }
+			return JSON.parse(s);
+		} catch (e) { return null; }
+	}
+	function mbCEPreviewPack() {
+		return mbCEPendingQueue.map(function (p) {
+			return {
+				path: String(p.path || ""),
+				before: mbCEPreviewSerial(p.before),
+				after: mbCEPreviewSerial(p.after),
+				t: Number(p.t) || Date.now(),
+				label: mbCEPreviewLabel(p.path),
+				replay: p.replay ? mbCEPreviewSerial(p.replay) : null
+			};
+		});
+	}
+	/* 队列持久化：只存可序列化描述，绝不把函数塞进存档/存储。 */
+	function mbCEPreviewPersist() {
+		try {
+			if (typeof window === "undefined" || !window.sessionStorage) { return; }
+			var arr = mbCEPreviewPack();
+			if (!arr.length) { window.sessionStorage.removeItem(mbCEPreviewStoreKey); return; }
+			window.sessionStorage.setItem(mbCEPreviewStoreKey, JSON.stringify(arr));
+		} catch (e) { /* 隐私模式 / 配额满：退回纯内存，不让写入失败影响面板 */ }
+	}
+	function mbCEPreviewRunFromMeta(meta) {
+		return function () {
+			if (!meta || meta.kind !== "cheat" || typeof cheatWriteValue !== "function") {
+				return { ok: false, message: "该待确认项来自刷新前，无法直接确认；请重新执行原操作" };
+			}
+			return cheatWriteValue(meta.modId, meta.itemKey, meta.op, meta.path, meta.raw, meta.type, meta.min, meta.max, meta.syncData, meta.allowVanilla);
+		};
+	}
+	function mbCEPreviewText(v) { return v ? String(v) : ""; }
+	function mbCEPreviewTime(v) { var n = Number(v); return n || Date.now(); }
+	function mbCEPreviewRestoreItem(d) {
+		d = d || {};
+		var replay = d.replay || null;
+		var run = replay ? mbCEPreviewRunFromMeta(replay) : null;
+		return {
+			path: mbCEPreviewText(d.path),
+			before: d.before === undefined ? null : d.before,
+			after: d.after === undefined ? null : d.after,
+			t: mbCEPreviewTime(d.t),
+			label: mbCEPreviewText(d.label),
+			replay: replay,
+			stale: !run,
+			run: run
+		};
+	}
+	/* 刷新恢复：cheat 型重建闭包；其余保留显示但标记 stale，确认时明确拒绝。 */
+	function mbCEPreviewRestore() {
+		try {
+			if (mbCEPendingQueue.length) { return mbCEPendingQueue.length; }
+			if (typeof window === "undefined" || !window.sessionStorage) { return 0; }
+			var raw = window.sessionStorage.getItem(mbCEPreviewStoreKey);
+			if (!raw) { return 0; }
+			var arr = JSON.parse(raw);
+			if (!Array.isArray(arr)) { return 0; }
+			mbCEPendingQueue = arr.slice(-MB_CE_PREVIEW_MAX).map(mbCEPreviewRestoreItem);
+			mbCEPendingPreview = mbCEPendingQueue[0] || null;
+			return mbCEPendingQueue.length;
+		} catch (e) { return 0; }
+	}
+	function mbCEPreviewClearMemory() {
+		mbCEPendingQueue = [];
+		mbCEPendingPreview = null;
+	}
 
 	function mbCEPreviewEnabled() {
 		try { return !!(mbCEUiState && mbCEUiState.diffPreview === "1"); } catch (e) { return false; }
@@ -26043,13 +26826,15 @@ function mbCEUndoOne(key) {
 		}
 		return false;
 	}
-	/* 返回 true = 本次被拦下（已入队待确认），false = 放行 */
-	function mbCEPreviewGate(path, beforeVal, afterVal, run) {
+	/* 返回 true = 本次被拦下（已入队待确认），false = 放行。
+	   replay 仅由 cheatWriteValue 传入（可序列化重建闭包）；其他写入不传，刷新后按 stale 处理。 */
+	function mbCEPreviewGate(path, beforeVal, afterVal, run, replay) {
 		if (mbCEPreviewReplay || !mbCEPreviewEnabled()) { return false; }
 		if (mbCEPreviewSame(beforeVal, afterVal)) { return false; }
-		mbCEPendingQueue.push({ path: path, before: beforeVal, after: afterVal, run: run, t: Date.now() });
+		mbCEPendingQueue.push({ path: path, before: beforeVal, after: afterVal, run: run, replay: replay || null, t: Date.now() });
 		if (mbCEPendingQueue.length > MB_CE_PREVIEW_MAX) { mbCEPendingQueue.shift(); }
 		mbCEPendingPreview = mbCEPendingQueue[0];
+		mbCEPreviewPersist();
 		mbCEPreviewShow();
 		return true;
 	}
@@ -26057,11 +26842,18 @@ function mbCEUndoOne(key) {
 	/* 确认队首（逐条） */
 	function mbCEPreviewConfirm() {
 		if (!mbCEPendingQueue.length) { mbCEPreviewHide(); return { ok: false, message: "没有待确认的写入" }; }
-		var p = mbCEPendingQueue.shift();
+		var p = mbCEPendingQueue[0];
+		if (!p || typeof p.run !== "function") {
+			mbCEPreviewShow();
+			return { ok: false, message: "该待确认项来自刷新前，无法直接确认；请重新执行原操作" };
+		}
+		mbCEPendingQueue.shift();
 		mbCEPendingPreview = mbCEPendingQueue[0];
+		mbCEPreviewPersist();
 		mbCEPreviewReplay = true;
 		var r;
 		try { r = p.run(); } finally { mbCEPreviewReplay = false; }
+		mbCEPreviewPersist();
 		mbCEPreviewShow();
 		if (r && typeof r === "object") { return r; }
 		return { ok: true, message: "已写入 " + mbCEPreviewLabel(p.path) };
@@ -26069,6 +26861,10 @@ function mbCEUndoOne(key) {
 	/* 全部确认（玩家诉求②） */
 	function mbCEPreviewConfirmAll() {
 		if (!mbCEPendingQueue.length) { mbCEPreviewHide(); return { ok: false, message: "没有待确认的写入" }; }
+		if (mbCEPendingQueue.some(function (p) { return !p || typeof p.run !== "function"; })) {
+			mbCEPreviewShow();
+			return { ok: false, message: "队列含刷新前记录，无法全部确认；请逐条处理或全部取消后重新执行" };
+		}
 		var okN = 0, failN = 0;
 		mbCEPreviewReplay = true;
 		try {
@@ -26082,6 +26878,7 @@ function mbCEUndoOne(key) {
 			}
 		} finally { mbCEPreviewReplay = false; }
 		mbCEPendingPreview = null;
+		mbCEPreviewPersist();
 		mbCEPreviewHide();
 		return {
 			ok: okN > 0,
@@ -26093,6 +26890,7 @@ function mbCEUndoOne(key) {
 		var had = mbCEPendingQueue.length;
 		mbCEPendingQueue = [];
 		mbCEPendingPreview = null;
+		mbCEPreviewPersist();
 		mbCEPreviewHide();
 		return { ok: had > 0, message: had > 0 ? ("已取消 " + had + " 笔待确认写入（存档未改动）") : "没有待确认的写入" };
 	}
@@ -26115,56 +26913,77 @@ function mbCEUndoOne(key) {
 			else if (name === "scenes") { renderScenes(); }
 			else if (name === "char") { renderCards(); }
 			else if (name === "yanling") { renderYanling(); }
+			else if (name === "outfit") { if (typeof renderOutfit === "function") { renderOutfit(); } }
 			else { renderModCheats(); }
+			/* P1：pane 重渲染会把旧确认条连同旧 DOM 一起删掉；这里按新 DOM 重新挂回队列队首。 */
+			if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); }
 		} catch (e) {}
 		return name;
 	}
 	/* 面板底部确认条（sticky 贴底，挂在当前活动 pane 内）：确认队首 / 全部确认 / 取消全部 */
+	function mbCEPreviewShowLabel(p, n, stale) {
+		var lbl = el("span", "mce-preview-lbl",
+			(stale ? "待确认（刷新前记录，无法直接确认，请重新执行原操作）" : "待确认") +
+			(n > 1 ? "（共 " + n + " 项，下方为第 1 项）" : "") + "：" +
+			(p.label || mbCEPreviewLabel(p.path)) + "　" + mbCEPreviewFmt(p.before) + " → " + mbCEPreviewFmt(p.after));
+		lbl.title = "varPath：" + p.path + "\n旧值：" + mbCEPreviewFmt(p.before) + "\n新值：" + mbCEPreviewFmt(p.after) +
+			(n > 1 ? "\n队列：" + mbCEPendingQueue.map(function (x) { return x.path; }).join(" ｜ ") : "");
+		return lbl;
+	}
+	function mbCEPreviewAppendConfirm(bar, stale) {
+		var okBtn = el("button", "mce-btn mce-gold", "确认写入");
+		okBtn.type = "button";
+		okBtn.disabled = stale;
+		okBtn.title = stale ? "该记录来自页面刷新前，重放闭包已丢失；请重新执行原操作" : "确认后按此 diff 落档（同时保留回退留痕）";
+		okBtn.addEventListener("click", function () {
+			var r = mbCEPreviewConfirm();
+			setStatus(r && r.message ? r.message : "已写入", (r && r.ok) ? MCE_CLS.ok : MCE_CLS.err);
+			mbCEPaneRefresh();
+		});
+		bar.appendChild(okBtn);
+	}
+	function mbCEPreviewAppendAll(bar, n) {
+		if (n <= 1) { return; }
+		var allBtn = el("button", "mce-btn mce-gold", "全部确认（" + n + "）");
+		allBtn.type = "button";
+		allBtn.disabled = mbCEPendingQueue.some(function (x) { return !x || typeof x.run !== "function"; });
+		allBtn.title = allBtn.disabled ? "队列含刷新前记录，无法全部确认；请逐条处理或全部取消" : "按队列顺序一次性落档全部待确认写入（每一项仍各自留痕、可单独回退）";
+		allBtn.addEventListener("click", function () {
+			var r = mbCEPreviewConfirmAll();
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			mbCEPaneRefresh();
+		});
+		bar.appendChild(allBtn);
+	}
+	function mbCEPreviewAppendCancel(bar, n) {
+		var cancelBtn = el("button", MCE_CLS.btn, n > 1 ? "全部取消" : "取消");
+		cancelBtn.type = "button";
+		cancelBtn.addEventListener("click", function () {
+			var r = mbCEPreviewCancel();
+			setStatus(r.message, MCE_CLS.ok);
+		});
+		bar.appendChild(cancelBtn);
+	}
 	function mbCEPreviewShow() {
 		try {
 			mbCEPreviewHide();
 			if (!mbCEPendingQueue.length || !root) { return; }
 			var p = mbCEPendingQueue[0];
 			var n = mbCEPendingQueue.length;
+			var stale = !(p && typeof p.run === "function");
 			var host = root.querySelector(".mce-pane.mce-active") || root;
 			var bar = el("div", "mce-preview-bar");
 			bar.id = mbCEPreviewBarId;
-			var lbl = el("span", "mce-preview-lbl",
-				"待确认" + (n > 1 ? "（共 " + n + " 项，下方为第 1 项）" : "") + "：" +
-				mbCEPreviewLabel(p.path) + "　" + mbCEPreviewFmt(p.before) + " → " + mbCEPreviewFmt(p.after));
-			lbl.title = "varPath：" + p.path + "\n旧值：" + mbCEPreviewFmt(p.before) + "\n新值：" + mbCEPreviewFmt(p.after) +
-				(n > 1 ? "\n队列：" + mbCEPendingQueue.map(function (x) { return x.path; }).join(" ｜ ") : "");
-			bar.appendChild(lbl);
-			var okBtn = el("button", "mce-btn mce-gold", "确认写入");
-			okBtn.type = "button";
-			okBtn.title = "确认后按此 diff 落档（同时保留回退留痕）";
-			okBtn.addEventListener("click", function () {
-				var r = mbCEPreviewConfirm();
-				setStatus(r && r.message ? r.message : "已写入", (r && r.ok) ? MCE_CLS.ok : MCE_CLS.err);
-				mbCEPaneRefresh();
-			});
-			bar.appendChild(okBtn);
-			if (n > 1) {
-				var allBtn = el("button", "mce-btn mce-gold", "全部确认（" + n + "）");
-				allBtn.type = "button";
-				allBtn.title = "按队列顺序一次性落档全部待确认写入（每一项仍各自留痕、可单独回退）";
-				allBtn.addEventListener("click", function () {
-					var r = mbCEPreviewConfirmAll();
-					setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
-					mbCEPaneRefresh();
-				});
-				bar.appendChild(allBtn);
-			}
-			var cancelBtn = el("button", MCE_CLS.btn, n > 1 ? "全部取消" : "取消");
-			cancelBtn.type = "button";
-			cancelBtn.addEventListener("click", function () {
-				var r = mbCEPreviewCancel();
-				setStatus(r.message, MCE_CLS.ok);
-			});
-			bar.appendChild(cancelBtn);
+			bar.appendChild(mbCEPreviewShowLabel(p, n, stale));
+			mbCEPreviewAppendConfirm(bar, stale);
+			mbCEPreviewAppendAll(bar, n);
+			mbCEPreviewAppendCancel(bar, n);
 			host.appendChild(bar);
 		} catch (e) {}
 	}
+
+	/* P1：模块加载即恢复 sessionStorage 里的待确认队列；cheat 型重建闭包，非 cheat 型标记 stale。 */
+	try { mbCEPreviewRestore(); } catch (ePR) { /* 恢复失败退回空队列，不影响面板启动 */ }
 /* 职责：回退中心的「留痕键 → 中文名」解析层（v2.0.4）。
    回退中心原先直接渲染原始键（cheat:player-self:p:prof.spray / place:town_projects.green /
    maint:temple_quarters / yanling:purge_cross …），玩家看不懂。本段只做展示层翻译，不改键本身、
@@ -26542,10 +27361,13 @@ function mbCEUndoOne(key) {
 		/* 表驱动分发（v1.8.6 review：替代 6 分支 if 链） */
 		var paneRenders = {
 			char: renderCards, stage: renderStagePane, scenes: renderScenes,
-			places: renderPlaces, global: renderGlobal, mods: renderModCheats, yanling: renderYanling, calendar: renderCalendar
+			places: renderPlaces, global: renderGlobal, mods: renderModCheats, yanling: renderYanling,
+			outfit: renderOutfit, calendar: renderCalendar
 		};
 		var doRender = paneRenders[activeTab];
 		if (doRender) { doRender(); }
+		/* P1：panel 内重渲染同样会削掉确认条；重绘后统一按当前活动 pane 挂回。 */
+		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
 		setStatus("就绪：" + chars.length + " 个角色", MCE_CLS.ok);
 	}
 
@@ -26789,7 +27611,7 @@ function mbCEUndoOne(key) {
 		header.appendChild(closeBtn);
 
 		var tabs = el("div", "mce-tabs");
-		var names = [["player", "玩家的游戏"], ["char", "角色"], ["stage", "阶段"], ["scenes", "剧情"], ["places", "场景"], ["global", "全局"], ["mods", "Mod作弊"], ["yanling", "言灵"], ["calendar", "日历"]];
+		var names = [["player", "玩家的游戏"], ["char", "角色"], ["stage", "阶段"], ["scenes", "剧情"], ["places", "场景"], ["global", "全局"], ["mods", "Mod作弊"], ["yanling", "言灵"], ["outfit", "衣装"], ["calendar", "日历"]];
 		names.forEach(function (pair) {
 			var b = el("button", pair[0] === mbCEUiState.tab ? "mce-active" : "", pair[1]);
 			b.type = "button";
@@ -26799,7 +27621,7 @@ function mbCEUndoOne(key) {
 
 		var body = el("div", "mce-body");
 		var panes = [["player", "mce-pane"], ["char", "mce-pane mce-active"], ["stage", "mce-pane"], ["scenes", "mce-pane"],
-			["places", "mce-pane"], ["global", "mce-pane"], ["mods", "mce-pane"], ["yanling", "mce-pane"], ["calendar", "mce-pane"]];
+			["places", "mce-pane"], ["global", "mce-pane"], ["mods", "mce-pane"], ["yanling", "mce-pane"], ["outfit", "mce-pane"], ["calendar", "mce-pane"]];
 		panes.forEach(function (pair) {
 			var p = el("div", pair[0] === mbCEUiState.tab ? "mce-pane mce-active" : "mce-pane");
 			p.setAttribute("data-pane", pair[0]);
@@ -27110,6 +27932,38 @@ function mbCEExportPlayerGame() {
 		a.renderPlayerGame = renderPlayerGame;
 	} catch (e) {}
 }
+/* 职责：衣装页导出（v2.3.10 后新段）——09-exports2.js 已触单段 400 行门禁，按 vcore / leaf 的先例拆段。
+   由 mountApi() 之后调用；init() 与文件顶层各调一次，幂等。 */
+	function mbCEExportOutfit() {
+		try {
+			var s = getSetup();
+			if (!s || !s.mbStageCE) { return; }
+			var a = s.mbStageCE;
+			a.MB_CE_OUTFIT_ITEMS = MB_CE_OUTFIT_ITEMS;
+			a.MB_CE_OUTFIT_VIEWS = MB_CE_OUTFIT_VIEWS;
+			a.MB_CE_OUTFIT_GROUPS = MB_CE_OUTFIT_GROUPS;
+			a.outfitStatus = mbCEOutfitStatus;
+			a.outfitAcquire = mbCEOutfitAcquire;
+			a.outfitUnlock = mbCEOutfitUnlock;
+			a.outfitRemove = mbCEOutfitRemove;
+			a.outfitBatch = mbCEOutfitBatch;
+			a.outfitState = mbCEOutfitState;
+			a.outfitSetCleanSource = mbCEOutfitSetCleanSource;
+			a.renderOutfit = renderOutfit;
+		} catch (e) { /* 导出失败不阻断面板启动 */ }
+	}
+/* 职责：diff 预览持久化 3 键导出（P1 2026-11-30）——09-exports2.js 已 397 行，
+   按既有拆段先例独立；mountApi 后调用，init 与顶层各一次，幂等。 */
+	function mbCEExportPreview() {
+		try {
+			var s = getSetup();
+			if (!s || !s.mbStageCE) { return; }
+			var a = s.mbStageCE;
+			a.mbCEPreviewPersist = mbCEPreviewPersist;
+			a.mbCEPreviewRestore = mbCEPreviewRestore;
+			a.mbCEPreviewClearMemory = mbCEPreviewClearMemory;
+		} catch (e) { /* 导出失败不阻断面板启动 */ }
+	}
 /* 职责：初始化与刷新钩子 —— hookRefresh（:passagedisplay）、init()、mountApi() 导出 */
 	function hookRefresh() {
 		var mb = resolveMB();
@@ -27123,7 +27977,7 @@ function mbCEExportPlayerGame() {
 					   四巡：Mod作弊 页数据只由用户点击改变——passage 自动刷新跳过该页，长时间停在该页不再被每 passage 重建拖累（第三方特效层 DOM 扫描是卡顿/闪退主因之一） */
 					if (openFlag && root && document.body.contains(root)) {
 						var at = root.querySelector(".mce-tabs button.mce-active");
-						if (at && (at.getAttribute("data-tab") === "mods" || at.getAttribute("data-tab") === "yanling")) { return; }
+						if (at && (at.getAttribute("data-tab") === "mods" || at.getAttribute("data-tab") === "yanling" || at.getAttribute("data-tab") === "outfit")) { return; }
 						mceSchedule(render, 300, null, function () { return !!(openFlag && root && document.body.contains(root)); }); /* v2.1.2 内层 guard：300ms 窗口内失效不渲染 */
 					}
 				}, "mbStageCE:refresh");
@@ -27135,7 +27989,7 @@ function mbCEExportPlayerGame() {
 		if (initialized) { return; }
 		initialized = true;
 		if (typeof document === "undefined") { return; }
-		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出，均与 mountApi 同步补齐 */
+		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出，均与 mountApi 同步补齐 */
 		hookPassageOverride();
 		hookPassageInit();
 		hookPassageEnd(); /* v1.9.23：锚定触发判定（走到锚定地点交互时弹确认条） */
@@ -27507,6 +28361,6 @@ function mbCEExportPlayerGame() {
 			mbCEExportPlayerGame();
 		} catch (e) {}
 	}
-	mountApi(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); /* 顶层挂表后即补齐枝叶 2 键 + 言灵补丁键 + 贴吧三键：init() 在无 document 环境下会提前 return，只有此处能兜底；三个导出函数均幂等 */
+	mountApi(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* 顶层挂表后即补齐枝叶 2 键 + 言灵补丁键 + 贴吧三键 + 衣装键 + 预览持久化键：init() 在无 document 环境下会提前 return，只有此处能兜底；导出函数均幂等 */
 	init();
 })();

@@ -27,10 +27,13 @@
 		/* 表驱动分发（v1.8.6 review：替代 6 分支 if 链） */
 		var paneRenders = {
 			char: renderCards, stage: renderStagePane, scenes: renderScenes,
-			places: renderPlaces, global: renderGlobal, mods: renderModCheats, yanling: renderYanling, calendar: renderCalendar
+			places: renderPlaces, global: renderGlobal, mods: renderModCheats, yanling: renderYanling,
+			outfit: renderOutfit, calendar: renderCalendar
 		};
 		var doRender = paneRenders[activeTab];
 		if (doRender) { doRender(); }
+		/* P1：panel 内重渲染同样会削掉确认条；重绘后统一按当前活动 pane 挂回。 */
+		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
 		setStatus("就绪：" + chars.length + " 个角色", MCE_CLS.ok);
 	}
 
@@ -274,7 +277,7 @@
 		header.appendChild(closeBtn);
 
 		var tabs = el("div", "mce-tabs");
-		var names = [["player", "玩家的游戏"], ["char", "角色"], ["stage", "阶段"], ["scenes", "剧情"], ["places", "场景"], ["global", "全局"], ["mods", "Mod作弊"], ["yanling", "言灵"], ["calendar", "日历"]];
+		var names = [["player", "玩家的游戏"], ["char", "角色"], ["stage", "阶段"], ["scenes", "剧情"], ["places", "场景"], ["global", "全局"], ["mods", "Mod作弊"], ["yanling", "言灵"], ["outfit", "衣装"], ["calendar", "日历"]];
 		names.forEach(function (pair) {
 			var b = el("button", pair[0] === mbCEUiState.tab ? "mce-active" : "", pair[1]);
 			b.type = "button";
@@ -284,7 +287,7 @@
 
 		var body = el("div", "mce-body");
 		var panes = [["player", "mce-pane"], ["char", "mce-pane mce-active"], ["stage", "mce-pane"], ["scenes", "mce-pane"],
-			["places", "mce-pane"], ["global", "mce-pane"], ["mods", "mce-pane"], ["yanling", "mce-pane"], ["calendar", "mce-pane"]];
+			["places", "mce-pane"], ["global", "mce-pane"], ["mods", "mce-pane"], ["yanling", "mce-pane"], ["outfit", "mce-pane"], ["calendar", "mce-pane"]];
 		panes.forEach(function (pair) {
 			var p = el("div", pair[0] === mbCEUiState.tab ? "mce-pane mce-active" : "mce-pane");
 			p.setAttribute("data-pane", pair[0]);

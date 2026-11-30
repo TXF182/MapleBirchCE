@@ -198,7 +198,7 @@ tabBtns.forEach(function (b, i) {
   assert(b.getAttribute("tabindex") === (i === activeIdx ? "0" : "-1"), "8.7[" + i + "] roving tabindex（激活 0 其余 -1）");
 });
 const paneEls = root.querySelectorAll(".mce-pane");
-assert(paneEls.length === 9, "8.8 九个 pane（v2.3.0 新增玩家的游戏页）");
+assert(paneEls.length === 10, "8.8 十个 pane（v2.3.10 新增衣装页）");
 assert(paneEls[0].getAttribute("role") === "tabpanel", "8.9 pane role=tabpanel");
 tabs.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
 let act = tabs.querySelector(".mce-active");

@@ -208,3 +208,9 @@
 		".mce-line-head .mce-dot{display:none}" +
 		".mce-col{display:flex;flex-direction:column;gap:var(--mce-space-sm)}" +
 		".mce-statrow .mce-kv-sep{color:var(--mce-txt-star);font-size:var(--mce-fs-sm);margin:0 2px}";
+
+	/* 2026-11-30 衣装页：名称/状态与三按钮同排，窄屏自动换行；特殊徽标沿用 .mce-badge.mce-src。 */
+	MB_CSS +=
+		".mce-outfit-info{display:flex;align-items:center;gap:3px 8px;flex-wrap:wrap;flex:1 1 180px;min-width:0}" +
+		".mce-outfit-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto}" +
+		".mce-outfit-actions .mce-btn{padding:2px 7px}";

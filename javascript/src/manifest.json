@@ -304,6 +304,11 @@
       "layer": "ui"
     },
     {
+      "file": "07h-render4-replay.js",
+      "layer": "ui",
+      "note": "P0 拆段：剧情页残留 $replayScene 横幅与「结束当前剧情（恢复直达）」入口；07h-render2 触单段 400 行门禁后拆出，renderScenes 只保留 mbCERenderReplayBanner(pane) 调用，不删除锚定队列"
+    },
+    {
       "file": "07i-yanling-core.js",
       "layer": "ui"
     },
@@ -525,6 +530,21 @@
       "note": "v2.3.0 玩家的游戏 · 视觉：黑金/像素质感 CSS（沿用 CE 主题 token），横幅 MB_CE_PG_ART + 7 分组图标雪碧图 MB_CE_PG_ICONS 均为 data URI（空时渐变/字形兜底）"
     },
     {
+      "file": "07z-outfit-data.js",
+      "layer": "ui",
+      "note": "2026-11-30 衣装页数据：26 件 cursed=1 定义 / 25 个操作项 / 四类分组"
+    },
+    {
+      "file": "07z-outfit-actions.js",
+      "layer": "ui",
+      "note": "2026-11-30 衣装页三操作：获得进衣柜 / 实例解锁 / 去除放回衣柜 + 必需解绑 + 来源状态开关"
+    },
+    {
+      "file": "07z-outfit-page.js",
+      "layer": "ui",
+      "note": "2026-11-30 衣装页渲染：四类分组 + 组内/页首三一键 + 逐项三按钮"
+    },
+    {
       "file": "08-npc-traits.js",
       "layer": "ui"
     },
@@ -582,6 +602,16 @@
       "file": "09-exports6-player.js",
       "layer": "export",
       "note": "v2.3.0 玩家的游戏 19 键导出（09-exports2 再次触 400 行门禁后拆段；mountApi 赋值后调用，幂等）"
+    },
+    {
+      "file": "09-exports7-outfit.js",
+      "layer": "export",
+      "note": "2026-11-30 衣装页 11 键导出（09-exports2 已 399 行；mountApi 后调用，init 与顶层各一次）"
+    },
+    {
+      "file": "09-exports8-preview.js",
+      "layer": "export",
+      "note": "2026-11-30 P1 diff 预览持久化 3 键导出（追加/恢复/清空内存；mountApi 后调用，幂等）"
     },
     {
       "file": "09-exports2.js",

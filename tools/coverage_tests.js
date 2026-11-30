@@ -206,6 +206,14 @@ const TESTS = [
   /* v2.2.8 事件日历（07x）：14/7/30 天窗口、租金到期与逾期、扣押 +7/+8、假期月标注、
      passTime 探测与跳日透传、无时间戳降级提示、renderCalendar 真实行数。 */
   "tests/event_calendar.js",
+  /* v2.3.10 衣装页（07z）：26 件定义 / 25 操作项、获得进衣柜、解锁只改实例、
+     去除放回与必需解绑、来源状态开关、特殊件二次确认、批量与页面 91 按钮、防御拒绝。 */
+  "tests/outfit_page_state.js",
+  /* v2.3.10 P0：剧情页残留 $replayScene 横幅、结束当前剧情后直达恢复、无残留不显示。 */
+  "tests/replay_stale_banner.js",
+  /* v2.3.10 P1：确认条重渲染重挂、sessionStorage 恢复 cheat 闭包并落档、
+     非 cheat 旧闭包标记 stale 且拒绝确认。 */
+  "tests/preview_persist_state.js",
   /* v2.3.0 玩家的游戏（07y）：63 项注册/唯一 id/7 分组、默认状态、逐项与子开关、全开全关恢复默认、
      四套预设、特质注册、财神 ×4/×0.5/×16、tick 全属性/技能/状态/战斗/三形/每日成长、真实页面 62 卡。 */
   "tests/player_game_state.js",

@@ -161,7 +161,11 @@
 			/* v2.0.3 P4-2：写入前 diff 预览（默认关闭；开启时本函数不落档，改由确认条重放） */
 			var curNow = r.parent[r.leaf];
 			if (typeof mbCEPreviewGate === "function" && mbCEPreviewGate(path, curNow, val, function () {
-				return cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData);
+				return cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla);
+			}, {
+				/* P1：刷新后重建重放闭包所需的最小可序列化元数据（不存函数） */
+				kind: "cheat", modId: modId, itemKey: itemKey, op: op, path: path, raw: raw,
+				type: type, min: min, max: max, syncData: syncData, allowVanilla: allowVanilla
 			})) {
 				return { ok: false, pending: true, message: "待确认写入：" + path + "（" + mbCEPreviewFmt(curNow) + " → " + mbCEPreviewFmt(val) + "）" };
 			}

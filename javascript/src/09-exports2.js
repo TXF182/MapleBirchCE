@@ -11,7 +11,7 @@
 					   四巡：Mod作弊 页数据只由用户点击改变——passage 自动刷新跳过该页，长时间停在该页不再被每 passage 重建拖累（第三方特效层 DOM 扫描是卡顿/闪退主因之一） */
 					if (openFlag && root && document.body.contains(root)) {
 						var at = root.querySelector(".mce-tabs button.mce-active");
-						if (at && (at.getAttribute("data-tab") === "mods" || at.getAttribute("data-tab") === "yanling")) { return; }
+						if (at && (at.getAttribute("data-tab") === "mods" || at.getAttribute("data-tab") === "yanling" || at.getAttribute("data-tab") === "outfit")) { return; }
 						mceSchedule(render, 300, null, function () { return !!(openFlag && root && document.body.contains(root)); }); /* v2.1.2 内层 guard：300ms 窗口内失效不渲染 */
 					}
 				}, "mbStageCE:refresh");
@@ -23,7 +23,7 @@
 		if (initialized) { return; }
 		initialized = true;
 		if (typeof document === "undefined") { return; }
-		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出，均与 mountApi 同步补齐 */
+		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出，均与 mountApi 同步补齐 */
 		hookPassageOverride();
 		hookPassageInit();
 		hookPassageEnd(); /* v1.9.23：锚定触发判定（走到锚定地点交互时弹确认条） */
@@ -395,6 +395,6 @@
 			mbCEExportPlayerGame();
 		} catch (e) {}
 	}
-	mountApi(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); /* 顶层挂表后即补齐枝叶 2 键 + 言灵补丁键 + 贴吧三键：init() 在无 document 环境下会提前 return，只有此处能兜底；三个导出函数均幂等 */
+	mountApi(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* 顶层挂表后即补齐枝叶 2 键 + 言灵补丁键 + 贴吧三键 + 衣装键 + 预览持久化键：init() 在无 document 环境下会提前 return，只有此处能兜底；导出函数均幂等 */
 	init();
 })();

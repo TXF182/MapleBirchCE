@@ -30,10 +30,13 @@
 			global: renderGlobal,
 			mods: renderModCheats,
 			yanling: renderYanling, /* v2.0.0.006 言灵页（07i-yanling.js） */
+			outfit: renderOutfit, /* 2026-11-30 衣装页（07z-outfit-*） */
 			calendar: renderCalendar /* v2.2.8 事件日历页（07x-calendar.js） */
 		};
 		var fn = renders[name];
 		if (typeof fn === "function") { fn(); }
+		/* P1：切换页签后按新活动 pane 重新挂确认条，避免旧 DOM 被清后条目“消失”。 */
+		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
 	}
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */

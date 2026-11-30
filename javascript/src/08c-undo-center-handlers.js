@@ -198,6 +198,58 @@ function mbCEUndoAppend(key, rec, V) {
 	return { ok: true, msg: "已从 " + rec.path + " 移除「" + rec.value + "」" };
 }
 
+/* outfit：衣装页三操作（2026-11-30）。before 只快照受影响槽位：
+   worn[slot] / wardrobe[slot] / 根标志 flags + flagHads / 监狱惩罚数组 punishments。
+   回退按槽位恢复，不整表重写；flagHads=false 的键走 delete，还原「原本无此字段」。 */
+function mbCEUndoOutfitWorn(b, V) {
+	if (!b.worn || typeof b.worn !== "object") { return 0; }
+	var n = 0;
+	Object.keys(b.worn).forEach(function (s) { V.worn[s] = mbCESnapClone(b.worn[s]); n++; });
+	return n;
+}
+function mbCEUndoOutfitWardrobe(b, V) {
+	if (!b.wardrobe || typeof b.wardrobe !== "object" || !V.wardrobe) { return 0; }
+	var n = 0;
+	Object.keys(b.wardrobe).forEach(function (s) {
+		if (!Array.isArray(V.wardrobe[s])) { V.wardrobe[s] = []; }
+		var arr = V.wardrobe[s];
+		arr.length = 0;
+		(b.wardrobe[s] || []).forEach(function (it) { arr.push(mbCESnapClone(it)); });
+		n++;
+	});
+	return n;
+}
+function mbCEUndoOutfitFlags(b, V) {
+	if (!b.flags || typeof b.flags !== "object") { return 0; }
+	var n = 0;
+	Object.keys(b.flags).forEach(function (k) {
+		var had = !b.flagHads || b.flagHads[k] !== false;
+		if (!had) {
+			try { delete V[k]; } catch (eD) { V[k] = undefined; }
+		} else {
+			V[k] = mbCESnapClone(b.flags[k]);
+		}
+		n++;
+	});
+	return n;
+}
+function mbCEUndoOutfitPunishments(b, V) {
+	if (b.punishments === undefined || !V.prison || typeof V.prison !== "object") { return 0; }
+	V.prison.active_punishments = mbCESnapClone(b.punishments);
+	return 1;
+}
+function mbCEUndoOutfit(key, rec, V) {
+	try {
+		var b = rec && rec.before;
+		if (!b || typeof b !== "object") { return { ok: false, msg: "衣装留痕缺少 before 快照，无法回退" }; }
+		var n = mbCEUndoOutfitWorn(b, V) + mbCEUndoOutfitWardrobe(b, V) + mbCEUndoOutfitFlags(b, V) + mbCEUndoOutfitPunishments(b, V);
+		if (n > 0) { mbCEUndoDropRecord(V, key); }
+		return { ok: n > 0, msg: n > 0 ? ("已回退衣装操作（恢复 " + n + " 处状态）") : "衣装留痕没有可恢复内容" };
+	} catch (e) {
+		return { ok: false, msg: "衣装回退异常：" + mbCEErr(e) };
+	}
+}
+
 /* 类型 → 处理器注册表（函数声明已提升，段内求值即可用） */
 var MCE_UNDO_HANDLERS = {
 	cheat: mbCEUndoCheat,
@@ -210,7 +262,8 @@ var MCE_UNDO_HANDLERS = {
 	vanilla: mbCEUndoVanilla,
 	set: mbCEUndoSet,
 	clear: mbCEUndoClear,
-	append: mbCEUndoAppend
+	append: mbCEUndoAppend,
+	outfit: mbCEUndoOutfit
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */

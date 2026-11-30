@@ -348,7 +348,7 @@ assert(V.purity === 980, "欢愉主宰：恶魔 -10 / 堕天使 +9（内部 2000
 section("I 真实页面");
 api.open();
 const tabs = document.querySelectorAll(".mce-tabs button");
-assert(tabs.length === 9 && tabs[0].getAttribute("data-tab") === "player" && tabs[0].textContent === "玩家的游戏", "顶层页签排最前");
+assert(tabs.length === 10 && tabs[0].getAttribute("data-tab") === "player" && tabs[0].textContent === "玩家的游戏", "顶层页签排最前");
 tabs[0].click();
 const pane = document.querySelector('[data-pane="player"]');
 assert(pane && pane.classList.contains("mce-active"), "player 面板已激活");
