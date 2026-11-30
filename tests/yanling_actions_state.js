@@ -356,16 +356,40 @@ V.dateCount = { GwylanSex: 2 };
 const sx = api.yanlingGwylanSex();
 assert(sx.ok === true && V.dateCount.GwylanSex === 7, "亲密仪式次数 +5");
 
-V.hypnosis_traits = null; V.hypnosisTimers = null;
-assert(/没有好奇特质/.test(api.yanlingHypnoCd().msg), "无 devotion 特质 → 拒绝（无需重置）");
-V.hypnosis_traits = { devotion: 3 }; V.hypnosisTimers = { devotion: { time: 90 } };
+V.hypnosis_traits = null; V.hypnosisTimers = null; V.daily = null;
+assert(/没有催眠计时|无需重置/.test(api.yanlingHypnoCd().msg), "无计时 / 每日标记 → 无需重置");
+V.hypnosisTimers = { bad: null, zero: { time: 10, max: 0 } };
+V.daily = { gwylan: { hypnosis: true } };
+const cdDaily = api.yanlingHypnoCd();
+assert(cdDaily.ok === true && /每日次数已清/.test(cdDaily.msg) && !/→/.test(cdDaily.msg), "只有每日标记 / 无效桶 → 只清每日");
+assert(V.hypnosisTimers.zero.time === 10, "max=0 的桶不猜半程");
+V.hypnosisTimers = { insight: { time: 80, max: 100 } }; V.daily = null;
+const cdNoDaily = api.yanlingHypnoCd();
+assert(cdNoDaily.ok === true && V.hypnosisTimers.insight.time === 50 && !/每日次数已清/.test(cdNoDaily.msg), "只有计时桶 → 只压计时");
+V.hypnosisTimers = { insight: { time: 80, max: 100 } };
+V.daily = { gwylan: { hypnosis: true } };
+const cd0 = api.yanlingHypnoCd();
+assert(cd0.ok === true && V.hypnosisTimers.insight.time === 50, "无 devotion 也能把 insight 压到 max/2");
+assert(V.daily.gwylan.hypnosis === false, "同时清每日一次标记");
+assert(/每日次数已清/.test(cd0.msg) && /insight/.test(cd0.msg), "返回文案列出每日标记与 insight");
+V.hypnosis_traits = { devotion: 3 };
+V.hypnosisTimers = {
+  devotion: { time: 90, max: 35 },
+  insight: { time: 80, max: 100 },
+  peace: { time: 20, max: 100 }
+};
+V.daily = { gwylan: { hypnosis: true } };
 const cd = api.yanlingHypnoCd();
-assert(cd.ok === true && V.hypnosisTimers.devotion.time === 25, "cd 压到 (35-10)=25（devotion=3 对应 max 35）");
-V.hypnosis_traits = { devotion: 1 }; V.hypnosisTimers = { devotion: { time: 90 } };
-api.yanlingHypnoCd();
-assert(V.hypnosisTimers.devotion.time === 0, "devotion=1 → level 0 → max 0 → 0（不为负）");
-V.hypnosisTimers = {};
-assert(/无 \$hypnosisTimers\.devotion/.test(api.yanlingHypnoCd().msg), "有特质无计时桶 → 拒绝");
+assert(cd.ok === true, "有计时/每日标记 → 重置成功");
+assert(V.hypnosisTimers.devotion.time === 17, "devotion 90→17（max 35 的半程）");
+assert(V.hypnosisTimers.insight.time === 50, "insight 80→50（max 100 的半程）");
+assert(V.hypnosisTimers.peace.time === 20, "peace 未过半程不动");
+assert(V.daily.gwylan.hypnosis === false, "多桶场景同样清每日标记");
+const cd2 = api.yanlingHypnoCd();
+assert(cd2.ok === true && /本来就没在挡/.test(cd2.msg), "二次点击幂等，不重复写");
+V.hypnosisTimers = { devotion: { time: 9 } };
+const cd3 = api.yanlingHypnoCd();
+assert(cd3.ok === true && V.hypnosisTimers.devotion.time === 9, "缺 max 的旧桶不猜阈值，保持原值");
 
 V.daily = { gwylan: { hypnosis: true } }; V.hypnosis_potency = 3;
 const hd = api.yanlingHypnoDaily();
@@ -404,7 +428,7 @@ assert(rq3.ok === true && V.gwylan.timer.sea2 === undefined, "时间戳不可用
 global.Time = { date: { timeStamp: 5000 } };
 
 V.hypnosis_traits = { devotion: "x" }; V.hypnosisTimers = { devotion: { time: 9 } };
-assert(/没有好奇特质/.test(api.yanlingHypnoCd().msg), "devotion 非数字 → 视为无特质（拒绝）");
+assert(/本来就没在挡/.test(api.yanlingHypnoCd().msg), "缺 max 的旧桶 + 非数字特质 → 不猜、无改动");
 V.daily = { gwylan: {} }; V.hypnosis_potency = 5;
 const hd3 = api.yanlingHypnoDaily();
 assert(hd3.ok === true && V.hypnosis_potency === undefined && /\$hypnosis_potency/.test(hd3.msg), "仅 potency 残留 → 只清 potency 并写明（不误报 daily 已清）");

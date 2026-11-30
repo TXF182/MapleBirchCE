@@ -13,6 +13,10 @@
 		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
 	}
 	function renderRolePlots(plots) {
+		if (!plots || !Array.isArray(plots.items)) { return null; }
+		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
+		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; });
+		if (!items.length) { return null; }
 		var block = el("div", "mce-stage mce-plots");
 		var head = el("div", "mce-stage-head mce-line-head");
 		head.appendChild(el("span", "mce-dot", ""));
@@ -20,7 +24,7 @@
 		block.appendChild(head);
 		var body = el("div", "mce-grp-body");
 		body.appendChild(el("div", MCE_CLS.hint, plots.intro));
-		plots.items.forEach(function (it) {
+		items.forEach(function (it) {
 			var row = el("div", MCE_CLS.row);
 			row.appendChild(el("span", "mce-row-name", it.name));
 			var curBadge = el("span", "mce-badge mce-on", "");

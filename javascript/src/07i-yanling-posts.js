@@ -284,37 +284,47 @@
 	}
 
 	/* ⑨ 催眠 cd / 当天次数（12L 问答）：
-	   · cd：每日衰减 78539-78558，devotion 桶要降到 gwylanHypnoMax("value", devotion-1) 才「可再来一次」
-	     （表 169336-169353：level1 15 / 2 35 / 3 55 / 4 75 / 5 95 / 6 100）；帖主口径「满值-10」。
-	   · 当天次数：文案分支读 $daily.gwylan.hypnosis（386337），结束催眠时置 true 并 unset $hypnosis_potency（389060）。 */
-	function mbCEYanlingHypnoMaxFor(level) {
-		var t = [15, 35, 55, 75, 95, 100];
-		if (typeof level === "number" && level >= 1 && level <= 6) { return t[level - 1]; }
-		return 0;
-	}
-	function mbCEYanlingHypnoLevel(V) {
-		var tr = V.hypnosis_traits;
-		return (tr && typeof tr.devotion === "number") ? tr.devotion : 0;
-	}
-	function mbCEYanlingHypnoBucket(V) {
-		var tm = mbCEYanlingObj(V.hypnosisTimers);
-		var dev = tm ? mbCEYanlingObj(tm.devotion) : null;
-		return (dev && typeof dev.time === "number") ? dev : null;
+	   · 原版「效果仍强」门槛是当前 phase 的 time > floor(max/2)（386427-386436），不是「满值-10」；
+	     旧实现只压 devotion 且目标按 max-10，高等级仍高于半程，其它 phase（如 insight）完全没动。
+	   · 每日一次限制在 $daily.gwylan.hypnosis（386337），这里一并清掉：点一次即可再找格威岚。
+	   · 只降不升：time 已低于半程的桶不动；缺 max 的旧桶不猜阈值。 */
+	function mbCEYanlingHypnoCaps(V) {
+		var tm = mbCEYanlingObj(V && V.hypnosisTimers);
+		if (!tm) { return []; }
+		var out = [];
+		Object.keys(tm).forEach(function (k) {
+			var e = mbCEYanlingObj(tm[k]);
+			if (!e || typeof e.time !== "number" || typeof e.max !== "number" || !isFinite(e.max) || e.max <= 0) { return; }
+			var cap = Math.floor(e.max / 2);
+			if (e.time > cap) { out.push({ key: k, time: e.time, cap: cap }); }
+		});
+		return out;
 	}
 	function mbCEYanlingHypnoCd() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var lvl = mbCEYanlingHypnoLevel(V);
-			if (lvl < 1) { return { ok: false, msg: "本档没有好奇特质（$hypnosis_traits.devotion 为空或 <1），无需重置催眠 cd" }; }
-			var dev = mbCEYanlingHypnoBucket(V);
-			if (!dev) { return { ok: false, msg: "本档无 $hypnosisTimers.devotion 计时桶（尚未进入过催眠 cd 结算）" }; }
-			var max = mbCEYanlingHypnoMaxFor(lvl - 1);
-			var target = Math.max(0, max - 10);
-			var before = dev.time;
-			dev.time = target;
-			mbCEYanlingTrace("hypno_cd", { time: before, max: max }, { time: target });
-			return { ok: true, msg: "催眠 cd 已重置（" + before + " → " + target + "，阈值 " + max + "-10；下次找格威岚即可继续）" };
+			var caps = mbCEYanlingHypnoCaps(V);
+			var dg = V.daily && V.daily.gwylan;
+			var daily = !!(dg && dg.hypnosis);
+			if (!caps.length && !daily) {
+				return { ok: true, msg: "催眠冷却本来就没在挡（每日未设、计时均未过半），无需重置" };
+			}
+			var before = { daily: daily, timers: {} };
+			var after = { daily: false, timers: {} };
+			var parts = [];
+			if (daily) {
+				dg.hypnosis = false;
+				parts.push("每日次数已清");
+			}
+			caps.forEach(function (c) {
+				V.hypnosisTimers[c.key].time = c.cap;
+				before.timers[c.key] = c.time;
+				after.timers[c.key] = c.cap;
+				parts.push(c.key + " " + c.time + "→" + c.cap);
+			});
+			mbCEYanlingTrace("hypno_cd", before, after);
+			return { ok: true, msg: "催眠冷却已重置（" + parts.join("；") + "）；回商店刷新对话即可继续" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 	function mbCEYanlingHypnoDaily() {

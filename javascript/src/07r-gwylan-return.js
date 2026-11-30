@@ -134,7 +134,33 @@
 			mbCEVanillaEconUiUndoGrid(body, redraw, [[MCE_GWYLAN_WAIT_KEY, "回退消失期"]]);
 		};
 		redraw();
+		mbCEGwylanStageLineRender(pane);
 		mbCEGwylanLoveRender(pane);
+	}
+	/* 阶段页区块：5 档 Talk Shop 阶段（v2.3.6 从剧情页迁入）。
+	   按钮复用 mbCEGwylanStagePlay：补足好感 + 写 stage=N-1 + 进店播放；播完由原版递增，
+	   离开商店后临时写值自动还原，不污染真实进度。 */
+	function mbCEGwylanStageLineRender(pane) {
+		if (!pane || typeof mbCEGwylanStageRows !== "function" || typeof mbCEGwylanStagePlay !== "function") { return; }
+		var body = mceNewGroup(pane, "格威岚 · 阶段主线", "5 档 Talk Shop 阶段 · 点按钮补足好感并进店播放，播完自动推进");
+		var redraw = function () {
+			mbCEVanillaEconUiClear(body);
+			var V = getV();
+			var stage = (V && V.gwylan && typeof V.gwylan.stage === "number") ? V.gwylan.stage : 0;
+			var info = (typeof mbCEGwylanLoveInfo === "function") ? mbCEGwylanLoveInfo() : { pct: 0, love: 0, total: 0 };
+			mbCEVanillaEconUiKv(body, [
+				["当前阶段", "stage=" + stage],
+				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"]
+			]);
+			var g = mceBtnGrid(body);
+			mbCEGwylanStageRows().forEach(function (row) {
+				mbCEVanillaEconUiBtn(g, row.cn, "好感 ≥" + row.pct + "% 时进 Gwylan Talk Shop 播放；会临时补足 $gwylanTalked 并把 stage 写为 " + (row.stage - 1) + "，离开商店后自动还原", function () {
+					mbCEVanillaEconUiRun(mbCEGwylanStagePlay(row.stage), redraw);
+				});
+			});
+			body.appendChild(mceFoldHint("阶段 5 需 $gwylanSeen 含 yearning；缺失时拒绝，不伪造标记。播放会真实推进游戏内 stage；面板只在进店前临时补值，离开商店后还原。"));
+		};
+		redraw();
 	}
 	/* 阶段页区块：格威岚的爱意（游戏内显示「兴趣」）不是可直写数值，
 	   原版进段会按「已解锁森林套装 + 已讲套装」重算；这里给出真实来源与两条一键入口。 */

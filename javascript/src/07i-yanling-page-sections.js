@@ -198,9 +198,10 @@
 		var gTxt = "读取失败";
 		try {
 			var Vs = getV();
-			gTxt = "故事 " + mbCEYanlingGwTalkText(Vs) + " ｜ " + mbCEYanlingGwRitualText(Vs) + " ｜ 委托：" + mbCEYanlingGwRequestText(Vs) + " ｜ " + mbCEYanlingGwPetBedText(Vs) + " ｜ 看海 " + mbCEYanlingGwSeaText(Vs) + " / 亲密 " + mbCEYanlingGwSexText(Vs) + " ｜ 街机 " + mbCEYanlingGwArcText(Vs) + " ｜ 催眠cd " + mbCEYanlingGwCdText(Vs) + " ｜ 项圈：" + mbCEYanlingGwCollarText(Vs);
+			gTxt = "故事 " + mbCEYanlingGwTalkText(Vs) + " ｜ " + mbCEYanlingGwRitualText(Vs) + " ｜ 委托：" + mbCEYanlingGwRequestText(Vs) + " ｜ " + mbCEYanlingGwPetBedText(Vs) + " ｜ 看海 " + mbCEYanlingGwSeaText(Vs) + " / 亲密 " + mbCEYanlingGwSexText(Vs) + " ｜ 街机 " + mbCEYanlingGwArcText(Vs) + " ｜ 催眠计时 " + mbCEYanlingGwCdText(Vs) + " ｜ 项圈：" + mbCEYanlingGwCollarText(Vs);
 		} catch (eS) { void eS; }
 		s13.appendChild(el("div", MCE_CLS.hint, "当前：" + gTxt));
+		s13.appendChild(el("div", MCE_CLS.hint, "剧情页的格威岚动作已收进本组：仪式→「无限仪式」；催眠→「重置催眠 cd」（所有计时桶压半程）；要求→「完成当前委托」；讲故事→「解除今日讲故事限制」。阶段 1-5 在阶段页「格威岚 · 阶段主线」。"));
 
 		s13.appendChild(el("div", MCE_CLS.hint, "▸ 今日对话"));
 		var s13g = mceBtnGrid(s13);
@@ -222,7 +223,7 @@
 
 		s13.appendChild(el("div", MCE_CLS.hint, "▸ 催眠"));
 		var s13h = mceBtnGrid(s13);
-		mbCEYanlingRenderBtn(s13h, "重置催眠 cd", "", mbCEYanlingHypnoCd, "$hypnosisTimers.devotion.time → 阶段满值-10（78554 阈值 + 169336 档位表）");
+		mbCEYanlingRenderBtn(s13h, "重置催眠 cd", "", mbCEYanlingHypnoCd, "清 $daily.gwylan.hypnosis（386337）+ 所有 $hypnosisTimers[*].time 压到 floor(max/2)（386427-386436 的「效果仍强」门槛）；只降不升，缺 max 的旧桶不动");
 		mbCEYanlingRenderBtn(s13h, "刷新当天催眠次数", "", mbCEYanlingHypnoDaily, "delete $daily.gwylan.hypnosis + $hypnosis_potency（386337 / 389060）");
 		mbCEYanlingRenderBtn(s13h, "清除好奇（催眠特质）", "mce-red", mbCEYanlingClearCuriosity, "delete $hypnosis_traits.devotion / $hypnosisTimers.devotion；其它催眠键不动");
 

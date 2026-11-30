@@ -21,7 +21,8 @@
 					renderSceneCluster(gb, sub[role], defs);
 					/* 任务三（v1.9.2）：非场景注册表的剧情进度控制，按角色收纳在本组尾部 */
 					var plots = getRolePlots(role);
-					if (plots) { gb.appendChild(renderRolePlots(plots)); }
+					var plotBlock = plots ? renderRolePlots(plots) : null;
+					if (plotBlock) { gb.appendChild(plotBlock); }
 				}
 				gh.addEventListener("click", function () {
 					var nowOpen = gb.getAttribute("data-collapsed") === "0";
@@ -30,7 +31,8 @@
 					if (!nowOpen && !gb.querySelector(".mce-stage")) {
 						renderSceneCluster(gb, sub[role], defs);
 						var plots = getRolePlots(role);
-						if (plots) { gb.appendChild(renderRolePlots(plots)); }
+						var plotBlock2 = plots ? renderRolePlots(plots) : null;
+						if (plotBlock2) { gb.appendChild(plotBlock2); }
 					}
 					sceneSet(role, nowOpen ? 1 : 0);
 				});
@@ -63,7 +65,7 @@
 		});
 	}
 	/* v2.2.8：只有角色剧情进度、没有原版场景的 MOD 角色（格威岚）也要有独立分组，
-	   否则 EXTRA_ROLE_PLOTS 只挂在原版角色组内 → 阶段按钮在面板上无处可点。
+	   否则 13 条支线直达在面板上无处可点（5 档阶段按钮 v2.3.6 已迁到阶段页「格威岚 · 阶段主线」）。
 	   与 renderSceneRegion 的 byRole 分支同构（默认收起 + 懒渲染 + 展开状态持久化）。 */
 	function renderRoleGroup(pane2, role, keys, defs) {
 		var g = el("div", "mce-grp");
@@ -79,7 +81,8 @@
 		var build = function () {
 			if (keys.length) { renderSceneCluster(gb, keys, defs); }
 			var plots = getRolePlots(role);
-			if (plots) { gb.appendChild(renderRolePlots(plots)); }
+			var plotBlock = plots ? renderRolePlots(plots) : null;
+			if (plotBlock) { gb.appendChild(plotBlock); }
 		};
 		if (open0) { build(); }
 		gh.addEventListener("click", function () {

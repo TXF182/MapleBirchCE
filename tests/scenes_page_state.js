@@ -173,6 +173,28 @@ if (partyBtn) {
   partyBtn.click();
   assert(true, "剧情进度 action 按钮（派对来宾补全）点击不抛");
 }
+/* v2.3.6：surface=scenes 仍留在剧情页（只迁 stage/yanling）；用临时测试项覆盖该分支，不污染生产数据 */
+const averyPlots = api.getRolePlots("艾弗里 Avery");
+if (averyPlots && Array.isArray(averyPlots.items)) {
+  averyPlots.items.push({ key: "test_scene_surface", name: "测试-场景归属", type: "action", action: "partyGuests", surface: "scenes", note: "测试项" });
+  clickTab("mods"); clickTab("scenes");
+  expandAll();
+  assert(pane().textContent.indexOf("测试-场景归属") !== -1, "surface=scenes 的动作仍渲染在剧情页");
+  averyPlots.items.pop();
+} else {
+  assert(false, "艾弗里剧情配置不可读，无法覆盖 surface=scenes 分支");
+}
+/* renderRolePlots 的坏结构守卫：items 非数组时不建空「剧情进度」块（也不抛） */
+if (averyPlots && Array.isArray(averyPlots.items)) {
+  const savedItems = averyPlots.items;
+  averyPlots.items = null;
+  clickTab("mods"); clickTab("scenes");
+  expandAll();
+  assert(pane().textContent.indexOf("高塔建造进度") === -1, "items 非数组时艾弗里剧情进度块不渲染");
+  averyPlots.items = savedItems;
+} else {
+  assert(false, "艾弗里剧情配置不可读，无法覆盖坏结构守卫");
+}
 
 /* ================= 7. 空注册表 ================= */
 section("7 空注册表拒绝路径");

@@ -132,10 +132,19 @@
 		return (typeof Vs.tenyclusPlayCount === "number") ? String(Vs.tenyclusPlayCount) : "0";
 	}
 
-	/* ⑬ 催眠冷却（原 SecGwylan 内联） */
+	/* ⑬ 催眠计时（原 SecGwylan 内联；v2.3.5 显示全部 phase，避免只看 devotion 误判） */
 	function mbCEYanlingGwCdText(Vs) {
-		var devS = Vs && Vs.hypnosisTimers && Vs.hypnosisTimers.devotion;
-		return (devS && typeof devS.time === "number") ? String(devS.time) : "—";
+		var tm = Vs && Vs.hypnosisTimers;
+		if (!tm || typeof tm !== "object") { return "—"; }
+		var out = [];
+		Object.keys(tm).forEach(function (k) {
+			var e = tm[k];
+			if (!e || typeof e.time !== "number") { return; }
+			var s = k + " " + e.time;
+			if (typeof e.max === "number") { s += "/" + e.max; }
+			out.push(s);
+		});
+		return out.length ? out.join(" / ") : "—";
 	}
 
 	/* ⑬ 项圈（原 SecGwylan 内联：name + 锁死/破损标记） */

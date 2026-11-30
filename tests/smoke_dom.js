@@ -445,6 +445,9 @@ if (gwCard) { gwCard.click(); }
 ptxt = document.querySelector('[data-pane="stage"]').textContent;
 assert(ptxt.indexOf("原版恋爱阶段（格威岚") !== -1, "阶段页渲染「原版恋爱阶段（格威岚）」区块，实际 " + ptxt.slice(0, 120));
 assert(ptxt.indexOf("该角色未注册框架恋爱剧情条件") !== -1, "格威岚无 romanceConditions → 走框架条件为空的提示分支");
+assert(ptxt.indexOf("格威岚 · 阶段主线") !== -1, "阶段页出现「格威岚 · 阶段主线」块（5 档按钮从剧情页迁入）");
+const gwStageLineBtns = [].slice.call(document.querySelector('[data-pane="stage"]').querySelectorAll("button")).filter(function (b) { return /^阶段 [1-5] · /.test(b.textContent); });
+assert(gwStageLineBtns.length === 5, "阶段页「格威岚 · 阶段主线」含 5 个阶段按钮（实际 " + gwStageLineBtns.length + "）");
 /* 逐个点「一键完成」把 7 个原版阶段推上去（每轮重渲染后重新取首个未达成行） */
 for (let v2 = 0; v2 < 9; v2++) {
   const vb = [].slice.call(document.querySelector('[data-pane="stage"]').querySelectorAll("button")).filter(function (b) { return b.textContent === "一键完成"; })[0];
@@ -1719,9 +1722,11 @@ setTimeout(function () {
         assert(gwRegion.querySelector(".mce-grp-body").getAttribute("data-collapsed") === "1", "15 格威岚组默认收起（懒渲染）");
         gwRegion.querySelector(".mce-grp-t").click();
         const gwBtns = [].slice.call(gwRegion.querySelectorAll("button")).filter(function (b) { return /^阶段 [1-5] · /.test(b.textContent); });
-        assert(gwBtns.length === 5, "15 格威岚组展开后 5 个阶段按钮（实际 " + gwBtns.length + "）");
+        assert(gwBtns.length === 0, "15 剧情页格威岚组不再承载 5 档阶段按钮（已迁到阶段页，实际 " + gwBtns.length + "）");
         const gwTxt = gwRegion.querySelector(".mce-grp-body").textContent;
         assert(gwTxt.indexOf("格威岚 · 帽子") !== -1 && gwTxt.indexOf("格威岚 · 仪式") !== -1, "15 格威岚支线卡片渲染（帽子 / 仪式）");
+        assert(gwTxt.indexOf("剧情进度（非场景事件状态）") === -1 && gwTxt.indexOf("跳过催眠冷却") === -1,
+          "15 剧情页格威岚组不再渲染剧情动作块（催眠/仪式/要求/讲故事已迁走）");
       }
       assert(sptxt.indexOf("惠特尼 Whitney（15 场景）") !== -1, "15 惠特尼组 15 场景（含修复后的 HalloweenWhitney + v2.2.8 咖啡店初见），实际 " + (sptxt.match(/惠特尼 Whitney（(\d+) 场景）/) ? sptxt.match(/惠特尼 Whitney（(\d+) 场景）/)[1] : "无"));
       function findBtnIn(scope, txt) {

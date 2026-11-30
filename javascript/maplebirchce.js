@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.4";
+	var MCE_VERSION = "2.3.6";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -11468,20 +11468,22 @@ function mbCETryOnShell(nm, V2) {
 			]
 		},
 		/* v2.2.8 格威岚阶段线：原版 5 档阶段全部内联在 Gwylan Talk Shop（进店按好感阈值自动播放并 stage++），
-		   没有独立 passage 名 → 只能「补足好感 + 写 stage=该阶段-1 + 进店」；播放会真实推进进度（与「一键完成」同类语义）。 */
+		   没有独立 passage 名 → 只能「补足好感 + 写 stage=该阶段-1 + 进店」；播放会真实推进进度（与「一键完成」同类语义）。
+		   v2.3.6：动作项加 surface 标记，剧情页不再渲染；阶段项在阶段页「格威岚 · 阶段主线」，
+		   仪式/催眠/要求在言灵页「格威岚 · 森林商店」。 */
 		"格威岚 Gwylan": {
 			intro: "5 档好感阶段（$gwylan.stage 0→5）+ 13 条支线直达（支线在下方场景区，点「直达触发」）",
 			items: [
-				{ key: "gwylan_stage_1", name: "阶段 1 · 修旧架子（≥10%）", type: "action", action: "gwylanStage1", note: "好感阈值 10%。会把 $gwylan.stage 写为 0 并补足好感，然后进入 Gwylan Talk Shop 播该段，播完 stage 升到 1" },
-				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", note: "好感阈值 25%。同上，播完 stage 升到 2" },
-				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", note: "好感阈值 50%。同上，播完 stage 升到 3" },
-				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", note: "好感阈值 75%。同上，播完 stage 升到 4" },
-				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
-				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
-				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；peace/slumber/devotion 等其它催眠效果不动" },
-				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
-				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
-				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
+				{ key: "gwylan_stage_1", name: "阶段 1 · 修旧架子（≥10%）", type: "action", action: "gwylanStage1", surface: "stage", note: "好感阈值 10%。会把 $gwylan.stage 写为 0 并补足好感，然后进入 Gwylan Talk Shop 播该段，播完 stage 升到 1" },
+				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", surface: "stage", note: "好感阈值 25%。同上，播完 stage 升到 2" },
+				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", surface: "stage", note: "好感阈值 50%。同上，播完 stage 升到 3" },
+				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", surface: "stage", note: "好感阈值 75%。同上，播完 stage 升到 4" },
+				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", surface: "stage", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
+				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", surface: "yanling", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
+				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", surface: "yanling", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；言灵页「重置催眠 cd」是全桶版本（所有计时压半程）" },
+				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", surface: "yanling", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
+				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", surface: "stage", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
+				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", surface: "stage", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
 			]
 		}
 	};
@@ -14330,6 +14332,10 @@ function hookUnfreezePlayerStats() {
 		mbCEUiSave({ collapsed: mbCEUiState.collapsed });
 	}
 	function renderRolePlots(plots) {
+		if (!plots || !Array.isArray(plots.items)) { return null; }
+		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
+		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; });
+		if (!items.length) { return null; }
 		var block = el("div", "mce-stage mce-plots");
 		var head = el("div", "mce-stage-head mce-line-head");
 		head.appendChild(el("span", "mce-dot", ""));
@@ -14337,7 +14343,7 @@ function hookUnfreezePlayerStats() {
 		block.appendChild(head);
 		var body = el("div", "mce-grp-body");
 		body.appendChild(el("div", MCE_CLS.hint, plots.intro));
-		plots.items.forEach(function (it) {
+		items.forEach(function (it) {
 			var row = el("div", MCE_CLS.row);
 			row.appendChild(el("span", "mce-row-name", it.name));
 			var curBadge = el("span", "mce-badge mce-on", "");
@@ -14734,7 +14740,8 @@ function hookUnfreezePlayerStats() {
 					renderSceneCluster(gb, sub[role], defs);
 					/* 任务三（v1.9.2）：非场景注册表的剧情进度控制，按角色收纳在本组尾部 */
 					var plots = getRolePlots(role);
-					if (plots) { gb.appendChild(renderRolePlots(plots)); }
+					var plotBlock = plots ? renderRolePlots(plots) : null;
+					if (plotBlock) { gb.appendChild(plotBlock); }
 				}
 				gh.addEventListener("click", function () {
 					var nowOpen = gb.getAttribute("data-collapsed") === "0";
@@ -14743,7 +14750,8 @@ function hookUnfreezePlayerStats() {
 					if (!nowOpen && !gb.querySelector(".mce-stage")) {
 						renderSceneCluster(gb, sub[role], defs);
 						var plots = getRolePlots(role);
-						if (plots) { gb.appendChild(renderRolePlots(plots)); }
+						var plotBlock2 = plots ? renderRolePlots(plots) : null;
+						if (plotBlock2) { gb.appendChild(plotBlock2); }
 					}
 					sceneSet(role, nowOpen ? 1 : 0);
 				});
@@ -14776,7 +14784,7 @@ function hookUnfreezePlayerStats() {
 		});
 	}
 	/* v2.2.8：只有角色剧情进度、没有原版场景的 MOD 角色（格威岚）也要有独立分组，
-	   否则 EXTRA_ROLE_PLOTS 只挂在原版角色组内 → 阶段按钮在面板上无处可点。
+	   否则 13 条支线直达在面板上无处可点（5 档阶段按钮 v2.3.6 已迁到阶段页「格威岚 · 阶段主线」）。
 	   与 renderSceneRegion 的 byRole 分支同构（默认收起 + 懒渲染 + 展开状态持久化）。 */
 	function renderRoleGroup(pane2, role, keys, defs) {
 		var g = el("div", "mce-grp");
@@ -14792,7 +14800,8 @@ function hookUnfreezePlayerStats() {
 		var build = function () {
 			if (keys.length) { renderSceneCluster(gb, keys, defs); }
 			var plots = getRolePlots(role);
-			if (plots) { gb.appendChild(renderRolePlots(plots)); }
+			var plotBlock = plots ? renderRolePlots(plots) : null;
+			if (plotBlock) { gb.appendChild(plotBlock); }
 		};
 		if (open0) { build(); }
 		gh.addEventListener("click", function () {
@@ -15818,37 +15827,47 @@ function hookUnfreezePlayerStats() {
 	}
 
 	/* ⑨ 催眠 cd / 当天次数（12L 问答）：
-	   · cd：每日衰减 78539-78558，devotion 桶要降到 gwylanHypnoMax("value", devotion-1) 才「可再来一次」
-	     （表 169336-169353：level1 15 / 2 35 / 3 55 / 4 75 / 5 95 / 6 100）；帖主口径「满值-10」。
-	   · 当天次数：文案分支读 $daily.gwylan.hypnosis（386337），结束催眠时置 true 并 unset $hypnosis_potency（389060）。 */
-	function mbCEYanlingHypnoMaxFor(level) {
-		var t = [15, 35, 55, 75, 95, 100];
-		if (typeof level === "number" && level >= 1 && level <= 6) { return t[level - 1]; }
-		return 0;
-	}
-	function mbCEYanlingHypnoLevel(V) {
-		var tr = V.hypnosis_traits;
-		return (tr && typeof tr.devotion === "number") ? tr.devotion : 0;
-	}
-	function mbCEYanlingHypnoBucket(V) {
-		var tm = mbCEYanlingObj(V.hypnosisTimers);
-		var dev = tm ? mbCEYanlingObj(tm.devotion) : null;
-		return (dev && typeof dev.time === "number") ? dev : null;
+	   · 原版「效果仍强」门槛是当前 phase 的 time > floor(max/2)（386427-386436），不是「满值-10」；
+	     旧实现只压 devotion 且目标按 max-10，高等级仍高于半程，其它 phase（如 insight）完全没动。
+	   · 每日一次限制在 $daily.gwylan.hypnosis（386337），这里一并清掉：点一次即可再找格威岚。
+	   · 只降不升：time 已低于半程的桶不动；缺 max 的旧桶不猜阈值。 */
+	function mbCEYanlingHypnoCaps(V) {
+		var tm = mbCEYanlingObj(V && V.hypnosisTimers);
+		if (!tm) { return []; }
+		var out = [];
+		Object.keys(tm).forEach(function (k) {
+			var e = mbCEYanlingObj(tm[k]);
+			if (!e || typeof e.time !== "number" || typeof e.max !== "number" || !isFinite(e.max) || e.max <= 0) { return; }
+			var cap = Math.floor(e.max / 2);
+			if (e.time > cap) { out.push({ key: k, time: e.time, cap: cap }); }
+		});
+		return out;
 	}
 	function mbCEYanlingHypnoCd() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var lvl = mbCEYanlingHypnoLevel(V);
-			if (lvl < 1) { return { ok: false, msg: "本档没有好奇特质（$hypnosis_traits.devotion 为空或 <1），无需重置催眠 cd" }; }
-			var dev = mbCEYanlingHypnoBucket(V);
-			if (!dev) { return { ok: false, msg: "本档无 $hypnosisTimers.devotion 计时桶（尚未进入过催眠 cd 结算）" }; }
-			var max = mbCEYanlingHypnoMaxFor(lvl - 1);
-			var target = Math.max(0, max - 10);
-			var before = dev.time;
-			dev.time = target;
-			mbCEYanlingTrace("hypno_cd", { time: before, max: max }, { time: target });
-			return { ok: true, msg: "催眠 cd 已重置（" + before + " → " + target + "，阈值 " + max + "-10；下次找格威岚即可继续）" };
+			var caps = mbCEYanlingHypnoCaps(V);
+			var dg = V.daily && V.daily.gwylan;
+			var daily = !!(dg && dg.hypnosis);
+			if (!caps.length && !daily) {
+				return { ok: true, msg: "催眠冷却本来就没在挡（每日未设、计时均未过半），无需重置" };
+			}
+			var before = { daily: daily, timers: {} };
+			var after = { daily: false, timers: {} };
+			var parts = [];
+			if (daily) {
+				dg.hypnosis = false;
+				parts.push("每日次数已清");
+			}
+			caps.forEach(function (c) {
+				V.hypnosisTimers[c.key].time = c.cap;
+				before.timers[c.key] = c.time;
+				after.timers[c.key] = c.cap;
+				parts.push(c.key + " " + c.time + "→" + c.cap);
+			});
+			mbCEYanlingTrace("hypno_cd", before, after);
+			return { ok: true, msg: "催眠冷却已重置（" + parts.join("；") + "）；回商店刷新对话即可继续" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 	function mbCEYanlingHypnoDaily() {
@@ -17168,9 +17187,10 @@ function renderYanlingQuick(parent) {
 		var gTxt = "读取失败";
 		try {
 			var Vs = getV();
-			gTxt = "故事 " + mbCEYanlingGwTalkText(Vs) + " ｜ " + mbCEYanlingGwRitualText(Vs) + " ｜ 委托：" + mbCEYanlingGwRequestText(Vs) + " ｜ " + mbCEYanlingGwPetBedText(Vs) + " ｜ 看海 " + mbCEYanlingGwSeaText(Vs) + " / 亲密 " + mbCEYanlingGwSexText(Vs) + " ｜ 街机 " + mbCEYanlingGwArcText(Vs) + " ｜ 催眠cd " + mbCEYanlingGwCdText(Vs) + " ｜ 项圈：" + mbCEYanlingGwCollarText(Vs);
+			gTxt = "故事 " + mbCEYanlingGwTalkText(Vs) + " ｜ " + mbCEYanlingGwRitualText(Vs) + " ｜ 委托：" + mbCEYanlingGwRequestText(Vs) + " ｜ " + mbCEYanlingGwPetBedText(Vs) + " ｜ 看海 " + mbCEYanlingGwSeaText(Vs) + " / 亲密 " + mbCEYanlingGwSexText(Vs) + " ｜ 街机 " + mbCEYanlingGwArcText(Vs) + " ｜ 催眠计时 " + mbCEYanlingGwCdText(Vs) + " ｜ 项圈：" + mbCEYanlingGwCollarText(Vs);
 		} catch (eS) { void eS; }
 		s13.appendChild(el("div", MCE_CLS.hint, "当前：" + gTxt));
+		s13.appendChild(el("div", MCE_CLS.hint, "剧情页的格威岚动作已收进本组：仪式→「无限仪式」；催眠→「重置催眠 cd」（所有计时桶压半程）；要求→「完成当前委托」；讲故事→「解除今日讲故事限制」。阶段 1-5 在阶段页「格威岚 · 阶段主线」。"));
 
 		s13.appendChild(el("div", MCE_CLS.hint, "▸ 今日对话"));
 		var s13g = mceBtnGrid(s13);
@@ -17192,7 +17212,7 @@ function renderYanlingQuick(parent) {
 
 		s13.appendChild(el("div", MCE_CLS.hint, "▸ 催眠"));
 		var s13h = mceBtnGrid(s13);
-		mbCEYanlingRenderBtn(s13h, "重置催眠 cd", "", mbCEYanlingHypnoCd, "$hypnosisTimers.devotion.time → 阶段满值-10（78554 阈值 + 169336 档位表）");
+		mbCEYanlingRenderBtn(s13h, "重置催眠 cd", "", mbCEYanlingHypnoCd, "清 $daily.gwylan.hypnosis（386337）+ 所有 $hypnosisTimers[*].time 压到 floor(max/2)（386427-386436 的「效果仍强」门槛）；只降不升，缺 max 的旧桶不动");
 		mbCEYanlingRenderBtn(s13h, "刷新当天催眠次数", "", mbCEYanlingHypnoDaily, "delete $daily.gwylan.hypnosis + $hypnosis_potency（386337 / 389060）");
 		mbCEYanlingRenderBtn(s13h, "清除好奇（催眠特质）", "mce-red", mbCEYanlingClearCuriosity, "delete $hypnosis_traits.devotion / $hypnosisTimers.devotion；其它催眠键不动");
 
@@ -17429,10 +17449,19 @@ function renderYanlingQuick(parent) {
 		return (typeof Vs.tenyclusPlayCount === "number") ? String(Vs.tenyclusPlayCount) : "0";
 	}
 
-	/* ⑬ 催眠冷却（原 SecGwylan 内联） */
+	/* ⑬ 催眠计时（原 SecGwylan 内联；v2.3.5 显示全部 phase，避免只看 devotion 误判） */
 	function mbCEYanlingGwCdText(Vs) {
-		var devS = Vs && Vs.hypnosisTimers && Vs.hypnosisTimers.devotion;
-		return (devS && typeof devS.time === "number") ? String(devS.time) : "—";
+		var tm = Vs && Vs.hypnosisTimers;
+		if (!tm || typeof tm !== "object") { return "—"; }
+		var out = [];
+		Object.keys(tm).forEach(function (k) {
+			var e = tm[k];
+			if (!e || typeof e.time !== "number") { return; }
+			var s = k + " " + e.time;
+			if (typeof e.max === "number") { s += "/" + e.max; }
+			out.push(s);
+		});
+		return out.length ? out.join(" / ") : "—";
 	}
 
 	/* ⑬ 项圈（原 SecGwylan 内联：name + 锁死/破损标记） */
@@ -21196,7 +21225,33 @@ function mbCERenderAveryKeep(sec) {
 			mbCEVanillaEconUiUndoGrid(body, redraw, [[MCE_GWYLAN_WAIT_KEY, "回退消失期"]]);
 		};
 		redraw();
+		mbCEGwylanStageLineRender(pane);
 		mbCEGwylanLoveRender(pane);
+	}
+	/* 阶段页区块：5 档 Talk Shop 阶段（v2.3.6 从剧情页迁入）。
+	   按钮复用 mbCEGwylanStagePlay：补足好感 + 写 stage=N-1 + 进店播放；播完由原版递增，
+	   离开商店后临时写值自动还原，不污染真实进度。 */
+	function mbCEGwylanStageLineRender(pane) {
+		if (!pane || typeof mbCEGwylanStageRows !== "function" || typeof mbCEGwylanStagePlay !== "function") { return; }
+		var body = mceNewGroup(pane, "格威岚 · 阶段主线", "5 档 Talk Shop 阶段 · 点按钮补足好感并进店播放，播完自动推进");
+		var redraw = function () {
+			mbCEVanillaEconUiClear(body);
+			var V = getV();
+			var stage = (V && V.gwylan && typeof V.gwylan.stage === "number") ? V.gwylan.stage : 0;
+			var info = (typeof mbCEGwylanLoveInfo === "function") ? mbCEGwylanLoveInfo() : { pct: 0, love: 0, total: 0 };
+			mbCEVanillaEconUiKv(body, [
+				["当前阶段", "stage=" + stage],
+				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"]
+			]);
+			var g = mceBtnGrid(body);
+			mbCEGwylanStageRows().forEach(function (row) {
+				mbCEVanillaEconUiBtn(g, row.cn, "好感 ≥" + row.pct + "% 时进 Gwylan Talk Shop 播放；会临时补足 $gwylanTalked 并把 stage 写为 " + (row.stage - 1) + "，离开商店后自动还原", function () {
+					mbCEVanillaEconUiRun(mbCEGwylanStagePlay(row.stage), redraw);
+				});
+			});
+			body.appendChild(mceFoldHint("阶段 5 需 $gwylanSeen 含 yearning；缺失时拒绝，不伪造标记。播放会真实推进游戏内 stage；面板只在进店前临时补值，离开商店后还原。"));
+		};
+		redraw();
 	}
 	/* 阶段页区块：格威岚的爱意（游戏内显示「兴趣」）不是可直写数值，
 	   原版进段会按「已解锁森林套装 + 已讲套装」重算；这里给出真实来源与两条一键入口。 */

@@ -182,20 +182,22 @@
 			]
 		},
 		/* v2.2.8 格威岚阶段线：原版 5 档阶段全部内联在 Gwylan Talk Shop（进店按好感阈值自动播放并 stage++），
-		   没有独立 passage 名 → 只能「补足好感 + 写 stage=该阶段-1 + 进店」；播放会真实推进进度（与「一键完成」同类语义）。 */
+		   没有独立 passage 名 → 只能「补足好感 + 写 stage=该阶段-1 + 进店」；播放会真实推进进度（与「一键完成」同类语义）。
+		   v2.3.6：动作项加 surface 标记，剧情页不再渲染；阶段项在阶段页「格威岚 · 阶段主线」，
+		   仪式/催眠/要求在言灵页「格威岚 · 森林商店」。 */
 		"格威岚 Gwylan": {
 			intro: "5 档好感阶段（$gwylan.stage 0→5）+ 13 条支线直达（支线在下方场景区，点「直达触发」）",
 			items: [
-				{ key: "gwylan_stage_1", name: "阶段 1 · 修旧架子（≥10%）", type: "action", action: "gwylanStage1", note: "好感阈值 10%。会把 $gwylan.stage 写为 0 并补足好感，然后进入 Gwylan Talk Shop 播该段，播完 stage 升到 1" },
-				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", note: "好感阈值 25%。同上，播完 stage 升到 2" },
-				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", note: "好感阈值 50%。同上，播完 stage 升到 3" },
-				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", note: "好感阈值 75%。同上，播完 stage 升到 4" },
-				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
-				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
-				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；peace/slumber/devotion 等其它催眠效果不动" },
-				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
-				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
-				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
+				{ key: "gwylan_stage_1", name: "阶段 1 · 修旧架子（≥10%）", type: "action", action: "gwylanStage1", surface: "stage", note: "好感阈值 10%。会把 $gwylan.stage 写为 0 并补足好感，然后进入 Gwylan Talk Shop 播该段，播完 stage 升到 1" },
+				{ key: "gwylan_stage_2", name: "阶段 2 · 整理衣架（≥25%）", type: "action", action: "gwylanStage2", surface: "stage", note: "好感阈值 25%。同上，播完 stage 升到 2" },
+				{ key: "gwylan_stage_3", name: "阶段 3 · 书架后探头（≥50%）", type: "action", action: "gwylanStage3", surface: "stage", note: "好感阈值 50%。同上，播完 stage 升到 3" },
+				{ key: "gwylan_stage_4", name: "阶段 4 · 修藤蔓（≥75%）", type: "action", action: "gwylanStage4", surface: "stage", note: "好感阈值 75%。同上，播完 stage 升到 4" },
+				{ key: "gwylan_stage_5", name: "阶段 5 · 背后拥抱（100% + 已见 yearning）", type: "action", action: "gwylanStage5", surface: "stage", note: "阈值 100%，且需 $gwylanSeen 含 yearning；缺失时拒绝（不伪造标记，避免污染真实进度）" },
+				{ key: "gwylan_ritual_now", name: "跳过下一次仪式等待", type: "action", action: "gwylanRitualNow", surface: "yanling", note: "把 $gwylan.timer.ritual 清零；回商店后「还要等 N 天」立即变成可开始的仪式链接（不改写剧情完成标记）" },
+				{ key: "gwylan_hypno_now", name: "跳过催眠冷却（当天可再做）", type: "action", action: "gwylanHypnoNow", surface: "yanling", note: "清每日一次标记，并把幻觉（insight）计时压到半程以下；言灵页「重置催眠 cd」是全桶版本（所有计时压半程）" },
+				{ key: "gwylan_request_now", name: "直接完成格威岚的要求", type: "action", action: "gwylanRequestNow", surface: "yanling", note: "等价原版 <<gwylanRequestEnd>>：标记完成 + 次数 +1 + 同类要求 14 天内不再刷出；解除“先完成我的要求”对催眠/仪式服务的拦截" },
+				{ key: "gwylan_talk_now", name: "跳过今日讲故事限制", type: "action", action: "gwylanTalkNow", surface: "stage", note: "原版 $daily.gwylan.clothesTalk 满 3 件即锁到明天；清零计数并解除 enoughTalk，只当日有效，跨日自动恢复" },
+				{ key: "gwylan_love_max", name: "兴趣拉满（解锁特装 + 补全故事）", type: "action", action: "gwylanLoveMax", surface: "stage", note: "按原版 gwylanStatusCheck 公式：整套解锁森林特装 + 全部套装故事都讲过 → 爱意 100%；不直写 C.npc.Gwylan.love" }
 			]
 		}
 	};

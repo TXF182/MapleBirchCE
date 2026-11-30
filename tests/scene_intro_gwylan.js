@@ -203,6 +203,12 @@ assert(roleGw && roleGw.items.some(function (i) { return i.key === "gwylan_ritua
   "角色组已注册「跳过下一次仪式等待」");
 assert(roleGw && roleGw.items.some(function (i) { return i.key === "gwylan_hypno_now" && i.type === "action" && i.action === "gwylanHypnoNow"; }),
   "角色组已注册「跳过催眠冷却」");
+const gwStageItems = roleGw.items.filter(function (i) { return i.surface === "stage"; });
+const gwYanItems = roleGw.items.filter(function (i) { return i.surface === "yanling"; });
+assert(gwStageItems.length === 7, "格威岚剧情项中 7 项标记 surface=stage（5 档阶段 + 兴趣拉满 + 讲故事），实际 " + gwStageItems.length);
+assert(gwYanItems.length === 3, "格威岚剧情项中 3 项标记 surface=yanling（仪式 / 催眠 / 要求），实际 " + gwYanItems.length);
+assert(roleGw.items.every(function (i) { return i.surface === "stage" || i.surface === "yanling"; }),
+  "格威岚所有剧情动作都标记了归属页，不再留在剧情页");
 
 V.gwylan = { stage: 0, wary: 0, progress: 3, timer: { ritual: 123456789, sample: 42 } };
 let skip = api.gwylanRitualSkip();

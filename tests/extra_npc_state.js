@@ -192,6 +192,9 @@ const gPane = document.createElement("div");
 document.body.appendChild(gPane);
 api.stageExtras(gPane, "Gwylan");
 assert(gPane.textContent.indexOf("格威岚 · 消失期") !== -1, "Gwylan 卡片出现消失期块");
+assert(gPane.textContent.indexOf("格威岚 · 阶段主线") !== -1, "Gwylan 卡片出现阶段主线块（5 档按钮从剧情页迁入）");
+const gwStageLineBtns = Array.prototype.slice.call(gPane.querySelectorAll("button")).filter(function (b) { return /^阶段 [1-5] · /.test(b.textContent); });
+assert(gwStageLineBtns.length === 5, "Gwylan 卡片阶段主线含 5 个阶段按钮（实际 " + gwStageLineBtns.length + "）");
 const skipBtn = Array.prototype.slice.call(gPane.querySelectorAll("button")).filter(function (b) { return b.textContent === "跳过消失期"; })[0];
 assert(!!skipBtn, "找到「跳过消失期」按钮");
 if (skipBtn) {
