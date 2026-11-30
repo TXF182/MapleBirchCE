@@ -102,17 +102,37 @@
 		return (hit && hit.slot === slot) ? hit.item : null;
 	}
 
+	/* 修复：模板来自 plant top / plant skirt，clone 会连 ModI18N 的 cn_name_cap / cn_name / description
+	   一起带过来，衣柜与装备详情会把枝叶装显示成「植物胸衣」并沿用植物装的描述。统一在合成项上覆盖，
+	   新注入与旧存档里已存在的枝叶项都走这里。 */
+	function mbCEYanlingLeafLabel(item) {
+		if (!item || (item.name !== MB_CE_LEAF_UP && item.name !== MB_CE_LEAF_LO)) { return false; }
+		/* 只改 CE 自己合成的枝叶项；第三方模组自带的 leaf shirt / leaf skirt 不动 */
+		if (item.modder !== "MapleBirchCE" && item.mbCE_leafSynth !== 1) { return false; }
+		var meta = item.name === MB_CE_LEAF_UP
+			? { n: "枝叶上衣", d: "几片宽大的叶子编成的上衣，几乎起不到保暖作用。" }
+			: { n: "枝叶下衣", d: "一圈宽大的叶子编成的下衣，几乎起不到保暖作用。" };
+		var changed = item.cn_name_cap !== meta.n || item.cn_name !== meta.n || item.description !== meta.d;
+		item.cn_name_cap = meta.n;
+		item.cn_name = meta.n;
+		item.description = meta.d;
+		return changed;
+	}
+
 	function mbCEYanlingLeafInject(slot, name, variableIgnore, preferred) {
 		var s = mbCEYanlingSetupObj();
 		if (!s || !s.clothes || !Array.isArray(s.clothes[slot])) { return null; }
 		var hit = mbCEYanlingClothFind(name);
-		if (hit) { return hit.item; }
+		if (hit) { mbCEYanlingLeafLabel(hit.item); return hit.item; }
 		var tpl = mbCEYanlingLeafTemplate(slot, preferred);
 		if (!tpl) { return null; }
 		var item = mbCEYanlingDeep(tpl);
 		if (!item) { return null; }
 		item.name = name;
 		item.name_cap = name.charAt(0).toUpperCase() + name.slice(1);
+		item.modder = "MapleBirchCE";
+		item.mbCE_leafSynth = 1;
+		mbCEYanlingLeafLabel(item);
 		/* v2.2.8 立绘修复（原版 HTML 实证）：
 		   genlayer_clothing_breasts(99546) / clothing_main(99323) 的图路径 = img/clothes/<slot>/<setup.variable>/<图>.png，
 		   DoL 官方没有 leafshirt/leafskirt 目录（全 game 目录 *leaf* 命中 0），自带 variable 必然 404 → 只剩文字穿在身上。

@@ -25,9 +25,12 @@
 	function mbCEYanlingLeafFixOne(slot, item, made) {
 		if (!item || typeof item !== "object") { return false; }
 		if (item.name !== MB_CE_LEAF_UP && item.name !== MB_CE_LEAF_LO) { return false; }
+		/* 只修 CE 自己合成的枝叶项；第三方模组自带的 leaf 衣物不碰 */
+		if (item.modder !== "MapleBirchCE" && item.mbCE_leafSynth !== 1) { return false; }
+		var labelChanged = mbCEYanlingLeafLabel(item);
 		var idx = mbCEYanlingLeafFindIndex(slot, item, made);
-		if (idx < 0) { return false; }
-		var changed = false;
+		if (idx < 0) { return labelChanged; }
+		var changed = labelChanged;
 		if (item.index !== idx) { item.index = idx; changed = true; }
 		if (item.modder !== "MapleBirchCE") { item.modder = "MapleBirchCE"; changed = true; }
 		return changed;

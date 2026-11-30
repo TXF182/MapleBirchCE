@@ -138,7 +138,7 @@ function mbCERenderLurker(pane) {
 	if (!pane) { return; }
 	mbCELurkerEnsureTimer();
 	var st = mbCELurkerState();
-	var sec = mceNewSec(pane, 9, "潜伏者", "原版上限来自 twee 门控（不是数值上限）：捕捉 `$farm_stage gte 10 and $lurkers_held lt 1`（5 处）、存冰箱 `$lurkers_held gte 1 and $hookah.lurkers lt 5`、冰箱文案只映射 1–5。CE 在 SugarCube 启动前改这些 passage 文本（不动磁盘上的任何模组包），手持与冰箱都可累积到任意只。改法为「等长替换」（右补空格，字符总数不变）——汉化包按字符偏移逐条匹配译文，长度一变就会整段落回英文（v2.0.4 修复）。汉化在场时冰箱 switch 原文保留（>5 只原版文案显示 no，真实数量看本面板数值），否则改写成真实数值。未命中时可用下方「自动搬运」保底：手上常空，等价无限次捕捉。");
+	var sec = mceNewSec(pane, 9, "潜伏者", "原版上限来自 twee 门控（手持 1、冰箱 5）。CE 启动前等长替换 passage 文本，手持与冰箱可无限累积；汉化在场时冰箱文案保留原文，真实数量看本面板。补丁未命中可用「自动搬运」保底。");
 	if (!st.ok) { sec.appendChild(el("div", MCE_CLS.err, st.message)); return; }
 	var rows = [
 		{ path: "lurkers_held", name: "手持潜伏者（无上限）", cur: st.held, note: "原版 ≥1 即不再出网；解限后不再受限" },

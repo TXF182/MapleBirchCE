@@ -252,7 +252,7 @@ function mbCELockSource(path) {
 function mbCERenderLock(pane) {
 	if (!pane) { return; }
 	mbCELockEnsureTimer(); /* 开面板兜底：读档后已有锁定向时恢复写回 */
-	var sec = mceNewSec(pane, 8, "数值固定", "锁定后每 1 秒强制写回目标值，直到手动取消；锁定表存于存档 V.mbCE_lock，读档自动恢复。预设为模组实证键：渡鸦转化未戴羽毛项链会每日衰减、天使无三位一体成长点会减少、堕天使每日纯洁流失、亡灵诅咒每秒扣 Psyche/涨压力——锁目标值即可防这些机制改值。注意软上限：意志/体能/容貌等属性在原版受 $willpowermax / $physiquemax / $beautymax 约束（游戏每次结算走 Math.clamp 钳到上限），锁超过上限的值会被拉回；要真突破上限，把对应 *max 键一起锁定。");
+	var sec = mceNewSec(pane, 8, "数值固定", "锁定后每秒写回目标值，锁定表存存档。预设覆盖渡鸦 / 天使 / 堕天使 / 亡灵等衰减机制。意志 / 体能 / 容貌受 *max 钳制，要突破请同时锁定对应 *max。");
 	var Vg = getV();
 	var presetPaths = {};
 	MB_CE_LOCK_PRESETS.forEach(function (p) { presetPaths[p.path] = true; });

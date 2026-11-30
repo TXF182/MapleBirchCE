@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.9";
+	var MCE_VERSION = "2.3.10";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -11717,7 +11717,7 @@ function mbCERenderBailey(pane) {
 	if (!pane) { return; }
 	var on = baileyKeepState().on;
 	var sec = mceNewSec(pane, 0, "贝利扣押拦截（欠租不搬衣物家具）",
-		"原版 0.5.12.13：`$renttime lte -21` 且当前无扣押记录时，贝利会把衣柜里「能在服装店重新买到」的衣物与卧室非初始家具搬走，给 7 天赎回期，超期典当。本项开启后原版清单恒为空（widget 的 0 件分支本就走正常催租），因此不搬东西、不产生扣押记录；已扣押的旧记录与其他租金线不受影响。安装包不含游戏本体，需 0.5.12.13+ 才生效。");
+		"开启后欠租不再搬走衣物与家具，仍正常催租；已扣押旧记录按原版赎回。需 0.5.12.13+。");
 	var row = el("div", MCE_CLS.row);
 	var sw = el("button", on ? "mce-btn mce-gold" : MCE_CLS.btn, on ? "不扣押：开" : "不扣押：关");
 	sw.type = "button";
@@ -11992,7 +11992,7 @@ function mbCELockSource(path) {
 function mbCERenderLock(pane) {
 	if (!pane) { return; }
 	mbCELockEnsureTimer(); /* 开面板兜底：读档后已有锁定向时恢复写回 */
-	var sec = mceNewSec(pane, 8, "数值固定", "锁定后每 1 秒强制写回目标值，直到手动取消；锁定表存于存档 V.mbCE_lock，读档自动恢复。预设为模组实证键：渡鸦转化未戴羽毛项链会每日衰减、天使无三位一体成长点会减少、堕天使每日纯洁流失、亡灵诅咒每秒扣 Psyche/涨压力——锁目标值即可防这些机制改值。注意软上限：意志/体能/容貌等属性在原版受 $willpowermax / $physiquemax / $beautymax 约束（游戏每次结算走 Math.clamp 钳到上限），锁超过上限的值会被拉回；要真突破上限，把对应 *max 键一起锁定。");
+	var sec = mceNewSec(pane, 8, "数值固定", "锁定后每秒写回目标值，锁定表存存档。预设覆盖渡鸦 / 天使 / 堕天使 / 亡灵等衰减机制。意志 / 体能 / 容貌受 *max 钳制，要突破请同时锁定对应 *max。");
 	var Vg = getV();
 	var presetPaths = {};
 	MB_CE_LOCK_PRESETS.forEach(function (p) { presetPaths[p.path] = true; });
@@ -12248,7 +12248,7 @@ function mbCERenderLurker(pane) {
 	if (!pane) { return; }
 	mbCELurkerEnsureTimer();
 	var st = mbCELurkerState();
-	var sec = mceNewSec(pane, 9, "潜伏者", "原版上限来自 twee 门控（不是数值上限）：捕捉 `$farm_stage gte 10 and $lurkers_held lt 1`（5 处）、存冰箱 `$lurkers_held gte 1 and $hookah.lurkers lt 5`、冰箱文案只映射 1–5。CE 在 SugarCube 启动前改这些 passage 文本（不动磁盘上的任何模组包），手持与冰箱都可累积到任意只。改法为「等长替换」（右补空格，字符总数不变）——汉化包按字符偏移逐条匹配译文，长度一变就会整段落回英文（v2.0.4 修复）。汉化在场时冰箱 switch 原文保留（>5 只原版文案显示 no，真实数量看本面板数值），否则改写成真实数值。未命中时可用下方「自动搬运」保底：手上常空，等价无限次捕捉。");
+	var sec = mceNewSec(pane, 9, "潜伏者", "原版上限来自 twee 门控（手持 1、冰箱 5）。CE 启动前等长替换 passage 文本，手持与冰箱可无限累积；汉化在场时冰箱文案保留原文，真实数量看本面板。补丁未命中可用「自动搬运」保底。");
 	if (!st.ok) { sec.appendChild(el("div", MCE_CLS.err, st.message)); return; }
 	var rows = [
 		{ path: "lurkers_held", name: "手持潜伏者（无上限）", cur: st.held, note: "原版 ≥1 即不再出网；解限后不再受限" },
@@ -16339,17 +16339,37 @@ function hookUnfreezePlayerStats() {
 		return (hit && hit.slot === slot) ? hit.item : null;
 	}
 
+	/* 修复：模板来自 plant top / plant skirt，clone 会连 ModI18N 的 cn_name_cap / cn_name / description
+	   一起带过来，衣柜与装备详情会把枝叶装显示成「植物胸衣」并沿用植物装的描述。统一在合成项上覆盖，
+	   新注入与旧存档里已存在的枝叶项都走这里。 */
+	function mbCEYanlingLeafLabel(item) {
+		if (!item || (item.name !== MB_CE_LEAF_UP && item.name !== MB_CE_LEAF_LO)) { return false; }
+		/* 只改 CE 自己合成的枝叶项；第三方模组自带的 leaf shirt / leaf skirt 不动 */
+		if (item.modder !== "MapleBirchCE" && item.mbCE_leafSynth !== 1) { return false; }
+		var meta = item.name === MB_CE_LEAF_UP
+			? { n: "枝叶上衣", d: "几片宽大的叶子编成的上衣，几乎起不到保暖作用。" }
+			: { n: "枝叶下衣", d: "一圈宽大的叶子编成的下衣，几乎起不到保暖作用。" };
+		var changed = item.cn_name_cap !== meta.n || item.cn_name !== meta.n || item.description !== meta.d;
+		item.cn_name_cap = meta.n;
+		item.cn_name = meta.n;
+		item.description = meta.d;
+		return changed;
+	}
+
 	function mbCEYanlingLeafInject(slot, name, variableIgnore, preferred) {
 		var s = mbCEYanlingSetupObj();
 		if (!s || !s.clothes || !Array.isArray(s.clothes[slot])) { return null; }
 		var hit = mbCEYanlingClothFind(name);
-		if (hit) { return hit.item; }
+		if (hit) { mbCEYanlingLeafLabel(hit.item); return hit.item; }
 		var tpl = mbCEYanlingLeafTemplate(slot, preferred);
 		if (!tpl) { return null; }
 		var item = mbCEYanlingDeep(tpl);
 		if (!item) { return null; }
 		item.name = name;
 		item.name_cap = name.charAt(0).toUpperCase() + name.slice(1);
+		item.modder = "MapleBirchCE";
+		item.mbCE_leafSynth = 1;
+		mbCEYanlingLeafLabel(item);
 		/* v2.2.8 立绘修复（原版 HTML 实证）：
 		   genlayer_clothing_breasts(99546) / clothing_main(99323) 的图路径 = img/clothes/<slot>/<setup.variable>/<图>.png，
 		   DoL 官方没有 leafshirt/leafskirt 目录（全 game 目录 *leaf* 命中 0），自带 variable 必然 404 → 只剩文字穿在身上。
@@ -16580,9 +16600,12 @@ function hookUnfreezePlayerStats() {
 	function mbCEYanlingLeafFixOne(slot, item, made) {
 		if (!item || typeof item !== "object") { return false; }
 		if (item.name !== MB_CE_LEAF_UP && item.name !== MB_CE_LEAF_LO) { return false; }
+		/* 只修 CE 自己合成的枝叶项；第三方模组自带的 leaf 衣物不碰 */
+		if (item.modder !== "MapleBirchCE" && item.mbCE_leafSynth !== 1) { return false; }
+		var labelChanged = mbCEYanlingLeafLabel(item);
 		var idx = mbCEYanlingLeafFindIndex(slot, item, made);
-		if (idx < 0) { return false; }
-		var changed = false;
+		if (idx < 0) { return labelChanged; }
+		var changed = labelChanged;
 		if (item.index !== idx) { item.index = idx; changed = true; }
 		if (item.modder !== "MapleBirchCE") { item.modder = "MapleBirchCE"; changed = true; }
 		return changed;
@@ -17094,7 +17117,7 @@ function renderYanlingQuick(parent) {
 	/* ① 核心：无性别着装 */
 	function mbCEYanlingSecCrossdress(g, ctx) {
 		var st = ctx.st, V = ctx.V, hooked = ctx.hooked;
-		var s1 = mceNewSec(g, 1, "无视着装性别", "开启后 NPC 不再按服装标注性别判定异装：穿异性服装不触发异装判定、不涨异装癖、不产生学校异装名声，换衣间也不再出现「naughty」类文案。判定在 JS 层覆盖 isCrossdressing()，$crossdressing 恒为 0，版本升级不会像文本替换那样静默失效。");
+		var s1 = mceNewSec(g, 1, "无视着装性别", "开启后不再按服装性别判定异装：不触发异装判定、不涨异装癖、不产生学校异装名声。运行期覆盖 isCrossdressing()，版本升级不失效。");
 		mbCEYanlingRenderStatus(s1, st && st.noCross, "已开启", "未开启");
 		var row1 = el("div", MCE_CLS.row);
 		var b1 = el("button", "mce-btn " + (st && st.noCross ? "mce-red" : MCE_CLS.gold), st && st.noCross ? "关闭（恢复原版判定）" : "开启");
@@ -17113,7 +17136,7 @@ function renderYanlingQuick(parent) {
 	/* ② 异装癖（crossdresser 特质） */
 	function mbCEYanlingSecTrait(g, ctx) {
 		var st = ctx.st, V = ctx.V;
-		var s2 = mceNewSec(g, 2, "异装癖压制", "异装癖累积点在异装分支内（243201-243208：$crossdressingTrait 满 100 → 背景特质 crossdresser）。开启「无视着装性别」后不再累积；本组额外把存量进度与已获得的特质清掉，并可按秒压制（读档后同样生效）。");
+		var s2 = mceNewSec(g, 2, "异装癖压制", "异装癖进度满 100 会获得 crossdresser 特质。本组可清空进度、移除特质，并可每秒压制（读档后仍生效）。");
 		var hasTrait = mbCEYanlingHasCrossTrait(V);
 		var tRow = el("div", MCE_CLS.row);
 		tRow.appendChild(el("span", MCE_CLS.rowLbl, "当前：进度 " + (V && typeof V.crossdressingTrait === "number" ? String(V.crossdressingTrait) : "0") + "/100，特质 "));
@@ -17137,7 +17160,7 @@ function renderYanlingQuick(parent) {
 	/* ③ 负面名声清零 */
 	function mbCEYanlingSecFame(g, ctx) {
 		var V = ctx.V;
-		var s3 = mceNewSec(g, 3, "负面名声清零", "学校名声仅 crossdress / herm 两键（schoolrep 346656-346682）；城镇名声取 V.fame 负面 8 项（sex / prostitution / rape / bestiality / pregnancy / impreg / exhibitionism / pimp），并同步删除 V.fameDecay / V.fameDecayTimer 的衰减队列项，避免清零后又被队列改回。正面项（scrap / good / business / social / model）由「一键拉满：正面名声」按钮单独拉满到 2000（290894-290895 clamp 与 306924-306928 numberStepper max 双实证）；怀孕名声另有独立按钮，因为它的上限不是 2000，而是 clamp(总生育,1,8)*250 —— 只写名声会被 famepregnancy / fameclamp 当场压回，必须先抬 sexStats.vagina.pregnancy.totalBirthEvents。");
+		var s3 = mceNewSec(g, 3, "负面名声清零", "清零学校 crossdress / herm 与城镇 8 项负面名声，并删除衰减队列。正面名声、怀孕名声有独立按钮；怀孕上限随生育次数变化，需先抬上限。");
 		var schTxt = "—";
 		try {
 			if (V && V.schoolrep && typeof V.schoolrep === "object") {
@@ -17167,7 +17190,7 @@ function renderYanlingQuick(parent) {
 	/* ⑩ 枝叶变装（v2.1.8 玩家实测诉求：衣柜没有枝叶上衣和裙子、没得卖、「枝叶衣服没法进柜子」） */
 	function mbCEYanlingSecLeaf(g, ctx) {
 		void ctx;
-		var s10 = mceNewSec(g, 10, "枝叶变装", "把当前上/下装换成原版 leaf shirt + leaf skirt（植物人 NPC 的枝叶上衣 / 枝叶裙，玩家侧无任何售卖渠道，所以衣柜与商店里永远刷不出来 —— 这是「衣柜又没有枝叶上衣和裙子」「没有卖的」「枝叶衣服没法进柜子」三句抱怨的共同成因）。被替换下来的原衣会逐件复制进衣柜，之后点「还原」把原衣换回身上并从衣柜回收那份副本。外套层（over_upper / over_lower）会一起收进衣柜：只换上/下装时外套会把枝叶完全遮住，看起来就像没生效。枝叶本体同时放一份进衣柜，以后不点本按钮也能直接从衣柜面板再穿。穿诅咒衣物时拒绝变装（原版禁止脱下）。");
+		var s10 = mceNewSec(g, 10, "枝叶变装", "把上/下装换成枝叶上衣 / 枝叶下衣，原衣进衣柜，可一键还原；枝叶装也会放一份进衣柜，之后可直接再穿。外套层会一并收起，避免遮住枝叶。穿诅咒衣物时拒绝变装。");
 		var leafTxt = mbCEYanlingLeafStatusText();
 		s10.appendChild(el("div", MCE_CLS.hint, "当前躯干槽：" + leafTxt[0]));
 		s10.appendChild(el("div", MCE_CLS.hint, "变装状态：" + leafTxt[1]));
@@ -17179,7 +17202,7 @@ function renderYanlingQuick(parent) {
 	/* ④ 身体与衣物（对照 CheatExtend 1.1.3「快捷言灵」补入；v2.0.2 拆出 ⑤ 精神与体液） */
 	function mbCEYanlingSecCloth(g, ctx) {
 		void ctx;
-		var s4 = mceNewSec(g, 4, "身体与衣物", "一键烘干：$upperwet / $lowerwet / $underupperwet / $underlowerwet（原版初始化 182261-182267，debug 直写 60670-60682）。衣物加固：$worn.{upper,lower,under_upper,under_lower}.integrity 按该件 integrity_max 写满（上限取自 clothingData(slot,item,\"integrity_max\")，163772；不照抄 CE 的 +1000，避免超上限导致耐久显示破表）。");
+		var s4 = mceNewSec(g, 4, "身体与衣物", "一键烘干 4 项衣物湿度；衣物加固按各件 integrity_max 回满耐久，不会超上限。");
 		var wetTxt = "—", durTxt = "—";
 		try {
 			var Vw = getV();
@@ -17205,7 +17228,7 @@ function renderYanlingQuick(parent) {
 	/* ⑤ 精神与体液（v2.0.2 从「身体与衣物」拆出：这两项不碰衣物，混在一起让玩家以为都是衣服相关） */
 	function mbCEYanlingSecMind(g, ctx) {
 		void ctx;
-		var s5 = mceNewSec(g, 5, "精神与体液", "精液补满：$semen_volume 是容量、$semen_amount 是当前量（183097-183101 默认 90），写入时容量抬到 $semen_max、当前量同步写满（原版满判据 amount >= volume，104935）。精神恢复：$control 拉满 1000（59989 的原版初值 0，不是上限）、$hallucinogen 归零（182681）。");
+		var s5 = mceNewSec(g, 5, "精神与体液", "精液容量抬到上限并补满；精神恢复把 control 拉满 1000、hallucinogen 清零。");
 		var s5g = mceBtnGrid(s5);
 		mbCEYanlingRenderBtn(s5g, "精液补满", MCE_CLS.gold, mbCEYanlingSemen, "容量（$semen_volume）抬到 $semen_max、当前量（$semen_amount）同步写满——原版满判据是 amount >= volume（L104935），旧写法只到「半满」");
 		mbCEYanlingRenderBtn(s5g, "精神恢复（控制拉满 + 幻觉清零）", MCE_CLS.gold, mbCEYanlingMind, "$control=1000、$hallucinogen=0");
@@ -17214,7 +17237,7 @@ function renderYanlingQuick(parent) {
 	/* ⑥ 数值快补 */
 	function mbCEYanlingSecStats(g, ctx) {
 		void ctx;
-		var s6 = mceNewSec(g, 6, "数值快补", "补 CE 快速面板没有入口的原版数值：施虐 / 受虐（$sadism / $masochism，钳制 0-1000，290866）、奶量（$milk_volume / $milk_max，每日钳到 [24, milk_max]，290800）、成就限制（$feats.locked 原版是布尔 true=锁定）、罗宾存款（$robinmoney）、艾弗里约会（$averydate is 1 且 21 点前，308105）、校长办公室密码（$headpasswordknown）、种子（window.unlockAllSeeds，76431）、农田（$farm.clearing=0 见 305874 / $fertiliser.current ++ 见 105354）。");
+		var s6 = mceNewSec(g, 6, "数值快补", "补齐快速面板没有入口的原版数值：施虐 / 受虐、奶量、成就限制、罗宾存款、艾弗里约会、校长密码、种子、农田。");
 		var s6g = mceBtnGrid(s6);
 		mbCEYanlingRenderBtn(s6g, "施虐 / 受虐拉满（1000）", MCE_CLS.gold, mbCEYanlingSadism, "$sadism / $masochism = 1000");
 		mbCEYanlingRenderBtn(s6g, "奶量补满（上限 6000）", MCE_CLS.gold, mbCEYanlingMilk, "milk_max 归一到原版合法档 6000（3000/6000 两档），milk_volume 与 milk_amount 一起写满，避开每日 clamp 与「不满」假象");
@@ -17229,7 +17252,7 @@ function renderYanlingQuick(parent) {
 	/* ⑦ 天气 */
 	function mbCEYanlingSecWeather(g, ctx) {
 		void ctx;
-		var s7 = mceNewSec(g, 7, "天气", "0.5 起天气迁到 $weatherObj，旧 $weather 只在旧档迁移分支读一次随即 unset（190009-190032）——老式写 $weather=\"rain\" 在本版完全无效（CE 的「祈雨术」即此条）。本页直调原版 window.setWeather(type, true)（定义 87136-87167），合法类型表 85185-85407 共 7 档，此处全给（雨 / 雪由气温决定，不单列）。");
+		var s7 = mceNewSec(g, 7, "天气", "直调原版 setWeather() 切换 7 种天气；雨 / 雪由气温自动决定，不单列。");
 		var s7g = mceBtnGrid(s7);
 		["clear", "lightClouds", "heavyClouds", "lightPrecipitation", "heavyPrecipitation", "storm", "thunderstorm"].forEach(function (wt) {
 			mbCEYanlingRenderBtn(s7g, "切到「" + mbCEYanlingWeatherMap[wt] + "」", "", function () { return mbCEYanlingWeather(wt); }, "setWeather(\"" + wt + "\", true)");
@@ -17239,7 +17262,7 @@ function renderYanlingQuick(parent) {
 	/* ⑧ 角色放逐 */
 	function mbCEYanlingSecBanish(g, ctx) {
 		void ctx;
-		var s8 = mceNewSec(g, 8, "角色放逐", "原版「放逐」不是通用机制：跨角色只有格威岚走 scorned 线（Gwylan Ritual Sex Scorned 402967-402970 = state=scorned + 当日进度锁 + 9 天倒计时；到期由 78390-78393 自动 delete timer 恢复），凯拉尔 / 惠特尼 的「离场」在原版是 state 切换（prison / dungeon）。顺手核实：CheatExtend 1.1.3 全目录 grep「放逐 / banish / exile / 驱逐」零命中——本组口径来自原版，不是照抄 CE。");
+		var s8 = mceNewSec(g, 8, "角色放逐", "格威岚走原版 scorned 线（9 天）；凯拉尔 / 惠特尼只切换 state（监狱 / 地牢），不伪造剧情进度。");
 		var npcTxt = "—";
 		try {
 			var statList = [];
@@ -17263,7 +17286,7 @@ function renderYanlingQuick(parent) {
 	/* ⑨ 监狱庇护（v2.0.3 新增：原 $prison.protection 是枚举字符串，数字档位在半失效，见上方 mbCEYanlingPrisonProtect 注释） */
 	function mbCEYanlingSecPrison(g, ctx) {
 		var V = ctx.V;
-		var s9 = mceNewSec(g, 9, "监狱庇护", "原版 $prison.protection **不是数字**：657114 等 14 处 `set to \"scarred\"`，650845 / 651145 / 658072 用 `is \"scarred\"` / `is \"tattooed\"` 判定（is 等价 ===），654586 用 `!$prison.protection` 判空。所以只有「有某种庇护 / 无庇护」两态——写 scarred 或 tattooed 都等价屏蔽狱中 attention 事件，只是走不同狱友的早餐 / 午餐分支。");
+		var s9 = mceNewSec(g, 9, "监狱庇护", "原版监狱庇护只有「有 / 无」两态：疤痕或纹身狱友分支。写入对应值可屏蔽狱中 attention 事件；清除则恢复随机遭遇。");
 		var protTxt = "—";
 		try {
 			var pv = (V && V.prison) ? V.prison.protection : undefined;
@@ -17282,7 +17305,7 @@ function renderYanlingQuick(parent) {
 	   原版取证行号：414843-414859 / 141655 / 532472 / 414891 / 405614 / 392995-393061 / 345281-345282 / 78554 / 169336 / 384348 / 414728 / 405620 / 392612 / 415091 / 169245 / 169373 / 198062-198065 / 198496。 */
 	function mbCEYanlingSecGwylan(g, ctx) {
 		void ctx;
-		var s13 = mceNewSec(g, 13, "格威岚 · 森林商店", "按主题收拢的格威岚全功能组：今日对话 / 仪式与委托 / 计数与渴望 / 催眠 / 项圈。每按钮 hint 标原版行号；只在原版键已存在的档上写，未开线明确拒绝。");
+		var s13 = mceNewSec(g, 13, "格威岚 · 森林商店", "格威岚全功能：今日对话 / 仪式与委托 / 计数与渴望 / 催眠 / 项圈。只在原版键已存在时写入，未开线会拒绝。");
 		var gTxt = "读取失败";
 		try {
 			var Vs = getV();
@@ -17324,7 +17347,7 @@ function renderYanlingQuick(parent) {
 	/* ⑭ 绝望轮回 · 结局与成就（与格威岚无关，独立成块） */
 	function mbCEYanlingSecEndings(g, ctx) {
 		void ctx;
-		var s14 = mceNewSec(g, 14, "绝望轮回 · 结局与成就", "贴吧 90L：$hcEndings 七项 A-F/S（画廊 309419 显示 x/7）+ Trials of Faith 成就（定义 103326，授予点 621081）。成就在作弊模式下被原版 earnFeat 门控（104773），故按 CE 既有先例直写 V.feats.currentSave。只补结局与成就，不伪造轮回进度键。");
+		var s14 = mceNewSec(g, 14, "绝望轮回 · 结局与成就", "补齐 7 个绝望轮回结局与 Trials of Faith 成就；只写结局 / 成就，不伪造轮回进度。");
 		var endTxt = "读取失败";
 		try {
 			var Ve = getV();
@@ -17342,7 +17365,7 @@ function renderYanlingQuick(parent) {
 	/* ⑪ 艾弗里办公室（补）（v2.1.16：玩家给的 SugarCube setter 片段落地为按钮 + 撤销） */
 	function mbCEYanlingSecAvery(g, ctx) {
 		void ctx;
-		var s11 = mceNewSec(g, 11, "艾弗里办公室（补）", "等价于原版信件交付线结尾的 `<<set $averySeen.pushUnique(\"office\")>>`（791859）：补上「办公室」标记后，办公室板块（623696 / 623857）直接出现「艾弗里 · 个人助理」打工入口，Avery 排班（71279-71280）也把他算作可打工对象。仍不伪造的部分：Avery 必须已登场（71275 首行判 init）、未被驱逐、且艾弗里未受伤（$avery_injury 为真时入口不出现）。重复点击不会累积（原版是 pushUnique，不是 concat 追加）。");
+		var s11 = mceNewSec(g, 11, "艾弗里办公室（补）", "补上 averySeen 的 office 标记，解锁办公室「个人助理」打工入口；不伪造登场、未驱逐、未受伤等前置。重复点击不累积。");
 		var avState = "未开通", avNpc = "无槽位";
 		try {
 			var Va = getV();
@@ -17362,7 +17385,7 @@ function renderYanlingQuick(parent) {
 	/* ⑫ 作弊模式（无副作用开启） */
 	function mbCEYanlingSecCheat(g, ctx) {
 		void ctx;
-		var s12 = mceNewSec(g, 12, "作弊模式", "原版作弊总开关：开启后选项页出现作弊面板、特殊衣物走作弊解锁分支。本页按「无副作用」开启——只写 $cheatsEnabled，不碰 $feats.locked，并给 earnFeat / earnHourlyFeats 装豁免钩子（原版这两处在 $cheatsEnabled===true 时直接 return，是成就被禁的唯一原因）；原版三处 `<<set $feats.locked to true>>`（新角色页 19883946 / 旧档迁移 19994082 / 选项页退出链 28096917）由每次换页自动复原，实机不会再出现「成就已锁」。关闭按钮按留痕还原。旧档兼容键 $cheatdisable 已被原版迁移逻辑读取即删，本页不写它。");
+		var s12 = mceNewSec(g, 12, "作弊模式", "开启原版作弊面板与特殊衣物解锁，但不锁成就：只写 cheatsEnabled，并给 earnFeat 装豁免钩子。关闭按留痕还原。");
 		var chState = "未开启", chFeats = "—";
 		try {
 			var Vc = getV();
@@ -17388,7 +17411,7 @@ function renderYanlingQuick(parent) {
 		sInfo.appendChild(sInfoh);
 		var sInfobody = el("div", "mce-foldbox");
 		sInfobody.setAttribute("data-open", "0");
-		var sInfotoggle = el("div", "mce-hint mce-fold", "① 只拦「服装性别」链；② 压力循环不受影响；③ 不依赖原版文案，仅依赖 6 个变量键；④ 全部动作按 mbCE_wrote 留痕可回退；⑤ 关闭开关立即卸载钩子；⑥ 性别认知残留属正常。");
+		var sInfotoggle = el("div", "mce-hint mce-fold", "只拦服装性别链；压力循环不受影响；不依赖原版文案；全部动作可回退；关闭即卸载钩子；名声清零不撤销 NPC 已有的性别认知。");
 		sInfotoggle.setAttribute("data-open", "0");
 		sInfotoggle.setAttribute("role", "button");
 		sInfotoggle.setAttribute("tabindex", "0");
@@ -17405,12 +17428,12 @@ function renderYanlingQuick(parent) {
 			if (ev.key === "Enter" || ev.key === " " || ev.keyCode === 13 || ev.keyCode === 32) { ev.preventDefault(); ylInfoFold(); }
 		});
 		sInfobody.appendChild(sInfotoggle);
-		sInfobody.appendChild(el("div", MCE_CLS.hint, "① 只拦「服装性别」链，不改玩家性别、生殖器、外观性别（isGenitalMismatch 与原版 herm 链保持原样；双生殖器仍会按原版进 herm 分支，如需一并消掉请用上面的名声清零）。"));
-		sInfobody.appendChild(el("div", MCE_CLS.hint, "② 压力循环不受影响：77866-77870 用本地 const 判定（源码注释明确不复用函数），本页只覆盖函数不改语义。"));
-		sInfobody.appendChild(mceFoldHint("③ 不依赖任何原版文案：老式「言灵」模组靠文本替换原版 Cheats 面板，原版一更新即整块失效；本页全部为运行期钩子与变量直写，仅依赖 6 个变量键（$crossdressing / $schoolrep / $school_crossdress_message / $crossdressingTrait / $backgroundTraits / $fame）。"));
-		sInfobody.appendChild(el("div", MCE_CLS.hint, "④ 所有净化动作按 mbCE_wrote[\"yanling:op\"] 留痕（含 before/after/t），可在全局页留痕区核对。"));
-		sInfobody.appendChild(el("div", MCE_CLS.hint, "⑤ 关闭开关会立即卸载钩子（window.isCrossdressing 还原为原版函数），不留空包装层；钩子被第三方模组重包时，开关开启期间每秒自动以新函数为上游重新包裹。"));
-		sInfobody.appendChild(mceFoldHint("⑥ 性别认知残留属正常：学校异装名声升到 5 时原版会把 9 名 NPC 写进 $genderknown（schoolrep widget 的 pushUnique）。本页清零名声不撤销这些认知——它们只代表「NPC 已知道你的性别」，不是负面名声，撤销反而让 NPC 忘记已有认知。"));
+		sInfobody.appendChild(el("div", MCE_CLS.hint, "① 只拦服装性别链，不改玩家性别、生殖器、外观；双生殖器仍走原版 herm 分支。"));
+		sInfobody.appendChild(el("div", MCE_CLS.hint, "② 压力循环不受影响，本页只覆盖函数、不改语义。"));
+		sInfobody.appendChild(mceFoldHint("③ 不依赖原版文案，只依赖 6 个变量键；原版更新不会整块失效。"));
+		sInfobody.appendChild(el("div", MCE_CLS.hint, "④ 所有净化动作按 mbCE_wrote[\"yanling:op\"] 留痕，可在全局页回退。"));
+		sInfobody.appendChild(el("div", MCE_CLS.hint, "⑤ 关闭开关立即卸载钩子；第三方重包时每秒自动重新包裹。"));
+		sInfobody.appendChild(mceFoldHint("⑥ 学校异装名声清零不撤销 NPC 已有的性别认知。"));
 		sInfo.appendChild(sInfobody);
 		pane.appendChild(sInfo);
 	}
@@ -22488,8 +22511,7 @@ function mbCEPureRender(sec) {
 	sec.appendChild(row2);
 
 	sec.appendChild(el("div", MCE_CLS.hint,
-		"覆盖：适配器作弊项 · 命令式动作 · 数值固定每秒回写 · 言灵按钮与异装守卫。" +
-		"回退中心不受影响（撤销随时可用）；原版扩展面板（档案 / 经济 / 鹰塔 / 食物等）为手动单次写入，不在此开关内。"));
+		"覆盖适配器、命令动作、数值回写与言灵守卫；回退中心随时可用；原版扩展面板为手动单次写入，不受此开关影响。"));
 }
 /* 职责：事件日历页签 —— 未来 14 天逐日列出原版时间敏感事件，并提供「跳到该天」与原版语义的租金锁定入口。
  *
@@ -25031,7 +25053,7 @@ function mbCEPGTentacleTick(V, st) {
 		fabGroup.appendChild(el("div", MCE_CLS.hint, "自动枚举角色 " + chars.length + " 个（本体 + 全部 MOD）。以下操作对全部角色生效。"));
 	}
 	function mcRenderBatchSec(pane) {
-			var bsec = mceNewSec(pane, 1, "批量速成（全角色）", "对枚举到的全部角色（本体 + 全部 MOD）一次性补齐：数值 / 恋爱阶段 / 转化阶段 / 玩家扩展转化。扩展转化在 MOD 未加载时自动跳过并给出提示，不会报错。");
+			var bsec = mceNewSec(pane, 1, "批量速成（全角色）", "对全部角色一次性补齐数值 / 恋爱阶段 / 转化阶段 / 玩家扩展转化；MOD 未加载时自动跳过扩展转化。");
 		var bgrid = mceBtnGrid(bsec);
 		var b1 = el("button", "mce-btn mce-gold", "全部角色：一键补齐全部数值");
 		b1.type = "button";
@@ -25064,7 +25086,7 @@ function mbCEPGTentacleTick(V, st) {
 		bgrid.appendChild(b4);
 	}
 	function mcRenderCollectSec(pane) {
-			var csec = mceNewSec(pane, 2, "收集解锁", "特殊服装（含对应故事）与食谱按原版解锁条件直写；未解锁项数量随 MOD 变化，点击后状态栏会报实际解锁件数。");
+			var csec = mceNewSec(pane, 2, "收集解锁", "按原版条件解锁特殊服装（含对应故事）与食谱；状态栏会报实际解锁数。");
 		var cgrid = mceBtnGrid(csec);
 		var bc1 = el("button", "mce-btn mce-gold", "一键解锁所有特殊服装（含对应故事）");
 		bc1.type = "button";
@@ -25083,12 +25105,12 @@ function mbCEPGTentacleTick(V, st) {
 	}
 	function mcRenderTimeSec(pane) {
 		/* v1.9.13 时间调节区：快进即时生效，跳时段把时分设到指定点（日期/星期由引擎联动） */
-		var tsec = mceNewSec(pane, 3, "时间调节", "直接改游戏时钟、即时生效、不进留痕；快进按钮即时前进，跳时段按钮把时分设到指定点（日期 / 星期由引擎联动）。");
+		var tsec = mceNewSec(pane, 3, "时间调节", "直接改游戏时钟，即时生效、不进留痕；快进按钮前进，跳时段按钮设定时分。");
 		var tnow = mcTimeNow();
 		var tInfo = tnow
 			? ("当前 " + tnow.hour + ":" + (tnow.minute < 10 ? "0" : "") + tnow.minute + (tnow.weekDay ? " · 周" + tnow.weekDay : ""))
 			: "时间系统不可用（需在游戏内运行）";
-		tsec.appendChild(mceFoldHint(tInfo + "；快进按钮即时前进，跳时段按钮把时分设到指定点。直接改全局时钟、不进留痕。"));
+		tsec.appendChild(mceFoldHint(tInfo + "；直接改全局时钟，不进留痕。"));
 		var tAdv = mceBtnGrid(tsec);
 		[{ n: "+1 小时", v: 60 }, { n: "+3 小时", v: 180 }, { n: "+8 小时", v: 480 }, { n: "+1 天", v: 1440 }, { n: "+3 天", v: 4320 }].forEach(function (d) {
 			var b = el("button", "mce-btn mce-gold", d.n); b.type = "button";
@@ -25114,7 +25136,7 @@ function mbCEPGTentacleTick(V, st) {
 	}
 	function mcRenderVowTraitSec(pane) {
 		/* v1.5.0：誓言修复 + NPC 特质获取（游戏「特质」页对应分组） */
-		var vsec = mceNewSec(pane, 4, "誓言修复 · NPC 特质", "誓言修复把神殿誓言（Temple Vow）与相关承诺状态按原版语义还原；NPC 特质获取时若不满足条件，直接把条件改为满足（游戏「特质」页立即显示）。「艾弗里的救星」支持两条线：原版线（高塔转烧毁）与庇护模式（不碰 avery_fate、保留大楼建造进度），且均可撤回。");
+		var vsec = mceNewSec(pane, 4, "誓言修复 · NPC 特质", "修复神殿誓言；NPC 特质不满足条件时直接改为满足，艾弗里救星支持原版线与庇护模式，均可撤回。");
 		var vst = getVowStatus();
 		var vowTxt = "神殿誓言（Temple Vow）：" + (vst.temple === true ? "未破" : "已破（" + (vst.temple === false ? "未知" : String(vst.temple)) + "）");
 		if (vst.templePromised) { vowTxt += "；承诺对象：" + vst.templePromised; }
@@ -25131,7 +25153,7 @@ function mbCEPGTentacleTick(V, st) {
 		vrow.appendChild(vbtn);
 		vsec.appendChild(vrow);
 		var traits = listNpcTraits();
-		vsec.appendChild(mceFoldHint("NPC 特质 " + traits.length + " 项：获取时若不满足条件，直接把条件改为满足（游戏「特质」页立即显示）。「艾弗里的救星」支持庇护模式与撤回。"));
+		vsec.appendChild(mceFoldHint("NPC 特质 " + traits.length + " 项：获取时若不满足条件，直接把条件改为满足。「艾弗里的救星」支持庇护模式与撤回。"));
 		var tbox = el("div", "");
 		traits.forEach(function (t) {
 			if (t.key === "avery_saviour") {
@@ -25200,7 +25222,7 @@ function mbCEPGTentacleTick(V, st) {
 		/* v1.8.8：战斗终结（学 CombatTerminator 0.1：8 个战斗内一键按钮，直接写原版战斗值）。
 		   原模组为 TweeReplacer 注入到战斗 widget；此处为 MCE 全局页即时按钮，等价写入。
 		    v1.8.9：动作定义下沉至 03-global.js（COMBAT_ACTIONS/mcCombatAction），UI 只负责渲染。 */
-		var btsec = mceNewSec(pane, 5, "战斗终结", "学 CombatTerminator 0.1：以下按钮直接写原版战斗值，建议战斗中生效；「结束集群」在战斗外会把游戏时钟拨回当日 0 点，请勿误点。");
+		var btsec = mceNewSec(pane, 5, "战斗终结", "直接写原版战斗值，建议战斗中生效；「结束集群」在战斗外会把时钟拨回当日 0 点，勿误点。");
 		COMBAT_ACTIONS.forEach(function (d) {
 			var row = el("div", MCE_CLS.row);
 			row.appendChild(el("span", MCE_CLS.rowLbl, d.desc));
@@ -25219,7 +25241,7 @@ function mbCEPGTentacleTick(V, st) {
 		   v1.9.x：一键按钮 → 自动开关。点击开关切换开启/关闭；开启即立即执行一次（即时生效），
 		   此后每日（Time.days 变化）由 mbCEOnPassageInit 自动执行。开关持久化 localStorage
 		   （mbCE_auto），不写 V → 不污染存档、新档不继承。 */
-		var acsec = mceNewSec(pane, 6, "庄园自动维护", "学 AutoClean 0.1.5：每个开关独立，点击即切换开/关并立即执行一次（即时生效），此后每日（Time.days 变化）自动执行。开关状态持久化在 localStorage（mbCE_auto），不写存档、新档不继承。艾弗里未达喂食阶段（关系未确立）时投喂自动跳过。");
+		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
 		var acItems = [
 			{ key: "feed", name: "自动投喂艾弗里", desc: "按喜好 → 牛排/舒芙蕾/扁意面 → 最高难度菜谱；未达喂食阶段（关系未确立）不操作" },
 			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 锁四畜 30 / 清 agro；库存收获为食物并清零（cream 仅清理）" },
@@ -25297,7 +25319,7 @@ function mbCEPGTentacleTick(V, st) {
 		   语义（原版宏）：soft ≥30 增加怨灵聚合几率，≥70 触发校园衣物记忆；hard 负值走净化，净化量累计 world_corruption_reduced。
 		   CE 直写 V 不经过原版 clamp：上限不钳制（数值填多少就是多少，原版事件驱动由游戏自身负责）；
 		   下限按原版语义保留（hard ≥ -30，soft ≥ 0），防负值破坏。复用 placeStageWrite/placeStageUndo（原版顶层键直写 + 留痕回退）。 */
-		var wcsec = mceNewSec(pane, 7, "世界腐化", "世界硬腐化 world_corruption_hard（罪孽/净化计数，原版 -30~30 初始 2）；世界软腐化 world_corruption_soft（世界异变程度，原版 0~100 初始 0，≥30 增加怨灵聚合几率、≥70 触发校园衣物记忆）。直接填数值：上限不钳制，下限按原版语义保留；净化总量记录于 world_corruption_reduced。");
+		var wcsec = mceNewSec(pane, 7, "世界腐化", "世界硬腐化 / 软腐化直写；上限不钳制，下限按原版保留；净化总量记录在 world_corruption_reduced。");
 		var Vg = getV();
 		var makeWcUndo = function (row, it, val, inp) {
 			var ub = el("button", "mce-btn mce-red", "回退");
@@ -25451,7 +25473,7 @@ function renderAttitudesGroup(pane) {
 	var box = el("div", "mce-grp");
 	box.appendChild(el("div", MCE_CLS.rowLbl, "原版态度：你对什么感到不安?（等价原版 cheat 面板同一屏）"));
 	box.appendChild(el("div", MCE_CLS.hint,
-		"直接写最终生效的「不安」项，不看那组门控——门控每次刷新都会被原版按真实数值重算覆盖，写它无效；门控条件只作说明展示。"));
+		"直接写最终生效的「不安」项；门控每次刷新会被原版重算，写它无效。"));
 	var V = null;
 	try { V = getV(); } catch (e) { V = null; }
 	if (!V || !V.uncomfortable || typeof V.uncomfortable !== "object") {
@@ -25520,7 +25542,7 @@ function renderAttitudesGroup(pane) {
 	bulk.appendChild(onAll);
 	box.appendChild(bulk);
 	box.appendChild(el("div", MCE_CLS.hint,
-		"注意：这 5 项是原版的「态度」设定，改的是你自己对这些事的接受度；写入即改 $uncomfortable 本身，重开原版 cheat 页那一屏会按当前值显示（读的是同一个变量）。"));
+		"改的是玩家自己的接受度；写入即改 $uncomfortable，原版 cheat 页会按当前值显示。"));
 	pane.appendChild(box);
 }
 /* 职责：统一回退中心的单条回退分发器（08c-undo-center 的处理器段）。

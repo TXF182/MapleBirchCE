@@ -6770,7 +6770,13 @@ try {
   const mkPlant66 = (nm, slot, variable) => ({
     name: nm, name_cap: nm.charAt(0).toUpperCase() + nm.slice(1), variable: variable,
     slot: slot, integrity: 10, integrity_max: 10, fabric_strength: 20, reveal: 900,
-    word: "a", plural: 0, colour: 0, type: ["plant"], modder: null
+    word: "a", plural: 0, colour: 0, type: ["plant"], modder: null,
+    /* 实机 ModI18N 会在运行时给模板补中文名与中文描述；clone 不能把这组字段带到枝叶装上。 */
+    cn_name_cap: nm === "plant top" ? "植物胸衣" : "植物裙",
+    cn_name: nm === "plant top" ? "植物胸衣" : "植物裙",
+    description: nm === "plant top"
+      ? "一件轻薄且色情的植物胸衣。一丝不挂起不到保暖作用。"
+      : "一条轻薄的植物裙。"
   });
   global.window = {
     setup: {
@@ -6819,6 +6825,16 @@ try {
     && injLo66[0].modder === "MapleBirchCE",
     "66.2c 枝叶下衣由 plant skirt 模板注入（variable=plant / modder / index=2）, 实际 "
     + JSON.stringify(injLo66.map(x => ({ v: x.variable, m: x.modder, i: x.index }))));
+  assert(injUp66[0].cn_name_cap === "枝叶上衣" && injUp66[0].cn_name === "枝叶上衣"
+    && !/植物胸衣/.test(String(injUp66[0].description)),
+    "66.2d 枝叶上衣覆盖模板中文名/描述，不再显示成植物胸衣, 实际 "
+    + JSON.stringify({ n: injUp66[0].cn_name_cap, d: injUp66[0].description }));
+  assert(injLo66[0].cn_name_cap === "枝叶下衣" && injLo66[0].cn_name === "枝叶下衣"
+    && !/植物裙/.test(String(injLo66[0].description)),
+    "66.2e 枝叶下衣覆盖模板中文名/描述，不再显示成植物裙, 实际 "
+    + JSON.stringify({ n: injLo66[0].cn_name_cap, d: injLo66[0].description }));
+  assert(V.worn.upper.cn_name_cap === "枝叶上衣" && V.worn.lower.cn_name_cap === "枝叶下衣",
+    "66.2f 穿在身上的枝叶克隆同样带新名字");
   assert(V.worn.over_upper.name === "naked" && V.worn.over_lower.name === "naked",
     "66.3 外套层一并置 naked（只换内层时外套会遮住枝叶，玩家会再报「没效果」）");
   assert(V.worn.under_upper.name === "bra" && V.worn.under_lower.name === "panties",
@@ -6829,6 +6845,8 @@ try {
   const upCopy66 = ward66.upper.filter(x => x && x.mbCE_leafCopy === 1);
   assert(upCopy66.length === 1 && upCopy66[0].name === "leaf shirt",
     "66.6 枝叶上衣本体入柜（mbCE_leafCopy 标记，回应「枝叶衣服没法进柜子」）, 实际 " + upCopy66.length);
+  assert(upCopy66[0].cn_name_cap === "枝叶上衣" && !/植物胸衣/.test(String(upCopy66[0].description)),
+    "66.6b 衣柜里的枝叶副本同样带新名字/描述，不显示成植物胸衣");
   assert(!!(V.mbCE_wrote["yanling:leaf_suit"] && V.mbCE_wrote["yanling:leaf_suit"].before.worn.upper === "shirt"),
     "66.7 变装按 yanling:leaf_suit 留痕且 before 存名字摘要");
 
@@ -6888,7 +6906,29 @@ try {
     && global.window.setup.clothes.lower.filter(x => x && x.name === "leaf skirt").length === 1,
     "66.18 多轮变装/还原后注入仍幂等：玩家服装表里 leaf 上衣/下衣各只有 1 份（不重复 push）");
 
+  // 66.19 旧存档里已存在的枝叶项：repair 要把继承来的植物装中文名/描述改回枝叶装
+  const bk66Wardrobe = V.wardrobe;
+  V.wardrobe = ward66;
+  const oldLeafUp66 = global.window.setup.clothes.upper.find(x => x && x.name === "leaf shirt");
+  const oldLeafWorn66 = V.worn.upper;
+  const oldLeafWard66 = ward66.upper.find(x => x && x.name === "leaf shirt");
+  [oldLeafUp66, oldLeafWorn66, oldLeafWard66].forEach(function (it) {
+    if (!it) { return; }
+    it.cn_name_cap = "植物胸衣";
+    it.cn_name = "植物胸衣";
+    it.description = "一件轻薄且色情的植物胸衣。一丝不挂起不到保暖作用。";
+  });
+  const r66h = y66.yanlingLeafRepair();
+  assert(r66h.ok === true, "66.19 repair 返回 ok, 实际 " + JSON.stringify(r66h));
+  assert(oldLeafUp66.cn_name_cap === "枝叶上衣" && !/植物胸衣/.test(String(oldLeafUp66.description)),
+    "66.19b repair 把 setup.clothes 里旧枝叶上衣的中文名/描述改回枝叶装");
+  assert(oldLeafWorn66.cn_name_cap === "枝叶上衣" && !/植物胸衣/.test(String(oldLeafWorn66.description)),
+    "66.19c repair 把穿在身上的旧枝叶上衣中文名/描述改回枝叶装");
+  assert(oldLeafWard66 && oldLeafWard66.cn_name_cap === "枝叶上衣" && !/植物胸衣/.test(String(oldLeafWard66.description)),
+    "66.19d repair 把衣柜里的旧枝叶副本中文名/描述改回枝叶装");
+
   // 收尾还原
+  if (bk66Wardrobe === undefined) { delete V.wardrobe; } else { V.wardrobe = bk66Wardrobe; }
   V.worn = bk66.worn;
   if (bk66.yanling === undefined) { delete V.mbCE_yanling; } else { V.mbCE_yanling = bk66.yanling; }
   if (bk66.wrote === undefined) { delete V.mbCE_wrote; } else { V.mbCE_wrote = bk66.wrote; }

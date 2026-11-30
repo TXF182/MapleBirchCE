@@ -93,7 +93,7 @@ function renderAttitudesGroup(pane) {
 	var box = el("div", "mce-grp");
 	box.appendChild(el("div", MCE_CLS.rowLbl, "原版态度：你对什么感到不安?（等价原版 cheat 面板同一屏）"));
 	box.appendChild(el("div", MCE_CLS.hint,
-		"直接写最终生效的「不安」项，不看那组门控——门控每次刷新都会被原版按真实数值重算覆盖，写它无效；门控条件只作说明展示。"));
+		"直接写最终生效的「不安」项；门控每次刷新会被原版重算，写它无效。"));
 	var V = null;
 	try { V = getV(); } catch (e) { V = null; }
 	if (!V || !V.uncomfortable || typeof V.uncomfortable !== "object") {
@@ -162,6 +162,6 @@ function renderAttitudesGroup(pane) {
 	bulk.appendChild(onAll);
 	box.appendChild(bulk);
 	box.appendChild(el("div", MCE_CLS.hint,
-		"注意：这 5 项是原版的「态度」设定，改的是你自己对这些事的接受度；写入即改 $uncomfortable 本身，重开原版 cheat 页那一屏会按当前值显示（读的是同一个变量）。"));
+		"改的是玩家自己的接受度；写入即改 $uncomfortable，原版 cheat 页会按当前值显示。"));
 	pane.appendChild(box);
 }

@@ -120,7 +120,7 @@ function mbCERenderBailey(pane) {
 	if (!pane) { return; }
 	var on = baileyKeepState().on;
 	var sec = mceNewSec(pane, 0, "贝利扣押拦截（欠租不搬衣物家具）",
-		"原版 0.5.12.13：`$renttime lte -21` 且当前无扣押记录时，贝利会把衣柜里「能在服装店重新买到」的衣物与卧室非初始家具搬走，给 7 天赎回期，超期典当。本项开启后原版清单恒为空（widget 的 0 件分支本就走正常催租），因此不搬东西、不产生扣押记录；已扣押的旧记录与其他租金线不受影响。安装包不含游戏本体，需 0.5.12.13+ 才生效。");
+		"开启后欠租不再搬走衣物与家具，仍正常催租；已扣押旧记录按原版赎回。需 0.5.12.13+。");
 	var row = el("div", MCE_CLS.row);
 	var sw = el("button", on ? "mce-btn mce-gold" : MCE_CLS.btn, on ? "不扣押：开" : "不扣押：关");
 	sw.type = "button";
