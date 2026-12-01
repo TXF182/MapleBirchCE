@@ -18,6 +18,14 @@
 		for (i = 0; i < panes.length; i++) {
 			panes[i].classList.toggle("mce-active", panes[i].getAttribute("data-pane") === name);
 		}
+		/* 2026-12-01：键盘 / 点击切到右侧隐藏页签时，把激活页签滚进可视区；桌面页签溢出后
+		   「衣装 / 日历」不能再靠用户猜横向滚动才能找到。 */
+		try {
+			var activeTab = root.querySelector(".mce-tabs button.mce-active");
+			if (activeTab && typeof activeTab.scrollIntoView === "function") {
+				activeTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+			}
+		} catch (eTab) { /* 滚动失败不影响切页 */ }
 		mbCEUiSave({ tab: name }); /* v1.8.12 持久化：记录当前页签 */
 		/* 页签 → 渲染器分发表（v2.2.8 由 8 条 if 链改为查表：加页签只加一项，不再把 switchOuterTab 的
 		   圈复杂度往上顶；函数引用在调用时求值，届时所有段都已加载） */

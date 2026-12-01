@@ -49,11 +49,14 @@ MB_CSS +=
 /* ---- v2.2.5 UI 体检落地：页签溢出隐藏滚动条 + 触屏主要触控区 ≥44px ----
  * 判据来源：dol-ui-design 视觉基线「主要触控区 ≥44px（手机紧凑排版仍保留）」。
  * 只在 pointer:coarse 生效，桌面 38px 页签保持原密度；与主 UI 的按钮缩放契约（22px）冲突时，
- * 触屏可达性优先——用同强度 !important 覆盖，不影响桌面共存。 */
+ * 触屏可达性优先——用同强度 !important 覆盖，不影响桌面共存。
+ * 2026-12-01：滚动条隐藏原本全局生效，桌面鼠标用户看不到「衣装 / 日历」被裁在右侧；
+ * 改为仅触屏隐藏，桌面保留细滚动条，并由 mbCETabsWheel 支持纵向滚轮横推。 */
 MB_CSS +=
+	".mce-tabs{scrollbar-width:thin;scrollbar-color:var(--mce-border-ctl) transparent}" +
+	"@media (pointer:coarse){" +
 	".mce-tabs{scrollbar-width:none}" +
 	".mce-tabs::-webkit-scrollbar{height:0}" +
-	"@media (pointer:coarse){" +
 	":root{--mce-tab-h:44px}" +
 	".mce-tabs button{min-height:44px;padding:10px 6px}" +
 	".mce-header button,.mce-close{min-width:44px;min-height:44px;padding:0 8px}" +
@@ -199,6 +202,33 @@ function mbCETabsKey(ev) {
 var mbCEShell4Bound = false;
 var mbCEEscBound = false;
 var mbCEScrollBound = false;
+/* 2026-12-01 桌面页签横向滚动：纵向滚轮在页签条上转成横向位移。
+ * 只在确实溢出时接管；到两端放行，避免把正文滚动永久卡死。
+ * 拆成 can/step/clamp 三个纯 helper，避免把 wheel 处理器的圈复杂度顶过棘轮。 */
+function mbCETabsCanScroll(box) {
+	return !!(box && box.scrollWidth > box.clientWidth);
+}
+function mbCETabsClamp(box, value) {
+	return Math.max(0, Math.min(box.scrollWidth - box.clientWidth, value));
+}
+function mbCETabsWheelStep(box, ev) {
+	var dx = ev.deltaX || 0;
+	var dy = ev.deltaY || 0;
+	if (!dy || Math.abs(dx) >= Math.abs(dy)) { return 0; }
+	var unit = ev.deltaMode === 1 ? 16 : (ev.deltaMode === 2 ? box.clientWidth : 1);
+	var next = mbCETabsClamp(box, box.scrollLeft + dy * unit);
+	return next === box.scrollLeft ? 0 : next - box.scrollLeft;
+}
+function mbCETabsWheel(ev) {
+	try {
+		var box = ev && ev.currentTarget;
+		if (!mbCETabsCanScroll(box)) { return; }
+		var step = mbCETabsWheelStep(box, ev);
+		if (!step) { return; }
+		ev.preventDefault();
+		box.scrollLeft += step;
+	} catch (e) { /* 滚轮接管失败不影响点击 / 触摸滚动 */ }
+}
 function mbCEShell4Init() {
 	try {
 		if (mbCEShell4Bound) { return; }
@@ -214,6 +244,7 @@ function mbCEShell4Init() {
 			/* 点击路径也要同步 roving（click 切 tab 不走键盘分支） */
 			tabsEl.addEventListener("click", mbCETabSyncA11y);
 			tabsEl.addEventListener("keydown", mbCETabsKey);
+			tabsEl.addEventListener("wheel", mbCETabsWheel, { passive: false });
 			var btns = tabsEl.querySelectorAll("button[data-tab]");
 			for (var i = 0; i < btns.length; i++) {
 				btns[i].setAttribute("role", "tab");

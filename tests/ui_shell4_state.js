@@ -215,6 +215,26 @@ api.mbCEUiSave({ tab: "global" });
 tabs.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
 assert(tabs.querySelector(".mce-active").getAttribute("data-tab") === "player", "8.16 再次 Home（roving 持续可用）");
 
+section("8b. 桌面页签横向滚动（衣装 / 日历不再被裁掉）");
+/* jsdom 没有布局引擎，这里只锁真实滚动容器的几何契约 + wheel 行为：
+   页签内容宽 > 可视宽时，桌面滚轮必须能横向推进，而不是只剩隐藏滚动条。 */
+Object.defineProperty(tabs, "scrollWidth", { configurable: true, get: function () { return 760; } });
+Object.defineProperty(tabs, "clientWidth", { configurable: true, get: function () { return 430; } });
+tabs.scrollLeft = 0;
+const wheelEv = new window.Event("wheel", { bubbles: true, cancelable: true });
+Object.defineProperty(wheelEv, "deltaY", { value: 120 });
+Object.defineProperty(wheelEv, "deltaX", { value: 0 });
+Object.defineProperty(wheelEv, "deltaMode", { value: 0 });
+tabs.dispatchEvent(wheelEv);
+assert(tabs.scrollLeft > 0, "8.17 桌面滚轮可横向滚动页签（scrollLeft=" + tabs.scrollLeft + "）");
+assert(wheelEv.defaultPrevented, "8.18 拦住默认纵向滚动，避免滚轮穿透到正文");
+const calTab = tabs.querySelector('button[data-tab="calendar"]');
+let revealOpts = null;
+calTab.scrollIntoView = function (opts) { revealOpts = opts || {}; };
+calTab.click();
+assert(!!revealOpts && revealOpts.inline === "nearest", "8.19 切到日历页时自动滚入可视区（inline=nearest）");
+assert(domCss().indexOf(".mce-tabs{scrollbar-width:thin") !== -1, "8.20 桌面页签条保留可见细滚动条（不再全局隐藏）");
+
 section("10. 宿主 token 快照协议 + 手动主题优先（先于 S9：picker 点击即 manual 语义）");
 window.DoLGameUI = { ui: { getTheme: function () { return { tokens: { ocean: "--dgu-accent", card: "--dgu-card", mist: "--dgu-secondary", radius: "--dgu-radius" } }; } } };
 assert(api.syncHostTokens() === 4, "10.1 有宿主时同步写入 4 个内联 token");
