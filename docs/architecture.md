@@ -120,7 +120,7 @@
 
 - 2026-11-21 起本机 codegraph CLI 不可用，`.codegraph/codegraph.db` 亦缺失（目录只剩 .gitignore），原 `codegraph impact / sync` 通道停摆。
 - 现由 `tools/gen_arch_data.js` 从四个权威源生成图谱：`javascript/src/manifest.json`（136 段 / 6 层）、`keys.registry.json`（430 键 / 12 适配器）、`tests/data/adapter_matrix.json`（430 条 / 979 探针）、`boot.json` + `01-core.js`（版本双源，现均为 2.4.1）。
-- 产物 `.codegraph/arch-data.json`：**584 节点 / 580 边**（层 → 段 → 适配器 → 键），并汇总 48 工具 / 29 技能 / 75 测试 / 28,366 行源码。
+- 产物 `.codegraph/arch-data.json`：**584 节点 / 580 边**（层 → 段 → 适配器 → 键），并汇总 48 工具 / 29 技能 / 75 测试 / 28,440 行源码。
 - 边界：这是**声明级结构图**，不含函数级调用边；改码前影响面判断仍以 grep 与源码为准。
 
 ## 12. 可交互架构页
