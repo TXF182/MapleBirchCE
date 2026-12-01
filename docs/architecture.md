@@ -3,9 +3,9 @@
 > 目的：填平 `docs/` 长期缺架构文档的缺口。回答四个问题——**代码怎么拼起来的、运行期从哪一步进入、写入一笔作弊值经过哪些关卡、改一处会波及谁**。
 > 生成方式：全部结论来自仓库内源码与本轮实测（命令写在每节末尾，可复跑）。口径冲突时以源码为准，不以本文为准。
 
-## 1. 构建形态：114 段片段拼接成单文件
+## 1. 构建形态：136 段片段拼接成单文件
 
-- 源码在 `javascript/src/*.js`，共 **114 段**（`javascript/src/manifest.json` 定序，6 层：preamble 1 / core 9 / adapter 17 / write 2 / ui 79 / export 6），产物是单文件 `javascript/maplebirchce.js`（v2.2.8：1,469,551 B）。
+- 源码在 `javascript/src/*.js`，共 **136 段**（`javascript/src/manifest.json` 定序，6 层：preamble 1 / core 9 / adapter 17 / write 2 / ui 98 / export 9），产物是单文件 `javascript/maplebirchce.js`（v2.4.0：1,986,661 B）。
 - 段不是独立模块：`00-preamble.js` 只开括号/建命名空间，`09-exports.js` 收尾闭括号。**因此任何单段文件单独解析必然语法错误**——这是 ESLint 只 lint 产物、不 lint src 的原因。
 - 段序号带后缀（`03c-global-combat2` / `07a-shell2` / `09-exports2`）是历史切分产物：一段超 400 行上限时追加续号段，**不是**按职责切的。当前结构门禁实测 0 违规（`continuationAllowlist` 9 项是历史豁免名单）。
 - 构建脚本 `tools/build_js.js` 只做拼接 + 段末换行，**不做 normalize、不做语法校验**；所以 `node --check` 与 ESLint 是必经层，不能跳。
@@ -17,7 +17,7 @@
 | 层 | 段 | 职责 |
 |---|---|---|
 | 基座 | `00-preamble` / `01-core` | 版本号、`getV`/`getSetup`/`mbCEErr`、角色分类、数值读写、留痕裁剪 |
-| 业务域 | `02-romance` / `03*`-global / `04a-*` 适配器 | 恋爱-转化阶段、全局一键（维护/战斗/时间）、12 个第三方模组适配器（425 条声明键） |
+| 业务域 | `02-romance` / `03*`-global / `04a-*` 适配器 | 恋爱-转化阶段、全局一键（维护/战斗/时间）、12 个第三方模组适配器（430 条声明键） |
 | 写入执行器 | `04b-modcheat-write` / `04c-modcheat-util` | 所有「改存档值」的唯一通道（见第 4 节） |
 | 作弊 UI | `05*` / `06*` / `07*` / `08*` | 页面行渲染、特质、场景直达、锁定、言灵、渲染分片 |
 | 导出 | `09-exports{,-vcore,-2}` | 面板 API 与页签注册表；把主导出表挂到 `setup.mbStageCE` |
@@ -47,9 +47,9 @@
 
 ## 5. 声明体系（防写穿）
 
-- `keys.registry.json`：**425 条 varPath / 12 适配器**（`totals.entries` 口径 = stages 51 + abilities 167 + values 207）；`tools/validate_adapters.js` 输出 **426 条**（stages 51 / abilities 167 / values 207 / scenes 1）——**差 1 已闭合**：那 1 条是 revelation 的 `scenes` 场面直达项（`04a-01-revelation.js:100`），无上游 varPath，只记在 `totals.keysWithoutVarPath = 1`，不进 varPath 注册表。
-- varPath 分布（2026-11-12 撤下 Dolonline 后校准）：deadwood 140 / revelation 60 / cattery 47 / dolsims 41 / morefarm 37 / dolmod 31 / dolopt 22 / domrobin 14 / fert 14 / smartphone 8 / wraiths 8 / mli 3（合计 425）。
-- 三类校验器：`check_claims.js`（结构自洽，425 条命中 0）、`check_key_types.js`（声明类型 vs 模组判据，278 条 / CONFLICT 0 / NO_EVIDENCE 53）、`check_coverage.js`（候选，仅人工参考）。
+- `keys.registry.json`：**430 条 varPath / 12 适配器**（`totals.entries` 口径 = stages 51 + abilities 172 + values 207）；`tools/validate_adapters.js` 输出 **431 条**（stages 51 / abilities 172 / values 207 / scenes 1）——**差 1 已闭合**：那 1 条是 revelation 的 `scenes` 场面直达项（`04a-01-revelation.js:100`），无上游 varPath，只记在 `totals.keysWithoutVarPath = 1`，不进 varPath 注册表。
+- varPath 分布（2026-12-01 校准）：deadwood 140 / revelation 60 / cattery 47 / dolsims 46 / morefarm 37 / dolmod 31 / dolopt 22 / domrobin 14 / fert 14 / smartphone 8 / wraiths 8 / mli 3（合计 430）。
+- 三类校验器：`check_claims.js`（结构自洽，430 条命中 0）、`check_key_types.js`（声明类型 vs 模组判据，278 条 / CONFLICT 0 / NO_EVIDENCE 53）、`check_coverage.js`（候选，仅人工参考）。
 - **动态键盲区是已知口径**：`$featsBoosts.upgrades['deadwood-'+attr]`、`$plots.farm[$i].greenhouse` 这类拼接键静态扫不到，audit 会误报「声明缺失」，必须靠 `resolve_missing.js` 定案，KEEP 严禁删。
 
 ## 6. 渲染与性能
@@ -81,7 +81,7 @@
 | 语法 | `node --check javascript/maplebirchce.js` | exit 0 |
 | Lint | `npx eslint javascript/maplebirchce.js` | 10 条规则 0 error（含 no-redeclare / no-undef） |
 | 纯函数单测 | `node tests/unit_core.js` | 全 PASS（01-core 中文映射/清单判定/数值读写，vm 直跑 src 片段） |
-| 结构 | `node tools/check_structure.js` | 114 段 / ≤400 行 / 续号白名单 12 项 |
+| 结构 | `node tools/check_structure.js` | 136 段 / ≤400 行 / 续号白名单 12 项 |
 | 冒烟 | `node tests/smoke_dom.js` | 全 PASS |
 | 回归 | `node tests/test_mce.js` | 全 PASS |
 | 端到端 | `node tests/functional_e2e.js` | 全 PASS |
@@ -99,7 +99,7 @@
 - 空 catch 共 186 处（精确口径 catch 608，30.6%），绝大多数是宿主探测/可选读，按「不改语义不加日志」原则保留。
 - moli 单会话不能驱动引擎交互阶段：面板内容、真实渲染耗时必须在玩家环境或引擎已起的环境验证。
 
-## 10. 工具索引（45 项，按职责分组）
+## 10. 工具索引（48 项，按职责分组）
 
 | 组 | 工具 |
 |---|---|
@@ -109,23 +109,26 @@
 | 矩阵 | gen_adapter_matrix.js, gen_cheat_matrix.js, gen_key_registry.js, gen_direct_exit_matrix.py |
 | 适配 | check_mod_updates.js, audit_adapters.js, resolve_missing.js, adapter_pipeline.js（一条龙：解包→audit→resolve→草案→重生成→测试）, _check_keys_mod.js, _check_char_names.py, scan_mod_vars.js, modcache_state.js, new_adapter.js |
 | 发布 | push_api.js, release.js, _check_release_1912.js |
+| 本地 AI | ai_search.ps1（XERJ 双端检索）, web_research.ps1（web2md 抓一手资料） |
 | 调试/基准 | find_def.js, bench_places.js, bench_split.js, perf_probe.js, theme_preview.js, report_branch_gaps.js, gen_test_fixture.js, _seg_bounds.js, coverage_tests.js, run_coverage.js, run_coverage_par.js, codegraph_sync_light.py, gen_arch_data.js, gen_arch_html.js |
 
 复跑：`node tools/gen_arch_data.js` 产出数据，`node tools/gen_arch_html.js --out <路径>` 渲染可交互页；两者同源。
 
+本地 AI 工作流见 `docs/ai-workflow.md`：`tools/ai_search.ps1` 查 XERJ 双端索引，`tools/web_research.ps1` 用 web2md 抓一手资料；两者归入工具矩阵「本地 AI」组，但不是门禁。
+
 ## 11. 知识图谱（codegraph CLI 缺失后的替代）
 
 - 2026-11-21 起本机 codegraph CLI 不可用，`.codegraph/codegraph.db` 亦缺失（目录只剩 .gitignore），原 `codegraph impact / sync` 通道停摆。
-- 现由 `tools/gen_arch_data.js` 从四个权威源生成图谱：`javascript/src/manifest.json`（114 段 / 6 层）、`keys.registry.json`（425 键 / 12 适配器）、`tests/data/adapter_matrix.json`（425 条 / 969 探针）、`boot.json` + `01-core.js`（版本双源，现均为 2.2.8）。
-- 产物 `.codegraph/arch-data.json`：**555 节点 / 551 边**（层 → 段 → 适配器 → 键），并汇总 45 工具 / 28 技能 / 67 测试 / 23,620 行源码。
+- 现由 `tools/gen_arch_data.js` 从四个权威源生成图谱：`javascript/src/manifest.json`（136 段 / 6 层）、`keys.registry.json`（430 键 / 12 适配器）、`tests/data/adapter_matrix.json`（430 条 / 979 探针）、`boot.json` + `01-core.js`（版本双源，现均为 2.4.0）。
+- 产物 `.codegraph/arch-data.json`：**584 节点 / 580 边**（层 → 段 → 适配器 → 键），并汇总 48 工具 / 29 技能 / 75 测试 / 28,366 行源码。
 - 边界：这是**声明级结构图**，不含函数级调用边；改码前影响面判断仍以 grep 与源码为准。
 
 ## 12. 可交互架构页
 
-- 单文件页：`MapleBirchCE-架构交互.html`（214,726 B，v2.2.7，2026-11-26 14:52 重生成），无外部依赖，可离线打开；页头显示扫描时间。
+- 单文件页：`DoL-Project\MapleBirchCE-架构交互.html`（228,278 B，v2.4.0，2026-12-01 重生成），无外部依赖，可离线打开；仓库内副本 `docs\architecture-interactive.html` 同源。
 - 四视图与数据同源（均来自 `.codegraph/arch-data.json`）：
-  - 知识图谱：555 节点 / 551 边，按层 → 段 → 适配器 → 键展开；
-  - 工具矩阵：45 个工具，按构建 / 门禁 / 校验 / 矩阵 / 适配 / 发布 / 调试分组；
-  - 技能索引：28 个技能（`C:/Users/27352/Doubao/skills/*/SKILL.md` 的 name/description/version）；
-  - 作弊矩阵：425 条声明键 / 969 探针 / 12 适配器。
+  - 知识图谱：584 节点 / 580 边，按层 → 段 → 适配器 → 键展开；
+  - 工具矩阵：48 个工具，按构建 / 门禁 / 校验 / 矩阵 / 适配 / 发布 / 本地 AI / 调试分组；
+  - 技能索引：29 个技能（`C:/Users/27352/Doubao/skills/*/SKILL.md` 的 name/description/version）；
+  - 作弊矩阵：430 条声明键 / 979 探针 / 12 适配器。
 - 重生成：`node tools/gen_arch_data.js` → `node tools/gen_arch_html.js --out <路径>`；页面生成后校验无 `__ARCH_DATA__` / `__VERSION__` 占位符残留。

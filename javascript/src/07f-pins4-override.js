@@ -150,6 +150,33 @@ function mbCEIsDirectSceneExit(dest, rp) {
 	return !!(curSrc && mbCEAllDirectChainSeen(rp, chain) && !mbCESrcLinksToChain(curSrc, chain));
 }
 
+/* 直达落世界段兜底：分支链未走全时，末段源码没有结束信号，靠 mbCEIsDirectSceneExit
+   会一直保留 replayScene 到公交/卧室 unfreeze。:passageinit 在目标段带
+   <<location>> / $location / $outside to 0、且不在原始链、且非 Scene Viewer UI 时清锁。
+   反例：Eden Valentines Bath 2 等剧情分支段没有地点宏；Hospital Arrest Journey /
+   Whitney 店铺入口虽带地点宏，但没有 getTarget/$bus，也不能当世界段。 */
+function mbCEIsDirectWorldLanding(title, rp) {
+	if (!rp || !rp.mbCE_direct || !title) { return false; }
+	if (mbCEIsSceneViewerUiTitle(title)) { return false; }
+	var chain = mbCEDirectSceneChain(rp);
+	if (mbCEIsInSceneChain(title, chain)) { return false; }
+	var src = mbCETemplateSource(mbCEStoryGet(title));
+	if (!src) { return false; }
+	var s = mbCEStripComments(src);
+	var loc = /<<location\b|<<set\s+\$location\b|<<set\s+\$outside\s+to\s+0\b/.test(s);
+	var nav = /<<getTarget\b|<<set\s+\$bus\b|<<bus\b/.test(s);
+	return loc && nav;
+}
+
+/* :passageinit 收尾入口：只在「MOD 直达重放 + 当前落在世界段」时清；返回 true 表示已处理。 */
+function mbCEHandleDirectWorldLanding(title, V) {
+	if (!V || !V.replayScene || !V.mbCE_replayOnce) { return false; }
+	if (!mbCEIsDirectWorldLanding(title, V.replayScene)) { return false; }
+	cleanupUsedPins();
+	mbCEClearReplay();
+	return true;
+}
+
 /* 非直达重放（原版 Scene Viewer 通道）分支：true = 已处理；false = Farm Work 落出（继续走固定触发判定）。
    原实现 Farm Work 分支末尾不 return，直落后续队列判定 —— 这里用返回值显式表达同一语义。 */
 function mbCEHandleNormalReplay(dest, passageArgs, V) {
@@ -254,6 +281,11 @@ function mbCEAllPrevSegmentsVisited(rpExit, visArr) {
 /* 场景查看器 UI 段落集合（原 isEndUi 表达式原样收敛） */
 function mbCEIsSceneViewerEndUi(dest) {
 	return dest === "Scene Viewer End" || dest === "Scene Viewer passages" || dest === "Scene Viewer End 2";
+}
+
+/* Scene Viewer 本体 + 其三个收尾 UI；直达落地判定统一用这一处，避免主函数堆 || 计数。 */
+function mbCEIsSceneViewerUiTitle(title) {
+	return title === "Scene Viewer" || mbCEIsSceneViewerEndUi(title);
 }
 
 /* dest 是否已在场景段落链内（动态并入后同样命中） */

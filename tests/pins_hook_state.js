@@ -96,6 +96,65 @@ args = { name: "Danube" };
 fire(":passageoverride.mbce", args);
 assert(V.replayScene === undefined, "直达回到触发点（exitpassage）→ 清理，不留残余");
 
+section("3b 直达落世界段（分支链未全访问）");
+Story.get = function (t) {
+  if (t === "P4") { return { title: t, source: "[[Leave|Bedroom]]" }; }
+  if (t === "Bedroom") { return { title: t, source: '<<set $location to "home">><<getTarget true>><<effects>>' }; }
+  if (t === "Bus") { return { title: t, source: '<<set $outside to 0>><<set $bus to "home">><<effects>>' }; }
+  if (t === "Eden Bath 2") { return { title: t, source: "[[Wash|Eden Wash]]" }; }
+  if (t === "Hospital Arrest Journey") { return { title: t, source: '<<set $outside to 0>><<set $location to "town">><<effects>>They cuff you and lead you to their waiting car.<<link [[Offer|Hospital Arrest Offer]]>><</link>>' }; }
+  if (t === "Whitney Shopping Centre Clothes") { return { title: t, source: '<<set $outside to 0>><<effects>><<seenPassage>>You enter the clothes shop.<<link [[Next|Whitney Shopping Centre Clothes 2]]>><</link>>' }; }
+  return null;
+};
+State.passage = "P4";
+V.replayScene = { name: "d", startPassage: "P1", passages: ["P1", "P2", "P3", "P4"], exitpassage: "Room", mbCE_direct: true, mbCE_seen: ["P1", "P3", "P4"] };
+V.mbCE_replayOnce = true;
+args = { name: "Bedroom" };
+fire(":passageoverride.mbce", args);
+assert(!!V.replayScene, "分支链未全访问时先保留重放（不误清）");
+fire(":passageinit.mbce", { title: "Bedroom" });
+assert(V.replayScene === undefined, "落 Bedroom 世界段后立即清锁（不再等到睡觉/坐车）");
+
+State.passage = "P4";
+V.replayScene = { name: "d", startPassage: "P1", passages: ["P1", "P2", "P3", "P4"], exitpassage: "Room", mbCE_direct: true, mbCE_seen: ["P1", "P3", "P4"] };
+V.mbCE_replayOnce = true;
+args = { name: "Bus" };
+fire(":passageoverride.mbce", args);
+assert(!!V.replayScene, "落 Bus 前沿用原出口判定，不提前清");
+fire(":passageinit.mbce", { title: "Bus" });
+assert(V.replayScene === undefined, "落 Bus 世界段后立即清锁");
+
+State.passage = "P4";
+V.replayScene = { name: "d", startPassage: "P1", passages: ["P1", "P2", "P3", "P4"], exitpassage: "Room", mbCE_direct: true, mbCE_seen: ["P1", "P3", "P4"] };
+V.mbCE_replayOnce = true;
+args = { name: "Eden Bath 2" };
+fire(":passageoverride.mbce", args);
+fire(":passageinit.mbce", { title: "Eden Bath 2" });
+assert(!!V.replayScene, "非世界段（剧情分支）不得被清锁");
+
+/* 带地点宏不等于世界主循环：Hospital Arrest Journey 是「被铐上车」剧情段，
+   Whitney 店铺入口是带 seenPassage 的剧情入口；两者都没有 getTarget / $bus。 */
+State.passage = "P4";
+V.replayScene = { name: "d", startPassage: "P1", passages: ["P1", "P2", "P3", "P4"], exitpassage: "Room", mbCE_direct: true, mbCE_seen: ["P1", "P3", "P4"] };
+V.mbCE_replayOnce = true;
+args = { name: "Hospital Arrest Journey" };
+fire(":passageoverride.mbce", args);
+assert(!!V.replayScene, "Hospital Arrest Journey 分支段先保留重放");
+fire(":passageinit.mbce", { title: "Hospital Arrest Journey" });
+assert(!!V.replayScene, "带地点宏但无 getTarget/$bus 的剧情段不被误清");
+
+State.passage = "P4";
+V.replayScene = { name: "d", startPassage: "P1", passages: ["P1", "P2", "P3", "P4"], exitpassage: "Room", mbCE_direct: true, mbCE_seen: ["P1", "P3", "P4"] };
+V.mbCE_replayOnce = true;
+args = { name: "Whitney Shopping Centre Clothes" };
+fire(":passageoverride.mbce", args);
+assert(!!V.replayScene, "Whitney 店铺入口分支段先保留重放");
+fire(":passageinit.mbce", { title: "Whitney Shopping Centre Clothes" });
+assert(!!V.replayScene, "带地点宏但无 getTarget/$bus 的店铺入口不被误清");
+
+Story.get = function () { return null; };
+State.passage = "Room";
+
 section("4 直达出口段（当前段含结束信号）");
 State.passage = "Breast Inspection End";
 global.Story.get = function (t) { return { title: t, source: "<<endevent>>" }; };

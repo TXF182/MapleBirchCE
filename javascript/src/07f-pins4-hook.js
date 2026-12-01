@@ -58,9 +58,12 @@ function mbCEOnPassageInit(title) {
 		try { mcAutoMaintainTick(); } catch (e) {}
 		/* v2.2.7 需求③④⑤：租金锁纠正 / 认识探测 / Sam 钩子补装（各自 self 兜底，见下方 helper） */
 		mbCEOnPassageInitTicks(title);
-		if (title !== "Scene Viewer passages") { return; }
 		var V = getV();
 		if (!V) { return; }
+		/* 直达分支链未走全时，原始链末段可能没有结束信号；落地点若是带 location/outside
+		   的世界段，说明已回到主循环，立即清 replayScene，避免锁存档拖到公交/睡觉才解除。 */
+		if (mbCEHandleDirectWorldLanding(title, V)) { return; }
+		if (title !== "Scene Viewer passages") { return; }
 		if (V.mbCE_replayPending) { V.mbCE_replayPending = false; return; }
 		if (V.replayScene && V.mbCE_replayOnce) { V.sceneViewSwitch = "MB_CE_END"; }
 	} catch (e) { /* passage 收尾钩子失败必须静默，避免阻断原版段落流转 */ }

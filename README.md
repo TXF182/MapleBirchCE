@@ -2,7 +2,7 @@
 
 > 对标官方 CE 调试器的全局调试面板：十大面板、63 项玩家增益能力、恋爱与转化阶段一键完成、场景永久解锁、12 个第三方模组适配、玩家全属性编辑、每日模组更新自动检测。界面全中文、纯 JS 加载。
 
-**当前版本：v2.3.11**（完整版本记录见 CHANGELOG.md）
+**当前版本：v2.4.0**（完整版本记录见 CHANGELOG.md）
 
 ## 功能
 
@@ -54,6 +54,7 @@
 - 源码 / 测试 / 工具 / 对照源码都在本仓库；改代码只动 `javascript\src\*.js`，产物由构建脚本拼接，绝不手改
 - 全链验证 `tools\run_all.ps1`（构建 → 语法 → ESLint → 功能测试与覆盖率 → 适配器一致性 → 类型 → 键注册表）；打包只能走 `tools\pack.ps1`
 - 作弊功能矩阵 `docs\cheat-matrix.md`；适配工作流与对照源码管理见项目 AGENTS.md
+- 本地 AI 工作流 `docs\ai-workflow.md`：`tools\ai_search.ps1` 查双端索引，`tools\web_research.ps1` 抓网页/PDF 一手资料
 - 完整版本记录：CHANGELOG.md
 
 ## 声明

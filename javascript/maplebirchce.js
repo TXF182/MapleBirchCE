@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.3.11";
+	var MCE_VERSION = "2.4.0";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -13885,6 +13885,33 @@ function mbCEIsDirectSceneExit(dest, rp) {
 	return !!(curSrc && mbCEAllDirectChainSeen(rp, chain) && !mbCESrcLinksToChain(curSrc, chain));
 }
 
+/* 直达落世界段兜底：分支链未走全时，末段源码没有结束信号，靠 mbCEIsDirectSceneExit
+   会一直保留 replayScene 到公交/卧室 unfreeze。:passageinit 在目标段带
+   <<location>> / $location / $outside to 0、且不在原始链、且非 Scene Viewer UI 时清锁。
+   反例：Eden Valentines Bath 2 等剧情分支段没有地点宏；Hospital Arrest Journey /
+   Whitney 店铺入口虽带地点宏，但没有 getTarget/$bus，也不能当世界段。 */
+function mbCEIsDirectWorldLanding(title, rp) {
+	if (!rp || !rp.mbCE_direct || !title) { return false; }
+	if (mbCEIsSceneViewerUiTitle(title)) { return false; }
+	var chain = mbCEDirectSceneChain(rp);
+	if (mbCEIsInSceneChain(title, chain)) { return false; }
+	var src = mbCETemplateSource(mbCEStoryGet(title));
+	if (!src) { return false; }
+	var s = mbCEStripComments(src);
+	var loc = /<<location\b|<<set\s+\$location\b|<<set\s+\$outside\s+to\s+0\b/.test(s);
+	var nav = /<<getTarget\b|<<set\s+\$bus\b|<<bus\b/.test(s);
+	return loc && nav;
+}
+
+/* :passageinit 收尾入口：只在「MOD 直达重放 + 当前落在世界段」时清；返回 true 表示已处理。 */
+function mbCEHandleDirectWorldLanding(title, V) {
+	if (!V || !V.replayScene || !V.mbCE_replayOnce) { return false; }
+	if (!mbCEIsDirectWorldLanding(title, V.replayScene)) { return false; }
+	cleanupUsedPins();
+	mbCEClearReplay();
+	return true;
+}
+
 /* 非直达重放（原版 Scene Viewer 通道）分支：true = 已处理；false = Farm Work 落出（继续走固定触发判定）。
    原实现 Farm Work 分支末尾不 return，直落后续队列判定 —— 这里用返回值显式表达同一语义。 */
 function mbCEHandleNormalReplay(dest, passageArgs, V) {
@@ -13989,6 +14016,11 @@ function mbCEAllPrevSegmentsVisited(rpExit, visArr) {
 /* 场景查看器 UI 段落集合（原 isEndUi 表达式原样收敛） */
 function mbCEIsSceneViewerEndUi(dest) {
 	return dest === "Scene Viewer End" || dest === "Scene Viewer passages" || dest === "Scene Viewer End 2";
+}
+
+/* Scene Viewer 本体 + 其三个收尾 UI；直达落地判定统一用这一处，避免主函数堆 || 计数。 */
+function mbCEIsSceneViewerUiTitle(title) {
+	return title === "Scene Viewer" || mbCEIsSceneViewerEndUi(title);
 }
 
 /* dest 是否已在场景段落链内（动态并入后同样命中） */
@@ -14160,9 +14192,12 @@ function mbCEOnPassageInit(title) {
 		try { mcAutoMaintainTick(); } catch (e) {}
 		/* v2.2.7 需求③④⑤：租金锁纠正 / 认识探测 / Sam 钩子补装（各自 self 兜底，见下方 helper） */
 		mbCEOnPassageInitTicks(title);
-		if (title !== "Scene Viewer passages") { return; }
 		var V = getV();
 		if (!V) { return; }
+		/* 直达分支链未走全时，原始链末段可能没有结束信号；落地点若是带 location/outside
+		   的世界段，说明已回到主循环，立即清 replayScene，避免锁存档拖到公交/睡觉才解除。 */
+		if (mbCEHandleDirectWorldLanding(title, V)) { return; }
+		if (title !== "Scene Viewer passages") { return; }
 		if (V.mbCE_replayPending) { V.mbCE_replayPending = false; return; }
 		if (V.replayScene && V.mbCE_replayOnce) { V.sceneViewSwitch = "MB_CE_END"; }
 	} catch (e) { /* passage 收尾钩子失败必须静默，避免阻断原版段落流转 */ }

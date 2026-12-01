@@ -64,6 +64,7 @@ const TOOL_GROUP = {
   matrix: ["gen_adapter_matrix.js","gen_cheat_matrix.js","gen_key_registry.js","gen_direct_exit_matrix.py"],
   adapt: ["check_mod_updates.js","audit_adapters.js","resolve_missing.js","_check_keys_mod.js","_check_char_names.py","scan_mod_vars.js","modcache_state.js","new_adapter.js"],
   release: ["push_api.js","release.js","_check_release_1912.js"],
+  ai: ["ai_search.ps1","web_research.ps1"],
   debug: ["find_def.js","bench_places.js","bench_split.js","perf_probe.js","theme_preview.js","report_branch_gaps.js","gen_test_fixture.js","_seg_bounds.js","coverage_tests.js","run_coverage.js","run_coverage_par.js","codegraph_sync_light.py","gen_arch_data.js","gen_arch_html.js"]
 };
 const groupOf = {};
