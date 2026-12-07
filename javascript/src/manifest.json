@@ -317,6 +317,11 @@
       "layer": "ui"
     },
     {
+      "file": "07i-yanling-spellfix.js",
+      "layer": "ui",
+      "note": "2026-12-07 原帖补遗 4 动作：玩家转化 build / 开卷有益 / 衣柜容量 / 回自控 +200（结构门禁 S1 拆段：actions 479/400；S2 语义化命名）"
+    },
+    {
       "file": "07i-yanling-posts.js",
       "layer": "ui",
       "note": "2026-11-23 贴吧森林商店帖 87/90/92 楼：眷属项圈一键戴上并锁 / 绝望轮回全结局+Trials of Faith 成就 / 清除好奇（结构门禁 S1 拆段：actions 385/400；S2 语义化命名）"

@@ -3,10 +3,10 @@
    来源：DoL-Project\言灵去重后-纯净版.txt（贴吧 221 条 → 72 条校验 → 与 CE 逐条去重 → 52 条）。
    分组原则：同类型合并为选项卡；普通置数/布尔/增量共用执行器，数组、枷锁承租人、怨灵槽位、时间戳单列特殊类型。 */
 var MCE_YANLING_QUICK_TABS = [
-	{ key: "base", name: "贞洁与统计", sub: "6 贞洁 · 14 统计" },
+	{ key: "base", name: "贞洁与统计", sub: "6 贞洁 · 15 统计" },
 	{ key: "body", name: "身体与状态", sub: "9 项" },
 	{ key: "fame", name: "名声", sub: "6 项" },
-	{ key: "misc", name: "角色与时间", sub: "17 项" }
+	{ key: "misc", name: "角色与时间", sub: "19 项" }
 ];
 
 var MCE_YANLING_QUICK = [
@@ -18,8 +18,9 @@ var MCE_YANLING_QUICK = [
 	{ id: "virg_hand", tab: 0, sec: "贞洁", label: "牵手贞洁", kind: "bool", ops: [["player.virginity.handholding", true]], hint: "$player.virginity.handholding = true" },
 	{ id: "virg_kiss", tab: 0, sec: "贞洁", label: "接吻贞洁", kind: "bool", ops: [["player.virginity.kiss", true]], hint: "$player.virginity.kiss = true" },
 
-	/* ===== 选项卡 1：性经历统计（13） + 事件统计（1） ===== */
+	/* ===== 选项卡 1：性经历统计（14） + 事件统计（1） ===== */
 	{ id: "stat_orgasm", tab: 0, sec: "性经历统计", label: "清空高潮", kind: "set", ops: [["orgasmstat", 0], ["orgasmTimeStat", 0]], hint: "$orgasmstat / $orgasmTimeStat 清零" },
+	{ id: "stat_current_orgasm", tab: 0, sec: "性经历统计", label: "连续高潮清零", kind: "set", ops: [["orgasmcount", 0]], hint: "$orgasmcount = 0（当前遭遇内连续高潮计数；原帖「清除gc过多产生的负面影响」；原版 clamp 0..25）" },
 	{ id: "stat_penetration", tab: 0, sec: "性经历统计", label: "清空插入", kind: "set", ops: [["vaginalstat", 0], ["analstat", 0], ["vaginalTimeStat", 0], ["analTimeStat", 0]], hint: "阴道 / 肛门次数与时长四项清零" },
 	{ id: "stat_oral", tab: 0, sec: "性经历统计", label: "清空口部", kind: "set", ops: [["oralstat", 0], ["oralejacstat", 0], ["semenswallowedstat", 0]], hint: "口腔次数 / 口射 / 吞咽三项清零" },
 	{ id: "stat_hand", tab: 0, sec: "性经历统计", label: "清空手部", kind: "set", ops: [["handstat", 0], ["handejacstat", 0]], hint: "手部次数 / 手射两项清零" },
@@ -53,7 +54,7 @@ var MCE_YANLING_QUICK = [
 	{ id: "fame_rape", tab: 2, sec: "名声", label: "被袭难民", kind: "add", ops: [["fame.rape", 2000]], hint: "$fame.rape += 2000" },
 	{ id: "fame_bestiality", tab: 2, sec: "名声", label: "福瑞大师", kind: "add", ops: [["fame.bestiality", 2000]], hint: "$fame.bestiality += 2000" },
 
-	/* ===== 选项卡 4：角色与时间（17） ===== */
+	/* ===== 选项卡 4：角色与时间（19） ===== */
 	{ id: "misc_ivory", tab: 3, sec: "角色", label: "不再痴迷", kind: "npc", npc: "Ivory Wraith", field: "lust", value: -100, hint: "象牙怨灵 $NPCName[29].lust -= 100（按 setup.NPCNameList 名称定位，不硬编码下标）" },
 	{ id: "misc_framed", tab: 3, sec: "角色", label: "峭壁街见", kind: "set", ops: [["framed", "leighton"]], hint: "$framed = \"leighton\"（原帖名：峭壁街见）" },
 	{ id: "misc_pillory", tab: 3, sec: "角色", label: "手枷延长", kind: "pillory", ops: [], hint: "仅在 $pillory.tenant.exists 为真时，把承租人 endTime 延长 1000 天（86400000000 ms）；无人示众时拒绝" },
@@ -69,6 +70,8 @@ var MCE_YANLING_QUICK = [
 	{ id: "time_fwd_1d", tab: 3, sec: "时间前进", label: "前进一天", kind: "time", value: 86400, ops: [], hint: "Time.set($timeStamp + 86400)" },
 	{ id: "time_fwd_1w", tab: 3, sec: "时间前进", label: "前进一周", kind: "time", value: 604800, ops: [], hint: "Time.set($timeStamp + 604800)" },
 	{ id: "time_fwd_1m", tab: 3, sec: "时间前进", label: "前进一月", kind: "time", value: 2592000, ops: [], hint: "Time.set($timeStamp + 2592000)，按 30 天计" },
+	{ id: "misc_orphan_hope", tab: 3, sec: "孤儿院", label: "孤儿院希望拉满", kind: "set", ops: [["orphan_hope", 50]], hint: "$orphan_hope = 50（原版 hope() 宏上限 50；原帖配方为 +1，这里直接拉满）" },
+	{ id: "misc_orphan_reb", tab: 3, sec: "孤儿院", label: "孤儿院叛逆拉满", kind: "set", ops: [["orphan_reb", 50]], hint: "$orphan_reb = 50（原版 reb() 宏上限 50；原帖配方为 +1，这里直接拉满）" },
 	{ id: "misc_lesson", tab: 3, sec: "学业", label: "旷课自由", kind: "set", ops: [["lessonmissed", 0]], hint: "$lessonmissed = 0" },
 	{ id: "misc_detention", tab: 3, sec: "学业", label: "留校清除", kind: "set", ops: [["detention", 0]], hint: "$detention = 0（留校次数，不是礼顿把柄键）" }
 ];

@@ -10,7 +10,7 @@
     "common": ["key", "name", "varPath", "note", "sync", "group", "options"],
     "stages": ["levels", "labels"],
     "abilities": ["type", "numeric", "min", "max"],
-    "values": ["type", "min", "max"],
+    "values": ["type", "min", "max", "labels"],
     "scenes": ["skipVar", "completeVar", "progressVar", "resetValue"],
     "tasks": ["levels", "labels", "type", "numeric", "min", "max"]
   },

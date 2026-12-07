@@ -33,7 +33,8 @@ const NPCS = NAMES.map(n => ({ name: n, lust: 55 }));
 const V = {
   player: { virginity: { vaginal: false, penile: false, anal: false, oral: false, handholding: false, kiss: false }, skin: { layers: [{ layers: ["tan"], slots: {}, value: 2 }] } },
   virginityProtected: false,
-  orgasmstat: 5, orgasmTimeStat: 7,
+  orgasmstat: 5, orgasmTimeStat: 7, orgasmcount: 5,
+  orphan_hope: -10, orphan_reb: 10,
   vaginalstat: 4, analstat: 6, vaginalTimeStat: 8, analTimeStat: 9,
   oralstat: 3, oralejacstat: 2, semenswallowedstat: 1,
   handstat: 5, handejacstat: 4,
@@ -68,12 +69,12 @@ const api = setup.mbStageCE;
 
 /* ================= 1. 数据表 ================= */
 section("1 数据表与分组");
-assert(Array.isArray(api.YANLING_QUICK) && api.YANLING_QUICK.length === 52, "数据表 52 条（与原帖去重后一致）");
+assert(Array.isArray(api.YANLING_QUICK) && api.YANLING_QUICK.length === 55, "数据表 55 条（52 条存量 + 3 条补遗）");
 assert(Array.isArray(api.YANLING_QUICK_TABS) && api.YANLING_QUICK_TABS.length === 4, "4 个选项卡分组");
 const ids = api.YANLING_QUICK.map(e => e.id);
-assert(new Set(ids).size === 52, "条目 id 唯一（撤销留痕键不冲突）");
+assert(new Set(ids).size === 55, "条目 id 唯一（撤销留痕键不冲突）");
 const byTab = [0, 1, 2, 3].map(t => api.YANLING_QUICK.filter(e => e.tab === t).length);
-assert(JSON.stringify(byTab) === "[20,9,6,17]", "分组数量 20 / 9 / 6 / 17 = 52");
+assert(JSON.stringify(byTab) === "[21,9,6,19]", "分组数量 21 / 9 / 6 / 19 = 55");
 assert(api.YANLING_QUICK.every(e => typeof e.label === "string" && e.label && typeof e.hint === "string"), "每条都有中文标签与说明");
 assert(api.YANLING_QUICK.filter(e => e.kind === "time").length === 11, "时间类 11 条（倒退 6 + 前进 5）");
 assert(api.YANLING_QUICK.every(e => e.kind === "time" || e.kind === "skin" || e.kind === "pillory" || e.kind === "npc" || (Array.isArray(e.ops) && e.ops.length)), "非特殊条目必须带 ops");
@@ -84,13 +85,13 @@ section("2 选项卡渲染");
 const host = document.createElement("div");
 api.renderYanlingQuick(host);
 assert(host.querySelectorAll(".mce-subtabs button").length === 4, "渲染出 4 个选项卡按钮");
-assert(host.querySelectorAll(".mce-btn-grid .mce-btn").length === 20, "默认第 1 页显示 20 条（贞洁 6 + 统计 14）");
+assert(host.querySelectorAll(".mce-btn-grid .mce-btn").length === 21, "默认第 1 页显示 21 条（贞洁 6 + 统计 15）");
 assert(host.querySelector(".mce-quick-undo .mce-btn"), "撤销按钮存在");
 assert(host.querySelectorAll(".mce-subpanel").length === 1, "选项卡内容包进唯一 .mce-subpanel（与外层分组视觉隔离）");
 assert(host.querySelectorAll(".mce-subsec").length === 3, "第 1 页按 sec 合并成 3 个小节（贞洁 / 性经历统计 / 事件统计）");
-assert(Array.from(host.querySelectorAll(".mce-subtabs button")).map(b => b.getAttribute("data-count")).join(",") === "20,9,6,17", "页签角标 20/9/6/17 由数据表现算（不写死）");
-assert(/共 20 项/.test(host.querySelector(".mce-quick-meta").textContent), "页内摘要显示「共 20 项」");
-assert(host.querySelectorAll(".mce-btn-grid .mce-btn").length === 20 && host.querySelectorAll(".mce-subsec-n").length === 3, "小节计数徽标与按钮数一致（20 项）");
+assert(Array.from(host.querySelectorAll(".mce-subtabs button")).map(b => b.getAttribute("data-count")).join(",") === "21,9,6,19", "页签角标 21/9/6/19 由数据表现算（不写死）");
+assert(/共 21 项/.test(host.querySelector(".mce-quick-meta").textContent), "页内摘要显示「共 21 项」");
+assert(host.querySelectorAll(".mce-btn-grid .mce-btn").length === 21 && host.querySelectorAll(".mce-subsec-n").length === 3, "小节计数徽标与按钮数一致（21 项）");
 const tabBtn = host.querySelectorAll(".mce-subtabs button")[1];
 tabBtn.click();
 assert(api.yanlingQuickTab() === 1, "点击第 2 个选项卡 → 当前页签切到 1");
@@ -118,6 +119,15 @@ const undone = api.yanlingQuickUndo("stat_orgasm");
 assert(undone.ok === true && V.orgasmstat === 5 && V.orgasmTimeStat === 7, "撤销按逐键 before 还原 5 / 7");
 assert(V.mbCE_wrote["yanling:q:stat_orgasm"] === undefined, "撤销后留痕键删除");
 assert(api.yanlingQuickUndo("stat_orgasm").ok === false, "无留痕再撤销 → 明确拒绝");
+const rco = api.yanlingQuickRun("stat_current_orgasm");
+assert(rco.ok === true && V.orgasmcount === 0, "连续高潮清零：$orgasmcount 5 → 0（原帖「清除gc过多产生的负面影响」）");
+assert(api.yanlingQuickUndo("stat_current_orgasm").ok === true && V.orgasmcount === 5, "连续高潮清零撤销回 5");
+const roh = api.yanlingQuickRun("misc_orphan_hope");
+assert(roh.ok === true && V.orphan_hope === 50, "孤儿院希望拉满：-10 → 50（原版 hope() 上限）");
+assert(api.yanlingQuickUndo("misc_orphan_hope").ok === true && V.orphan_hope === -10, "孤儿院希望撤销回 -10");
+const ror = api.yanlingQuickRun("misc_orphan_reb");
+assert(ror.ok === true && V.orphan_reb === 50, "孤儿院叛逆拉满：10 → 50（原版 reb() 上限）");
+assert(api.yanlingQuickUndo("misc_orphan_reb").ok === true && V.orphan_reb === 10, "孤儿院叛逆撤销回 10");
 
 /* ================= 4. 相对增量与首次留痕 ================= */
 section("4 相对增量");

@@ -68,7 +68,7 @@ const DECL = {
     { key: "v1", name: "数值1", varPath: "fakeA.v1", type: "number", min: 0, max: 10 },
     { key: "v2", name: "布尔2", varPath: "fakeA.v2", type: "boolean" },
     { key: "v3", name: "文本3", varPath: "fakeA.v3", type: "string" },
-    { key: "v4", name: "列表4", varPath: "fakeA.v4", type: "list", options: ["A", "B"] },
+    { key: "v4", name: "列表4", varPath: "fakeA.v4", type: "list", options: ["A", "B"], labels: ["甲", "乙"], note: "条件一；条件二" },
     { key: "v5", name: "无变量5" }
   ]
 };
@@ -247,6 +247,45 @@ assert(V.fakeA.v4.indexOf("B") >= 0, "list 勾选 B → 数组加入 B");
 boxB.checked = false;
 boxB.dispatchEvent(new window.Event("change"));
 assert(V.fakeA.v4.indexOf("B") === -1, "list 取消 B → 数组移除 B");
+const v4block = pane().querySelector('[data-mce-list-key="values:v4"]');
+assert(!!v4block, "list 声明收成一个归属块（data-mce-list-key=values:v4）");
+assert(v4block && v4block.querySelector(".mce-list-badge").textContent.indexOf("已选 1 / 2") !== -1, "list 归属块显示已选计数");
+assert(v4block && v4block.querySelectorAll(".mce-list-note-line").length === 2, "list 说明按分号拆行（两条条件不铺成一段）");
+var v4undo = v4block && v4block.querySelector(".mce-list-head button");
+assert(v4undo && v4undo.title.indexOf("整份列表（列表4）") !== -1 && v4undo.title.indexOf("恋人") === -1, "整表回退标题按列表名生成，不写死「恋人列表」");
+/* 未知成员不参与可见计数（面板只渲染 options 内的候选人）。 */
+V.fakeA.v4 = ["A", "unknown"];
+api.renderModCheatDetail("fake-a");
+if (pane().querySelector('[data-gkey="values"] .mce-grp-body').getAttribute("data-collapsed") === "1") { openGroup("values"); }
+const v4badge = pane().querySelector('[data-mce-list-key="values:v4"] .mce-list-badge');
+assert(v4badge && v4badge.textContent.indexOf("已选 1 / 2") !== -1, "list 徽标忽略未知成员, 实际 " + (v4badge ? v4badge.textContent : ""));
+/* 徽标缺失 / 归属块标记缺失时，勾选仍要写入且不抛（refreshCheatListBadge 的两个早退分支）。 */
+pane().querySelector('[data-mce-list-key="values:v4"] .mce-list-badge').remove();
+const boxB2 = rowByKey("values:v4:B").querySelector('input[type="checkbox"]');
+boxB2.checked = true;
+boxB2.dispatchEvent(new window.Event("change"));
+assert(V.fakeA.v4.indexOf("B") >= 0, "徽标缺失时 list 勾选仍写入");
+api.renderModCheatDetail("fake-a");
+if (pane().querySelector('[data-gkey="values"] .mce-grp-body').getAttribute("data-collapsed") === "1") { openGroup("values"); }
+pane().querySelector('[data-mce-list-key="values:v4"]').removeAttribute("data-mce-list-key");
+const boxB3 = rowByKey("values:v4:B").querySelector('input[type="checkbox"]');
+boxB3.checked = false;
+boxB3.dispatchEvent(new window.Event("change"));
+assert(V.fakeA.v4.indexOf("B") === -1, "归属块标记缺失时 list 取消仍写入");
+api.renderModCheatDetail("fake-a");
+if (pane().querySelector('[data-gkey="values"] .mce-grp-body').getAttribute("data-collapsed") === "1") { openGroup("values"); }
+/* 中文标签参与搜索：搜「甲」仍能定位列表4。 */
+const searchLabel = pane().querySelector("input.mce-search-inp");
+if (searchLabel) {
+  searchLabel.value = "甲";
+  searchLabel.dispatchEvent(new window.Event("input"));
+  api.renderModCheatDetail("fake-a");
+  assert(!!pane().querySelector('[data-mce-list-key="values:v4"]'), "中文 label 参与搜索（甲 → 列表4）");
+  const clearLabel = Array.prototype.slice.call(pane().querySelectorAll("button")).filter(function (b) { return b.textContent.trim() === "清除"; })[0];
+  if (clearLabel) { clearLabel.click(); }
+  api.renderModCheatDetail("fake-a");
+  if (pane().querySelector('[data-gkey="values"] .mce-grp-body').getAttribute("data-collapsed") === "1") { openGroup("values"); }
+}
 const v5row = rowByKey("values:v5");
 btnIn(v5row, "应用修改").click();
 assert(/未声明变量/.test(statusErr()), "无 varPath 数值项 → 状态栏拒绝文案");

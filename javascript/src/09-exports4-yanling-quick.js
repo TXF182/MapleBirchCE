@@ -14,5 +14,17 @@ function mbCEExportYanlingQuick() {
 		a.yanlingQuickTabSet = mbCEYanlingQuickTabSet;
 		a.YANLING_QUICK = MCE_YANLING_QUICK;
 		a.YANLING_QUICK_TABS = MCE_YANLING_QUICK_TABS;
+		/* 2026-12-07 原帖补遗 4 动作（09-exports2 触 400 行门禁后并入本段） */
+		a.yanlingBuild = mbCEYanlingBuild;
+		a.yanlingAcademic = mbCEYanlingAcademic;
+		a.yanlingWardrobe = mbCEYanlingWardrobe;
+		a.yanlingControl200 = mbCEYanlingControl200;
+		a.yanlingMoney = mbCEYanlingMoney;
+		a.yanlingSpray = mbCEYanlingSpray;
+		a.yanlingSprayMax = mbCEYanlingSprayMax;
+		a.yanlingSprayInfinite = mbCEYanlingSprayInfinite;
+		a.yanlingSprayFill = mbCEYanlingSprayFill;
+		a.yanlingHypnoTraits = mbCEYanlingHypnoTraits;
+		a.yanlingTempleVow = mbCEYanlingTempleVow;
 	} catch (e) {}
 }

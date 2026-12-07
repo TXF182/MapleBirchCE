@@ -171,8 +171,14 @@ function validateValue(w, it, S) {
   if (it.type === "list") {
     if (!Array.isArray(it.options) || !it.options.length) err(w, "list 型必须给非空 options（面板按它渲染可增删项）");
     else if (!it.options.every(isStr)) err(w, "options 元素必须都是字符串");
-  } else if (it.options !== undefined) {
-    err(w, "options 仅 list 型可用");
+    if (it.labels !== undefined) {
+      if (!Array.isArray(it.labels) || it.labels.length !== (Array.isArray(it.options) ? it.options.length : -1)) {
+        err(w, "list 型 labels 必须与 options 等长");
+      } else if (!it.labels.every(isStr)) err(w, "list 型 labels 元素必须都是字符串");
+    }
+  } else {
+    if (it.options !== undefined) err(w, "options 仅 list 型可用");
+    if (it.labels !== undefined) err(w, "labels 仅 list 型可用（阶段 labels 请写在 stages 段）");
   }
 }
 

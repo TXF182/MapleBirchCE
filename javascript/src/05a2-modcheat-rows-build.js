@@ -168,34 +168,86 @@ function buildCheatAbilityRow(m, a) {
 		var g = grpFor("scenes", "3. 模组自定义剧情");
 		m.scenes.forEach(function (s) { g.count++; g.pending.push(function () { return buildCheatSceneRow(m, s); }); });
 	}
+	/* v2.4.2 列表块：一个 list 声明只渲染一个归属块（标题/说明/整表回退各一次），
+	   候选人用紧凑网格铺开；旧实现把每个候选人渲染成“同名标题 · 候选人 + 逐项回退”，
+	   11 个 NPC 会在手机上铺成 30 多行，且逐项回退会整表还原。 */
+	function cheatListOptionLabel(it, idx, opt) {
+		return (it && Array.isArray(it.labels) && typeof it.labels[idx] === "string") ? it.labels[idx] : opt;
+	}
+	function cheatListBadgeText(it, arr) {
+		var opts = Array.isArray(it.options) ? it.options : [];
+		var sel = Array.isArray(arr) ? arr.filter(function (v) { return opts.indexOf(v) !== -1; }).length : 0;
+		return "已选 " + sel + " / " + opts.length;
+	}
+	function cheatListBlockFromNode(node) {
+		var cur = node;
+		while (cur && cur.getAttribute) {
+			if (cur.getAttribute("data-mce-list-key")) { return cur; }
+			cur = cur.parentNode;
+		}
+		return null;
+	}
+	function refreshCheatListBadge(block, it, modId) {
+		try {
+			if (!block) { return; }
+			var cur = cheatReadSafe(modId, it.varPath);
+			var arr = Array.isArray(cur) ? cur : [];
+			var badge = block.querySelector(".mce-list-badge");
+			if (badge) { badge.textContent = cheatListBadgeText(it, arr); }
+		} catch (e) { /* 回显失败不影响勾选 */ }
+	}
+	function buildCheatListBlock(m, it, opts) {
+		var curArr = cheatReadSafe(m.modId, it.varPath);
+		var arr = Array.isArray(curArr) ? curArr : [];
+		var block = el("div", "mce-list-block");
+		block.setAttribute("data-mce-list-key", "values:" + it.key);
+		var head = el("div", "mce-list-head");
+		head.appendChild(el("span", "mce-row-lbl", it.name || it.key));
+		head.appendChild(el("span", "mce-list-badge", cheatListBadgeText(it, arr)));
+		var undoAll = el("button", "", "回退本列表"); undoAll.type = "button";
+		undoAll.title = "恢复面板首次写入前的整份列表（" + (it.name || it.key) + "），并清除该列表的逐项留痕";
+		undoAll.addEventListener("click", function () {
+			var res = undoCheatModList(m.modId, it.key);
+			setStatus(res && res.message ? res.message : "整表回退完成", res && res.ok ? MCE_CLS.ok : MCE_CLS.err);
+			renderModCheatDetail(m.modId);
+		});
+		head.appendChild(undoAll);
+		block.appendChild(head);
+		block.appendChild(el("div", "mce-list-owner", "归属：" + m.modName + " · $" + it.varPath));
+		if (it.note) {
+			/* 说明按中文分号拆行，避免手机上铺成一整段文字墙；每条条件单独一行，便于逐条核对。 */
+			var note = el("div", "mce-list-note");
+			var parts = String(it.note).split("；").filter(function (s) { return String(s).trim() !== ""; });
+			parts.forEach(function (part, idx) {
+				note.appendChild(el("div", "mce-list-note-line", part + (idx < parts.length - 1 ? "；" : "")));
+			});
+			block.appendChild(note);
+		}
+		var grid = el("div", "mce-list-grid");
+		opts.forEach(function (opt, idx) {
+			var lab = el("label", "mce-list-opt");
+			lab.setAttribute("data-mce-key", "values:" + it.key + ":" + opt);
+			lab.title = opt + (it.varPath ? " · " + it.varPath : "");
+			var box = el("input", "");
+			box.type = "checkbox";
+			box.checked = arr.indexOf(opt) !== -1;
+			box.addEventListener("change", function () {
+				actCheat(applyCheatModValue(m.modId, it.key, { value: opt, on: box.checked }), m.modId, "values:" + it.key + ":" + opt);
+			});
+			lab.appendChild(box);
+			lab.appendChild(el("span", "mce-list-name", cheatListOptionLabel(it, idx, opt)));
+			grid.appendChild(lab);
+		});
+		block.appendChild(grid);
+		return block;
+	}
 	function buildCheatValueRow(m, it) {
 		if (it.type === "list") {
 			var opts = Array.isArray(it.options) ? it.options : [];
-			var curArr = cheatReadSafe(m.modId, it.varPath);
-			var arr = Array.isArray(curArr) ? curArr : [];
-			var rows = [];
 			if (!opts.length) {
-				rows.push(el("div", MCE_CLS.hint, (it.name || it.key) + "：未声明候选值（options 为空）。"));
+				return el("div", MCE_CLS.hint, (it.name || it.key) + "：未声明候选值（options 为空）。");
 			}
-			opts.forEach(function (opt) {
-				var brow = el("div", MCE_CLS.row);
-				brow.setAttribute("data-mce-key", "values:" + it.key + ":" + opt);
-				var box = el("input", "");
-				box.type = "checkbox";
-				box.checked = arr.indexOf(opt) !== -1;
-				box.addEventListener("change", function () {
-					actCheat(applyCheatModValue(m.modId, it.key, { value: opt, on: box.checked }), m.modId, "values:" + it.key + ":" + opt);
-				});
-				brow.appendChild(box);
-				var lbl = el("span", MCE_CLS.rowLbl, (it.name || it.key) + " · " + opt);
-				if (it.varPath) { lbl.title = it.varPath; }
-				brow.appendChild(lbl);
-				var und = el("button", "", "回退"); und.type = "button";
-				und.addEventListener("click", function () { actCheat(undoCheatModValue(m.modId, "value_set:" + it.key + ":" + opt), m.modId, "values:" + it.key + ":" + opt); });
-				brow.appendChild(und);
-				rows.push(brow);
-			});
-			return rows;
+			return buildCheatListBlock(m, it, opts);
 		}
 		var row = el("div", MCE_CLS.row);
 		row.setAttribute("data-mce-key", "values:" + it.key);
@@ -240,7 +292,9 @@ function buildCheatAbilityRow(m, a) {
 	/* v1.9.13 数值项搜索命中判定（纯函数，可测）：q 为空恒命中；否则匹配 名称/键名/写入路径 */
 	function cheatValueMatches(it, q) {
 		if (!q) { return true; }
-		var hay = ((it.name || "") + " " + it.key + " " + (it.varPath || "")).toLowerCase();
+		var hay = ((it.name || "") + " " + it.key + " " + (it.varPath || "") + " " +
+			(Array.isArray(it.options) ? it.options.join(" ") : "") + " " +
+			(Array.isArray(it.labels) ? it.labels.join(" ") : "")).toLowerCase();
 		return hay.indexOf(q) !== -1;
 	}
 	function renderCheatValues(m, grpFor, buildRows) {

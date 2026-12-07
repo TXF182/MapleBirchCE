@@ -356,7 +356,9 @@
 	}
 
 	/* 惠特尼 · 送地牢：原版合法值 "active" / "dungeon" / "pillory" / "rescued"（188671-188677）
-	   只做 dungeon ↔ active：pillory 由 $pillory_tenant 联动（188675 判定承租人姓名为 Whitney），单写 state 会出现"人不在枷锁却在示众"的错位，故不提供。 */
+	   只做 dungeon ↔ active：pillory 由 $pillory_tenant 联动（188675 判定承租人姓名为 Whitney），单写 state 会出现"人不在枷锁却在示众"的错位，故不提供。
+	   捞回必须等价于原版 passage init 的 rescued 分支：state 转 active 且置 $whitneyrescued=true（188671-188673）；
+	   只写 active 会漏掉 $whitneyrescued，后续 339725 / 423723 / 868668 等救援专属分支全部不成立。 */
 	function mbCEYanlingWhitney(dungeon) {
 		try {
 			var V = getV();
@@ -364,10 +366,11 @@
 			var npc = mbCEYanlingNpc("Whitney");
 			if (!npc || typeof npc !== "object") { return { ok: false, msg: "本存档无惠特尼槽位" }; }
 			if (npc.init === 0) { return { ok: false, msg: "惠特尼尚未初始化（未相遇）" }; }
-			var before = npc.state, target = dungeon ? "dungeon" : "active";
+			var beforeState = npc.state, beforeRescued = V.whitneyrescued, target = dungeon ? "dungeon" : "active";
 			npc.state = target;
-			mbCEYanlingTrace("whitney_state", before, target);
-			return { ok: true, msg: "惠特尼已" + (dungeon ? "关进地牢（state=dungeon）" : "放回（state=active）") + "（原 " + String(before) + "）" };
+			if (!dungeon) { V.whitneyrescued = true; }
+			mbCEYanlingTrace("whitney_state", { state: beforeState, rescued: beforeRescued }, { state: target, rescued: V.whitneyrescued });
+			return { ok: true, msg: "惠特尼已" + (dungeon ? "关进地牢（state=dungeon）" : "放回（state=active，$whitneyrescued=true）") + "（原 state=" + String(beforeState) + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 

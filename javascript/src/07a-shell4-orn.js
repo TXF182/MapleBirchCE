@@ -32,6 +32,24 @@ MB_CSS +=
 	"@media (max-width:600px){:root{--mce-orn-thick:8px;--mce-orn-pad:8px}}" +
 	"@media (max-width:420px){#mce-root::before{display:none}html[data-mce-orn=\"1\"] #mce-root{padding:0}}";
 
+/* ---- v2.4.2 Mod作弊列表块：一个 list 一个归属块，候选人紧凑网格（手机 2 列） ---- */
+MB_CSS +=
+	".mce-list-block{border:1px solid var(--mce-border-dim);border-radius:var(--mce-radius);background:var(--mce-bg-stage);padding:8px;margin:6px 0}" +
+	".mce-list-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
+	".mce-list-head .mce-row-lbl{flex:1 1 140px;min-width:0}" +
+	".mce-list-badge{flex:none;padding:1px 7px;border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);border:1px solid var(--mce-border-ctl);color:var(--mce-txt-mid);font-size:var(--mce-fs-xs)}" +
+	".mce-list-owner{color:var(--mce-txt-dim);font-size:var(--mce-fs-xs);margin:3px 0 2px;word-break:break-all}" +
+	".mce-list-note{margin:6px 0 4px;padding:6px 8px;border-left:3px solid var(--mce-border-ctl);background:var(--mce-bg-ctl);border-radius:var(--mce-radius-sm);color:var(--mce-txt-mid);font-size:var(--mce-fs-sm);line-height:1.55}" +
+	".mce-list-note-line{display:block;position:relative;padding-left:10px;word-break:break-word}" +
+	".mce-list-note-line::before{content:\"·\";position:absolute;left:0;color:var(--mce-accent)}" +
+	".mce-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:5px;margin-top:6px}" +
+	".mce-list-opt{display:flex;align-items:center;gap:6px;min-width:0;min-height:34px;padding:4px 7px;border:1px solid var(--mce-border-quiet);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);cursor:pointer;font-size:var(--mce-fs-btn);color:var(--mce-txt-hi)}" +
+	".mce-list-opt:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
+	".mce-list-opt input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--mce-accent)}" +
+	".mce-list-name{min-width:0;white-space:normal;word-break:break-word;line-height:1.3}" +
+	"@media (max-width:420px){.mce-list-grid{grid-template-columns:1fr 1fr}.mce-list-opt{min-height:40px;padding:6px}}" +
+	".mce-subhead{margin:10px 0 4px;padding-left:7px;border-left:3px solid var(--mce-accent);color:var(--mce-txt-hi);font-size:var(--mce-fs-sm);font-weight:600;line-height:1.4}";
+
 /* ---- 外观三开关 gate（结构约束常开：只动装饰层，面板几何/排版不吃开关） ---- */
 MB_CSS +=
 	"html[data-mce-fx=\"off\"] #mce-root,html[data-mce-fx=\"off\"] #mce-root *," +

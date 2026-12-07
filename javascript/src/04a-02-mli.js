@@ -5,7 +5,7 @@
 		},
 		entry: {
 			modId: "more_love_interests",
-			modName: "More Love Interests Mod 0.1.8.0",
+			modName: "更多恋人（More Love Interests）0.1.8.0",
 			tasks: [],
 			stages: [],
 			abilities: [],
@@ -16,19 +16,26 @@
 					name: "恋人列表（模组扩容版）",
 					varPath: "loveInterestList",
 					type: "list",
-					options: ["Robin", "Whitney", "Kylar", "Eden", "Avery", "Sydney", "Alex", "Black Wolf", "Great Hawk", "Gwylan", "Remy"],
-					/* v2.0.12 适配深度补测（mli0180 源码逐行取证）：
-					   ① 这是**唯一生效**的恋人入口。11 个 $loveInterest.<槽位>（primary..undecimal）全是本数组的派生态——
-					      more_love_interest_main.twee:173-185 的 moreLoveInterestConfirm 每次交互都从 $loveInterestList[0..10]
-					      反向覆盖全部槽位，单独写槽位会被立刻覆盖 → 不做入口（避免"面板显示写入成功、实机无效"）。
-					   ② 写入后会被模组自身条件剪裁（main.twee:164-172）：Black Wolf 需 hasSexStat("deviancy",3)、
-					      Avery 需 $auriga_artefact 且 C.npc.Avery.state isnot "dismissed"、Remy 需装 Remy Love Mod。
-					      这是模组的防误置保护，不是 CE 缺陷：面板写入后若条件不满足，下次交互会被移除。 */
-					note: "上限 11 位；槽位为派生不设入口；Black Wolf/Avery/Remy 受模组条件剪裁"
+					options: ["Robin", "Whitney", "Kylar", "Eden", "Avery", "Sydney", "Alex", "Black Wolf", "Great Hawk", "Gwylan", "Remy", "Ivory Wraith"],
+					/* 中文标签与 MLI 0.1.8.0 自带映射逐字对齐（more_love_interest_main.twee:131）：
+					   Robin=罗宾 / Whitney=惠特尼 / Kylar=凯拉尔 / Eden=伊甸 / Avery=艾弗里 / Sydney=悉尼 /
+					   Alex=艾利克斯 / Black Wolf=黑狼 / Great Hawk=巨鹰 / Gwylan=格威岚 / Remy=雷米 / Ivory Wraith=象牙怨灵。
+					   值必须保持英文：模组按英文名做 includes/delete，翻译只能落在 labels 展示层。 */
+					labels: ["罗宾", "惠特尼", "凯拉尔", "伊甸", "艾弗里", "悉尼", "艾利克斯", "黑狼", "巨鹰", "格威岚", "雷米（雷米恋爱）", "象牙怨灵（怨灵的倒影）"],
+					/* v2.4.2 取证（MLI 0.1.8.0 官方包 731d36…）：
+					   ① 这是**唯一生效**的恋人入口。$loveInterestList[0..11] 按序映射 primary..duodecimal，
+					      more_love_interest_main.twee:184-197 每次交互从数组反向覆盖全部槽位；单独写槽位会被覆盖。
+					   ② 模组自身条件剪裁（main.twee:172-183）：Black Wolf 需 hasSexStat("deviancy",3)、
+					      Avery 需 $auriga_artefact 且 C.npc.Avery.state isnot "dismissed"、Remy 需装 Remy Love Mod、
+					      Ivory Wraith 需装 Wraith's Reflection；条件不满足时下次交互会被移除。
+					      这是模组防误置保护，不是 CE 缺陷。
+					   ③ 作者提示写“上限 11”，但源码已为第 12 位象牙怨灵初始化 duodecimal 槽（main.twee:26-29、196），
+					      因此面板按源码列全 12 位，不再写死 11。 */
+					note: "勾选写入 $loveInterestList；数组顺序即 primary…duodecimal 槽位。雷米来自「雷米恋爱」、象牙怨灵来自「怨灵的倒影」，未装对应模组会被模组自动移除；黑狼需异种癖≥3，艾弗里需 Auriga 神器且未被放逐。"
 				},
 				{
 					key: "mate_for_life_debuff",
-					name: "终生伴侣 Debuff（换恋人掉精神）",
+					name: "终生伴侣负面效果（换恋人掉精神）",
 					/* main.twee:98 `<<checkbox "$options.mateForLifeDebuff" false true autocheck>>` 默认 false；
 					   box.twee:39/80 `<<if $transformationParts.traits.mateForLife isnot "disabled" and $options.mateForLifeDebuff>>`
 					   → 真值判定，写 1 即开启（换恋人按终生伴侣特质加压力/创伤）。$options 由本体初始化，

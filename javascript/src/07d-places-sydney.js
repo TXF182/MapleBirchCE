@@ -24,7 +24,8 @@
 		{ name: "Sydney Temple Corrupt Pick", cn: "撬锁 / 破门" },
 		{ name: "Sydney Temple Corrupt Search", cn: "搜柜找钥匙" },
 		{ name: "Sydney Temple Corrupt Fight Finish", cn: "打斗结算" },
-		{ name: "Sydney Temple Corrupt Sex", cn: "祈祷室" },
+		{ name: "Sydney Temple Prayer Room", cn: "祈祷室（堕落线）" },
+		{ name: "Sydney Temple Corrupt Sex", cn: "祈祷室·性场面" },
 		{ name: "Sydney Temple Corrupt Sex Finish", cn: "高潮结算" },
 		{ name: "Sydney Temple Corrupt End", cn: "事后醒来" },
 		{ name: "Sydney Temple Corrupt End Final", cn: "结束（Sirris 接人）" }
@@ -40,6 +41,7 @@
 	PLACE_EXTRA_ENTRIES.sydney_temple = [
 		{ name: "Sydney Temple Pure", cn: "纯洁线" },
 		{ name: "Sydney Temple Corrupt", cn: "堕落线" },
+		{ name: "Sydney Temple Prayer Room", cn: "祈祷室（堕落线）" },
 		{ name: "Temple Sydney Pray", cn: "祈祷" },
 		{ name: "Sydney Temple Garden", cn: "神殿花园" },
 		{ name: "Temple Sydney Rosary", cn: "念珠" },

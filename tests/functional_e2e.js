@@ -518,21 +518,23 @@ clickTabSafe("mods");
 api.renderModCheatDetail("mocklist");
 const paneM = document.querySelector('[data-pane="mods"]');
 [].slice.call(paneM.querySelectorAll(".mce-collapse-head")).forEach(function (h) { try { h.click(); } catch (e) {} });
-const listRowsM = [].slice.call(paneM.querySelectorAll(".mce-row")).filter(function (r) { return r.getAttribute("data-mce-key") === "values:tags:alpha"; });
-assert(listRowsM.length === 1, "M. list 行渲染（values:tags:alpha）, 实际 " + listRowsM.length + " 行");
+const listBlockM = paneM.querySelector('[data-mce-list-key="values:tags"]');
+assert(!!listBlockM, "M. list 归属块渲染（values:tags）");
+const listRowsM = [].slice.call(paneM.querySelectorAll(".mce-list-opt")).filter(function (r) { return r.getAttribute("data-mce-key") === "values:tags:alpha"; });
+assert(listRowsM.length === 1, "M. list 候选人渲染（values:tags:alpha）, 实际 " + listRowsM.length + " 项");
 const boxM = listRowsM[0] && listRowsM[0].querySelector('input[type="checkbox"]');
 assert(!!boxM && boxM.checked === false, "M. list 行初始未勾选");
 if (boxM) { boxM.click(); }
 assert(Array.isArray(V.mocklist_tags) && V.mocklist_tags.indexOf("alpha") !== -1, "M. 勾选 alpha → 写入数组, 实际 " + JSON.stringify(V.mocklist_tags));
 assert(listRowsM[0].querySelector('input[type="checkbox"]').checked === true, "M. 局部刷新回显勾选态（refreshModRow list 分支）");
 assert(listRowsM[0].classList.contains("mce-flash"), "M. 写入成功 → 目标行 mce-flash 闪烁反馈（v1.9.14 效果2）");
-const undM = [].slice.call(listRowsM[0].querySelectorAll("button")).filter(function (b) { return b.textContent === "回退"; })[0];
-assert(!!undM, "M. list 行回退按钮存在");
+const undM = [].slice.call(listBlockM.querySelectorAll("button")).filter(function (b) { return b.textContent === "回退本列表"; })[0];
+assert(!!undM, "M. list 整表回退按钮存在");
 if (undM) { undM.click(); }
-assert(Array.isArray(V.mocklist_tags) && V.mocklist_tags.indexOf("alpha") === -1, "M. 回退 → 移除 alpha, 实际 " + JSON.stringify(V.mocklist_tags));
+assert(Array.isArray(V.mocklist_tags) && V.mocklist_tags.indexOf("alpha") === -1, "M. 整表回退 → 移除 alpha, 实际 " + JSON.stringify(V.mocklist_tags));
 api.renderModCheatDetail("mocklist");
 [].slice.call(document.querySelector('[data-pane="mods"]').querySelectorAll(".mce-collapse-head")).forEach(function (h) { try { h.click(); } catch (e) {} });
-const listRowsM2 = [].slice.call(document.querySelector('[data-pane="mods"]').querySelectorAll(".mce-row")).filter(function (r) { return r.getAttribute("data-mce-key") === "values:tags:alpha"; });
+const listRowsM2 = [].slice.call(document.querySelector('[data-pane="mods"]').querySelectorAll(".mce-list-opt")).filter(function (r) { return r.getAttribute("data-mce-key") === "values:tags:alpha"; });
 assert(!!listRowsM2[0] && listRowsM2[0].querySelector('input[type="checkbox"]').checked === false, "M. 重渲染后回显未勾选");
 delete V.mocklist_tags; setup.mbCE_modCheats = [];
 

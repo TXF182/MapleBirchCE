@@ -3,9 +3,9 @@
 > 目的：填平 `docs/` 长期缺架构文档的缺口。回答四个问题——**代码怎么拼起来的、运行期从哪一步进入、写入一笔作弊值经过哪些关卡、改一处会波及谁**。
 > 生成方式：全部结论来自仓库内源码与本轮实测（命令写在每节末尾，可复跑）。口径冲突时以源码为准，不以本文为准。
 
-## 1. 构建形态：136 段片段拼接成单文件
+## 1. 构建形态：137 段片段拼接成单文件
 
-- 源码在 `javascript/src/*.js`，共 **136 段**（`javascript/src/manifest.json` 定序，6 层：preamble 1 / core 9 / adapter 17 / write 2 / ui 98 / export 9），产物是单文件 `javascript/maplebirchce.js`（v2.4.1：1,988,655 B）。
+- 源码在 `javascript/src/*.js`，共 **137 段**（`javascript/src/manifest.json` 定序，6 层：preamble 1 / core 9 / adapter 17 / write 2 / ui 98 / export 9），产物是单文件 `javascript/maplebirchce.js`（v2.4.4：2,018,368 B）。
 - 段不是独立模块：`00-preamble.js` 只开括号/建命名空间，`09-exports.js` 收尾闭括号。**因此任何单段文件单独解析必然语法错误**——这是 ESLint 只 lint 产物、不 lint src 的原因。
 - 段序号带后缀（`03c-global-combat2` / `07a-shell2` / `09-exports2`）是历史切分产物：一段超 400 行上限时追加续号段，**不是**按职责切的。当前结构门禁实测 0 违规（`continuationAllowlist` 9 项是历史豁免名单）。
 - 构建脚本 `tools/build_js.js` 只做拼接 + 段末换行，**不做 normalize、不做语法校验**；所以 `node --check` 与 ESLint 是必经层，不能跳。
@@ -81,7 +81,7 @@
 | 语法 | `node --check javascript/maplebirchce.js` | exit 0 |
 | Lint | `npx eslint javascript/maplebirchce.js` | 10 条规则 0 error（含 no-redeclare / no-undef） |
 | 纯函数单测 | `node tests/unit_core.js` | 全 PASS（01-core 中文映射/清单判定/数值读写，vm 直跑 src 片段） |
-| 结构 | `node tools/check_structure.js` | 136 段 / ≤400 行 / 续号白名单 12 项 |
+| 结构 | `node tools/check_structure.js` | 137 段 / ≤400 行 / 续号白名单 12 项 |
 | 冒烟 | `node tests/smoke_dom.js` | 全 PASS |
 | 回归 | `node tests/test_mce.js` | 全 PASS |
 | 端到端 | `node tests/functional_e2e.js` | 全 PASS |
@@ -119,16 +119,16 @@
 ## 11. 知识图谱（codegraph CLI 缺失后的替代）
 
 - 2026-11-21 起本机 codegraph CLI 不可用，`.codegraph/codegraph.db` 亦缺失（目录只剩 .gitignore），原 `codegraph impact / sync` 通道停摆。
-- 现由 `tools/gen_arch_data.js` 从四个权威源生成图谱：`javascript/src/manifest.json`（136 段 / 6 层）、`keys.registry.json`（430 键 / 12 适配器）、`tests/data/adapter_matrix.json`（430 条 / 979 探针）、`boot.json` + `01-core.js`（版本双源，现均为 2.4.1）。
-- 产物 `.codegraph/arch-data.json`：**584 节点 / 580 边**（层 → 段 → 适配器 → 键），并汇总 48 工具 / 29 技能 / 75 测试 / 28,440 行源码。
+- 现由 `tools/gen_arch_data.js` 从四个权威源生成图谱：`javascript/src/manifest.json`（137 段 / 6 层）、`keys.registry.json`（430 键 / 12 适配器）、`tests/data/adapter_matrix.json`（430 条 / 978 探针）、`boot.json` + `01-core.js`（版本双源，现均为 2.4.4）。
+- 产物 `.codegraph/arch-data.json`：**585 节点 / 581 边**（层 → 段 → 适配器 → 键），并汇总 48 工具 / 29 技能 / 75 测试 / 28,889 行源码。
 - 边界：这是**声明级结构图**，不含函数级调用边；改码前影响面判断仍以 grep 与源码为准。
 
 ## 12. 可交互架构页
 
-- 单文件页：`DoL-Project\MapleBirchCE-架构交互.html`（228,278 B，v2.4.1，2026-12-01 重生成），无外部依赖，可离线打开；仓库内副本 `docs\architecture-interactive.html` 同源。
+- 单文件页：`DoL-Project\MapleBirchCE-架构交互.html`（228730 B，v2.4.4，2026-12-07 重生成），无外部依赖，可离线打开；仓库内副本 `docs\architecture-interactive.html` 同源。
 - 四视图与数据同源（均来自 `.codegraph/arch-data.json`）：
-  - 知识图谱：584 节点 / 580 边，按层 → 段 → 适配器 → 键展开；
+  - 知识图谱：585 节点 / 581 边，按层 → 段 → 适配器 → 键展开；
   - 工具矩阵：48 个工具，按构建 / 门禁 / 校验 / 矩阵 / 适配 / 发布 / 本地 AI / 调试分组；
   - 技能索引：29 个技能（`C:/Users/27352/Doubao/skills/*/SKILL.md` 的 name/description/version）；
-  - 作弊矩阵：430 条声明键 / 979 探针 / 12 适配器。
+  - 作弊矩阵：430 条声明键 / 978 探针 / 12 适配器。
 - 重生成：`node tools/gen_arch_data.js` → `node tools/gen_arch_html.js --out <路径>`；页面生成后校验无 `__ARCH_DATA__` / `__VERSION__` 占位符残留。

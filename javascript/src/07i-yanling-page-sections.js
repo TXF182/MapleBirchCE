@@ -126,7 +126,7 @@
 	/* ⑥ 数值快补 */
 	function mbCEYanlingSecStats(g, ctx) {
 		void ctx;
-		var s6 = mceNewSec(g, 6, "数值快补", "补齐快速面板没有入口的原版数值：施虐 / 受虐、奶量、成就限制、罗宾存款、艾弗里约会、校长密码、种子、农田。");
+		var s6 = mceNewSec(g, 6, "数值快补", "补齐快速面板没有入口的原版数值与玩家转化 build：学业、喷雾、催眠、誓言按来源分组，逐项写入。");
 		var s6g = mceBtnGrid(s6);
 		mbCEYanlingRenderBtn(s6g, "施虐 / 受虐拉满（1000）", MCE_CLS.gold, mbCEYanlingSadism, "$sadism / $masochism = 1000");
 		mbCEYanlingRenderBtn(s6g, "奶量补满（上限 6000）", MCE_CLS.gold, mbCEYanlingMilk, "milk_max 归一到原版合法档 6000（3000/6000 两档），milk_volume 与 milk_amount 一起写满，避开每日 clamp 与「不满」假象");
@@ -136,6 +136,50 @@
 		mbCEYanlingRenderBtn(s6g, "获知校长办公室密码", MCE_CLS.gold, mbCEYanlingHeadPassword, "$headpasswordknown = 1");
 		mbCEYanlingRenderBtn(s6g, "集齐所有种子", MCE_CLS.gold, mbCEYanlingSeeds, "调原版 window.unlockAllSeeds()，不自造种子表");
 		mbCEYanlingRenderBtn(s6g, "清理农田 + 补 5 袋堆肥", MCE_CLS.gold, mbCEYanlingFarm, "$farm.clearing = 0、$fertiliser.current += 5");
+		/* 2026-12-07 原帖补遗：按「学业与金钱 / 喷雾 / 催眠与誓言」分组，按钮顺序不变，只加小标题。 */
+		s6.appendChild(el("div", "mce-subhead", "原帖补遗 · 学业与金钱"));
+		var s6g2 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g2, "开卷有益（四科 +20 / 星标 +1）", MCE_CLS.gold, mbCEYanlingAcademic, "原帖：$science_exam += 20 … $science_star += 1 …；考试进度 0–200、星标 0–3，超出按原版上限钳制");
+		mbCEYanlingRenderBtn(s6g2, "衣柜容量 1000", MCE_CLS.gold, mbCEYanlingWardrobe, "原帖：V.wardrobe.space = 1000；原版只在家具变更时重算，换衣柜家具会被 wardrobeSpaceUpdater 覆盖");
+		mbCEYanlingRenderBtn(s6g2, "回自控 +200", MCE_CLS.gold, mbCEYanlingControl200, "原帖：$control += 200；不是「精神恢复」的拉满 1000，保留增量语义并钳到 1000");
+		mbCEYanlingRenderBtn(s6g2, "招财 +£888", MCE_CLS.gold, mbCEYanlingMoney, "原帖 9 楼：$money += 88800；后两位是小数位，直接按便士整数加");
+		s6.appendChild(el("div", "mce-subhead", "胡椒喷雾"));
+		var s6g3 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾 +1（含上限）", MCE_CLS.gold, mbCEYanlingSpray, "原帖 21 楼：$spray += 1、$spraymax += 1；按原版 spray() 的 0–spraymax 回夹");
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾上限 +1", "", mbCEYanlingSprayMax, "原帖 21 楼：只写 $spraymax += 1，不补弹药");
+		mbCEYanlingRenderBtn(s6g3, "无限胡椒喷雾（开关）", "", mbCEYanlingSprayInfinite, "原帖 21 楼：$infinitespray = 1；开启前至少要有 1 瓶，再点关闭写回 0");
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾补满", "", mbCEYanlingSprayFill, "作弊扩展快捷言灵：$spray = $spraymax；只补弹药，不改上限");
+		s6.appendChild(el("div", "mce-subhead", "催眠与誓言"));
+		var s6g4 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g4, "清除三种催眠特质", "", mbCEYanlingHypnoTraits, "作弊扩展「去催眠特质」：delete $hypnosis_traits.scream / cover / deviancy + 对应 $hypnosisTimers；保留好奇/暗示");
+		mbCEYanlingRenderBtn(s6g4, "恢复神殿贞洁誓言", "", mbCEYanlingTempleVow, "作弊扩展「神殿贞洁誓言」：$player.virginity.temple = true；不补 $templePromised，避免伪造 NPC 约定");
+		s6.appendChild(el("div", "mce-subhead", "玩家转化 build"));
+		var buildRow = el("div", MCE_CLS.row);
+		buildRow.appendChild(el("span", MCE_CLS.rowLbl, "玩家转化 build："));
+		var buildSel = el("select", "mce-sel");
+		Object.keys(mbCEYanlingBuildMap).forEach(function (k) {
+			var opt = el("option", "", mbCEYanlingBuildMap[k] + "（$" + k + "build）");
+			opt.value = k;
+			buildSel.appendChild(opt);
+		});
+		buildSel.value = "angel";
+		var buildInp = el("input", MCE_CLS.inp);
+		buildInp.type = "number"; buildInp.min = "0"; buildInp.max = "100"; buildInp.value = "100";
+		buildInp.title = "原帖写 100；0–100 为原版转化进度档";
+		var buildBtn = el("button", "mce-btn mce-gold", "写入 build");
+		buildBtn.type = "button";
+		buildBtn.title = "只保留原版 7 项：$wolfbuild / $catbuild / … / $demonbuild；只写选中的一项；$fallenangelbuild 不存在，已剔除";
+		buildBtn.addEventListener("click", function () {
+			var r = mbCEYanlingBuild(buildSel.value, buildInp.value);
+			if (r && r.msg) { setStatus(r.msg, r.ok ? MCE_CLS.ok : MCE_CLS.err); }
+			mbCEFlashRow(buildBtn);
+			renderYanling();
+		});
+		buildRow.appendChild(buildSel);
+		buildRow.appendChild(buildInp);
+		buildRow.appendChild(buildBtn);
+		s6.appendChild(buildRow);
+		s6.appendChild(mceFoldHint("玩家转化 build 只保留原版 7 项：狼 / 猫 / 牛 / 鸟 / 狐 / 天使 / 恶魔。原帖里由 maplebirch 新世界注入的 14 项已从面板移除；$fallenangelbuild 不存在，不提供。"));
 	}
 
 	/* ⑦ 天气 */
@@ -168,7 +212,7 @@
 		mbCEYanlingRenderBtn(s8g, "凯拉尔 · 送进监狱", "mce-red", function () { return mbCEYanlingKylar(true); }, "state=prison（原版监狱专属线按此值触发）");
 		mbCEYanlingRenderBtn(s8g, "凯拉尔 · 捞回", MCE_CLS.gold, function () { return mbCEYanlingKylar(false); }, "state=active");
 		mbCEYanlingRenderBtn(s8g, "惠特尼 · 关进地牢", "mce-red", function () { return mbCEYanlingWhitney(true); }, "state=dungeon（188677 四处地牢事件按此值触发）");
-		mbCEYanlingRenderBtn(s8g, "惠特尼 · 放回", MCE_CLS.gold, function () { return mbCEYanlingWhitney(false); }, "state=active");
+		mbCEYanlingRenderBtn(s8g, "惠特尼 · 放回", MCE_CLS.gold, function () { return mbCEYanlingWhitney(false); }, "state=active + $whitneyrescued=true（等价原版 rescued 分支 188671-188673；只写 active 会丢救援专属剧情）");
 		s8.appendChild(mceFoldHint("惠特尼不提供「枷锁示众」：pillory 由原版承租人状态联动（188675 按承租人姓名判定），只写 state 会出现「人不在枷锁却显示示众」的错位。凯拉尔亦同：其监狱线除 state 还要配套键，本组只做 state 层（与原版 npcset 等价），不伪造监狱进度。"));
 	}
 

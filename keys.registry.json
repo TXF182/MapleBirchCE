@@ -196,19 +196,19 @@
     "deadwood-reblooms": [
       {
         "key": "r_shop_stage",
-        "varPath": "RobinExpansion.shop_stage"
+        "varPath": "Romance.robin.shop_stage"
       },
       {
         "key": "r_balloon",
-        "varPath": "RobinExpansion.balloon"
+        "varPath": "Romance.robin.balloon"
       },
       {
         "key": "r_asylum",
-        "varPath": "RobinExpansion.asylum.status"
+        "varPath": "Romance.robin.asylum.status"
       },
       {
         "key": "r_doctor",
-        "varPath": "RobinExpansion.doctor.stage"
+        "varPath": "Romance.robin.doctor.stage"
       },
       {
         "key": "ls_role",
@@ -216,7 +216,7 @@
       },
       {
         "key": "ls_history",
-        "varPath": "LifeSimulation.historyProject.status"
+        "varPath": "LifeSimulation.history_project.status"
       },
       {
         "key": "dress_active",
@@ -248,43 +248,43 @@
       },
       {
         "key": "r_rebellion",
-        "varPath": "RobinExpansion.rebellion"
+        "varPath": "Romance.robin.rebellion"
       },
       {
         "key": "r_allies",
-        "varPath": "RobinExpansion.allies"
+        "varPath": "Romance.robin.allies"
       },
       {
         "key": "r_solidarity",
-        "varPath": "RobinExpansion.solidarity"
+        "varPath": "Romance.robin.solidarity"
       },
       {
         "key": "r_bailey",
-        "varPath": "RobinExpansion.bailey_defeated"
+        "varPath": "Romance.robin.bailey_defeated"
       },
       {
         "key": "r_shop",
-        "varPath": "RobinExpansion.shop"
+        "varPath": "Romance.robin.shop"
       },
       {
         "key": "r_tutor",
-        "varPath": "RobinExpansion.tutor"
+        "varPath": "Romance.robin.tutor"
       },
       {
         "key": "r_fish_cooked",
-        "varPath": "RobinExpansion.fish_cooked"
+        "varPath": "Romance.robin.fish_cooked"
       },
       {
         "key": "r_fish_grill",
-        "varPath": "RobinExpansion.fish_grill"
+        "varPath": "Romance.robin.fish_grill"
       },
       {
         "key": "ls_exempt",
-        "varPath": "LifeSimulation.school.attendanceExempt"
+        "varPath": "LifeSimulation.school.attendance_exempt"
       },
       {
         "key": "ls_bailey",
-        "varPath": "LifeSimulation.school.baileySigned"
+        "varPath": "LifeSimulation.school.bailey_signed"
       },
       {
         "key": "bt_milk",
@@ -292,59 +292,59 @@
       },
       {
         "key": "clothes_stored",
-        "varPath": "LifeSimulation.school.clothesStored"
+        "varPath": "LifeSimulation.school.clothes_stored"
       },
       {
         "key": "vp_ironwill",
-        "varPath": "VanillaPlus.attitudes.ironWill"
+        "varPath": "Breakthroughs.attitudes.iron_will"
       },
       {
         "key": "vp_sadomaso",
-        "varPath": "VanillaPlus.attitudes.sadomasochist"
+        "varPath": "Breakthroughs.attitudes.sadomasochist"
       },
       {
         "key": "vp_trait_willpower",
-        "varPath": "VanillaPlus.traits.willpower"
+        "varPath": "Breakthroughs.traits.willpower"
       },
       {
         "key": "vp_trait_physique",
-        "varPath": "VanillaPlus.traits.physique"
+        "varPath": "Breakthroughs.traits.physique"
       },
       {
         "key": "vp_trait_beauty",
-        "varPath": "VanillaPlus.traits.beauty"
+        "varPath": "Breakthroughs.traits.beauty"
       },
       {
         "key": "vp_trait_exhibitionism",
-        "varPath": "VanillaPlus.traits.exhibitionism"
+        "varPath": "Breakthroughs.traits.exhibitionism"
       },
       {
         "key": "vp_trait_deviancy",
-        "varPath": "VanillaPlus.traits.deviancy"
+        "varPath": "Breakthroughs.traits.deviancy"
       },
       {
         "key": "vp_trait_promiscuity",
-        "varPath": "VanillaPlus.traits.promiscuity"
+        "varPath": "Breakthroughs.traits.promiscuity"
       },
       {
         "key": "vp_trait_incorrigible",
-        "varPath": "VanillaPlus.traits.incorrigible"
+        "varPath": "Breakthroughs.traits.incorrigible"
       },
       {
         "key": "vp_prayer_holy",
-        "varPath": "VanillaPlus.divineTransformations.prayer.holy"
+        "varPath": "Breakthroughs.divine_transformations.prayer.holy"
       },
       {
         "key": "vp_prayer_stone",
-        "varPath": "VanillaPlus.divineTransformations.prayer.stone"
+        "varPath": "Breakthroughs.divine_transformations.prayer.stone"
       },
       {
         "key": "vp_prayer_dark",
-        "varPath": "VanillaPlus.divineTransformations.prayer.dark"
+        "varPath": "Breakthroughs.divine_transformations.prayer.dark"
       },
       {
         "key": "vp_trinity",
-        "varPath": "VanillaPlus.divineTransformations.trinity"
+        "varPath": "Breakthroughs.divine_transformations.trinity"
       },
       {
         "key": "f_avery_refused",
@@ -360,91 +360,87 @@
       },
       {
         "key": "vp_mirror_home",
-        "varPath": "VanillaPlus.deviancy.mirrors.home"
+        "varPath": "Breakthroughs.deviancy.mirrors.home"
       },
       {
         "key": "vp_mirror_farm",
-        "varPath": "VanillaPlus.deviancy.mirrors.farm"
+        "varPath": "Breakthroughs.deviancy.mirrors.farm"
       },
       {
         "key": "vp_mirror_tower",
-        "varPath": "VanillaPlus.deviancy.mirrors.tower"
+        "varPath": "Breakthroughs.deviancy.mirrors.tower"
       },
       {
         "key": "vp_mirror_temple",
-        "varPath": "VanillaPlus.deviancy.mirrors.temple"
+        "varPath": "Breakthroughs.deviancy.mirrors.temple"
       },
       {
         "key": "vp_mirror_sirris",
-        "varPath": "VanillaPlus.deviancy.mirrors.sirris"
+        "varPath": "Breakthroughs.deviancy.mirrors.sirris"
       },
       {
         "key": "vp_mirror_kylar",
-        "varPath": "VanillaPlus.deviancy.mirrors.kylar"
+        "varPath": "Breakthroughs.deviancy.mirrors.kylar"
       },
       {
         "key": "ls_medicine_pending",
-        "varPath": "LifeSimulation.medicine.review.pending"
+        "varPath": "Resolve.medicine.review.pending"
       },
       {
         "key": "vp_lock_willpower",
-        "varPath": "VanillaPlus.lock.willpower"
+        "varPath": "Breakthroughs.lock.willpower"
       },
       {
         "key": "vp_lock_physique",
-        "varPath": "VanillaPlus.lock.physique"
+        "varPath": "Breakthroughs.lock.physique"
       },
       {
         "key": "vp_lock_beauty",
-        "varPath": "VanillaPlus.lock.beauty"
+        "varPath": "Breakthroughs.lock.beauty"
       },
       {
         "key": "vp_lock_promiscuity",
-        "varPath": "VanillaPlus.lock.promiscuity"
+        "varPath": "Breakthroughs.lock.promiscuity"
       },
       {
         "key": "vp_lock_exhibitionism",
-        "varPath": "VanillaPlus.lock.exhibitionism"
+        "varPath": "Breakthroughs.lock.exhibitionism"
       },
       {
         "key": "vp_lock_deviancy",
-        "varPath": "VanillaPlus.lock.deviancy"
+        "varPath": "Breakthroughs.lock.deviancy"
       },
       {
         "key": "vp_expunge_used",
-        "varPath": "VanillaPlus.divineTransformations.expungeUsed"
+        "varPath": "Breakthroughs.divine_transformations.expunge_used"
       },
       {
         "key": "r_invest_agreed",
-        "varPath": "RobinExpansion.investment.agreed"
+        "varPath": "Romance.robin.investment.agreed"
       },
       {
         "key": "r_shop_bank",
-        "varPath": "RobinExpansion.shop_bank_supported"
+        "varPath": "Romance.robin.shop_bank_supported"
       },
       {
         "key": "r_shop_flowers",
-        "varPath": "RobinExpansion.shop_flowers"
+        "varPath": "Romance.robin.shop_flowers"
       },
       {
         "key": "r_shop_popcorn",
-        "varPath": "RobinExpansion.shop_popcorn"
+        "varPath": "Romance.robin.shop_popcorn"
       },
       {
         "key": "r_shop_balloons",
-        "varPath": "RobinExpansion.shop_balloons"
+        "varPath": "Romance.robin.shop_balloons"
       },
       {
         "key": "r_rent_self",
-        "varPath": "RobinExpansion.self_rent"
+        "varPath": "Romance.robin.self_rent"
       },
       {
         "key": "r_rent_both",
-        "varPath": "RobinExpansion.both_rent"
-      },
-      {
-        "key": "r_rent_separated",
-        "varPath": "RobinExpansion.rent_separated"
+        "varPath": "Romance.robin.both_rent"
       },
       {
         "key": "fin_bank_opened",
@@ -475,10 +471,6 @@
         "varPath": "Finance.company.shareholders.board"
       },
       {
-        "key": "fin_controller",
-        "varPath": "Finance.company.shareholders.controller"
-      },
-      {
         "key": "fin_ascension_recognized",
         "varPath": "Finance.company.ascension.recognized"
       },
@@ -489,10 +481,6 @@
       {
         "key": "fin_orc_robin_free",
         "varPath": "Finance.orphanage.robin_bought_out"
-      },
-      {
-        "key": "tr_helmet",
-        "varPath": "Transport.helmet"
       },
       {
         "key": "tr_tool_bike",
@@ -507,44 +495,52 @@
         "varPath": "MoreTransformations.raven.met"
       },
       {
+        "key": "mushroom_found",
+        "varPath": "Countryside.mushrooms.found"
+      },
+      {
+        "key": "mushroom_learned",
+        "varPath": "Countryside.mushrooms.learned"
+      },
+      {
         "key": "r_lemonade",
-        "varPath": "RobinExpansion.lemonade"
+        "varPath": "Romance.robin.lemonade"
       },
       {
         "key": "r_chocolate",
-        "varPath": "RobinExpansion.chocolate"
+        "varPath": "Romance.robin.chocolate"
       },
       {
         "key": "r_victories",
-        "varPath": "RobinExpansion.victories"
+        "varPath": "Romance.robin.victories"
       },
       {
         "key": "r_reserve",
-        "varPath": "RobinExpansion.reserve"
+        "varPath": "Romance.robin.reserve"
       },
       {
         "key": "r_care",
-        "varPath": "RobinExpansion.care_fund"
+        "varPath": "Romance.robin.care_fund"
       },
       {
         "key": "r_balloon_wins",
-        "varPath": "RobinExpansion.balloon_wins"
+        "varPath": "Romance.robin.balloon_wins"
       },
       {
         "key": "r_tutor_lessons",
-        "varPath": "RobinExpansion.tutor_lessons"
+        "varPath": "Romance.robin.tutor_lessons"
       },
       {
         "key": "r_doctor_count",
-        "varPath": "RobinExpansion.doctor.count"
+        "varPath": "Romance.robin.doctor.count"
       },
       {
         "key": "r_shop_stock",
-        "varPath": "RobinExpansion.shop_stock"
+        "varPath": "Romance.robin.shop_stock"
       },
       {
         "key": "r_shop_staff",
-        "varPath": "RobinExpansion.shop_staff"
+        "varPath": "Romance.robin.shop_staff"
       },
       {
         "key": "sl_reputation",
@@ -564,11 +560,11 @@
       },
       {
         "key": "ls_student",
-        "varPath": "LifeSimulation.school.studentSupport"
+        "varPath": "LifeSimulation.school.student_support"
       },
       {
         "key": "ls_staff",
-        "varPath": "LifeSimulation.school.staffSupport"
+        "varPath": "LifeSimulation.school.staff_support"
       },
       {
         "key": "ls_corruption",
@@ -580,11 +576,11 @@
       },
       {
         "key": "pc_loan",
-        "varPath": "RobinExpansion.pc_loan"
+        "varPath": "Romance.robin.pc_loan"
       },
       {
         "key": "weekly_income",
-        "varPath": "RobinExpansion.weekly_income"
+        "varPath": "Romance.robin.weekly_income"
       },
       {
         "key": "cc_torch",
@@ -596,15 +592,15 @@
       },
       {
         "key": "cc_museum_coins",
-        "varPath": "MoreTransformations.treasure.museumCoins"
+        "varPath": "MoreTransformations.treasure.museum_coins"
       },
       {
         "key": "cc_crew_coins",
-        "varPath": "MoreTransformations.treasure.crewCoins"
+        "varPath": "MoreTransformations.treasure.crew_coins"
       },
       {
         "key": "cc_zephyr_coins",
-        "varPath": "MoreTransformations.treasure.zephyrCoins"
+        "varPath": "MoreTransformations.treasure.zephyr_coins"
       },
       {
         "key": "sy_angel_build",
@@ -624,23 +620,23 @@
       },
       {
         "key": "vp_beauty_bonus",
-        "varPath": "VanillaPlus.divineTransformations.beautyBonus"
+        "varPath": "Breakthroughs.divine_transformations.beauty_bonus"
       },
       {
         "key": "r_invest_total",
-        "varPath": "RobinExpansion.investment.contributed"
+        "varPath": "Romance.robin.investment.contributed"
       },
       {
         "key": "r_invest_returned",
-        "varPath": "RobinExpansion.investment.returned"
+        "varPath": "Romance.robin.investment.returned"
       },
       {
         "key": "r_invest_dividends",
-        "varPath": "RobinExpansion.investment.dividends"
+        "varPath": "Romance.robin.investment.dividends"
       },
       {
         "key": "r_invest_treasury",
-        "varPath": "RobinExpansion.investment.treasury"
+        "varPath": "Romance.robin.investment.treasury"
       },
       {
         "key": "fin_bank_balance",
@@ -668,7 +664,7 @@
       },
       {
         "key": "ps_sanity",
-        "varPath": "Psyche.sanity"
+        "varPath": "Resolve.sanity"
       },
       {
         "key": "pc_horse_build",
@@ -708,19 +704,23 @@
       },
       {
         "key": "or_orders_completed",
-        "varPath": "Orchard.orders_completed"
+        "varPath": "Countryside.orchard.orders_completed"
       },
       {
         "key": "or_contracts_completed",
-        "varPath": "Orchard.contracts_completed"
+        "varPath": "Countryside.orchard.contracts_completed"
       },
       {
         "key": "or_sales_income",
-        "varPath": "Orchard.sales_income"
+        "varPath": "Countryside.orchard.sales_income"
       },
       {
         "key": "or_regular_visits",
-        "varPath": "Orchard.regular_visits"
+        "varPath": "Countryside.orchard.regular_visits"
+      },
+      {
+        "key": "or_berries_known",
+        "varPath": "Countryside.berries.known"
       },
       {
         "key": "dw_science_progression",
@@ -728,7 +728,7 @@
       },
       {
         "key": "psy_mood",
-        "varPath": "Psyche.mood"
+        "varPath": "Resolve.mood"
       },
       {
         "key": "fb_willpower",

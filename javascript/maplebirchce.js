@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.4.1";
+	var MCE_VERSION = "2.4.4";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -2245,7 +2245,7 @@ var CHEAT_ADAPTERS = {};
 		},
 		entry: {
 			modId: "more_love_interests",
-			modName: "More Love Interests Mod 0.1.8.0",
+			modName: "更多恋人（More Love Interests）0.1.8.0",
 			tasks: [],
 			stages: [],
 			abilities: [],
@@ -2256,19 +2256,26 @@ var CHEAT_ADAPTERS = {};
 					name: "恋人列表（模组扩容版）",
 					varPath: "loveInterestList",
 					type: "list",
-					options: ["Robin", "Whitney", "Kylar", "Eden", "Avery", "Sydney", "Alex", "Black Wolf", "Great Hawk", "Gwylan", "Remy"],
-					/* v2.0.12 适配深度补测（mli0180 源码逐行取证）：
-					   ① 这是**唯一生效**的恋人入口。11 个 $loveInterest.<槽位>（primary..undecimal）全是本数组的派生态——
-					      more_love_interest_main.twee:173-185 的 moreLoveInterestConfirm 每次交互都从 $loveInterestList[0..10]
-					      反向覆盖全部槽位，单独写槽位会被立刻覆盖 → 不做入口（避免"面板显示写入成功、实机无效"）。
-					   ② 写入后会被模组自身条件剪裁（main.twee:164-172）：Black Wolf 需 hasSexStat("deviancy",3)、
-					      Avery 需 $auriga_artefact 且 C.npc.Avery.state isnot "dismissed"、Remy 需装 Remy Love Mod。
-					      这是模组的防误置保护，不是 CE 缺陷：面板写入后若条件不满足，下次交互会被移除。 */
-					note: "上限 11 位；槽位为派生不设入口；Black Wolf/Avery/Remy 受模组条件剪裁"
+					options: ["Robin", "Whitney", "Kylar", "Eden", "Avery", "Sydney", "Alex", "Black Wolf", "Great Hawk", "Gwylan", "Remy", "Ivory Wraith"],
+					/* 中文标签与 MLI 0.1.8.0 自带映射逐字对齐（more_love_interest_main.twee:131）：
+					   Robin=罗宾 / Whitney=惠特尼 / Kylar=凯拉尔 / Eden=伊甸 / Avery=艾弗里 / Sydney=悉尼 /
+					   Alex=艾利克斯 / Black Wolf=黑狼 / Great Hawk=巨鹰 / Gwylan=格威岚 / Remy=雷米 / Ivory Wraith=象牙怨灵。
+					   值必须保持英文：模组按英文名做 includes/delete，翻译只能落在 labels 展示层。 */
+					labels: ["罗宾", "惠特尼", "凯拉尔", "伊甸", "艾弗里", "悉尼", "艾利克斯", "黑狼", "巨鹰", "格威岚", "雷米（雷米恋爱）", "象牙怨灵（怨灵的倒影）"],
+					/* v2.4.2 取证（MLI 0.1.8.0 官方包 731d36…）：
+					   ① 这是**唯一生效**的恋人入口。$loveInterestList[0..11] 按序映射 primary..duodecimal，
+					      more_love_interest_main.twee:184-197 每次交互从数组反向覆盖全部槽位；单独写槽位会被覆盖。
+					   ② 模组自身条件剪裁（main.twee:172-183）：Black Wolf 需 hasSexStat("deviancy",3)、
+					      Avery 需 $auriga_artefact 且 C.npc.Avery.state isnot "dismissed"、Remy 需装 Remy Love Mod、
+					      Ivory Wraith 需装 Wraith's Reflection；条件不满足时下次交互会被移除。
+					      这是模组防误置保护，不是 CE 缺陷。
+					   ③ 作者提示写“上限 11”，但源码已为第 12 位象牙怨灵初始化 duodecimal 槽（main.twee:26-29、196），
+					      因此面板按源码列全 12 位，不再写死 11。 */
+					note: "勾选写入 $loveInterestList；数组顺序即 primary…duodecimal 槽位。雷米来自「雷米恋爱」、象牙怨灵来自「怨灵的倒影」，未装对应模组会被模组自动移除；黑狼需异种癖≥3，艾弗里需 Auriga 神器且未被放逐。"
 				},
 				{
 					key: "mate_for_life_debuff",
-					name: "终生伴侣 Debuff（换恋人掉精神）",
+					name: "终生伴侣负面效果（换恋人掉精神）",
 					/* main.twee:98 `<<checkbox "$options.mateForLifeDebuff" false true autocheck>>` 默认 false；
 					   box.twee:39/80 `<<if $transformationParts.traits.mateForLife isnot "disabled" and $options.mateForLifeDebuff>>`
 					   → 真值判定，写 1 即开启（换恋人按终生伴侣特质加压力/创伤）。$options 由本体初始化，
@@ -2349,7 +2356,7 @@ var CHEAT_ADAPTERS = {};
 	   V.VanillaPlus / V.CelestialAnomalies（各模块类 super 构造 name 逐一实证）。
 	   边界隔离：模组从不读写原版顶层 V.rebellion/V.victories/V.self_rent/V.both_rent/V.rent_separated
 	   （全量 grep 实证），适配器也不声明原版复用键；只暴露模组自建字段。 */
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等） */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -2359,25 +2366,25 @@ var CHEAT_ADAPTERS = {};
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 2.5.8",
+			modName: "枯木逢春 · Deadwood Reblooms 3.0.3",
 			tasks: [],
 			stages: [
-				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "RobinExpansion.shop_stage",
+				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",
 				  levels: ["none", "planning", "applied", "site", "inspected", "permitted"],
 				  labels: ["未开始", "筹备", "已申请", "选址", "已验收", "已许可"] },
-				{ key: "r_balloon", name: "罗宾 · 气球支线走向", varPath: "RobinExpansion.balloon",
+				{ key: "r_balloon", name: "罗宾 · 气球支线走向", varPath: "Romance.robin.balloon",
 				  levels: ["none", "cooperate", "compete", "resolved"],
 				  labels: ["未开始", "合作", "竞争", "已收束"] },
-				{ key: "r_asylum", name: "罗宾 · 收容所状态", varPath: "RobinExpansion.asylum.status",
+				{ key: "r_asylum", name: "罗宾 · 收容所状态", varPath: "Romance.robin.asylum.status",
 				  levels: ["home", "admitted", "recovering"],
 				  labels: ["在家", "已入院", "康复中"] },
-				{ key: "r_doctor", name: "罗宾 · 医生游戏进度", varPath: "RobinExpansion.doctor.stage",
+				{ key: "r_doctor", name: "罗宾 · 医生游戏进度", varPath: "Romance.robin.doctor.stage",
 				  levels: [0, 1, 2],
 				  labels: ["未入门", "已玩过", "罗宾会主动提出"] },
 				{ key: "ls_role", name: "校园 · 职务", varPath: "LifeSimulation.school.role",
 				  levels: ["student", "prefect", "president"],
 				  labels: ["学生", "风纪委员", "学生会长"] },
-				{ key: "ls_history", name: "校园 · 历史课题", varPath: "LifeSimulation.historyProject.status",
+				{ key: "ls_history", name: "校园 · 历史课题", varPath: "LifeSimulation.history_project.status",
 				  levels: ["none", "ongoing", "done", "won"],
 				  labels: ["未开始", "进行中", "已完成", "已获奖"] },
 				{ key: "dress_active", name: "校园 · 着装规范", varPath: "LifeSimulation.school.dress.active",
@@ -2385,7 +2392,7 @@ var CHEAT_ADAPTERS = {};
 				  labels: ["校服", "自由着装", "暴露着装", "可选裸体", "裸体日", "强制裸体"],
 				  sync: {
 					clear: ["LifeSimulation.school.dress.proposal"],
-					set: [{ path: "LifeSimulation.school.dress.trialUntil", value: 0 }],
+					set: [{ path: "LifeSimulation.school.dress.trial_until", value: 0 }],
 					copyMax: { path: "LifeSimulation.school.dress.highest", order: ["uniform", "free", "revealing", "optionalNudity", "nudeDay", "mandatoryNudity"] }
 				  },
 				  note: "写 active 自动联动：清掉待审批申请（proposal）、同步保住过的最高政策（highest 只升不降）、清零试行期（trialUntil），与模组 School.ts 状态机保持一致，避免「已到强制裸体却还显示等待礼顿决定」" },
@@ -2431,43 +2438,43 @@ var CHEAT_ADAPTERS = {};
 				  note: "神社线：0 未开始 → 1 已接过渡鸦衔来的信（需喂鸦≥3 次且已遇见渡鸦，写 1+ 自动补 feeds=3 与已遇见渡鸦）→ 2 已交信给格威岚获鸦羽项链（项链为衣柜物品，不代发）→ 3 森林深度 20-40 神社小路到访认识 19 岁月羽（血月/追猎关闭；写 3 自动补月羽已认识 init=1，月羽 npc 数值请到月羽键写入）；写 0 为重置不联动" }
 			],
 			abilities: [
-				{ key: "r_rebellion", name: "罗宾 · 反抗贝利路线", varPath: "RobinExpansion.rebellion", type: "boolean" },
-				{ key: "r_allies", name: "罗宾 · 已结成同盟", varPath: "RobinExpansion.allies", type: "boolean" },
-				{ key: "r_solidarity", name: "罗宾 · 团结结局线", varPath: "RobinExpansion.solidarity", type: "boolean" },
-				{ key: "r_bailey", name: "罗宾 · 贝利已击败", varPath: "RobinExpansion.bailey_defeated", type: "boolean",
+				{ key: "r_rebellion", name: "罗宾 · 反抗贝利路线", varPath: "Romance.robin.rebellion", type: "boolean" },
+				{ key: "r_allies", name: "罗宾 · 已结成同盟", varPath: "Romance.robin.allies", type: "boolean" },
+				{ key: "r_solidarity", name: "罗宾 · 团结结局线", varPath: "Romance.robin.solidarity", type: "boolean" },
+				{ key: "r_bailey", name: "罗宾 · 贝利已击败", varPath: "Romance.robin.bailey_defeated", type: "boolean",
 				  note: "反抗线终点：勾选视为已击败贝利，反抗路线结算剧情可直接进入" },
-				{ key: "r_shop", name: "罗宾 · 店铺已开张", varPath: "RobinExpansion.shop", type: "boolean" },
-				{ key: "r_tutor", name: "罗宾 · 家教业务开办", varPath: "RobinExpansion.tutor", type: "boolean" },
-				{ key: "r_fish_cooked", name: "罗宾 · 鲜鱼料理试做", varPath: "RobinExpansion.fish_cooked", type: "boolean" },
-				{ key: "r_fish_grill", name: "罗宾 · 便携烤架", varPath: "RobinExpansion.fish_grill", type: "boolean" },
-				{ key: "ls_exempt", name: "校园 · 免听凭证", varPath: "LifeSimulation.school.attendanceExempt", type: "boolean" },
-				{ key: "ls_bailey", name: "校园 · 贝利已签署（会长线）", varPath: "LifeSimulation.school.baileySigned", type: "boolean" },
+				{ key: "r_shop", name: "罗宾 · 店铺已开张", varPath: "Romance.robin.shop", type: "boolean" },
+				{ key: "r_tutor", name: "罗宾 · 家教业务开办", varPath: "Romance.robin.tutor", type: "boolean" },
+				{ key: "r_fish_cooked", name: "罗宾 · 鲜鱼料理试做", varPath: "Romance.robin.fish_cooked", type: "boolean" },
+				{ key: "r_fish_grill", name: "罗宾 · 便携烤架", varPath: "Romance.robin.fish_grill", type: "boolean" },
+				{ key: "ls_exempt", name: "校园 · 免听凭证", varPath: "LifeSimulation.school.attendance_exempt", type: "boolean" },
+				{ key: "ls_bailey", name: "校园 · 贝利已签署（会长线）", varPath: "LifeSimulation.school.bailey_signed", type: "boolean" },
 				{ key: "bt_milk", name: "鹰塔 · 哺乳事件已触发", varPath: "BirdTower.seen.milk", type: "boolean" },
-				{ key: "clothes_stored", name: "校园 · 校服已存放", varPath: "LifeSimulation.school.clothesStored", type: "boolean" },
-				{ key: "vp_ironwill", name: "原版增强 · 铁意志特质", varPath: "VanillaPlus.attitudes.ironWill", type: "boolean" },
-				{ key: "vp_sadomaso", name: "原版增强 · 受虐狂特质", varPath: "VanillaPlus.attitudes.sadomasochist", type: "boolean",
+				{ key: "clothes_stored", name: "校园 · 校服已存放", varPath: "LifeSimulation.school.clothes_stored", type: "boolean" },
+				{ key: "vp_ironwill", name: "原版增强 · 铁意志特质", varPath: "Breakthroughs.attitudes.iron_will", type: "boolean" },
+				{ key: "vp_sadomaso", name: "原版增强 · 受虐狂特质", varPath: "Breakthroughs.attitudes.sadomasochist", type: "boolean",
 				  note: "2.2.7 新增特质：勾选直接获得，影响原版受虐狂相关判定" },
-				{ key: "vp_trait_willpower", name: "原版增强 · 意志突破特质", varPath: "VanillaPlus.traits.willpower", type: "boolean",
+				{ key: "vp_trait_willpower", name: "原版增强 · 意志突破特质", varPath: "Breakthroughs.traits.willpower", type: "boolean",
 				  note: "2.4.6 六项属性突破：勾选视为已达成意志突破（新上限 125%），需先练满原版意志上限才生效相关判定" },
-				{ key: "vp_trait_physique", name: "原版增强 · 体能突破特质", varPath: "VanillaPlus.traits.physique", type: "boolean",
+				{ key: "vp_trait_physique", name: "原版增强 · 体能突破特质", varPath: "Breakthroughs.traits.physique", type: "boolean",
 				  note: "2.4.6：体能突破特质；Physique.ts 以 traits.physique && !breakUsed 判定挣脱事件可触发" },
-				{ key: "vp_trait_beauty", name: "原版增强 · 容貌突破特质", varPath: "VanillaPlus.traits.beauty", type: "boolean",
+				{ key: "vp_trait_beauty", name: "原版增强 · 容貌突破特质", varPath: "Breakthroughs.traits.beauty", type: "boolean",
 				  note: "2.4.6：容貌突破特质（新上限 125%）" },
-				{ key: "vp_trait_exhibitionism", name: "原版增强 · 暴露突破特质", varPath: "VanillaPlus.traits.exhibitionism", type: "boolean",
+				{ key: "vp_trait_exhibitionism", name: "原版增强 · 暴露突破特质", varPath: "Breakthroughs.traits.exhibitionism", type: "boolean",
 				  note: "2.4.6：暴露突破特质（五级事件 levelFive 需另行推进）" },
-				{ key: "vp_trait_deviancy", name: "原版增强 · 变态突破特质", varPath: "VanillaPlus.traits.deviancy", type: "boolean",
+				{ key: "vp_trait_deviancy", name: "原版增强 · 变态突破特质", varPath: "Breakthroughs.traits.deviancy", type: "boolean",
 				  note: "2.4.6：变态突破特质（与诡异镜子系统同命名空间）" },
-				{ key: "vp_trait_promiscuity", name: "原版增强 · 放纵突破特质", varPath: "VanillaPlus.traits.promiscuity", type: "boolean",
+				{ key: "vp_trait_promiscuity", name: "原版增强 · 放纵突破特质", varPath: "Breakthroughs.traits.promiscuity", type: "boolean",
 				  note: "2.4.6：放纵突破特质（五级事件 levelFive 需另行推进）" },
-				{ key: "vp_trait_incorrigible", name: "原版增强 · 全能特质（六项全满）", varPath: "VanillaPlus.traits.incorrigible", type: "boolean",
+				{ key: "vp_trait_incorrigible", name: "原版增强 · 全能特质（六项全满）", varPath: "Breakthroughs.traits.incorrigible", type: "boolean",
 				  note: "2.4.6：六项属性全部满值后置位的额外特质，勾选直接获得" },
-				{ key: "vp_prayer_holy", name: "神圣转化 · 温暖接触已亲历", varPath: "VanillaPlus.divineTransformations.prayer.holy", type: "boolean",
+				{ key: "vp_prayer_holy", name: "神圣转化 · 温暖接触已亲历", varPath: "Breakthroughs.divine_transformations.prayer.holy", type: "boolean",
 				  note: "三位一体前置：神殿祈祷室原版温暖存在，接受或挣脱均记录" },
-				{ key: "vp_prayer_stone", name: "神圣转化 · 岩石接触已亲历", varPath: "VanillaPlus.divineTransformations.prayer.stone", type: "boolean",
+				{ key: "vp_prayer_stone", name: "神圣转化 · 岩石接触已亲历", varPath: "Breakthroughs.divine_transformations.prayer.stone", type: "boolean",
 				  note: "三位一体前置：岩石接触，同上" },
-				{ key: "vp_prayer_dark", name: "神圣转化 · 空无黑暗已亲历", varPath: "VanillaPlus.divineTransformations.prayer.dark", type: "boolean",
+				{ key: "vp_prayer_dark", name: "神圣转化 · 空无黑暗已亲历", varPath: "Breakthroughs.divine_transformations.prayer.dark", type: "boolean",
 				  note: "三位一体前置：空无黑暗接触，同上" },
-				{ key: "vp_trinity", name: "神圣转化 · 三位一体", varPath: "VanillaPlus.divineTransformations.trinity", type: "boolean",
+				{ key: "vp_trinity", name: "神圣转化 · 三位一体", varPath: "Breakthroughs.divine_transformations.trinity", type: "boolean",
 				  note: "2.4.6 三位一体：勾选直接获得，允许天使/堕天使/恶魔共存、阻止成长点数衰减、免除堕天使每日纯洁流失" },
 				{ key: "f_avery_refused", name: "孤儿院 · 已拒绝艾弗里收养（模组新增）", varPath: "Finance.orphanage.avery_adoption_refused", type: "boolean",
 				  note: "模组 2.4.2 起提供：勾选视为已拒绝艾弗里收养，孤儿院收养剧情将跳过" },
@@ -2475,36 +2482,34 @@ var CHEAT_ADAPTERS = {};
 				  note: "2.4.5 新增金币洞穴线：发现前置要求岛屿探索 100 次（$island.explore_count gte 100），勾选直接标记已发现，跳过探索门槛" },
 				{ key: "cc_appraised", name: "金币洞穴 · 温特已记录纹饰（2.4.5 新增）", varPath: "MoreTransformations.treasure.appraised", type: "boolean",
 				  note: "2.4.5 新增：博物馆对话让温特记录金币纹饰后的状态，勾选视为已完成记录" },
-				{ key: "vp_mirror_home", name: "诡异镜子 · 孤儿院卧室（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.home", type: "boolean",
+				{ key: "vp_mirror_home", name: "诡异镜子 · 孤儿院卧室（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.home", type: "boolean",
 				  note: "2.4.6 诡异镜子系统：标记该处镜子已发现，可进入触手平原的出口判定" },
-				{ key: "vp_mirror_farm", name: "诡异镜子 · 农场（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.farm", type: "boolean" },
-				{ key: "vp_mirror_tower", name: "诡异镜子 · 高塔（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.tower", type: "boolean" },
-				{ key: "vp_mirror_temple", name: "诡异镜子 · 神殿宿舍（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.temple", type: "boolean" },
-				{ key: "vp_mirror_sirris", name: "诡异镜子 · 西里斯庄园（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.sirris", type: "boolean" },
-				{ key: "vp_mirror_kylar", name: "诡异镜子 · 凯拉尔庄园（2.4.6 新增）", varPath: "VanillaPlus.deviancy.mirrors.kylar", type: "boolean" },
-				{ key: "ls_medicine_pending", name: "医务室 · 有待处理体检报告（2.4.6 新增）", varPath: "LifeSimulation.medicine.review.pending", type: "boolean",
+				{ key: "vp_mirror_farm", name: "诡异镜子 · 农场（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.farm", type: "boolean" },
+				{ key: "vp_mirror_tower", name: "诡异镜子 · 高塔（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.tower", type: "boolean" },
+				{ key: "vp_mirror_temple", name: "诡异镜子 · 神殿宿舍（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.temple", type: "boolean" },
+				{ key: "vp_mirror_sirris", name: "诡异镜子 · 西里斯庄园（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.sirris", type: "boolean" },
+				{ key: "vp_mirror_kylar", name: "诡异镜子 · 凯拉尔庄园（2.4.6 新增）", varPath: "Breakthroughs.deviancy.mirrors.kylar", type: "boolean" },
+				{ key: "ls_medicine_pending", name: "医务室 · 有待处理体检报告（2.4.6 新增）", varPath: "Resolve.medicine.review.pending", type: "boolean",
 				  note: "Medicine.ts review.pending：勾选视为有待处理体检结果（report 流程的待办标记）" },
-				{ key: "vp_lock_willpower", name: "原版增强 · 锁定意志（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.willpower", type: "boolean",
+				{ key: "vp_lock_willpower", name: "原版增强 · 锁定意志（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.willpower", type: "boolean",
 				  note: "2.4.6 属性锁定系统：勾选后意志属性不被模组事件消耗/衰减，专用于「练满再突破」流程防掉值" },
-				{ key: "vp_lock_physique", name: "原版增强 · 锁定体能（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.physique", type: "boolean" },
-				{ key: "vp_lock_beauty", name: "原版增强 · 锁定容貌（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.beauty", type: "boolean" },
-				{ key: "vp_lock_promiscuity", name: "原版增强 · 锁定放纵（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.promiscuity", type: "boolean" },
-				{ key: "vp_lock_exhibitionism", name: "原版增强 · 锁定暴露（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.exhibitionism", type: "boolean" },
-				{ key: "vp_lock_deviancy", name: "原版增强 · 锁定变态（2.4.6 自查优化新增）", varPath: "VanillaPlus.lock.deviancy", type: "boolean" },
-				{ key: "vp_expunge_used", name: "神圣转化 · 驱除已用标记（2.4.6 自查优化新增）", varPath: "VanillaPlus.divineTransformations.expungeUsed", type: "boolean",
+				{ key: "vp_lock_physique", name: "原版增强 · 锁定体能（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.physique", type: "boolean" },
+				{ key: "vp_lock_beauty", name: "原版增强 · 锁定容貌（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.beauty", type: "boolean" },
+				{ key: "vp_lock_promiscuity", name: "原版增强 · 锁定放纵（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.promiscuity", type: "boolean" },
+				{ key: "vp_lock_exhibitionism", name: "原版增强 · 锁定暴露（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.exhibitionism", type: "boolean" },
+				{ key: "vp_lock_deviancy", name: "原版增强 · 锁定变态（2.4.6 自查优化新增）", varPath: "Breakthroughs.lock.deviancy", type: "boolean" },
+				{ key: "vp_expunge_used", name: "神圣转化 · 驱除已用标记（2.4.6 自查优化新增）", varPath: "Breakthroughs.divine_transformations.expunge_used", type: "boolean",
 				  note: "勾选视为已用过一次驱除（expunge），影响转化净化类剧情判定" },
-				{ key: "r_invest_agreed", name: "罗宾 · 投资协议已达成（2.4.6 自查优化新增）", varPath: "RobinExpansion.investment.agreed", type: "boolean",
-				  sync: { set: [{ path: "RobinExpansion.shop", value: true }, { path: "RobinExpansion.shop_flowers", value: true }, { path: "RobinExpansion.shop_popcorn", value: true }, { path: "RobinExpansion.shop_balloons", value: true }] },
+				{ key: "r_invest_agreed", name: "罗宾 · 投资协议已达成（2.4.6 自查优化新增）", varPath: "Romance.robin.investment.agreed", type: "boolean",
+				  sync: { set: [{ path: "Romance.robin.shop", value: true }, { path: "Romance.robin.shop_flowers", value: true }, { path: "Romance.robin.shop_popcorn", value: true }, { path: "Romance.robin.shop_balloons", value: true }] },
 				  note: "罗宾投资线开启标记：勾选视为已签订投资协议，进入市场结算周期；自动联动四门店开启（2.5.0 已移除股份 share 键，不再联动股份；分红键 dividends 单独可写）" },
-				{ key: "r_shop_bank", name: "罗宾 · 银行已支持店铺（2.4.6 自查优化新增）", varPath: "RobinExpansion.shop_bank_supported", type: "boolean" },
-				{ key: "r_shop_flowers", name: "罗宾 · 花摊已开（2.4.6 自查优化新增）", varPath: "RobinExpansion.shop_flowers", type: "boolean" },
-				{ key: "r_shop_popcorn", name: "罗宾 · 爆米花摊已开（2.4.6 自查优化新增）", varPath: "RobinExpansion.shop_popcorn", type: "boolean" },
-				{ key: "r_shop_balloons", name: "罗宾 · 气球摊已开（2.4.6 自查优化新增）", varPath: "RobinExpansion.shop_balloons", type: "boolean" },
-				{ key: "r_rent_self", name: "罗宾 · 自己承担房租（2.4.6 自查优化新增）", varPath: "RobinExpansion.self_rent", type: "boolean",
-				  sync: { set: [{ path: "RobinExpansion.rent_separated", value: true }] },
-				  note: "对齐模组自身语义（Robin.ts 判定 self_rent 时自动置 rent_separated）：勾选自动联动分开租房标记" },
-				{ key: "r_rent_both", name: "罗宾 · 两人分担房租（2.4.6 自查优化新增）", varPath: "RobinExpansion.both_rent", type: "boolean" },
-				{ key: "r_rent_separated", name: "罗宾 · 分开租房（2.4.6 自查优化新增）", varPath: "RobinExpansion.rent_separated", type: "boolean" },
+				{ key: "r_shop_bank", name: "罗宾 · 银行已支持店铺（2.4.6 自查优化新增）", varPath: "Romance.robin.shop_bank_supported", type: "boolean" },
+				{ key: "r_shop_flowers", name: "罗宾 · 花摊已开（2.4.6 自查优化新增）", varPath: "Romance.robin.shop_flowers", type: "boolean" },
+				{ key: "r_shop_popcorn", name: "罗宾 · 爆米花摊已开（2.4.6 自查优化新增）", varPath: "Romance.robin.shop_popcorn", type: "boolean" },
+				{ key: "r_shop_balloons", name: "罗宾 · 气球摊已开（2.4.6 自查优化新增）", varPath: "Romance.robin.shop_balloons", type: "boolean" },
+				{ key: "r_rent_self", name: "罗宾 · 自己承担房租（2.4.6 自查优化新增）", varPath: "Romance.robin.self_rent", type: "boolean",
+				  note: "3.0.1 已移除 rent_separated：只写 self_rent，不再联动旧分开租房标记" },
+				{ key: "r_rent_both", name: "罗宾 · 两人分担房租（2.4.6 自查优化新增）", varPath: "Romance.robin.both_rent", type: "boolean" },
 				{ key: "fin_bank_opened", name: "银行 · 已开户（2.4.6 自查优化新增）", varPath: "Finance.bank.opened", type: "boolean",
 				  note: "金融线起点：勾选视为已在银行开户，解锁存款/借记卡/贷款等业务" },
 				{ key: "fin_debit", name: "银行 · 借记卡（2.4.6 自查优化新增）", varPath: "Finance.bank.debit_card", type: "boolean",
@@ -2519,54 +2524,54 @@ var CHEAT_ADAPTERS = {};
 				{ key: "fin_co_agreement", name: "公司 · 合作协议已签（2.4.6 自查优化新增）", varPath: "Finance.company.agreement", type: "boolean" },
 				{ key: "fin_board", name: "公司 · 董事会席位（2.4.6 自查优化新增）", varPath: "Finance.company.shareholders.board", type: "boolean",
 				  note: "勾选视为已进入董事会（Achievements 成就「Deadwood Board Seat」条件之一）" },
-				{ key: "fin_controller", name: "公司 · 控股股东（2.4.6 自查优化新增）", varPath: "Finance.company.shareholders.controller", type: "boolean",
-				  note: "勾选视为已控股公司（成就「Deadwood Controlling Stake」条件之一）" },
 				{ key: "fin_ascension_recognized", name: "公司 · 黑乌鸦认可（2.4.6 自查优化新增）", varPath: "Finance.company.ascension.recognized", type: "boolean",
 				  note: "勾选视为已获黑乌鸦认可（成就「Deadwood Black Raven」条件之一）" },
 				{ key: "fin_orc_pc_free", name: "孤儿院 · 自己已买断（2.4.6 自查优化新增）", varPath: "Finance.orphanage.pc_bought_out", type: "boolean",
 				  note: "孤儿院收购线：勾选视为 PC 已被买断自由（pcFree 判定），不再欠贝利" },
 				{ key: "fin_orc_robin_free", name: "孤儿院 · 罗宾已买断（2.4.6 自查优化新增）", varPath: "Finance.orphanage.robin_bought_out", type: "boolean",
 				  note: "孤儿院收购线：勾选视为罗宾已被买断自由（robinFree 判定）" },
-				{ key: "tr_helmet", name: "交通 · 头盔已购（2.4.6 自查优化新增）", varPath: "Transport.helmet", type: "boolean",
-				  note: "模组骑行判定：摩托车必须已购头盔才可骑行；车辆本身无作弊键，需存档已有对应车辆才有效" },
 				{ key: "tr_tool_bike", name: "交通 · 自行车维修工具（2.4.6 自查优化新增）", varPath: "Transport.repair_tools.bicycle", type: "boolean",
 				  note: "用于自行车修理流程；需存档已有自行车才用得上" },
 				{ key: "tr_tool_motor", name: "交通 · 摩托维修工具（2.4.6 自查优化新增）", varPath: "Transport.repair_tools.motor", type: "boolean",
 				  note: "用于摩托车修理流程；需存档已有摩托车才用得上" },
 				{ key: "raven_flock_met", name: "渡鸦 · 已遇见鸦群（2.5.0 说明页新增）", varPath: "MoreTransformations.raven.met", type: "boolean",
-				  note: "神社线前置：白天/傍晚找鸦群初见得 5 渡鸦点；勾选视为已见过（跳过找鸦群），随后可在白天喂浆果/苹果 +2、模仿鸣叫每日成长" }
+				  note: "神社线前置：白天/傍晚找鸦群初见得 5 渡鸦点；勾选视为已见过（跳过找鸦群），随后可在白天喂浆果/苹果 +2、模仿鸣叫每日成长" },
+				{ key: "mushroom_found", name: "林地 · 菌床已发现（3.0.3 新增）", varPath: "Countryside.mushrooms.found", type: "boolean",
+				  note: "3.0.3 新菌床系统：农场林地升级后，找亚历克斯办公/清田对话可发现；勾选跳过发现前置。仅发现不开放菌床，还需 learned" },
+				{ key: "mushroom_learned", name: "林地 · 菌床已学会（3.0.3 新增）", varPath: "Countryside.mushrooms.learned", type: "boolean",
+				  note: "模组判定：farm.woodland≥1、亚历克斯已认识且在场、办公或清田 stage 12 才能学会；勾选视为已学会，可直接使用农舍/伊甸/狼洞菌床。未开林地时入口仍不显示" }
 			],
 			scenes: [],
 			values: [
-				{ key: "r_lemonade", name: "罗宾 · 柠檬水摊改造等级", varPath: "RobinExpansion.lemonade", type: "number", min: 0, max: 99 },
-				{ key: "r_chocolate", name: "罗宾 · 巧克力摊改造等级", varPath: "RobinExpansion.chocolate", type: "number", min: 0, max: 99 },
-				{ key: "r_victories", name: "罗宾 · 反抗路线胜场", varPath: "RobinExpansion.victories", type: "number", min: 0, max: 999 },
-				{ key: "r_reserve", name: "罗宾 · 储备金（英镑）", varPath: "RobinExpansion.reserve", type: "number", min: 0, max: 1000000 },
-				{ key: "r_care", name: "罗宾 · 照护基金（英镑）", varPath: "RobinExpansion.care_fund", type: "number", min: 0, max: 1000000 },
-				{ key: "r_balloon_wins", name: "罗宾 · 气球小游戏胜场", varPath: "RobinExpansion.balloon_wins", type: "number", min: 0, max: 999 },
-				{ key: "r_tutor_lessons", name: "罗宾 · 家教累计课时", varPath: "RobinExpansion.tutor_lessons", type: "number", min: 0, max: 999 },
-				{ key: "r_doctor_count", name: "罗宾 · 医生游戏次数", varPath: "RobinExpansion.doctor.count", type: "number", min: 0, max: 99 },
-				{ key: "r_shop_stock", name: "罗宾 · 店铺库存", varPath: "RobinExpansion.shop_stock", type: "number", min: 0, max: 99999 },
-				{ key: "r_shop_staff", name: "罗宾 · 店铺雇员", varPath: "RobinExpansion.shop_staff", type: "number", min: 0, max: 99 },
+				{ key: "r_lemonade", name: "罗宾 · 柠檬水摊改造等级", varPath: "Romance.robin.lemonade", type: "number", min: 0, max: 99 },
+				{ key: "r_chocolate", name: "罗宾 · 巧克力摊改造等级", varPath: "Romance.robin.chocolate", type: "number", min: 0, max: 99 },
+				{ key: "r_victories", name: "罗宾 · 反抗路线胜场", varPath: "Romance.robin.victories", type: "number", min: 0, max: 999 },
+				{ key: "r_reserve", name: "罗宾 · 储备金（英镑）", varPath: "Romance.robin.reserve", type: "number", min: 0, max: 1000000 },
+				{ key: "r_care", name: "罗宾 · 照护基金（英镑）", varPath: "Romance.robin.care_fund", type: "number", min: 0, max: 1000000 },
+				{ key: "r_balloon_wins", name: "罗宾 · 气球小游戏胜场", varPath: "Romance.robin.balloon_wins", type: "number", min: 0, max: 999 },
+				{ key: "r_tutor_lessons", name: "罗宾 · 家教累计课时", varPath: "Romance.robin.tutor_lessons", type: "number", min: 0, max: 999 },
+				{ key: "r_doctor_count", name: "罗宾 · 医生游戏次数", varPath: "Romance.robin.doctor.count", type: "number", min: 0, max: 99 },
+				{ key: "r_shop_stock", name: "罗宾 · 店铺库存", varPath: "Romance.robin.shop_stock", type: "number", min: 0, max: 99999 },
+				{ key: "r_shop_staff", name: "罗宾 · 店铺雇员", varPath: "Romance.robin.shop_staff", type: "number", min: 0, max: 99 },
 				{ key: "sl_reputation", name: "街头 · 口碑", varPath: "StreetLife.reputation", type: "number", min: 0, max: 100 },
 				{ key: "sl_race_wins", name: "街头 · 公路赛胜场", varPath: "StreetLife.races.wins", type: "number", min: 0, max: 999 },
 				{ key: "sl_race_done", name: "街头 · 公路赛完赛次数", varPath: "StreetLife.races.completed", type: "number", min: 0, max: 999 },
 				{ key: "bt_ring", name: "鹰塔 · 金戒指类型（0 无/1 普通/2 镶宝石）", varPath: "BirdTower.ring.kept", type: "number", min: 0, max: 2 },
-				{ key: "ls_student", name: "校园 · 学生支持", varPath: "LifeSimulation.school.studentSupport", type: "number", min: 0, max: 100 },
-				{ key: "ls_staff", name: "校园 · 教职支持", varPath: "LifeSimulation.school.staffSupport", type: "number", min: 0, max: 100 },
+				{ key: "ls_student", name: "校园 · 学生支持", varPath: "LifeSimulation.school.student_support", type: "number", min: 0, max: 100 },
+				{ key: "ls_staff", name: "校园 · 教职支持", varPath: "LifeSimulation.school.staff_support", type: "number", min: 0, max: 100 },
 				{ key: "ls_corruption", name: "校园 · 腐败值", varPath: "LifeSimulation.school.corruption", type: "number", min: 0, max: 100 },
 				{ key: "duties_completed", name: "校园 · 已完成值勤次数", varPath: "LifeSimulation.school.duties.completed", type: "number", min: 0, max: 999 },
-				{ key: "pc_loan", name: "罗宾 · 尚欠你的借款（英镑）", varPath: "RobinExpansion.pc_loan", type: "number", min: 0, max: 1000000 },
-				{ key: "weekly_income", name: "罗宾 · 上周结算收入（英镑）", varPath: "RobinExpansion.weekly_income", type: "number", min: 0, max: 1000000 },
+				{ key: "pc_loan", name: "罗宾 · 尚欠你的借款（英镑）", varPath: "Romance.robin.pc_loan", type: "number", min: 0, max: 1000000 },
+				{ key: "weekly_income", name: "罗宾 · 上周结算收入（英镑）", varPath: "Romance.robin.weekly_income", type: "number", min: 0, max: 1000000 },
 				{ key: "cc_torch", name: "金币洞穴 · 火把数（2.4.5 新增）", varPath: "MoreTransformations.treasure.torch", type: "number", min: 0, max: 99,
 				  note: "2.4.5 新增：洞窟探索消耗的火把储备（消费时 Math.max(0, torch - n)）" },
 				{ key: "cc_coins", name: "金币洞穴 · 携带金币数（2.4.5 新增）", varPath: "MoreTransformations.treasure.coins", type: "number", min: 0, max: 99,
 				  note: "2.4.5 新增：玩家从石匣取出的被诅咒金币，博物馆借展会转移为 museumCoins" },
-				{ key: "cc_museum_coins", name: "金币洞穴 · 博物馆借展金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.museumCoins", type: "number", min: 0, max: 99,
+				{ key: "cc_museum_coins", name: "金币洞穴 · 博物馆借展金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.museum_coins", type: "number", min: 0, max: 99,
 				  note: "2.4.5 新增：借给温特展览的金币数；与 crewCoins/zephyrCoins 一并归零即凑齐全部金币" },
-				{ key: "cc_crew_coins", name: "金币洞穴 · 船员分得金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.crewCoins", type: "number", min: 0, max: 99,
+				{ key: "cc_crew_coins", name: "金币洞穴 · 船员分得金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.crew_coins", type: "number", min: 0, max: 99,
 				  note: "2.4.5 新增：泽菲尔赏给见习水手的金币数，需船长在船舱或酒馆收回" },
-				{ key: "cc_zephyr_coins", name: "金币洞穴 · 泽菲尔持有金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.zephyrCoins", type: "number", min: 0, max: 99,
+				{ key: "cc_zephyr_coins", name: "金币洞穴 · 泽菲尔持有金币（2.4.5 新增）", varPath: "MoreTransformations.treasure.zephyr_coins", type: "number", min: 0, max: 99,
 				  note: "2.4.5 新增：泽菲尔手中的金币数，其同意归还后计入凑齐进度" },
 				{ key: "sy_angel_build", name: "悉尼 · 天使转化点数（2.4.5 新增）", varPath: "maplebirch.npc.sydney.transformation.angel.build", type: "number", min: 0, max: 50,
 				  note: "2.4.5 新增 NPC 转化系统：天使等级门槛 25/30/35/40/45/50，点数 50 达满级 6；写此键只推进转化进度，外观与受孕判定由模组结算" },
@@ -2576,15 +2581,15 @@ var CHEAT_ADAPTERS = {};
 				  note: "2.4.5 新增：恶魔等级门槛 5/10/15/20/25/30 上限 100，≥30 满级 6；level≥6 且 build≥90 时自愿场景受孕判定改强制（源码 demon.level<6||build<90 判定）" },
 				{ key: "ls_casino_suspicion", name: "赌场 · 疑心值（2.4.6 新增）", varPath: "LifeSimulation.casino.suspicion", type: "number", min: 0, max: 100,
 				  note: "Casino.ts clamp 上限 100：≥60 触发可疑判定、≥100 拒绝服务；赌注赔率随疑心升高（写 0 回到清白）" },
-				{ key: "vp_beauty_bonus", name: "神圣转化 · 容貌加成点（2.4.6 自查优化新增）", varPath: "VanillaPlus.divineTransformations.beautyBonus", type: "number", min: 0, max: 100,
+				{ key: "vp_beauty_bonus", name: "神圣转化 · 容貌加成点（2.4.6 自查优化新增）", varPath: "Breakthroughs.divine_transformations.beauty_bonus", type: "number", min: 0, max: 100,
 				  note: "DivineTransformations.ts beautyBonus：转化带来的容貌加成（模组按事件逐步累加），直接写值即时生效" },
-				{ key: "r_invest_total", name: "罗宾 · 累计出资（便士，2.5.0 键名改造）", varPath: "RobinExpansion.investment.contributed", type: "number", min: 0, max: 100000000,
+				{ key: "r_invest_total", name: "罗宾 · 累计出资（便士，2.5.0 键名改造）", varPath: "Romance.robin.investment.contributed", type: "number", min: 0, max: 100000000,
 				  note: "2.5.0 由 invested_total 改名 contributed（统计页「店铺合伙累计出资」）：累计出资以便士计（1英镑=100便士），写 100000 便士=1000 英镑；仅影响统计/汇报口径" },
-				{ key: "r_invest_returned", name: "罗宾 · 累计垫款已收回（便士，2.5.0 键名改造）", varPath: "RobinExpansion.investment.returned", type: "number", min: 0, max: 100000000,
+				{ key: "r_invest_returned", name: "罗宾 · 累计垫款已收回（便士，2.5.0 键名改造）", varPath: "Romance.robin.investment.returned", type: "number", min: 0, max: 100000000,
 				  note: "2.5.0 由 returned_total 改名 returned（统计页「合伙累计垫款收回」）" },
-				{ key: "r_invest_dividends", name: "罗宾 · 累计分红（便士，2.5.0 键名改造）", varPath: "RobinExpansion.investment.dividends", type: "number", min: 0, max: 100000000,
+				{ key: "r_invest_dividends", name: "罗宾 · 累计分红（便士，2.5.0 键名改造）", varPath: "Romance.robin.investment.dividends", type: "number", min: 0, max: 100000000,
 				  note: "2.5.0 由 dividends_total 改名 dividends（统计页「合伙累计分红」）" },
-				{ key: "r_invest_treasury", name: "罗宾 · 店铺周转金（便士，2.5.0 新增）", varPath: "RobinExpansion.investment.treasury", type: "number", min: 0, max: 100000000,
+				{ key: "r_invest_treasury", name: "罗宾 · 店铺周转金（便士，2.5.0 新增）", varPath: "Romance.robin.investment.treasury", type: "number", min: 0, max: 100000000,
 				  note: "2.5.0 新增：合伙店铺周转金（经济页「店铺周转金」展示），写高可覆盖店铺采购周转" },
 				{ key: "fin_bank_balance", name: "银行 · 存款余额（便士，2.4.6 自查优化新增）", varPath: "Finance.bank.balance", type: "number", min: 0, max: 100000000,
 				  sync: { set: [{ path: "Finance.bank.opened", value: true }, { path: "Finance.bank.debit_card", value: true }] },
@@ -2599,8 +2604,8 @@ var CHEAT_ADAPTERS = {};
 				  note: "用于摩托车修理流程；需存档已有摩托车才用得上" },
 				{ key: "sl_bounty_completed", name: "街道 · 已结悬赏数（2.4.6 自查优化新增）", varPath: "StreetLife.bounties.completed", type: "number", min: 0, max: 999,
 				  note: "BountiesState.completed：已完结悬赏计数（成就「Deadwood First Bounty」判定 ≥1）" },
-				{ key: "ps_sanity", name: "心智 · 理智（2.5.0 说明页新增）", varPath: "Psyche.sanity", type: "number", min: -500, max: 1000,
-				  note: "心智系统：理智范围 -500~1000 初始 1000；8 档状态（混乱/迷乱/心乱/恍惚/动摇/安定/清醒/专注）与学习收益（60%~120%）由理智自动结算，影响课堂/读书等科学数学活动；睡/祈祷/写作可恢复（当日额度约 30 点、高位减半）；需枯木模组运行初始化（V.Psyche 由模组创建），未初始化写会被拒绝" },
+				{ key: "ps_sanity", name: "心智 · 理智（2.5.0 说明页新增）", varPath: "Resolve.sanity", type: "number", min: -500, max: 1000,
+				  note: "心智系统：理智范围 -500~1000 初始 1000；8 档状态（混乱/迷乱/心乱/恍惚/动摇/安定/清醒/专注）与学习收益（60%~120%）由理智自动结算，影响课堂/读书等科学数学活动；睡/祈祷/写作可恢复（当日额度约 30 点、高位减半）；需枯木模组运行初始化（V.Resolve 由模组创建），未初始化写会被拒绝" },
 				{ key: "pc_horse_build", name: "转化 · 马（2.5.0 说明页新增）", varPath: "maplebirch.transformation.horse.build", type: "number", min: 0, max: 100,
 				  note: "马转化共六阶段：进度在角色属性页、外观在镜子选择；build≥1 后停止衰减（隐藏部位不失去能力）；正常成长=雷米骑术课/林间果实/追回受惊马匹/荒原骑乘；写 100 直达满级（模组按 build 结算阶段）" },
 				{ key: "pc_whale_build", name: "转化 · 鲸（2.5.0 说明页新增）", varPath: "maplebirch.transformation.whale.build", type: "number", min: 0, max: 100,
@@ -2620,30 +2625,33 @@ var CHEAT_ADAPTERS = {};
 				  note: "神社线 stage 3 首次到访自动认识 19 岁月羽（模组判定 init===1）；写 1 视为已认识；注意：月羽 npc 需存档已初始化（曾触发 npcInit），全新存档请先走神社线到访" },
 				{ key: "tsuki_lover", name: "月羽 · 恋人（2.5.0 说明页新增）", varPath: "loveInterestList", type: "list", options: ["Tsukihan"],
 				  note: "小屋邀请权限 = 好感≥30 且已选为恋人：追加把 Tsukihan 加入原版恋人列表（loveInterestList），配合好感键即受邀入内；小屋可同睡/洗澡（20:00-20:30，雨中 18:00）/聊天读书" },
-				{ key: "or_orders_completed", name: "果园 · 已交付供货订单（2.5.0 说明页新增）", varPath: "Orchard.orders_completed", type: "number", min: 0, max: 999,
+				{ key: "or_orders_completed", name: "果园 · 已交付供货订单（2.5.0 说明页新增）", varPath: "Countryside.orchard.orders_completed", type: "number", min: 0, max: 999,
 				  note: "果园市场线：向罗宾市场供货完成的订单数（orders_completed），影响重复订单量；写高解锁大额供货" },
-				{ key: "or_contracts_completed", name: "果园 · 已交付农场合同（2.5.0 说明页新增）", varPath: "Orchard.contracts_completed", type: "number", min: 0, max: 999,
+				{ key: "or_contracts_completed", name: "果园 · 已交付农场合同（2.5.0 说明页新增）", varPath: "Countryside.orchard.contracts_completed", type: "number", min: 0, max: 999,
 				  note: "果园农场合同线：交付雷米农场合同数（contracts_completed）" },
-				{ key: "or_sales_income", name: "果园 · 累计销售收入（便士，2.5.0 说明页新增）", varPath: "Orchard.sales_income", type: "number", min: 0, max: 100000000,
+				{ key: "or_sales_income", name: "果园 · 累计销售收入（便士，2.5.0 说明页新增）", varPath: "Countryside.orchard.sales_income", type: "number", min: 0, max: 100000000,
 				  note: "果园供货累计收入（便士，1英镑=100便士）：仅统计口径，写高即账目好看" },
-				{ key: "or_regular_visits", name: "果园 · 常客到访次数（2.5.0 说明页新增）", varPath: "Orchard.regular_visits", type: "number", min: 0, max: 999,
+				{ key: "or_regular_visits", name: "果园 · 常客到访次数（2.5.0 说明页新增）", varPath: "Countryside.orchard.regular_visits", type: "number", min: 0, max: 999,
 				  note: "果园常客线：regular_visits 累计到访次数（常客系统按次数推进）" },
+				{ key: "or_berries_known", name: "果园 · 浆果图鉴（3.0.3 新增）", varPath: "Countryside.berries.known", type: "list",
+				  options: ["strawberry", "blackberry", "deadwood_reblooms_blueberry"],
+				  note: "3.0.3 浆果田：known 记录已留种浆果，勾选后可在已开垦畦种植；入口仍要求果园可用（orchard.available('farm')），未开果园不显示" },
 				{ key: "dw_science_progression", name: "科学课 · 事件进度（0-4，2.5.3 新增）", varPath: "scienceprogression", type: "number", min: 0, max: 4,
 				  note: "2.5.3 新增科学系统：scienceprogression 控制科学课演示事件档位（0 未开始 → 4 最高阶段）；演示触发另需 delinquency≥10 且衣着含裸露部位（Science.ts 判定），写 4 后配合该条件即达最高档演示" },
-				{ key: "psy_mood", name: "心智 · 恐惧/入迷（-1000~1000，2.5.3 新增）", varPath: "Psyche.mood", type: "number", min: -1000, max: 1000,
+				{ key: "psy_mood", name: "心智 · 恐惧/入迷（-1000~1000，2.5.3 新增）", varPath: "Resolve.mood", type: "number", min: -1000, max: 1000,
 				  note: "2.5.3 心智系统核心值：负数=入迷 Fascination、正数=恐惧 Dread，|值|>200 进入极端态（影响疲惫/特质污染判定）；写 -1000 拉满入迷或 1000 拉满恐惧（模组自带 PsycheCheats 页同键）" },
 				{ key: "fb_willpower", name: "成就加成 · 意志力（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-willpower", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成系统（featsBoosts）：写满 60 即购买该项加成，效果=直接获得「意志力」VanillaPlus 特质（$VanillaPlus.traits.willpower=true+lock）；前置=对应成就「钢铁意志 Sovereign Will」已解锁（feats.allSaves 存在），未解锁写 60 也无效；重开菜单保留选购" },
+				  note: "2.5.4 成就加成系统（featsBoosts）：写满 60 即购买该项加成，效果=直接获得「意志力」Breakthroughs 特质（$Breakthroughs.traits.willpower=true+lock）；前置=对应成就「钢铁意志 Sovereign Will」已解锁（feats.allSaves 存在），未解锁写 60 也无效；重开菜单保留选购" },
 				{ key: "fb_physique", name: "成就加成 · 体格（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-physique", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「体格」VanillaPlus 特质；前置成就「不可摧毁 Unbreakable」已解锁" },
+				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「体格」Breakthroughs 特质；前置成就「不可摧毁 Unbreakable」已解锁" },
 				{ key: "fb_beauty", name: "成就加成 · 美貌（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-beauty", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「美貌」VanillaPlus 特质；前置成就「素面 Unadorned」已解锁" },
+				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「美貌」Breakthroughs 特质；前置成就「素面 Unadorned」已解锁" },
 				{ key: "fb_exhibitionism", name: "成就加成 · 暴露癖（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-exhibitionism", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「暴露癖」VanillaPlus 特质；前置成就「超越羞耻 Beyond Shame」已解锁" },
+				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「暴露癖」Breakthroughs 特质；前置成就「超越羞耻 Beyond Shame」已解锁" },
 				{ key: "fb_deviancy", name: "成就加成 · 变态癖（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-deviancy", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「变态癖」VanillaPlus 特质；前置成就「超越自然 Beyond Nature」已解锁" },
+				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「变态癖」Breakthroughs 特质；前置成就「超越自然 Beyond Nature」已解锁" },
 				{ key: "fb_promiscuity", name: "成就加成 · 淫荡（0-60，2.5.4 新增）", varPath: "featsBoosts.upgrades.deadwood-promiscuity", type: "number", min: 0, max: 60,
-				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「淫荡」VanillaPlus 特质；前置成就「每一寸 Every Inch」已解锁" }
+				  note: "2.5.4 成就加成（featsBoosts）：写满 60 购买「淫荡」Breakthroughs 特质；前置成就「每一寸 Every Inch」已解锁" }
 			]
 		}
 	};
@@ -4655,6 +4663,10 @@ function mbCEFertRenderChildren(container) {
 				return { ok: false, message: "目标变量路径无效（" + path + "）" };
 			}
 			var cur = r.parent[r.leaf];
+			/* 列表型只接受数组/缺省；旧档字段被写成字符串或对象时拒绝，避免一次勾选把坏档静默覆盖成数组。 */
+			if (cur !== undefined && !Array.isArray(cur)) {
+				return { ok: false, message: "目标变量不是数组（" + path + "），拒绝覆盖；请先修复存档字段类型" };
+			}
 			var arr = Array.isArray(cur) ? cur.slice() : [];
 			var idx = arr.indexOf(value);
 			if (on && idx === -1) { arr.push(value); }
@@ -4668,14 +4680,51 @@ function mbCEFertRenderChildren(container) {
 			}
 			var prev = V.mbCE_wrote && V.mbCE_wrote["cheat:" + modId + ":" + itemKey];
 			if (prev && "before" in prev) { before = prev.before; }
+			/* v2.4.3：整表回退的基线必须钉在「该表第一次面板写入前」，不能跟着逐项 before 漂移。
+			   首次写记录当前数组；后续逐项写继承首条 listBase。旧留痕无该字段时退化为当前值，
+			   优先保证「不复活已单项撤销项」，而不是硬猜更早的快照。 */
+			var listBase = Array.isArray(cur) ? cur.slice() : undefined;
+			var listPrefix = "cheat:" + modId + ":" + String(itemKey).replace(/:[^:]*$/, ":");
+			var traceKeys = V.mbCE_wrote ? Object.keys(V.mbCE_wrote) : [], ti;
+			for (ti = 0; ti < traceKeys.length; ti++) {
+				if (traceKeys[ti].indexOf(listPrefix) !== 0) { continue; }
+				var tr = V.mbCE_wrote[traceKeys[ti]];
+				if (tr && tr.type === "cheat" && tr.path === path && Object.prototype.hasOwnProperty.call(tr, "listBase")) {
+					listBase = Array.isArray(tr.listBase) ? tr.listBase.slice() : undefined;
+					break;
+				}
+			}
 			r.parent[r.leaf] = arr;
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
-			V.mbCE_wrote["cheat:" + modId + ":" + itemKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: arr.slice(), t: Date.now() };
+			V.mbCE_wrote["cheat:" + modId + ":" + itemKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: arr.slice(), listValue: value, listBase: listBase, t: Date.now() };
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 			return { ok: true, message: "已更新 " + path + (on ? " ＋ " : " － ") + value, after: arr.slice() };
 		} catch (e) {
 			return { ok: false, message: "操作异常：" + mbCEErr(e) };
 		}
+	}
+	function cheatSafeDelete(obj, key) {
+		try { delete obj[key]; } catch (e) { obj[key] = undefined; }
+	}
+	/* v2.4.2：列表逐项回退只还原这一个值。旧实现直接写回整表 before——
+	   先加 Robin 再加 Kylar 后回退 Robin，会把 Kylar 一起抹掉（MLI 的 $loveInterestList 是多人共享数组）。
+	   这里保持其他项与当前顺序，只补回/移除目标值；整表还原走 undoCheatModList。
+	   单独成函数，避免 undoCheatModValue 的分支数越过复杂度棘轮。 */
+	function undoCheatListValue(rec, r, V, key) {
+		var curArr = Array.isArray(r.parent[r.leaf]) ? r.parent[r.leaf].slice() : [];
+		var beforeArr = Array.isArray(rec.before) ? rec.before : [];
+		var hadValue = beforeArr.indexOf(rec.listValue) !== -1;
+		var curAt = curArr.indexOf(rec.listValue);
+		if (!hadValue && curAt !== -1) {
+			curArr.splice(curAt, 1);
+		} else if (hadValue && curAt === -1) {
+			var wantAt = beforeArr.indexOf(rec.listValue);
+			curArr.splice(Math.max(0, Math.min(wantAt, curArr.length)), 0, rec.listValue);
+		}
+		if (rec.before === undefined && curArr.length === 0) { cheatSafeDelete(r.parent, r.leaf); }
+		else { r.parent[r.leaf] = curArr; }
+		cheatSafeDelete(V.mbCE_wrote, key);
+		return { ok: true, message: "已回退单项（保留列表其他项）" };
 	}
 	/* 回退：还原 before（首次面板写入前状态）；无痕迹 / 结构已变化 → 拒绝。
 	   v2.2.2：连同 sync 快照逆序还原联动键（后写的先撤），无法解析的跳过并点名；旧留痕无 sync 时行为不变。 */
@@ -4700,6 +4749,8 @@ function mbCEFertRenderChildren(container) {
 					if (s.had) { sr.parent[sr.leaf] = s.before; } else { try { delete sr.parent[sr.leaf]; } catch (e) { sr.parent[sr.leaf] = undefined; } }
 				}
 			}
+			/* v2.4.2：列表型逐项回退只还原这一个值，保留列表其他项；整表还原走 undoCheatModList。 */
+			if (rec.listValue !== undefined) { return undoCheatListValue(rec, r, V, key); }
 			if (rec.before === undefined) {
 				try { delete r.parent[r.leaf]; } catch (e) { r.parent[r.leaf] = undefined; }
 			} else {
@@ -4711,6 +4762,49 @@ function mbCEFertRenderChildren(container) {
 			return { ok: true, message: msg };
 		} catch (e) {
 			return { ok: false, message: "回退异常：" + mbCEErr(e) };
+		}
+	}
+	/* 取同一列表全部逐项留痕里最早的一条；返回 keys 供整表回退后一次清理。 */
+	function earliestCheatTrace(V, prefix) {
+		var keys = Object.keys(V.mbCE_wrote).filter(function (k) { return k.indexOf(prefix) === 0; });
+		if (!keys.length) { return null; }
+		var first = V.mbCE_wrote[keys[0]];
+		for (var i = 1; i < keys.length; i++) {
+			var rec = V.mbCE_wrote[keys[i]];
+			if (rec && typeof rec.t === "number" && (!first || typeof first.t !== "number" || rec.t < first.t)) { first = rec; }
+		}
+		return first ? { rec: first, keys: keys } : null;
+	}
+	/* 还原一条留痕的 before；数组做浅拷贝，避免面板内后续修改反向污染留痕。 */
+	function restoreCheatBefore(rec, r) {
+		if (rec.before === undefined) { cheatSafeDelete(r.parent, r.leaf); return; }
+		r.parent[r.leaf] = Array.isArray(rec.before) ? rec.before.slice() : rec.before;
+	}
+	/* 整表回退优先用 listBase（首次写入前基线）；旧留痕没有该字段时退回 before。 */
+	function restoreCheatListBase(rec, r) {
+		if (!Object.prototype.hasOwnProperty.call(rec, "listBase")) { restoreCheatBefore(rec, r); return; }
+		if (rec.listBase === undefined) { cheatSafeDelete(r.parent, r.leaf); return; }
+		r.parent[r.leaf] = Array.isArray(rec.listBase) ? rec.listBase.slice() : rec.listBase;
+	}
+	/* 整表回退（v2.4.2；v2.4.3 改用 listBase 基线）：列表块「回退本列表」专用。
+	   找到该列表全部逐项留痕，用首条记录的 listBase（该表第一次面板写入前状态）还原，
+	   再清掉全部逐项留痕；不再取「最早剩余 before」，避免先单项撤销一项后整表把该项复活。 */
+	function undoCheatModList(modId, key) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, message: "存档变量不可用" }; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { return { ok: false, message: "无面板写入痕迹" }; }
+			var found = earliestCheatTrace(V, "cheat:" + modId + ":value_set:" + key + ":");
+			if (!found) { return { ok: false, message: "该列表没有面板写入痕迹（或已回退）" }; }
+			var firstRec = found.rec;
+			if (!firstRec || firstRec.type !== "cheat") { return { ok: false, message: "该列表无有效面板留痕" }; }
+			var r = cheatResolvePath(firstRec.path);
+			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + firstRec.path + "）" }; }
+			restoreCheatListBase(firstRec, r);
+			found.keys.forEach(function (k) { cheatSafeDelete(V.mbCE_wrote, k); });
+			return { ok: true, message: "已回退「" + key + "」整表（清除 " + found.keys.length + " 条逐项留痕）" };
+		} catch (e) {
+			return { ok: false, message: "整表回退异常：" + mbCEErr(e) };
 		}
 	}
 /* 职责：写入工具 —— 模组对象归一化（normalizeCheatMod）与适配器声明审计（auditAdapters） */
@@ -5113,6 +5207,7 @@ function mbCEFertRenderChildren(container) {
 					var lb = row.querySelector('input[type="checkbox"]');
 					var arr = Array.isArray(cheatReadSafe(modId, it.varPath)) ? cheatReadSafe(modId, it.varPath) : [];
 					if (lb) { lb.checked = arr.indexOf(opt) !== -1; }
+					refreshCheatListBadge(cheatListBlockFromNode(row), it, modId);
 				} else if (it) {
 					var inp = row.querySelector("input");
 					var cur = cheatReadSafe(modId, it.varPath);
@@ -5296,34 +5391,86 @@ function buildCheatAbilityRow(m, a) {
 		var g = grpFor("scenes", "3. 模组自定义剧情");
 		m.scenes.forEach(function (s) { g.count++; g.pending.push(function () { return buildCheatSceneRow(m, s); }); });
 	}
+	/* v2.4.2 列表块：一个 list 声明只渲染一个归属块（标题/说明/整表回退各一次），
+	   候选人用紧凑网格铺开；旧实现把每个候选人渲染成“同名标题 · 候选人 + 逐项回退”，
+	   11 个 NPC 会在手机上铺成 30 多行，且逐项回退会整表还原。 */
+	function cheatListOptionLabel(it, idx, opt) {
+		return (it && Array.isArray(it.labels) && typeof it.labels[idx] === "string") ? it.labels[idx] : opt;
+	}
+	function cheatListBadgeText(it, arr) {
+		var opts = Array.isArray(it.options) ? it.options : [];
+		var sel = Array.isArray(arr) ? arr.filter(function (v) { return opts.indexOf(v) !== -1; }).length : 0;
+		return "已选 " + sel + " / " + opts.length;
+	}
+	function cheatListBlockFromNode(node) {
+		var cur = node;
+		while (cur && cur.getAttribute) {
+			if (cur.getAttribute("data-mce-list-key")) { return cur; }
+			cur = cur.parentNode;
+		}
+		return null;
+	}
+	function refreshCheatListBadge(block, it, modId) {
+		try {
+			if (!block) { return; }
+			var cur = cheatReadSafe(modId, it.varPath);
+			var arr = Array.isArray(cur) ? cur : [];
+			var badge = block.querySelector(".mce-list-badge");
+			if (badge) { badge.textContent = cheatListBadgeText(it, arr); }
+		} catch (e) { /* 回显失败不影响勾选 */ }
+	}
+	function buildCheatListBlock(m, it, opts) {
+		var curArr = cheatReadSafe(m.modId, it.varPath);
+		var arr = Array.isArray(curArr) ? curArr : [];
+		var block = el("div", "mce-list-block");
+		block.setAttribute("data-mce-list-key", "values:" + it.key);
+		var head = el("div", "mce-list-head");
+		head.appendChild(el("span", "mce-row-lbl", it.name || it.key));
+		head.appendChild(el("span", "mce-list-badge", cheatListBadgeText(it, arr)));
+		var undoAll = el("button", "", "回退本列表"); undoAll.type = "button";
+		undoAll.title = "恢复面板首次写入前的整份列表（" + (it.name || it.key) + "），并清除该列表的逐项留痕";
+		undoAll.addEventListener("click", function () {
+			var res = undoCheatModList(m.modId, it.key);
+			setStatus(res && res.message ? res.message : "整表回退完成", res && res.ok ? MCE_CLS.ok : MCE_CLS.err);
+			renderModCheatDetail(m.modId);
+		});
+		head.appendChild(undoAll);
+		block.appendChild(head);
+		block.appendChild(el("div", "mce-list-owner", "归属：" + m.modName + " · $" + it.varPath));
+		if (it.note) {
+			/* 说明按中文分号拆行，避免手机上铺成一整段文字墙；每条条件单独一行，便于逐条核对。 */
+			var note = el("div", "mce-list-note");
+			var parts = String(it.note).split("；").filter(function (s) { return String(s).trim() !== ""; });
+			parts.forEach(function (part, idx) {
+				note.appendChild(el("div", "mce-list-note-line", part + (idx < parts.length - 1 ? "；" : "")));
+			});
+			block.appendChild(note);
+		}
+		var grid = el("div", "mce-list-grid");
+		opts.forEach(function (opt, idx) {
+			var lab = el("label", "mce-list-opt");
+			lab.setAttribute("data-mce-key", "values:" + it.key + ":" + opt);
+			lab.title = opt + (it.varPath ? " · " + it.varPath : "");
+			var box = el("input", "");
+			box.type = "checkbox";
+			box.checked = arr.indexOf(opt) !== -1;
+			box.addEventListener("change", function () {
+				actCheat(applyCheatModValue(m.modId, it.key, { value: opt, on: box.checked }), m.modId, "values:" + it.key + ":" + opt);
+			});
+			lab.appendChild(box);
+			lab.appendChild(el("span", "mce-list-name", cheatListOptionLabel(it, idx, opt)));
+			grid.appendChild(lab);
+		});
+		block.appendChild(grid);
+		return block;
+	}
 	function buildCheatValueRow(m, it) {
 		if (it.type === "list") {
 			var opts = Array.isArray(it.options) ? it.options : [];
-			var curArr = cheatReadSafe(m.modId, it.varPath);
-			var arr = Array.isArray(curArr) ? curArr : [];
-			var rows = [];
 			if (!opts.length) {
-				rows.push(el("div", MCE_CLS.hint, (it.name || it.key) + "：未声明候选值（options 为空）。"));
+				return el("div", MCE_CLS.hint, (it.name || it.key) + "：未声明候选值（options 为空）。");
 			}
-			opts.forEach(function (opt) {
-				var brow = el("div", MCE_CLS.row);
-				brow.setAttribute("data-mce-key", "values:" + it.key + ":" + opt);
-				var box = el("input", "");
-				box.type = "checkbox";
-				box.checked = arr.indexOf(opt) !== -1;
-				box.addEventListener("change", function () {
-					actCheat(applyCheatModValue(m.modId, it.key, { value: opt, on: box.checked }), m.modId, "values:" + it.key + ":" + opt);
-				});
-				brow.appendChild(box);
-				var lbl = el("span", MCE_CLS.rowLbl, (it.name || it.key) + " · " + opt);
-				if (it.varPath) { lbl.title = it.varPath; }
-				brow.appendChild(lbl);
-				var und = el("button", "", "回退"); und.type = "button";
-				und.addEventListener("click", function () { actCheat(undoCheatModValue(m.modId, "value_set:" + it.key + ":" + opt), m.modId, "values:" + it.key + ":" + opt); });
-				brow.appendChild(und);
-				rows.push(brow);
-			});
-			return rows;
+			return buildCheatListBlock(m, it, opts);
 		}
 		var row = el("div", MCE_CLS.row);
 		row.setAttribute("data-mce-key", "values:" + it.key);
@@ -5368,7 +5515,9 @@ function buildCheatAbilityRow(m, a) {
 	/* v1.9.13 数值项搜索命中判定（纯函数，可测）：q 为空恒命中；否则匹配 名称/键名/写入路径 */
 	function cheatValueMatches(it, q) {
 		if (!q) { return true; }
-		var hay = ((it.name || "") + " " + it.key + " " + (it.varPath || "")).toLowerCase();
+		var hay = ((it.name || "") + " " + it.key + " " + (it.varPath || "") + " " +
+			(Array.isArray(it.options) ? it.options.join(" ") : "") + " " +
+			(Array.isArray(it.labels) ? it.labels.join(" ") : "")).toLowerCase();
 		return hay.indexOf(q) !== -1;
 	}
 	function renderCheatValues(m, grpFor, buildRows) {
@@ -8612,6 +8761,24 @@ MB_CSS +=
 	"@media (max-width:600px){:root{--mce-orn-thick:8px;--mce-orn-pad:8px}}" +
 	"@media (max-width:420px){#mce-root::before{display:none}html[data-mce-orn=\"1\"] #mce-root{padding:0}}";
 
+/* ---- v2.4.2 Mod作弊列表块：一个 list 一个归属块，候选人紧凑网格（手机 2 列） ---- */
+MB_CSS +=
+	".mce-list-block{border:1px solid var(--mce-border-dim);border-radius:var(--mce-radius);background:var(--mce-bg-stage);padding:8px;margin:6px 0}" +
+	".mce-list-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
+	".mce-list-head .mce-row-lbl{flex:1 1 140px;min-width:0}" +
+	".mce-list-badge{flex:none;padding:1px 7px;border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);border:1px solid var(--mce-border-ctl);color:var(--mce-txt-mid);font-size:var(--mce-fs-xs)}" +
+	".mce-list-owner{color:var(--mce-txt-dim);font-size:var(--mce-fs-xs);margin:3px 0 2px;word-break:break-all}" +
+	".mce-list-note{margin:6px 0 4px;padding:6px 8px;border-left:3px solid var(--mce-border-ctl);background:var(--mce-bg-ctl);border-radius:var(--mce-radius-sm);color:var(--mce-txt-mid);font-size:var(--mce-fs-sm);line-height:1.55}" +
+	".mce-list-note-line{display:block;position:relative;padding-left:10px;word-break:break-word}" +
+	".mce-list-note-line::before{content:\"·\";position:absolute;left:0;color:var(--mce-accent)}" +
+	".mce-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:5px;margin-top:6px}" +
+	".mce-list-opt{display:flex;align-items:center;gap:6px;min-width:0;min-height:34px;padding:4px 7px;border:1px solid var(--mce-border-quiet);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);cursor:pointer;font-size:var(--mce-fs-btn);color:var(--mce-txt-hi)}" +
+	".mce-list-opt:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
+	".mce-list-opt input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--mce-accent)}" +
+	".mce-list-name{min-width:0;white-space:normal;word-break:break-word;line-height:1.3}" +
+	"@media (max-width:420px){.mce-list-grid{grid-template-columns:1fr 1fr}.mce-list-opt{min-height:40px;padding:6px}}" +
+	".mce-subhead{margin:10px 0 4px;padding-left:7px;border-left:3px solid var(--mce-accent);color:var(--mce-txt-hi);font-size:var(--mce-fs-sm);font-weight:600;line-height:1.4}";
+
 /* ---- 外观三开关 gate（结构约束常开：只动装饰层，面板几何/排版不吃开关） ---- */
 MB_CSS +=
 	"html[data-mce-fx=\"off\"] #mce-root,html[data-mce-fx=\"off\"] #mce-root *," +
@@ -10866,7 +11033,8 @@ function mbCETryOnShell(nm, V2) {
 		{ name: "Sydney Temple Corrupt Pick", cn: "撬锁 / 破门" },
 		{ name: "Sydney Temple Corrupt Search", cn: "搜柜找钥匙" },
 		{ name: "Sydney Temple Corrupt Fight Finish", cn: "打斗结算" },
-		{ name: "Sydney Temple Corrupt Sex", cn: "祈祷室" },
+		{ name: "Sydney Temple Prayer Room", cn: "祈祷室（堕落线）" },
+		{ name: "Sydney Temple Corrupt Sex", cn: "祈祷室·性场面" },
 		{ name: "Sydney Temple Corrupt Sex Finish", cn: "高潮结算" },
 		{ name: "Sydney Temple Corrupt End", cn: "事后醒来" },
 		{ name: "Sydney Temple Corrupt End Final", cn: "结束（Sirris 接人）" }
@@ -10882,6 +11050,7 @@ function mbCETryOnShell(nm, V2) {
 	PLACE_EXTRA_ENTRIES.sydney_temple = [
 		{ name: "Sydney Temple Pure", cn: "纯洁线" },
 		{ name: "Sydney Temple Corrupt", cn: "堕落线" },
+		{ name: "Sydney Temple Prayer Room", cn: "祈祷室（堕落线）" },
 		{ name: "Temple Sydney Pray", cn: "祈祷" },
 		{ name: "Sydney Temple Garden", cn: "神殿花园" },
 		{ name: "Temple Sydney Rosary", cn: "念珠" },
@@ -15720,7 +15889,9 @@ function hookUnfreezePlayerStats() {
 	}
 
 	/* 惠特尼 · 送地牢：原版合法值 "active" / "dungeon" / "pillory" / "rescued"（188671-188677）
-	   只做 dungeon ↔ active：pillory 由 $pillory_tenant 联动（188675 判定承租人姓名为 Whitney），单写 state 会出现"人不在枷锁却在示众"的错位，故不提供。 */
+	   只做 dungeon ↔ active：pillory 由 $pillory_tenant 联动（188675 判定承租人姓名为 Whitney），单写 state 会出现"人不在枷锁却在示众"的错位，故不提供。
+	   捞回必须等价于原版 passage init 的 rescued 分支：state 转 active 且置 $whitneyrescued=true（188671-188673）；
+	   只写 active 会漏掉 $whitneyrescued，后续 339725 / 423723 / 868668 等救援专属分支全部不成立。 */
 	function mbCEYanlingWhitney(dungeon) {
 		try {
 			var V = getV();
@@ -15728,10 +15899,11 @@ function hookUnfreezePlayerStats() {
 			var npc = mbCEYanlingNpc("Whitney");
 			if (!npc || typeof npc !== "object") { return { ok: false, msg: "本存档无惠特尼槽位" }; }
 			if (npc.init === 0) { return { ok: false, msg: "惠特尼尚未初始化（未相遇）" }; }
-			var before = npc.state, target = dungeon ? "dungeon" : "active";
+			var beforeState = npc.state, beforeRescued = V.whitneyrescued, target = dungeon ? "dungeon" : "active";
 			npc.state = target;
-			mbCEYanlingTrace("whitney_state", before, target);
-			return { ok: true, msg: "惠特尼已" + (dungeon ? "关进地牢（state=dungeon）" : "放回（state=active）") + "（原 " + String(before) + "）" };
+			if (!dungeon) { V.whitneyrescued = true; }
+			mbCEYanlingTrace("whitney_state", { state: beforeState, rescued: beforeRescued }, { state: target, rescued: V.whitneyrescued });
+			return { ok: true, msg: "惠特尼已" + (dungeon ? "关进地牢（state=dungeon）" : "放回（state=active，$whitneyrescued=true）") + "（原 state=" + String(beforeState) + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
@@ -15756,6 +15928,224 @@ function hookUnfreezePlayerStats() {
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
+	/* 职责：言灵页「原帖补遗」动作 —— 玩家转化 build / 开卷有益 / 衣柜容量 / 回自控 +200。
+	   2026-12-07 从 07i-yanling-actions.js 拆出（结构门禁 S1：actions 479/400）；语义与取证注释保留在动作旁。 */
+
+	/* 原帖补遗：玩家转化 build（原帖逐条 `$angelbuild = 100`）。
+	   只保留原版 7 项：wolf/cat/cow/bird/fox/angel/demon（angelbuild 182180、wolfbuild 182539 等）。
+	   maplebirch NewWorld 注入的 14 项（龙/蜂/羊/鹿/熊/蜥蜴/海豚/狗/鱼/浣熊/马/蜘蛛/蛙/猪）没有对应模组时没有读取方，
+	   已从面板移除；`$fallenangelbuild` 在原版 0 命中（fallenangel 只有阶段值，没有 build），不提供。
+	   原版 7 项允许在旧档缺键时补建。 */
+	var mbCEYanlingBuildMap = {
+		wolf: "狼", cat: "猫", cow: "牛", bird: "鸟", fox: "狐", angel: "天使", demon: "恶魔"
+	};
+	/* 拆出两个小 helper 压复杂度（棘轮 complexity >10 计数；主函数只保留守卫与写入） */
+	function mbCEYanlingBuildKey(name) {
+		return String(name || "").toLowerCase();
+	}
+	function mbCEYanlingBuildNum(value) {
+		var n = Number(value);
+		if (!(n >= 0 && n <= 100)) { return null; }
+		return Math.floor(n);
+	}
+	function mbCEYanlingBuild(name, value) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			var key = mbCEYanlingBuildKey(name);
+			if (!mbCEYanlingBuildMap[key]) { return { ok: false, msg: "未知转化：" + String(name) }; }
+			var n = mbCEYanlingBuildNum(value);
+			if (n === null) { return { ok: false, msg: "转化 build 只接受 0–100（收到 " + String(value) + "）" }; }
+			var path = key + "build", before = V[path];
+			if (before !== undefined && typeof before !== "number") {
+				return { ok: false, msg: "存档里的 $" + path + " 不是数字，拒绝覆盖" };
+			}
+			V[path] = n;
+			mbCEYanlingTrace("build", { path: path, value: before }, { path: path, value: n });
+			return { ok: true, msg: "玩家「" + mbCEYanlingBuildMap[key] + "」转化 build 已设为 " + n + "（$" + path + "，原 " + String(before) + "）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 开卷有益的前置校验：返回第一个坏字段名；全部合法返回 null。拆出主函数以控制复杂度棘轮。 */
+	function mbCEYanlingAcademicBad(V, keys) {
+		for (var i = 0; i < keys.length; i++) {
+			var k = keys[i];
+			if (V[k] !== undefined && (typeof V[k] !== "number" || !isFinite(V[k]))) { return k; }
+		}
+		return null;
+	}
+	/* 原帖「开卷有益」：四科考试进度 +20（原版 200 上限，L77159-77194 周结算阈值），四科星标 +1（0–3） */
+	function mbCEYanlingAcademic() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			var exams = ["science", "maths", "english", "history"], before = {}, after = {}, i, k, keys = [];
+			for (i = 0; i < exams.length; i++) { keys.push(exams[i] + "_exam", exams[i] + "_star"); }
+			/* 先整组校验，再统一写入：坏字段不能被静默当成 0，也不能写了一半才报错。 */
+			var bad = mbCEYanlingAcademicBad(V, keys);
+			if (bad) { return { ok: false, msg: "学科进度 / 星标字段类型异常（$" + bad + "），拒绝写入" }; }
+			for (i = 0; i < exams.length; i++) {
+				k = exams[i] + "_exam";
+				before[k] = V[k];
+				if (V[k] === undefined) { V[k] = 0; }
+				V[k] = Math.min(200, V[k] + 20);
+				after[k] = V[k];
+				k = exams[i] + "_star";
+				before[k] = V[k];
+				if (V[k] === undefined) { V[k] = 0; }
+				V[k] = Math.min(3, V[k] + 1);
+				after[k] = V[k];
+			}
+			mbCEYanlingTrace("academic", before, after);
+			return { ok: true, msg: "开卷有益：四科考试 +20（上限 200），四科星标 +1（上限 3）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 原帖 `V.wardrobe.space = 1000`：只写衣柜容量；原版 wardrobeSpaceUpdater() 只在家具变更时重算（L65427-65439） */
+	function mbCEYanlingWardrobe() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (!V.wardrobe || typeof V.wardrobe !== "object") { return { ok: false, msg: "本存档无 $wardrobe 对象（尚未解锁衣柜？）" }; }
+			var before = V.wardrobe.space;
+			V.wardrobe.space = 1000;
+			mbCEYanlingTrace("wardrobe_space", before, 1000);
+			return { ok: true, msg: "衣柜容量已写为 1000（原 " + String(before) + "；换衣柜家具时原版会按家具重算覆盖）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 原帖「回归自控」：`$control += 200`；原版 control 0–1000（L182681 / 负面状态归零） */
+	function mbCEYanlingControl200() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.control !== "number") { return { ok: false, msg: "本存档无 $control 数值" }; }
+			var before = V.control;
+			V.control = Math.min(1000, V.control + 200);
+			mbCEYanlingTrace("control_200", before, V.control);
+			return { ok: true, msg: "自控 +200：" + before + " → " + V.control + "（上限 1000）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 原帖 9 楼「招财」：`$money += 88800`（后两位是小数位，即 £888）。
+	   原版 $money 初始化 500（L182008），缺失/非数字时拒绝，避免 += 写出 NaN。 */
+	function mbCEYanlingMoney() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.money !== "number" || !isFinite(V.money)) { return { ok: false, msg: "本存档无有效 $money 数值，拒绝写入" }; }
+			var before = V.money;
+			V.money = before + 88800;
+			mbCEYanlingTrace("money", before, V.money);
+			return { ok: true, msg: "招财 +£888：" + before + " → " + V.money + "（整数按便士计）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 原帖 21 楼「来瓶胡椒喷雾」：`$spray += 1` + `$spraymax += 1`。
+	   原版 spray() 末尾 `V.spray = Math.clamp(V.spray, 0, V.spraymax)`（L165367-165384），这里同口径钳制。 */
+	function mbCEYanlingSpray() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.spray !== "number" || typeof V.spraymax !== "number") { return { ok: false, msg: "本存档无 $spray / $spraymax 数值" }; }
+			var before = { spray: V.spray, spraymax: V.spraymax };
+			V.spraymax = V.spraymax + 1;
+			V.spray = Math.min(V.spraymax, Math.max(0, V.spray + 1));
+			mbCEYanlingTrace("spray_add", before, { spray: V.spray, spraymax: V.spraymax });
+			return { ok: true, msg: "胡椒喷雾 +1：弹药 " + before.spray + " → " + V.spray + "，上限 " + before.spraymax + " → " + V.spraymax };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 原帖 21 楼「增加胡椒喷雾上限」：只扩 $spraymax，不补弹药；弹药按新上限回夹。 */
+	function mbCEYanlingSprayMax() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.spray !== "number" || typeof V.spraymax !== "number") { return { ok: false, msg: "本存档无 $spray / $spraymax 数值" }; }
+			var before = V.spraymax;
+			V.spraymax = V.spraymax + 1;
+			V.spray = Math.min(V.spraymax, Math.max(0, V.spray));
+			mbCEYanlingTrace("spray_max", before, V.spraymax);
+			return { ok: true, msg: "胡椒喷雾上限 +1：" + before + " → " + V.spraymax + "（弹药不增加）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 其他来源补遗：作弊扩展快捷言灵「喷雾补满」——`$spray = $spraymax`。
+	   原版 spray() 末尾按 0–spraymax 回夹（L165367-165384）；这里只补弹药，不改上限。 */
+	function mbCEYanlingSprayFill() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.spray !== "number" || typeof V.spraymax !== "number" || !isFinite(V.spray) || !isFinite(V.spraymax) || V.spraymax < 0) {
+				return { ok: false, msg: "本存档无有效 $spray / $spraymax 数值" };
+			}
+			var before = V.spray;
+			V.spray = V.spraymax;
+			mbCEYanlingTrace("spray_fill", before, V.spray);
+			return { ok: true, msg: "胡椒喷雾补满：" + before + " → " + V.spray + "（上限不变）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 其他来源补遗：作弊扩展「去催眠特质」——只清叫喊/掩护/淫癖三项，
+	   保留好奇（devotion）与暗示（suggestion）。原版这三项是数值等级（L225673 / L202829 / L219071），
+	   对应计时器桶在 $hypnosisTimers（L78545-78550），一并删除，避免残留冷却。 */
+	var mbCEYanlingHypnoKeys = ["scream", "cover", "deviancy"];
+	function mbCEYanlingHypnoBox(v) {
+		return !!v && typeof v === "object" && !Array.isArray(v);
+	}
+	function mbCEYanlingHypnoClear(traits, timers, removed) {
+		for (var i = 0; i < mbCEYanlingHypnoKeys.length; i++) {
+			var k = mbCEYanlingHypnoKeys[i];
+			if (!Object.prototype.hasOwnProperty.call(traits, k)) { continue; }
+			delete traits[k];
+			if (timers && Object.prototype.hasOwnProperty.call(timers, k)) { delete timers[k]; }
+			removed.push(k);
+		}
+	}
+	function mbCEYanlingHypnoTraits() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			var traits = V.hypnosis_traits;
+			if (!mbCEYanlingHypnoBox(traits)) { return { ok: false, msg: "本存档无 $hypnosis_traits 对象" }; }
+			var timers = mbCEYanlingHypnoBox(V.hypnosisTimers) ? V.hypnosisTimers : null;
+			var removed = [];
+			mbCEYanlingHypnoClear(traits, timers, removed);
+			if (!removed.length) { return { ok: false, msg: "没有可清除的叫喊/掩护/淫癖催眠特质" }; }
+			mbCEYanlingTrace("hypno_traits", { keys: removed.slice() }, { removed: removed });
+			return { ok: true, msg: "已清除催眠特质：" + removed.join(" / ") + "（保留好奇/暗示）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 其他来源补遗：作弊扩展「神殿贞洁誓言」——`$player.virginity.temple = true`。
+	   原版神殿誓言用 true 表示未破（L312150 / L420357）；这里不补 $templePromised，避免伪造 NPC 约定。 */
+	function mbCEYanlingTempleVow() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			var pl = V.player;
+			if (!pl || !pl.virginity || typeof pl.virginity !== "object") { return { ok: false, msg: "本存档无 $player.virginity 对象" }; }
+			var before = pl.virginity.temple;
+			pl.virginity.temple = true;
+			mbCEYanlingTrace("temple_vow", before, true);
+			return { ok: true, msg: "神殿贞洁誓言已恢复（原 " + String(before) + "；不补 $templePromised）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+	/* 原帖 21 楼「无限胡椒喷雾」：`$infinitespray = 1`；原帖备注「开启必须保证至少有一个喷雾」。
+	   原版初始化 0（L182531），以真值判定；关闭写回 0，保留可逆。 */
+	function mbCEYanlingSprayInfinite() {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (typeof V.spray !== "number") { return { ok: false, msg: "本存档无 $spray 数值" }; }
+			var before = V.infinitespray;
+			var cur = (before === true || Number(before) === 1);
+			if (!cur && !(V.spray >= 1)) { return { ok: false, msg: "至少要有 1 瓶胡椒喷雾才能开启无限（原帖备注）" }; }
+			V.infinitespray = cur ? 0 : 1;
+			mbCEYanlingTrace("spray_infinite", before, V.infinitespray);
+			return { ok: true, msg: "无限胡椒喷雾已" + (cur ? "关闭" : "开启") + "（$infinitespray " + String(before) + " → " + V.infinitespray + "）" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
 	/* 职责：言灵页第二批动作（贴吧「言灵分享：森林商店相关（0.5.6+）」87 / 90 / 92 楼）——
 	   ① 眷属项圈一键戴上并锁（穿上 familiar collar 且 cursed=1，之后原版禁止脱下）
 	   ② 绝望轮回全结局 + Trials of Faith 成就（$hcEndings 补齐 A-F/S，成就直写 currentSave）
@@ -16799,10 +17189,10 @@ function hookUnfreezePlayerStats() {
    来源：DoL-Project\言灵去重后-纯净版.txt（贴吧 221 条 → 72 条校验 → 与 CE 逐条去重 → 52 条）。
    分组原则：同类型合并为选项卡；普通置数/布尔/增量共用执行器，数组、枷锁承租人、怨灵槽位、时间戳单列特殊类型。 */
 var MCE_YANLING_QUICK_TABS = [
-	{ key: "base", name: "贞洁与统计", sub: "6 贞洁 · 14 统计" },
+	{ key: "base", name: "贞洁与统计", sub: "6 贞洁 · 15 统计" },
 	{ key: "body", name: "身体与状态", sub: "9 项" },
 	{ key: "fame", name: "名声", sub: "6 项" },
-	{ key: "misc", name: "角色与时间", sub: "17 项" }
+	{ key: "misc", name: "角色与时间", sub: "19 项" }
 ];
 
 var MCE_YANLING_QUICK = [
@@ -16814,8 +17204,9 @@ var MCE_YANLING_QUICK = [
 	{ id: "virg_hand", tab: 0, sec: "贞洁", label: "牵手贞洁", kind: "bool", ops: [["player.virginity.handholding", true]], hint: "$player.virginity.handholding = true" },
 	{ id: "virg_kiss", tab: 0, sec: "贞洁", label: "接吻贞洁", kind: "bool", ops: [["player.virginity.kiss", true]], hint: "$player.virginity.kiss = true" },
 
-	/* ===== 选项卡 1：性经历统计（13） + 事件统计（1） ===== */
+	/* ===== 选项卡 1：性经历统计（14） + 事件统计（1） ===== */
 	{ id: "stat_orgasm", tab: 0, sec: "性经历统计", label: "清空高潮", kind: "set", ops: [["orgasmstat", 0], ["orgasmTimeStat", 0]], hint: "$orgasmstat / $orgasmTimeStat 清零" },
+	{ id: "stat_current_orgasm", tab: 0, sec: "性经历统计", label: "连续高潮清零", kind: "set", ops: [["orgasmcount", 0]], hint: "$orgasmcount = 0（当前遭遇内连续高潮计数；原帖「清除gc过多产生的负面影响」；原版 clamp 0..25）" },
 	{ id: "stat_penetration", tab: 0, sec: "性经历统计", label: "清空插入", kind: "set", ops: [["vaginalstat", 0], ["analstat", 0], ["vaginalTimeStat", 0], ["analTimeStat", 0]], hint: "阴道 / 肛门次数与时长四项清零" },
 	{ id: "stat_oral", tab: 0, sec: "性经历统计", label: "清空口部", kind: "set", ops: [["oralstat", 0], ["oralejacstat", 0], ["semenswallowedstat", 0]], hint: "口腔次数 / 口射 / 吞咽三项清零" },
 	{ id: "stat_hand", tab: 0, sec: "性经历统计", label: "清空手部", kind: "set", ops: [["handstat", 0], ["handejacstat", 0]], hint: "手部次数 / 手射两项清零" },
@@ -16849,7 +17240,7 @@ var MCE_YANLING_QUICK = [
 	{ id: "fame_rape", tab: 2, sec: "名声", label: "被袭难民", kind: "add", ops: [["fame.rape", 2000]], hint: "$fame.rape += 2000" },
 	{ id: "fame_bestiality", tab: 2, sec: "名声", label: "福瑞大师", kind: "add", ops: [["fame.bestiality", 2000]], hint: "$fame.bestiality += 2000" },
 
-	/* ===== 选项卡 4：角色与时间（17） ===== */
+	/* ===== 选项卡 4：角色与时间（19） ===== */
 	{ id: "misc_ivory", tab: 3, sec: "角色", label: "不再痴迷", kind: "npc", npc: "Ivory Wraith", field: "lust", value: -100, hint: "象牙怨灵 $NPCName[29].lust -= 100（按 setup.NPCNameList 名称定位，不硬编码下标）" },
 	{ id: "misc_framed", tab: 3, sec: "角色", label: "峭壁街见", kind: "set", ops: [["framed", "leighton"]], hint: "$framed = \"leighton\"（原帖名：峭壁街见）" },
 	{ id: "misc_pillory", tab: 3, sec: "角色", label: "手枷延长", kind: "pillory", ops: [], hint: "仅在 $pillory.tenant.exists 为真时，把承租人 endTime 延长 1000 天（86400000000 ms）；无人示众时拒绝" },
@@ -16865,6 +17256,8 @@ var MCE_YANLING_QUICK = [
 	{ id: "time_fwd_1d", tab: 3, sec: "时间前进", label: "前进一天", kind: "time", value: 86400, ops: [], hint: "Time.set($timeStamp + 86400)" },
 	{ id: "time_fwd_1w", tab: 3, sec: "时间前进", label: "前进一周", kind: "time", value: 604800, ops: [], hint: "Time.set($timeStamp + 604800)" },
 	{ id: "time_fwd_1m", tab: 3, sec: "时间前进", label: "前进一月", kind: "time", value: 2592000, ops: [], hint: "Time.set($timeStamp + 2592000)，按 30 天计" },
+	{ id: "misc_orphan_hope", tab: 3, sec: "孤儿院", label: "孤儿院希望拉满", kind: "set", ops: [["orphan_hope", 50]], hint: "$orphan_hope = 50（原版 hope() 宏上限 50；原帖配方为 +1，这里直接拉满）" },
+	{ id: "misc_orphan_reb", tab: 3, sec: "孤儿院", label: "孤儿院叛逆拉满", kind: "set", ops: [["orphan_reb", 50]], hint: "$orphan_reb = 50（原版 reb() 宏上限 50；原帖配方为 +1，这里直接拉满）" },
 	{ id: "misc_lesson", tab: 3, sec: "学业", label: "旷课自由", kind: "set", ops: [["lessonmissed", 0]], hint: "$lessonmissed = 0" },
 	{ id: "misc_detention", tab: 3, sec: "学业", label: "留校清除", kind: "set", ops: [["detention", 0]], hint: "$detention = 0（留校次数，不是礼顿把柄键）" }
 ];
@@ -17353,7 +17746,7 @@ function renderYanlingQuick(parent) {
 	/* ⑥ 数值快补 */
 	function mbCEYanlingSecStats(g, ctx) {
 		void ctx;
-		var s6 = mceNewSec(g, 6, "数值快补", "补齐快速面板没有入口的原版数值：施虐 / 受虐、奶量、成就限制、罗宾存款、艾弗里约会、校长密码、种子、农田。");
+		var s6 = mceNewSec(g, 6, "数值快补", "补齐快速面板没有入口的原版数值与玩家转化 build：学业、喷雾、催眠、誓言按来源分组，逐项写入。");
 		var s6g = mceBtnGrid(s6);
 		mbCEYanlingRenderBtn(s6g, "施虐 / 受虐拉满（1000）", MCE_CLS.gold, mbCEYanlingSadism, "$sadism / $masochism = 1000");
 		mbCEYanlingRenderBtn(s6g, "奶量补满（上限 6000）", MCE_CLS.gold, mbCEYanlingMilk, "milk_max 归一到原版合法档 6000（3000/6000 两档），milk_volume 与 milk_amount 一起写满，避开每日 clamp 与「不满」假象");
@@ -17363,6 +17756,50 @@ function renderYanlingQuick(parent) {
 		mbCEYanlingRenderBtn(s6g, "获知校长办公室密码", MCE_CLS.gold, mbCEYanlingHeadPassword, "$headpasswordknown = 1");
 		mbCEYanlingRenderBtn(s6g, "集齐所有种子", MCE_CLS.gold, mbCEYanlingSeeds, "调原版 window.unlockAllSeeds()，不自造种子表");
 		mbCEYanlingRenderBtn(s6g, "清理农田 + 补 5 袋堆肥", MCE_CLS.gold, mbCEYanlingFarm, "$farm.clearing = 0、$fertiliser.current += 5");
+		/* 2026-12-07 原帖补遗：按「学业与金钱 / 喷雾 / 催眠与誓言」分组，按钮顺序不变，只加小标题。 */
+		s6.appendChild(el("div", "mce-subhead", "原帖补遗 · 学业与金钱"));
+		var s6g2 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g2, "开卷有益（四科 +20 / 星标 +1）", MCE_CLS.gold, mbCEYanlingAcademic, "原帖：$science_exam += 20 … $science_star += 1 …；考试进度 0–200、星标 0–3，超出按原版上限钳制");
+		mbCEYanlingRenderBtn(s6g2, "衣柜容量 1000", MCE_CLS.gold, mbCEYanlingWardrobe, "原帖：V.wardrobe.space = 1000；原版只在家具变更时重算，换衣柜家具会被 wardrobeSpaceUpdater 覆盖");
+		mbCEYanlingRenderBtn(s6g2, "回自控 +200", MCE_CLS.gold, mbCEYanlingControl200, "原帖：$control += 200；不是「精神恢复」的拉满 1000，保留增量语义并钳到 1000");
+		mbCEYanlingRenderBtn(s6g2, "招财 +£888", MCE_CLS.gold, mbCEYanlingMoney, "原帖 9 楼：$money += 88800；后两位是小数位，直接按便士整数加");
+		s6.appendChild(el("div", "mce-subhead", "胡椒喷雾"));
+		var s6g3 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾 +1（含上限）", MCE_CLS.gold, mbCEYanlingSpray, "原帖 21 楼：$spray += 1、$spraymax += 1；按原版 spray() 的 0–spraymax 回夹");
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾上限 +1", "", mbCEYanlingSprayMax, "原帖 21 楼：只写 $spraymax += 1，不补弹药");
+		mbCEYanlingRenderBtn(s6g3, "无限胡椒喷雾（开关）", "", mbCEYanlingSprayInfinite, "原帖 21 楼：$infinitespray = 1；开启前至少要有 1 瓶，再点关闭写回 0");
+		mbCEYanlingRenderBtn(s6g3, "胡椒喷雾补满", "", mbCEYanlingSprayFill, "作弊扩展快捷言灵：$spray = $spraymax；只补弹药，不改上限");
+		s6.appendChild(el("div", "mce-subhead", "催眠与誓言"));
+		var s6g4 = mceBtnGrid(s6);
+		mbCEYanlingRenderBtn(s6g4, "清除三种催眠特质", "", mbCEYanlingHypnoTraits, "作弊扩展「去催眠特质」：delete $hypnosis_traits.scream / cover / deviancy + 对应 $hypnosisTimers；保留好奇/暗示");
+		mbCEYanlingRenderBtn(s6g4, "恢复神殿贞洁誓言", "", mbCEYanlingTempleVow, "作弊扩展「神殿贞洁誓言」：$player.virginity.temple = true；不补 $templePromised，避免伪造 NPC 约定");
+		s6.appendChild(el("div", "mce-subhead", "玩家转化 build"));
+		var buildRow = el("div", MCE_CLS.row);
+		buildRow.appendChild(el("span", MCE_CLS.rowLbl, "玩家转化 build："));
+		var buildSel = el("select", "mce-sel");
+		Object.keys(mbCEYanlingBuildMap).forEach(function (k) {
+			var opt = el("option", "", mbCEYanlingBuildMap[k] + "（$" + k + "build）");
+			opt.value = k;
+			buildSel.appendChild(opt);
+		});
+		buildSel.value = "angel";
+		var buildInp = el("input", MCE_CLS.inp);
+		buildInp.type = "number"; buildInp.min = "0"; buildInp.max = "100"; buildInp.value = "100";
+		buildInp.title = "原帖写 100；0–100 为原版转化进度档";
+		var buildBtn = el("button", "mce-btn mce-gold", "写入 build");
+		buildBtn.type = "button";
+		buildBtn.title = "只保留原版 7 项：$wolfbuild / $catbuild / … / $demonbuild；只写选中的一项；$fallenangelbuild 不存在，已剔除";
+		buildBtn.addEventListener("click", function () {
+			var r = mbCEYanlingBuild(buildSel.value, buildInp.value);
+			if (r && r.msg) { setStatus(r.msg, r.ok ? MCE_CLS.ok : MCE_CLS.err); }
+			mbCEFlashRow(buildBtn);
+			renderYanling();
+		});
+		buildRow.appendChild(buildSel);
+		buildRow.appendChild(buildInp);
+		buildRow.appendChild(buildBtn);
+		s6.appendChild(buildRow);
+		s6.appendChild(mceFoldHint("玩家转化 build 只保留原版 7 项：狼 / 猫 / 牛 / 鸟 / 狐 / 天使 / 恶魔。原帖里由 maplebirch 新世界注入的 14 项已从面板移除；$fallenangelbuild 不存在，不提供。"));
 	}
 
 	/* ⑦ 天气 */
@@ -17395,7 +17832,7 @@ function renderYanlingQuick(parent) {
 		mbCEYanlingRenderBtn(s8g, "凯拉尔 · 送进监狱", "mce-red", function () { return mbCEYanlingKylar(true); }, "state=prison（原版监狱专属线按此值触发）");
 		mbCEYanlingRenderBtn(s8g, "凯拉尔 · 捞回", MCE_CLS.gold, function () { return mbCEYanlingKylar(false); }, "state=active");
 		mbCEYanlingRenderBtn(s8g, "惠特尼 · 关进地牢", "mce-red", function () { return mbCEYanlingWhitney(true); }, "state=dungeon（188677 四处地牢事件按此值触发）");
-		mbCEYanlingRenderBtn(s8g, "惠特尼 · 放回", MCE_CLS.gold, function () { return mbCEYanlingWhitney(false); }, "state=active");
+		mbCEYanlingRenderBtn(s8g, "惠特尼 · 放回", MCE_CLS.gold, function () { return mbCEYanlingWhitney(false); }, "state=active + $whitneyrescued=true（等价原版 rescued 分支 188671-188673；只写 active 会丢救援专属剧情）");
 		s8.appendChild(mceFoldHint("惠特尼不提供「枷锁示众」：pillory 由原版承租人状态联动（188675 按承租人姓名判定），只写 state 会出现「人不在枷锁却显示示众」的错位。凯拉尔亦同：其监狱线除 state 还要配套键，本组只做 state 层（与原版 npcset 等价），不伪造监狱进度。"));
 	}
 
@@ -17782,14 +18219,14 @@ function renderYanlingQuick(parent) {
 			var gD = mceNewGroup(pane, "D · 剧情与系统", "艾弗里办公室补开 / 作弊模式（无副作用）", true);
 			/* v2.1.17 原帖 52 条补丁：独立 E 组 + 4 个页内选项卡（同类型合并），不挤进 A~D 的开关语义。
 			   v2.2.x 排版：A~E 五组默认收起（点组头展开），长页只留 5 行组头，点开再看区块。 */
-			var gE = mceNewGroup(pane, "E · 言灵补丁（原帖 52 条）", "52 条 · 4 类选项卡", true);
+			var gE = mceNewGroup(pane, "E · 言灵补丁（原帖 52 条 + 补遗 3 条）", "55 条 · 4 类选项卡", true);
 
 			mbCEYanlingRenderGroupA(gA, ctx);
 			mbCEYanlingRenderGroupB(gB, ctx);
 			mbCEYanlingRenderGroupC(gC, ctx);
 			mbCEYanlingRenderGroupD(gD, ctx);
 
-			/* E 组：52 条补丁（数据见 07i-yanling-quick-data.js，执行与回退见 07i-yanling-quick.js） */
+			/* E 组：55 条补丁（数据见 07i-yanling-quick-data.js，执行与回退见 07i-yanling-quick.js） */
 			renderYanlingQuick(gE);
 
 			mbCEYanlingRenderInfo(pane, ctx);
@@ -27938,6 +28375,18 @@ function mbCEExportYanlingQuick() {
 		a.yanlingQuickTabSet = mbCEYanlingQuickTabSet;
 		a.YANLING_QUICK = MCE_YANLING_QUICK;
 		a.YANLING_QUICK_TABS = MCE_YANLING_QUICK_TABS;
+		/* 2026-12-07 原帖补遗 4 动作（09-exports2 触 400 行门禁后并入本段） */
+		a.yanlingBuild = mbCEYanlingBuild;
+		a.yanlingAcademic = mbCEYanlingAcademic;
+		a.yanlingWardrobe = mbCEYanlingWardrobe;
+		a.yanlingControl200 = mbCEYanlingControl200;
+		a.yanlingMoney = mbCEYanlingMoney;
+		a.yanlingSpray = mbCEYanlingSpray;
+		a.yanlingSprayMax = mbCEYanlingSprayMax;
+		a.yanlingSprayInfinite = mbCEYanlingSprayInfinite;
+		a.yanlingSprayFill = mbCEYanlingSprayFill;
+		a.yanlingHypnoTraits = mbCEYanlingHypnoTraits;
+		a.yanlingTempleVow = mbCEYanlingTempleVow;
 	} catch (e) {}
 }
 /* 职责：言灵页第二批动作导出（贴吧森林商店帖 87 / 90 / 92 楼：项圈锁 / 绝望轮回全结局 / 清除好奇）。
@@ -28214,7 +28663,7 @@ function mbCEExportPlayerGame() {
 				renderModCheatDetail: renderModCheatDetail,
 				applyCheatModValue: applyCheatModValue,
 				cheatReadSafe: cheatReadSafe,
-				undoCheatModValue: undoCheatModValue,
+				undoCheatModValue: undoCheatModValue, undoCheatModList: undoCheatModList,
 				skipCheatTask: skipCheatTask,
 				completeCheatTask: completeCheatTask,
 				setCheatStage: setCheatStage,

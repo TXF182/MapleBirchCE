@@ -18,6 +18,7 @@ const js = rawJs + "\n//# sourceURL=" + jsPath.replace(/\\/g, "/");
 // ---- 全局环境（rv 即框架对 V 的引用：rv.variables===V，rv.characters===V.characters） ----
 global.V = { maplebirch: { npc: {} }, NPCName: [], characters: { npc: {} } };
 global.State = { variables: global.V };
+V.Romance = {}; V.Breakthroughs = {}; V.Resolve = {}; V.Countryside = {};
 global.setup = {};
 global.rv = { variables: global.V, characters: global.V.characters };
 const store = global.V.maplebirch.npc;
@@ -571,6 +572,7 @@ assert(totalItems === 39, "干扰段落不误入（v2.0.16 起含 Wolf Cave / Fa
 assert(typeof api.mbCEListPlaceEntries === "function" && typeof api.PLACE_EXTRA_ENTRIES === "object", "子入口表 PLACE_EXTRA_ENTRIES 与过滤函数已导出");
 const PXE = api.PLACE_EXTRA_ENTRIES;
 assert(Object.keys(PXE).length === 25, "子入口表覆盖全部 25 组（v2.1.10 新增 sydney_defile / sydney_canteen）, 实际 " + Object.keys(PXE).length);
+assert(Array.isArray(PXE.sydney_temple) && PXE.sydney_temple.some(it => it.name === "Sydney Temple Prayer Room" && it.cn === "祈祷室（堕落线）"), "悉尼神殿组补上 Sydney Temple Prayer Room 子入口（原帖「和悉尼进祈祷室」；该段实为堕落线，cn 明示）, 实际 " + JSON.stringify(PXE.sydney_temple));
 assert(Array.isArray(PXE.wraith) && PXE.wraith.length === 0, "象牙怨灵组显式不拆子入口（四套状态机依赖 $wraith.state 与月相，直跳会崩）");
 let subTotal = 0, subBadCn = [], subMainDup = [];
 Object.keys(PXE).forEach(k => {
@@ -581,7 +583,7 @@ Object.keys(PXE).forEach(k => {
     if (grp && it.name === grp.group.main) { subMainDup.push(it.name); }
   });
 });
-assert(subTotal === 165, "子入口总条数 165（24 组非空 + wraith 空；v2.1.10 亵渎 9 条 + 食堂 4 条）, 实际 " + subTotal);
+assert(subTotal === 167, "子入口总条数 167（24 组非空 + wraith 空；v2.1.10 亵渎 9 条 + 食堂 4 条；2026-12-07 悉尼祈祷室进亵渎链 + 神殿组双入口）, 实际 " + subTotal);
 assert(subBadCn.length === 0, "每条子入口都有非空中文标签（汉化硬约束：不许裸英文）, 违规 " + JSON.stringify(subBadCn));
 assert(subMainDup.length === 0, "子入口不得与主场景重名（避免同一段两个按钮）, 实际 " + JSON.stringify(subMainDup));
 assert(api.mbCEListPlaceEntries(kg).length === 3, "凯拉尔庄园子入口按 mock 段落表过滤后剩 3 条（Manor Garden/Lab/Kylar Room）, 实际 " + JSON.stringify(api.mbCEListPlaceEntries(kg)));
@@ -1374,6 +1376,78 @@ api.undoCheatModValue("cheatTestA", "value_set:loveList:Whitney");
 assert(V.mliState.loveList.join() === "Whitney,Robin", "18.13 列表回退还原 before, 实际 " + V.mliState.loveList.join());
 api.undoCheatModValue("cheatTestA", "value_set:loveList:Robin");
 assert(V.mliState.loveList.join() === "Whitney", "18.13 列表回退还原初始, 实际 " + V.mliState.loveList.join());
+/* 18.13b) 列表单项回退只还原该 NPC：不得把后加入的其他恋人一起抹掉（MLI 的数组是多名恋人共享，
+   旧实现用整表 before 快照回退，先加 Robin 再加 Kylar 后回退 Robin 会把 Kylar 一起清掉）。 */
+V.mliState.loveList = ["Whitney"];
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Robin", on: true });
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Kylar", on: true });
+api.undoCheatModValue("cheatTestA", "value_set:loveList:Robin");
+assert(V.mliState.loveList.join() === "Whitney,Kylar", "18.13b 单项回退保留其他恋人, 实际 " + V.mliState.loveList.join());
+api.undoCheatModValue("cheatTestA", "value_set:loveList:Kylar");
+assert(V.mliState.loveList.join() === "Whitney", "18.13c 单项回退后再撤另一个, 实际 " + V.mliState.loveList.join());
+/* 18.13d) 整表回退：恢复面板首次写入前状态，并清掉该表全部逐项留痕（列表块「回退本列表」用）。 */
+V.mliState.loveList = ["Whitney"];
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Robin", on: true });
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Kylar", on: true });
+var glUndo = api.undoCheatModList("cheatTestA", "loveList");
+assert(glUndo.ok === true && V.mliState.loveList.join() === "Whitney", "18.13d 整表回退还原首次写入前, 实际 " + JSON.stringify(V.mliState.loveList));
+assert(!Object.keys(V.mbCE_wrote || {}).some(function (k) { return k.indexOf("cheat:cheatTestA:value_set:loveList:") === 0; }), "18.13e 整表回退清掉该表逐项留痕");
+/* 18.13f) 单项回退边界：当前字段不存在且 before 为 undefined → 删除字段并清痕。 */
+delete V.mliState.loveList;
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "cheat", modId: "cheatTestA", op: "value_set", path: "mliState.loveList", before: undefined, listValue: "alpha", t: Date.now() };
+var uEdge = api.undoCheatModValue("cheatTestA", "value_set:loveList:alpha");
+assert(uEdge.ok === true && !("loveList" in V.mliState), "18.13f 单项回退删除空字段, 实际 " + JSON.stringify(uEdge));
+/* 18.13g) 整表回退边界：无留痕 / 非 cheat / 路径失效都必须明确拒绝。 */
+var uNo = api.undoCheatModList("cheatTestA", "loveList");
+assert(uNo.ok === false && /没有面板写入痕迹/.test(uNo.message), "18.13g 无留痕整表回退拒绝（" + uNo.message + "）");
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "other", modId: "cheatTestA", path: "mliState.loveList", before: ["Whitney"], t: 1 };
+var uBad = api.undoCheatModList("cheatTestA", "loveList");
+assert(uBad.ok === false && /无有效面板留痕/.test(uBad.message), "18.13g 非 cheat 留痕拒绝（" + uBad.message + "）");
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "cheat", modId: "cheatTestA", path: "mliState.missing.deep", before: ["Whitney"], t: 1 };
+var uPath = api.undoCheatModList("cheatTestA", "loveList");
+assert(uPath.ok === false && /结构已变化/.test(uPath.message), "18.13g 路径失效整表回退拒绝（" + uPath.message + "）");
+delete V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"];
+/* 18.13h) 整表回退 before undefined：首次写入前字段不存在 → 删除字段。 */
+delete V.mliState.loveList;
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "cheat", modId: "cheatTestA", path: "mliState.loveList", before: undefined, listValue: "alpha", t: 1 };
+var uDel = api.undoCheatModList("cheatTestA", "loveList");
+assert(uDel.ok === true && !("loveList" in V.mliState), "18.13h 整表回退删除 before=undefined 字段, 实际 " + JSON.stringify(uDel));
+/* 18.13i) 旧留痕 before 非数组：整表回退按原值还原（不强行转数组）。 */
+V.mliState.loveList = ["Whitney"];
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "cheat", modId: "cheatTestA", path: "mliState.loveList", before: "legacy", t: 1 };
+var uLegacy = api.undoCheatModList("cheatTestA", "loveList");
+assert(uLegacy.ok === true && V.mliState.loveList === "legacy", "18.13i 非数组 before 原样还原, 实际 " + JSON.stringify(V.mliState.loveList));
+delete V.mliState.loveList;
+/* 18.13j) 最早留痕选择：首条 t 非数字、后一条 t 数字 → 取后一条的 before。 */
+V.mliState.loveList = ["now"];
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:alpha"] = { type: "cheat", modId: "cheatTestA", path: "mliState.loveList", before: ["A"], t: "x" };
+V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:beta"] = { type: "cheat", modId: "cheatTestA", path: "mliState.loveList", before: ["B"], t: 5 };
+var uFirst = api.undoCheatModList("cheatTestA", "loveList");
+assert(uFirst.ok === true && V.mliState.loveList.join() === "B", "18.13j 跳过非数字 t 取最早有效留痕, 实际 " + JSON.stringify(V.mliState.loveList));
+delete V.mliState.loveList;
+/* 18.13k) 留痕容器缺失：两条回退都必须明确拒绝而不是抛错。 */
+V.mbCE_wrote = null;
+var uNoBox = api.undoCheatModValue("cheatTestA", "value_set:loveList:alpha");
+var uNoBox2 = api.undoCheatModList("cheatTestA", "loveList");
+assert(uNoBox.ok === false && /无面板写入痕迹/.test(uNoBox.message), "18.13k 单项回退无留痕容器拒绝（" + uNoBox.message + "）");
+assert(uNoBox2.ok === false && /无面板写入痕迹/.test(uNoBox2.message), "18.13k 整表回退无留痕容器拒绝（" + uNoBox2.message + "）");
+V.mbCE_wrote = {};
+/* 18.13l) 整表回退基线：先单项撤销一项，再整表回退，不得把已撤销项复活。
+   旧实现取「最早剩余留痕的 before」，该快照仍包含已单项撤销的项。 */
+V.mliState.loveList = ["Whitney"];
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Robin", on: true });
+api.applyCheatModValue("cheatTestA", "loveList", { value: "Kylar", on: true });
+api.undoCheatModValue("cheatTestA", "value_set:loveList:Robin");
+assert(V.mliState.loveList.join() === "Whitney,Kylar", "18.13l 单项撤销后保留后加入项, 实际 " + V.mliState.loveList.join());
+console.log("DBG", JSON.stringify(V.mbCE_wrote["cheat:cheatTestA:value_set:loveList:Kylar"]));
+var uBase = api.undoCheatModList("cheatTestA", "loveList");
+assert(uBase.ok === true && V.mliState.loveList.join() === "Whitney", "18.13l 整表回退使用首次基线，不复活的已单项撤销项, 实际 " + JSON.stringify(V.mliState.loveList));
+/* 18.13m) 列表写入目标不是数组：明确拒绝，不能把坏档覆盖成数组。 */
+V.mliState.loveList = "bad";
+var rBadList = api.cheatWriteListValue("cheatTestA", "value_set:loveList:bad", "value_set", "mliState.loveList", "Robin", true);
+assert(rBadList.ok === false && /不是数组/.test(String(rBadList.message || "")), "18.13m 非数组列表写入拒绝（" + (rBadList && rBadList.message) + "）");
+assert(V.mliState.loveList === "bad", "18.13m 非数组列表写入不改原值");
+delete V.mliState.loveList;
 // 18.14) 内置适配器：探测 setup.foodPreference（More Love Interests Mod）→ 自动出现并可直接操控
 setup.foodPreference = { orange_juice: { name: "orange_juice", NPC: ["Black Wolf", "Great Hawk"] } };
 var mli = api.getCheatMods().filter(function (x) { return x.modId === "more_love_interests"; })[0];
@@ -1382,7 +1456,12 @@ assert(mli && mli.declared === true && mliValues.length === 3
 && mliValues[0] === "loveInterestList|loveInterestList|list"
 && mliValues.indexOf("mate_for_life_debuff|options.mateForLifeDebuff|boolean") !== -1
 && mliValues.indexOf("drag_mode|dragMode|boolean") !== -1,
-"18.14 适配器探测命中：MLI 声明 3 条（恋人列表 + 终生伴侣 Debuff + 拖拽模式），实际 " + JSON.stringify(mliValues));
+"18.14 适配器探测命中：MLI 声明 3 条（恋人列表 + 终生伴侣负面效果 + 拖拽模式），实际 " + JSON.stringify(mliValues));
+var mliList = mli && mli.values.filter(function (v) { return v.key === "loveInterestList"; })[0];
+assert(mli.modName.indexOf("更多恋人") !== -1, "18.14b MLI 适配器名称中文化, 实际 " + mli.modName);
+assert(mliList.options.length === 12 && mliList.options.indexOf("Ivory Wraith") !== -1, "18.14c MLI 选项补齐象牙怨灵（12 项）, 实际 " + JSON.stringify(mliList.options));
+assert(Array.isArray(mliList.labels) && mliList.labels.length === 12 && mliList.labels[0] === "罗宾" && mliList.labels[11].indexOf("象牙怨灵") !== -1, "18.14d MLI 候选人中文标签与 options 等长, 实际 " + JSON.stringify(mliList.labels));
+assert(mliList.note.indexOf("黑狼") !== -1 && mliList.note.indexOf("Black Wolf") === -1, "18.14e MLI 说明中文化, 实际 " + mliList.note);
 api.applyCheatModValue("more_love_interests", "loveInterestList", { value: "Gwylan", on: true });
 assert(Array.isArray(V.loveInterestList) && V.loveInterestList.indexOf("Gwylan") !== -1, "18.14 MLI 恋人列表写入 Gwylan, 实际 " + JSON.stringify(V.loveInterestList));
 delete V.loveInterestList; delete setup.foodPreference;
@@ -1558,59 +1637,59 @@ delete V.lemonadeShouldPayBack; delete V.liveStreamShouldPayBack; delete V.choco
 delete V.robinFightChain; delete V.liveStream; delete V.lemonadeNewGoodsList; delete V.liveStreamStage;
 Object.keys(V.mbCE_wrote || {}).filter(function (k) { return k.indexOf("cheat:dom_robin") === 0; }).forEach(function (k) { delete V.mbCE_wrote[k]; });
 
-// 21) 枯木逢春适配器（v1.4.3 + v1.6.0 核对）：Deadwood Reblooms 2.2.7（maplebirch 20 模块大型模组，作者楓樺葉）
+// 21) 枯木逢春适配器（v1.4.3 + v1.6.0 核对）：Deadwood Reblooms 3.0.3（maplebirch 20 模块大型模组，作者楓樺葉）
 // 21.1) 探测：框架根模块注册 → 自动识别
 global.window = { maplebirch: { get: function (n) { return n === "DeadwoodReblooms" ? {} : undefined; } } };
 var dwd = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
 assert(dwd && dwd.declared === true, "21.1 探测命中：枯木逢春自动识别");
-assert(dwd.stages.length >= 13 && dwd.abilities.length >= 65 && dwd.values.length >= 55, "21.1 分组齐全 阶段≥13/能力≥65/数值≥55（v1.9.9 扩展轮：心智 Psyche+PC 马鲸渡鸦转化+神社线+月羽 npc+果园计数；tsuki_init/tsuki_lover 走数值区——模组判定 init===1 需数字、恋人列表需 list 通道）" + ", 实际 " + dwd.stages.length + "/" + dwd.abilities.length + "/" + dwd.values.length);
-// 21.2) 隔离：只声明 maplebirch 模块自建一级键（RobinExpansion/LifeSimulation/StreetLife/BirdTower/VanillaPlus/Finance/MoreTransformations/maplebirch），
+assert(dwd.stages.length >= 13 && dwd.abilities.length >= 62 && dwd.values.length >= 55, "21.1 分组齐全 阶段≥13/能力≥62/数值≥55（v1.9.9 扩展轮：心智 Psyche+PC 马鲸渡鸦转化+神社线+月羽 npc+果园计数；tsuki_init/tsuki_lover 走数值区——模组判定 init===1 需数字、恋人列表需 list 通道）" + ", 实际 " + dwd.stages.length + "/" + dwd.abilities.length + "/" + dwd.values.length);
+// 21.2) 隔离：只声明 maplebirch 模块自建一级键（Romance/LifeSimulation/StreetLife/BirdTower/Breakthroughs/Finance/MoreTransformations/maplebirch），
 //        不碰原版顶层键（rebellion/victories/self_rent/both_rent/rent_separated 等原版同名键均不声明）；
 //        maplebirch 为框架 NPC 转化存档命名空间（$maplebirch.npc.<名>.transformation.<type>，2.4.5 悉尼转化作弊项，见 NPCTransformation.ts ensure/read）
 var dwdPaths = [];
 dwd.stages.concat(dwd.abilities).concat(dwd.values).forEach(function (it) { dwdPaths.push(it.varPath); });
 var dwdRoots = [];
 dwdPaths.forEach(function (p) { if (dwdRoots.indexOf(p.split(".")[0]) === -1) { dwdRoots.push(p.split(".")[0]); } });
-assert(dwdRoots.every(function (r) { return ["RobinExpansion", "LifeSimulation", "StreetLife", "BirdTower", "VanillaPlus", "Finance", "MoreTransformations", "Transport", "maplebirch", "Psyche", "Orchard", "loveInterestList", "scienceprogression", "featsBoosts"].indexOf(r) !== -1; }),
+assert(dwdRoots.every(function (r) { return ["Romance", "LifeSimulation", "StreetLife", "BirdTower", "Breakthroughs", "Finance", "MoreTransformations", "Transport", "maplebirch", "Resolve", "Countryside", "loveInterestList", "scienceprogression", "featsBoosts"].indexOf(r) !== -1; }),
 	"21.2 声明根键均为模组模块状态, 实际 [" + dwdRoots + "]");
-// 隔离补充：一级键全为模组模块根（V.RobinExpansion 等），绝不落到原版顶层键上；
-// rebellion/victories/self_rent 等在模组里只是 RobinExpansion 对象内的自建副本（模组从不读写原版顶层同名键，已 grep 实证）
+// 隔离补充：一级键全为模组模块根（V.Romance.robin 等），绝不落到原版顶层键上；
+// rebellion/victories/self_rent 等在模组里只是 Romance.robin 对象内的自建副本（模组从不读写原版顶层同名键，已 grep 实证）
 assert(dwdPaths.every(function (p) {
 	return ["rebellion", "victories", "self_rent", "both_rent", "rent_separated"].every(function (vk) { return p.indexOf(vk + ".") === -1 && p.split(".")[0] !== vk; });
 }), "21.2 无任何声明路径把原版同名键作为根键/一级路径使用");
 // 21.3) 字符串枚举阶段：店铺开办/气球支线/收容所/校园职务/历史课题
-V.RobinExpansion = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 }, rebellion: false, allies: false, solidarity: false, bailey_defeated: false, shop: false, tutor: false, fish_cooked: false, fish_grill: false, lemonade: 0, chocolate: 0, victories: 0, reserve: 0, care_fund: 0, balloon_wins: 0, tutor_lessons: 0, shop_stock: 0, shop_staff: 0, pc_loan: 0, weekly_income: 0 };
-V.LifeSimulation = { school: { role: "student", attendanceExempt: false, baileySigned: false, order: 20, studentSupport: 20, staffSupport: 20, corruption: 0, clothesStored: false, dress: { active: "uniform", highest: "uniform" }, duties: { completed: 0 } }, historyProject: { status: "none" } };
+V.Romance.robin = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 }, rebellion: false, allies: false, solidarity: false, bailey_defeated: false, shop: false, tutor: false, fish_cooked: false, fish_grill: false, lemonade: 0, chocolate: 0, victories: 0, reserve: 0, care_fund: 0, balloon_wins: 0, tutor_lessons: 0, shop_stock: 0, shop_staff: 0, pc_loan: 0, weekly_income: 0 };
+V.LifeSimulation = { school: { role: "student", attendance_exempt: false, bailey_signed: false, order: 20, student_support: 20, staff_support: 20, corruption: 0, clothes_stored: false, dress: { active: "uniform", highest: "uniform" }, duties: { completed: 0 } }, history_project: { status: "none" } };
 V.StreetLife = { reputation: 0, races: { wins: 0, completed: 0 } };
 V.BirdTower = { seen: { milk: false }, ring: { kept: 0 } };
 V.Finance = { orphanage: {} };
 api.setCheatStage("deadwood-reblooms", "r_shop_stage", "permitted");
-assert(V.RobinExpansion.shop_stage === "permitted", "21.3 店铺阶段写入 permitted, 实际 " + V.RobinExpansion.shop_stage);
+assert(V.Romance.robin.shop_stage === "permitted", "21.3 店铺阶段写入 permitted, 实际 " + V.Romance.robin.shop_stage);
 api.setCheatStage("deadwood-reblooms", "ls_role", "president");
 assert(V.LifeSimulation.school.role === "president", "21.3 校园职务写入 president, 实际 " + V.LifeSimulation.school.role);
 var dwdBad = api.setCheatStage("deadwood-reblooms", "r_balloon", "bogus");
 assert(dwdBad.ok === false && /不在枚举/.test(dwdBad.message), "21.3 越界字符串阶段拒绝（" + dwdBad.message + "）");
 api.jumpCheatStageMax("deadwood-reblooms", "ls_history");
-assert(V.LifeSimulation.historyProject.status === "won", "21.3 历史课题跳至最高 won, 实际 " + V.LifeSimulation.historyProject.status);
+assert(V.LifeSimulation.history_project.status === "won", "21.3 历史课题跳至最高 won, 实际 " + V.LifeSimulation.history_project.status);
 api.resetCheatStage("deadwood-reblooms", "r_asylum");
-assert(V.RobinExpansion.asylum.status === "home", "21.3 收容所回退初始 home, 实际 " + V.RobinExpansion.asylum.status);
+assert(V.Romance.robin.asylum.status === "home", "21.3 收容所回退初始 home, 实际 " + V.Romance.robin.asylum.status);
 // 21.4) 数字阶段：医生游戏 0-2
 api.setCheatStage("deadwood-reblooms", "r_doctor", 2);
-assert(V.RobinExpansion.doctor.stage === 2, "21.4 医生游戏写入 2, 实际 " + V.RobinExpansion.doctor.stage);
+assert(V.Romance.robin.doctor.stage === 2, "21.4 医生游戏写入 2, 实际 " + V.Romance.robin.doctor.stage);
 // 21.5) 能力：反抗路线/同盟/团结/贝利击败/免听/哺乳
 api.toggleCheatAbility("deadwood-reblooms", "r_rebellion", true);
-assert(V.RobinExpansion.rebellion === true, "21.5 反抗贝利路线 true");
+assert(V.Romance.robin.rebellion === true, "21.5 反抗贝利路线 true");
 api.toggleCheatAbility("deadwood-reblooms", "r_bailey", true);
-assert(V.RobinExpansion.bailey_defeated === true, "21.5 贝利已击败 true");
+assert(V.Romance.robin.bailey_defeated === true, "21.5 贝利已击败 true");
 api.toggleCheatAbility("deadwood-reblooms", "ls_exempt", true);
-assert(V.LifeSimulation.school.attendanceExempt === true, "21.5 免听凭证 true");
+assert(V.LifeSimulation.school.attendance_exempt === true, "21.5 免听凭证 true");
 api.toggleCheatAbility("deadwood-reblooms", "bt_milk", true);
 assert(V.BirdTower.seen.milk === true, "21.5 哺乳事件 true");
 api.toggleCheatAbility("deadwood-reblooms", "f_avery_refused", true);
 assert(V.Finance.orphanage.avery_adoption_refused === true, "21.5 已拒绝艾弗里收养 true（2.4.2 新增）");
 // 21.6) 数值钳制：储备金/口碑/戒指/腐败
 api.applyCheatModValue("deadwood-reblooms", "r_reserve", 9999999);
-assert(V.RobinExpansion.reserve === 9999999, "21.6 储备金上限不钳制（写 9999999 原样）, 实际 " + V.RobinExpansion.reserve);
+assert(V.Romance.robin.reserve === 9999999, "21.6 储备金上限不钳制（写 9999999 原样）, 实际 " + V.Romance.robin.reserve);
 api.applyCheatModValue("deadwood-reblooms", "bt_ring", 9);
 assert(V.BirdTower.ring.kept === 9, "21.6 金戒指上限不钳制（写 9 原样）, 实际 " + V.BirdTower.ring.kept);
 api.applyCheatModValue("deadwood-reblooms", "sl_race_wins", 3);
@@ -1633,15 +1712,15 @@ assert(V.featsBoosts.upgrades["deadwood-deviancy"] === 60, "21.11 成就加成·
 api.applyCheatModValue("deadwood-reblooms", "fb_promiscuity", 60);
 assert(V.featsBoosts.upgrades["deadwood-promiscuity"] === 60, "21.11 成就加成·淫荡写 60, 实际 " + V.featsBoosts.upgrades["deadwood-promiscuity"]);
 // 21.7) 防崩：模块状态宿主缺失 → 拒绝写入 undefined
-delete V.RobinExpansion;
+delete V.Romance.robin;
 var dwdMiss = api.setCheatStage("deadwood-reblooms", "r_shop_stage", "applied");
 assert(dwdMiss.ok === false && /拒绝写入 undefined/.test(dwdMiss.message), "21.7 宿主缺失拒绝（" + dwdMiss.message + "）");
 // 21.8) 留痕回退：字符串阶段回退还原 before
-V.RobinExpansion = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 } };
+V.Romance.robin = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 } };
 api.setCheatStage("deadwood-reblooms", "r_shop_stage", "inspected");
-assert(V.RobinExpansion.shop_stage === "inspected", "21.8 写入 inspected");
+assert(V.Romance.robin.shop_stage === "inspected", "21.8 写入 inspected");
 api.undoCheatModValue("deadwood-reblooms", "stage_set:r_shop_stage");
-assert(V.RobinExpansion.shop_stage === "none", "21.8 回退还原 none, 实际 " + V.RobinExpansion.shop_stage);
+assert(V.Romance.robin.shop_stage === "none", "21.8 回退还原 none, 实际 " + V.Romance.robin.shop_stage);
 // 21.9) v1.4.9 适配器重校验补录：着装规范（截图"自由着装"）/ 值勤次数（截图"已完成值勤：29"）/
 //       校服存放 / 借款 / 周收入（源码 School.ts SchoolState + constants/robin.ts 实证）
 api.setCheatStage("deadwood-reblooms", "dress_active", "free");
@@ -1667,21 +1746,21 @@ assert(dwdDressBad.ok === false && /不在枚举/.test(dwdDressBad.message), "21
 api.applyCheatModValue("deadwood-reblooms", "duties_completed", 29);
 assert(V.LifeSimulation.school.duties.completed === 29, "21.9 已完成值勤 29, 实际 " + V.LifeSimulation.school.duties.completed);
 api.applyCheatModValue("deadwood-reblooms", "pc_loan", 500);
-assert(V.RobinExpansion.pc_loan === 500, "21.9 借款 500, 实际 " + V.RobinExpansion.pc_loan);
+assert(V.Romance.robin.pc_loan === 500, "21.9 借款 500, 实际 " + V.Romance.robin.pc_loan);
 api.applyCheatModValue("deadwood-reblooms", "weekly_income", 1200);
-assert(V.RobinExpansion.weekly_income === 1200, "21.9 周收入 1200, 实际 " + V.RobinExpansion.weekly_income);
+assert(V.Romance.robin.weekly_income === 1200, "21.9 周收入 1200, 实际 " + V.Romance.robin.weekly_income);
 api.toggleCheatAbility("deadwood-reblooms", "clothes_stored", true);
-assert(V.LifeSimulation.school.clothesStored === true, "21.9 校服已存放 true");
+assert(V.LifeSimulation.school.clothes_stored === true, "21.9 校服已存放 true");
 // 21.11) v1.9.9 补枯木 2.5.0 说明页键：心智 Psyche、PC 马/鲸/渡鸦转化、神社线、月羽 npc、果园计数
 V.MoreTransformations = { shrine: { stage: 0, feeds: 0 }, raven: { met: false } };
-V.Psyche = { sanity: 1000 };
+V.Resolve = { sanity: 1000 };
 V.maplebirch = { transformation: { horse: { build: 0 }, whale: { build: 0 }, raven: { build: 0 } }, npc: { Tsukihan: { init: 1, love: 0, dom: 10, lust: 0 } } };
-V.Orchard = { orders_completed: 0, contracts_completed: 0, sales_income: 0, regular_visits: 0 };
+V.Countryside.orchard = { orders_completed: 0, contracts_completed: 0, sales_income: 0, regular_visits: 0 };
 V.loveInterestList = [];
 api.applyCheatModValue("deadwood-reblooms", "ps_sanity", 500);
-assert(V.Psyche.sanity === 500, "21.11 心智·理智写 500, 实际 " + V.Psyche.sanity);
+assert(V.Resolve.sanity === 500, "21.11 心智·理智写 500, 实际 " + V.Resolve.sanity);
 api.applyCheatModValue("deadwood-reblooms", "ps_sanity", -999);
-assert(V.Psyche.sanity === -500, "21.11 理智下限钳制 -500, 实际 " + V.Psyche.sanity);
+assert(V.Resolve.sanity === -500, "21.11 理智下限钳制 -500, 实际 " + V.Resolve.sanity);
 api.applyCheatModValue("deadwood-reblooms", "pc_horse_build", 100);
 api.applyCheatModValue("deadwood-reblooms", "pc_whale_build", 100);
 api.applyCheatModValue("deadwood-reblooms", "pc_raven_build", 100);
@@ -1714,7 +1793,24 @@ assert(V.maplebirch.npc.Tsukihan.init === 1, "21.13 月羽已认识写 1（模�
 api.applyCheatModValue("deadwood-reblooms", "or_orders_completed", 5);
 api.applyCheatModValue("deadwood-reblooms", "or_contracts_completed", 2);
 api.applyCheatModValue("deadwood-reblooms", "or_sales_income", 10000);
-assert(V.Orchard.orders_completed === 5 && V.Orchard.contracts_completed === 2 && V.Orchard.sales_income === 10000, "21.13 果园 订单/合同/收入 写入");
+assert(V.Countryside.orchard.orders_completed === 5 && V.Countryside.orchard.contracts_completed === 2 && V.Countryside.orchard.sales_income === 10000, "21.13 果园 订单/合同/收入 写入");
+// 21.13b) 3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根：浆果图鉴 + 菌床发现/学会
+var dwdBerryKnown = dwd.values.filter(function (x) { return x.key === "or_berries_known"; })[0];
+assert(dwdBerryKnown && dwdBerryKnown.varPath === "Countryside.berries.known" && dwdBerryKnown.type === "list"
+	&& dwdBerryKnown.options.length === 3 && dwdBerryKnown.options.indexOf("deadwood_reblooms_blueberry") !== -1,
+	"21.13b 浆果图鉴 list 声明存在（3 个 Berry 枚举）");
+V.Countryside.berries = { known: [] };
+api.applyCheatModValue("deadwood-reblooms", "or_berries_known", { value: "deadwood_reblooms_blueberry", on: true });
+assert(V.Countryside.berries.known.indexOf("deadwood_reblooms_blueberry") !== -1, "21.13b 浆果图鉴追加蓝莓, 实际 " + JSON.stringify(V.Countryside.berries.known));
+var dwdMushroomFound = dwd.abilities.filter(function (x) { return x.key === "mushroom_found"; })[0];
+var dwdMushroomLearned = dwd.abilities.filter(function (x) { return x.key === "mushroom_learned"; })[0];
+assert(dwdMushroomFound && dwdMushroomFound.varPath === "Countryside.mushrooms.found"
+	&& dwdMushroomLearned && dwdMushroomLearned.varPath === "Countryside.mushrooms.learned",
+	"21.13b 菌床发现/学会 boolean 声明存在");
+V.Countryside.mushrooms = { found: false, learned: false };
+api.toggleCheatAbility("deadwood-reblooms", "mushroom_found", true);
+api.toggleCheatAbility("deadwood-reblooms", "mushroom_learned", true);
+assert(V.Countryside.mushrooms.found === true && V.Countryside.mushrooms.learned === true, "21.13b 菌床发现/学会写 true");
 // 21.14) v2.5.3 新增键：科学课事件档位 + 心智恐惧/入迷（模组 PsycheCheats 页同键同界）
 var dwdSci = dwd.values.filter(function (x) { return x.key === "dw_science_progression"; })[0];
 assert(dwdSci && dwdSci.varPath === "scienceprogression" && dwdSci.min === 0 && dwdSci.max === 4, "21.14 科学课进度声明存在（scienceprogression 0-4）");
@@ -1723,16 +1819,16 @@ assert(V.scienceprogression === 4, "21.14 科学课进度写 4, 实际 " + V.sci
 api.applyCheatModValue("deadwood-reblooms", "dw_science_progression", -1);
 assert(V.scienceprogression === 0, "21.14 科学课进度下限钳 0, 实际 " + V.scienceprogression);
 var dwdMood = dwd.values.filter(function (x) { return x.key === "psy_mood"; })[0];
-assert(dwdMood && dwdMood.varPath === "Psyche.mood" && dwdMood.min === -1000 && dwdMood.max === 1000, "21.14 心智 mood 声明存在（-1000~1000）");
+assert(dwdMood && dwdMood.varPath === "Resolve.mood" && dwdMood.min === -1000 && dwdMood.max === 1000, "21.14 心智 mood 声明存在（-1000~1000）");
 api.applyCheatModValue("deadwood-reblooms", "psy_mood", -1000);
-assert(V.Psyche.mood === -1000, "21.14 心智入迷写 -1000, 实际 " + V.Psyche.mood);
+assert(V.Resolve.mood === -1000, "21.14 心智入迷写 -1000, 实际 " + V.Resolve.mood);
 api.applyCheatModValue("deadwood-reblooms", "psy_mood", 5000);
-assert(V.Psyche.mood === 5000, "21.14 心智恐惧写 5000 原样（v1.9.10 上限不钳制策略，max 仅 UI 提示、模组自钳）, 实际 " + V.Psyche.mood);
+assert(V.Resolve.mood === 5000, "21.14 心智恐惧写 5000 原样（v1.9.10 上限不钳制策略，max 仅 UI 提示、模组自钳）, 实际 " + V.Resolve.mood);
 api.applyCheatModValue("deadwood-reblooms", "psy_mood", -5000);
-assert(V.Psyche.mood === -1000, "21.14 心智入迷下限钳 -1000（min 声明生效）, 实际 " + V.Psyche.mood);
+assert(V.Resolve.mood === -1000, "21.14 心智入迷下限钳 -1000（min 声明生效）, 实际 " + V.Resolve.mood);
 // 清理 21 节
-delete V.RobinExpansion; delete V.LifeSimulation; delete V.StreetLife; delete V.BirdTower; delete global.window;
-delete V.MoreTransformations; delete V.Psyche; delete V.maplebirch; delete V.Orchard; delete V.loveInterestList; delete V.scienceprogression;
+delete V.Romance.robin; delete V.LifeSimulation; delete V.StreetLife; delete V.BirdTower; delete global.window;
+delete V.MoreTransformations; delete V.Resolve; delete V.maplebirch; delete V.Countryside.orchard; delete V.Countryside.berries; delete V.Countryside.mushrooms; delete V.loveInterestList; delete V.scienceprogression;
 Object.keys(V.mbCE_wrote || {}).filter(function (k) { return k.indexOf("cheat:deadwood-reblooms") === 0; }).forEach(function (k) { delete V.mbCE_wrote[k]; });
 
 // 22) v1.4.4 修复：原版 scenes 的 unlocked 全依赖 $scenePassages.includes(...)（已看段落表），
@@ -2034,8 +2130,8 @@ delete V.mbCE_queue; delete V.replayScene; delete V.mbCE_replayOnce; delete V.mb
 // 26) v1.4.9 适配器重校验补录字段：更改数值/阶段 → 读回确认 → 钳制/越界 → 跳最高/回退初始 → 回退还原（全链路）
 // 环境：三个内容模组同时探测命中（枯木逢春 + 归途之书 + DomRobin）
 global.window = { maplebirch: { get: function (n) { return (n === "DeadwoodReblooms" || n === "RobinTemple" || n === "TempleChoir") ? {} : undefined; } } };
-V.RobinExpansion = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 }, rebellion: false, allies: false, solidarity: false, bailey_defeated: false, shop: false, tutor: false, fish_cooked: false, fish_grill: false, lemonade: 0, chocolate: 0, victories: 0, reserve: 0, care_fund: 0, balloon_wins: 0, tutor_lessons: 0, shop_stock: 0, shop_staff: 0, pc_loan: 0, weekly_income: 0 };
-V.LifeSimulation = { school: { role: "student", attendanceExempt: false, baileySigned: false, order: 20, studentSupport: 20, staffSupport: 20, corruption: 0, clothesStored: false, dress: { active: "uniform", highest: "uniform" }, duties: { completed: 0 } }, historyProject: { status: "none" } };
+V.Romance.robin = { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 }, rebellion: false, allies: false, solidarity: false, bailey_defeated: false, shop: false, tutor: false, fish_cooked: false, fish_grill: false, lemonade: 0, chocolate: 0, victories: 0, reserve: 0, care_fund: 0, balloon_wins: 0, tutor_lessons: 0, shop_stock: 0, shop_staff: 0, pc_loan: 0, weekly_income: 0 };
+V.LifeSimulation = { school: { role: "student", attendance_exempt: false, bailey_signed: false, order: 20, student_support: 20, staff_support: 20, corruption: 0, clothes_stored: false, dress: { active: "uniform", highest: "uniform" }, duties: { completed: 0 } }, history_project: { status: "none" } };
 V.StreetLife = { reputation: 0, races: { wins: 0, completed: 0 } };
 V.BirdTower = { seen: { milk: false }, ring: { kept: 0 } };
 V.RobinTemple = { stage: "none", secret: { stage: "none", rite_stage: 0, rite_round: 0, followup: "none", rite_done: false }, vigil_result: "", faith_band: "steady", prayer_event: 0, prayer_event_done: false, prayer_event_resolved: false, hospital_stage: "", hospital_support: false, assessment_fire: false, vigil_attending: false, vigil_with_robin: false, abandoned: false, night_scene: "", transformation_kind: "", intimacy_count: 0, evaluation_marks: 0 };
@@ -2070,11 +2166,11 @@ api24.resetCheatStage("deadwood-reblooms", "dress_active");
 assert(V.LifeSimulation.school.dress.active === "uniform", "26.5 着装规范回退初始 uniform, 实际 " + V.LifeSimulation.school.dress.active);
 // 26.6) 枯木逢春·借款 / 周收入（钳制）/ 校服存放
 api24.applyCheatModValue("deadwood-reblooms", "pc_loan", 500);
-assert(V.RobinExpansion.pc_loan === 500, "26.6 借款写 500, 实际 " + V.RobinExpansion.pc_loan);
+assert(V.Romance.robin.pc_loan === 500, "26.6 借款写 500, 实际 " + V.Romance.robin.pc_loan);
 api24.applyCheatModValue("deadwood-reblooms", "weekly_income", 2000000);
-assert(V.RobinExpansion.weekly_income === 2000000, "26.6 周收入上限不钳制（写 2000000 原样）, 实际 " + V.RobinExpansion.weekly_income);
+assert(V.Romance.robin.weekly_income === 2000000, "26.6 周收入上限不钳制（写 2000000 原样）, 实际 " + V.Romance.robin.weekly_income);
 api24.toggleCheatAbility("deadwood-reblooms", "clothes_stored", true);
-assert(V.LifeSimulation.school.clothesStored === true, "26.6 校服已存放 true");
+assert(V.LifeSimulation.school.clothes_stored === true, "26.6 校服已存放 true");
 // 26.7) 归途之书·医院阶段（v1.4.9 新增）：更改 → 读回确认 → 越界 → 跳最高 → 回退初始
 var mc26C = api24.setCheatStage("revelation-the-book-of-return", "rt_hospital", "rescue");
 assert(mc26C.ok && V.RobinTemple.hospital_stage === "rescue" && api24.cheatReadSafe("revelation-the-book-of-return", "RobinTemple.hospital_stage") === "rescue", "26.7 医院阶段写 rescue：写入成功且读回确认");
@@ -2120,7 +2216,7 @@ assert(V.LifeSimulation.school.dress.active === "revealing", "26.10 着装再次
 var mc26U2 = api24.undoCheatModValue("deadwood-reblooms", "stage_set:dress_active");
 assert(mc26U2.ok && V.LifeSimulation.school.dress.active === "uniform", "26.10 着装回退还原首次 before（uniform）, 实际 " + V.LifeSimulation.school.dress.active);
 // 26.11) 清理
-delete V.RobinExpansion; delete V.LifeSimulation; delete V.StreetLife; delete V.BirdTower; delete V.RobinTemple; delete V.TempleChoir; delete V.mbCE_wrote; delete global.window;
+delete V.Romance.robin; delete V.LifeSimulation; delete V.StreetLife; delete V.BirdTower; delete V.RobinTemple; delete V.TempleChoir; delete V.mbCE_wrote; delete global.window;
 
 // 27) v1.5.0 誓言修复 + NPC 特质获取：条件读取 → 一键修复誓言 → 获取特质（条件不满足直接改满足）→ 重复/未知拒绝
 // 27.1) 誓言状态读取：未破 / 承诺对象 / 神殿等级
@@ -2289,7 +2385,7 @@ assert(sr28.ok === true, "28.5 誓言修复后 Sydney 恋爱一键完成正常, 
 var dm28 = api24.getCheatMods().filter(function (x) { return x.modId === "dom_robin"; })[0];
 assert(dm28 && dm28.values.filter(function (v) { return v.varPath === "robinpaid" || v.varPath.indexOf("robinpaid") !== -1; }).length === 0 &&
        dm28.stages.filter(function (s) { return s.varPath === "robinpaid"; }).length === 0, "28.6 DomRobin 适配器不含 robinpaid（边界隔离保持）");
-V.RobinExpansion = { ls_stage: 0, lemonade: 0 };
+V.Romance.robin = { ls_stage: 0, lemonade: 0 };
 api24.grantNpcTrait("robin_protector");
 assert(V.robinpaid === 1, "28.6 获取罗宾特质：robinpaid=1");
 var dr28 = api24.setCheatStage("dom_robin", "ls_stage", 2);
@@ -2338,7 +2434,7 @@ V.daily = { avery: {} };
 api24.onPassageOverride({ name: "Avery's Mansion" });
 assert(V.daily.avery.talk !== undefined, "29.6 Avery's Mansion 触发兜底");
 // 29.7) 28 节残留清理
-delete V.player; delete V.templePromised; delete V.robinpaid; delete V.syndromeeden; delete V.syndromekylar; delete V.RobinExpansion; delete global.window;
+delete V.player; delete V.templePromised; delete V.robinpaid; delete V.syndromeeden; delete V.syndromekylar; delete V.Romance.robin; delete global.window;
 
 // 30) v1.5.2 剧情页页首使用提示（页首常驻、位于锚定触发状态横幅之前；v1.9.23：文案随「固定触发 → 锚定触发」改版——锚定后走到地点弹确认条，触发一次自动完成并停止，退出场景返回原位）
 const SRC_NOW = fs.readFileSync(jsPath, "utf8");
@@ -2430,26 +2526,26 @@ assert(r31.values.filter(function (v) { return v.varPath === "temple_rank" || v.
 delete V.LostLamb; delete V.TempleDuties; delete V.mbCE_wrote;
 
 // ============ 第 32 节：v1.6.0 枯木逢春 2.2.7 核对——vanilla-plus attitudes 新能力 + 旧声明兼容 ============
-V.RobinExpansion = { shop_stage: "none", asylum: { status: "home" } };
-V.VanillaPlus = { attitudes: { ironWill: true, sadomasochist: false } };
+V.Romance.robin = { shop_stage: "none", asylum: { status: "home" } };
+V.Breakthroughs = { attitudes: { iron_will: true, sadomasochist: false } };
 var dw32 = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
-assert(dw32 && dw32.modName.indexOf("枯木逢春") !== -1 && /2\.5\.\d+/.test(dw32.modName), "32.1 适配器声明已升级到 2.5.x 最新（版本无关断言，当前 " + (dw32 && dw32.modName) + "）");
-assert(dw32.abilities.filter(function (a) { return a.varPath === "VanillaPlus.attitudes.ironWill"; }).length === 1 &&
-       dw32.abilities.filter(function (a) { return a.varPath === "VanillaPlus.attitudes.sadomasochist"; }).length === 1 &&
+assert(dw32 && dw32.modName.indexOf("枯木逢春") !== -1 && /3\.\d+\.\d+/.test(dw32.modName), "32.1 适配器声明已升级到 3.x 最新（版本无关断言，当前 " + (dw32 && dw32.modName) + "）");
+assert(dw32.abilities.filter(function (a) { return a.varPath === "Breakthroughs.attitudes.iron_will"; }).length === 1 &&
+       dw32.abilities.filter(function (a) { return a.varPath === "Breakthroughs.attitudes.sadomasochist"; }).length === 1 &&
        dw32.stages.filter(function (s) { return s.varPath === "MoreTransformations.harbour.zephyr.stage"; }).length === 1, "32.1 铁意志/受虐狂能力 + 冷月港·泽菲尔线阶段已收录");
 // 32.2) attitudes 能力读写
 api.toggleCheatAbility("deadwood-reblooms", "vp_sadomaso", true);
-assert(V.VanillaPlus.attitudes.sadomasochist === true, "32.2 受虐狂特质启用");
+assert(V.Breakthroughs.attitudes.sadomasochist === true, "32.2 受虐狂特质启用");
 api.toggleCheatAbility("deadwood-reblooms", "vp_ironwill", false);
-assert(V.VanillaPlus.attitudes.ironWill === false, "32.2 铁意志特质禁用");
+assert(V.Breakthroughs.attitudes.iron_will === false, "32.2 铁意志特质禁用");
 // 32.3) 2.2.7 下旧声明仍有效：阶段越界拒绝 + 收容所写入
 var dwBad = api.setCheatStage("deadwood-reblooms", "r_shop_stage", "bogus");
 assert(dwBad.ok === false, "32.3 旧声明阶段越界拒绝仍有效（2.2.7 兼容）");
 var dwAsy = api.setCheatStage("deadwood-reblooms", "r_asylum", "admitted");
-assert(dwAsy.ok && V.RobinExpansion.asylum.status === "admitted", "32.3 收容所阶段写入 admitted（2.2.7 兼容）, 实际 " + JSON.stringify(V.RobinExpansion.asylum));
-delete V.RobinExpansion; delete V.VanillaPlus; delete V.mbCE_wrote;
+assert(dwAsy.ok && V.Romance.robin.asylum.status === "admitted", "32.3 收容所阶段写入 admitted（2.2.7 兼容）, 实际 " + JSON.stringify(V.Romance.robin.asylum));
+delete V.Romance.robin; delete V.Breakthroughs; delete V.mbCE_wrote;
 // 32.4) 2.4.5/2.4.6 CoinCave 金币洞穴：声明 + 布尔/数值写入（入口源码：Widgets.twee _coinCave=$MoreTransformations.treasure；found 跳过岛屿探索 100 次门槛；2.4.6 适配轮：agreed 已删——2.4.5 起源码即零证据）
-V.MoreTransformations = { treasure: { torch: 0, coins: 0, museumCoins: 0, crewCoins: 0, zephyrCoins: 0 } };
+V.MoreTransformations = { treasure: { torch: 0, coins: 0, museum_coins: 0, crew_coins: 0, zephyr_coins: 0 } };
 var dw32b = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
 assert(dw32b.abilities.filter(function (a) { return a.varPath === "MoreTransformations.treasure.found"; }).length === 1 &&
        dw32b.abilities.filter(function (a) { return a.varPath === "MoreTransformations.treasure.appraised"; }).length === 1 &&
@@ -2457,9 +2553,9 @@ assert(dw32b.abilities.filter(function (a) { return a.varPath === "MoreTransform
        "32.4 CoinCave 布尔能力已收录 found/appraised，agreed 已移除（2.4.6 源码零证据）");
 assert(dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.torch"; }).length === 1 &&
        dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.coins"; }).length === 1 &&
-       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.museumCoins"; }).length === 1 &&
-       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.crewCoins"; }).length === 1 &&
-       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.zephyrCoins"; }).length === 1,
+       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.museum_coins"; }).length === 1 &&
+       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.crew_coins"; }).length === 1 &&
+       dw32b.values.filter(function (v) { return v.varPath === "MoreTransformations.treasure.zephyr_coins"; }).length === 1,
        "32.4 CoinCave 5 个数值已收录（torch/coins/museum/crew/zephyr）");
 api.toggleCheatAbility("deadwood-reblooms", "cc_found", true);
 assert(V.MoreTransformations.treasure.found === true, "32.4 found 勾选 → 已发现洞窟");
@@ -2484,32 +2580,33 @@ if (_mb32Before !== undefined) { V.maplebirch = _mb32Before; } else { delete V.m
 delete V.MoreTransformations; delete V.mbCE_wrote;
 
 // 32.6) v1.9.6 扩展轮：原版增强六项突破特质 + 三位一体 + 诡异镜子 + 健身房会员 + 赌场疑心 + 着装审批联动
-V.VanillaPlus = {
-	attitudes: { ironWill: true, sadomasochist: true },
+V.Breakthroughs = {
+	attitudes: { iron_will: true, sadomasochist: true },
 	traits: { willpower: false, physique: false, beauty: false, exhibitionism: false, deviancy: false, promiscuity: false, incorrigible: false },
-	divineTransformations: { prayer: { holy: false, stone: false, dark: false }, trinity: false },
+	divine_transformations: { prayer: { holy: false, stone: false, dark: false }, trinity: false },
 	deviancy: { mirrors: { home: false, farm: false, tower: false, temple: false, sirris: false, kylar: false } }
 };
 var dw32c = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
 // 32.6.1) 声明收录
 var dwVpPaths = dw32c.abilities.map(function (a) { return a.varPath; });
-["VanillaPlus.traits.willpower","VanillaPlus.traits.physique","VanillaPlus.traits.beauty","VanillaPlus.traits.exhibitionism","VanillaPlus.traits.deviancy","VanillaPlus.traits.promiscuity","VanillaPlus.traits.incorrigible",
- "VanillaPlus.divineTransformations.prayer.holy","VanillaPlus.divineTransformations.prayer.stone","VanillaPlus.divineTransformations.prayer.dark","VanillaPlus.divineTransformations.trinity",
- "VanillaPlus.deviancy.mirrors.home","VanillaPlus.deviancy.mirrors.farm","VanillaPlus.deviancy.mirrors.tower","VanillaPlus.deviancy.mirrors.temple","VanillaPlus.deviancy.mirrors.sirris","VanillaPlus.deviancy.mirrors.kylar"].forEach(function (p) {
+["Breakthroughs.traits.willpower","Breakthroughs.traits.physique","Breakthroughs.traits.beauty","Breakthroughs.traits.exhibitionism","Breakthroughs.traits.deviancy","Breakthroughs.traits.promiscuity","Breakthroughs.traits.incorrigible",
+ "Breakthroughs.divine_transformations.prayer.holy","Breakthroughs.divine_transformations.prayer.stone","Breakthroughs.divine_transformations.prayer.dark","Breakthroughs.divine_transformations.trinity",
+ "Breakthroughs.deviancy.mirrors.home","Breakthroughs.deviancy.mirrors.farm","Breakthroughs.deviancy.mirrors.tower","Breakthroughs.deviancy.mirrors.temple","Breakthroughs.deviancy.mirrors.sirris","Breakthroughs.deviancy.mirrors.kylar"].forEach(function (p) {
 	assert(dwVpPaths.indexOf(p) !== -1, "32.6.1 原版增强键已收录 " + p);
 });
 assert(dw32c.stages.filter(function (s) { return s.varPath === "LifeSimulation.gym.membership"; }).length === 1, "32.6.1 健身房会员阶段已收录");
 assert(dw32c.values.filter(function (v) { return v.varPath === "LifeSimulation.casino.suspicion"; }).length === 1 &&
-	   dw32c.abilities.filter(function (a) { return a.varPath === "LifeSimulation.medicine.review.pending"; }).length === 1, "32.6.1 赌场疑心值 + 医务待审已收录");
+	   dw32c.abilities.filter(function (a) { return a.varPath === "Resolve.medicine.review.pending"; }).length === 1, "32.6.1 赌场疑心值 + 医务待审已收录");
 // 宿主初始化（写入前置）
-V.LifeSimulation = { gym: { membership: "none", expires_at: 0, sessions_today: 0 }, casino: { suspicion: 0 }, medicine: { review: { day: -1, shared: false, pending: false } } };
+V.LifeSimulation = { gym: { membership: "none", expires_at: 0, sessions_today: 0 }, casino: { suspicion: 0 } };
+V.Resolve = { medicine: { review: { day: -1, shared: false, pending: false } } };
 // 32.6.2) 写入生效
 api.toggleCheatAbility("deadwood-reblooms", "vp_trait_physique", true);
-assert(V.VanillaPlus.traits.physique === true, "32.6.2 体能突破特质勾选生效");
+assert(V.Breakthroughs.traits.physique === true, "32.6.2 体能突破特质勾选生效");
 api.toggleCheatAbility("deadwood-reblooms", "vp_trinity", true);
-assert(V.VanillaPlus.divineTransformations.trinity === true, "32.6.2 三位一体勾选生效");
+assert(V.Breakthroughs.divine_transformations.trinity === true, "32.6.2 三位一体勾选生效");
 api.toggleCheatAbility("deadwood-reblooms", "vp_mirror_temple", true);
-assert(V.VanillaPlus.deviancy.mirrors.temple === true, "32.6.2 神殿镜子勾选生效");
+assert(V.Breakthroughs.deviancy.mirrors.temple === true, "32.6.2 神殿镜子勾选生效");
 api.setCheatStage("deadwood-reblooms", "gym_membership", "year");
 assert(V.LifeSimulation.gym.membership === "year", "32.6.2 健身房年卡写入, 实际 " + V.LifeSimulation.gym.membership);
 assert(typeof V.LifeSimulation.gym.expires_at === "number" && V.LifeSimulation.gym.expires_at > Math.floor(Date.now() / 1000),
@@ -2517,13 +2614,13 @@ assert(typeof V.LifeSimulation.gym.expires_at === "number" && V.LifeSimulation.g
 api.applyCheatModValue("deadwood-reblooms", "ls_casino_suspicion", 60);
 assert(V.LifeSimulation.casino.suspicion === 60, "32.6.2 赌场疑心写 60（≥60 触发可疑判定）");
 // 32.6.3) 着装规范联动：写 active 同时清 proposal、升 highest、清试行期（模组 School.ts 状态机一致）
-V.LifeSimulation.school = { dress: { active: "uniform", highest: "free", previous: "uniform", proposal: "revealing", trialUntil: 800, cooldownUntil: 0 } };
+V.LifeSimulation.school = { dress: { active: "uniform", highest: "free", previous: "uniform", proposal: "revealing", trial_until: 800, cooldownUntil: 0 } };
 var dwSync = api.setCheatStage("deadwood-reblooms", "dress_active", "mandatoryNudity");
 assert(dwSync.ok === true, "32.6.3 着装规范写入强制裸体成功");
 assert(V.LifeSimulation.school.dress.active === "mandatoryNudity", "32.6.3 active=强制裸体");
 assert(V.LifeSimulation.school.dress.proposal === null, "32.6.3 待审批申请已清（proposal=null）, 实际 " + JSON.stringify(V.LifeSimulation.school.dress.proposal));
 assert(V.LifeSimulation.school.dress.highest === "mandatoryNudity", "32.6.3 保住过的最高政策已同步（highest=强制裸体）, 实际 " + V.LifeSimulation.school.dress.highest);
-assert(V.LifeSimulation.school.dress.trialUntil === 0, "32.6.3 试行期已清零（trialUntil=0）, 实际 " + V.LifeSimulation.school.dress.trialUntil);
+assert(V.LifeSimulation.school.dress.trial_until === 0, "32.6.3 试行期已清零（trial_until=0）, 实际 " + V.LifeSimulation.school.dress.trial_until);
 // 32.6.4) 联动降级语义：把 active 降回 uniform 时 highest 只升不降
 api.setCheatStage("deadwood-reblooms", "dress_active", "uniform");
 assert(V.LifeSimulation.school.dress.active === "uniform" && V.LifeSimulation.school.dress.highest === "mandatoryNudity", "32.6.4 active 回退但 highest 保持强制裸体（保住过的最高不降）");
@@ -2531,40 +2628,37 @@ assert(V.LifeSimulation.school.dress.active === "uniform" && V.LifeSimulation.sc
 api.setCheatStage("deadwood-reblooms", "dress_active", "revealing");
 assert(V.LifeSimulation.school.dress.active === "revealing" && V.LifeSimulation.school.dress.highest === "mandatoryNudity",
 	   "32.6.5 写中间档 revealing：active=revealing 且 highest 保持强制裸体（copyMax 只升不降）");
-delete V.LifeSimulation; delete V.VanillaPlus; delete V.mbCE_wrote;
+delete V.LifeSimulation; delete V.Breakthroughs; delete V.mbCE_wrote;
 
 // 32.7) v1.9.6 自查优化扩展轮：金融（银行/证券/公司/孤儿院）+ 罗宾投资与店铺设施 + 交通 + 街道（悬赏/劫案）+ 原版增强锁定与驱除
-V.VanillaPlus = { lock: { willpower: false, physique: false, beauty: false, promiscuity: false, exhibitionism: false, deviancy: false }, divineTransformations: { expungeUsed: false, beautyBonus: 0 } };
-V.RobinExpansion = { investment: { agreed: false, share: 0, valuation: 0, invested_total: 0, returned_total: 0, dividends_total: 0 }, shop_bank_supported: false, shop_flowers: false, shop_popcorn: false, shop_balloons: false, self_rent: false, both_rent: false, rent_separated: false };
+V.Breakthroughs = { lock: { willpower: false, physique: false, beauty: false, promiscuity: false, exhibitionism: false, deviancy: false }, divine_transformations: { expunge_used: false, beauty_bonus: 0 } };
+V.Romance.robin = { investment: { agreed: false, share: 0, valuation: 0, invested_total: 0, returned_total: 0, dividends_total: 0 }, shop_bank_supported: false, shop_flowers: false, shop_popcorn: false, shop_balloons: false, self_rent: false, both_rent: false };
 V.Finance = { bank: { opened: false, account_tier: "current", balance: 0, debit_card: false, credit_card: false }, brokerage: { opened: false, cash: 0 }, company: { office: false, agreement: false, completed: 0, shareholders: { board: false, controller: false }, ascension: { recognized: false } }, orphanage: { pc_bought_out: false, robin_bought_out: false } };
-V.Transport = { helmet: false, repair_tools: { bicycle: false, motor: false }, repair_parts: { bicycle: 0, motor: 0 } };
+V.Transport = { repair_tools: { bicycle: false, motor: false }, repair_parts: { bicycle: 0, motor: 0 } };
 V.StreetLife = { bounties: { completed: 0 }, heist: { stage: "idle" } };
 var dw37 = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
 // 32.7.1) 声明收录（抽查关键新键）
 var dw37Vp = dw37.values.map(function (v) { return v.varPath; });
 var dw37Ab = dw37.abilities.map(function (a) { return a.varPath; });
-assert(dw37.abilities.filter(function (a) { return a.varPath === "VanillaPlus.lock.willpower"; }).length === 1, "32.7.1 锁定意志能力已收录");
-assert(dw37.abilities.filter(function (a) { return a.varPath === "VanillaPlus.divineTransformations.expungeUsed"; }).length === 1, "32.7.1 驱除已用标记已收录");
-assert(dw37.abilities.filter(function (a) { return a.varPath === "RobinExpansion.investment.agreed"; }).length === 1, "32.7.1 罗宾投资协议已收录");
-assert(dw37.abilities.filter(function (a) { return a.varPath === "RobinExpansion.shop_bank_supported"; }).length === 1, "32.7.1 店铺银行支持已收录");
+assert(dw37.abilities.filter(function (a) { return a.varPath === "Breakthroughs.lock.willpower"; }).length === 1, "32.7.1 锁定意志能力已收录");
+assert(dw37.abilities.filter(function (a) { return a.varPath === "Breakthroughs.divine_transformations.expunge_used"; }).length === 1, "32.7.1 驱除已用标记已收录");
+assert(dw37.abilities.filter(function (a) { return a.varPath === "Romance.robin.investment.agreed"; }).length === 1, "32.7.1 罗宾投资协议已收录");
+assert(dw37.abilities.filter(function (a) { return a.varPath === "Romance.robin.shop_bank_supported"; }).length === 1, "32.7.1 店铺银行支持已收录");
 assert(dw37.abilities.filter(function (a) { return a.varPath === "Finance.bank.opened"; }).length === 1, "32.7.1 银行开户已收录");
 assert(dw37.abilities.filter(function (a) { return a.varPath === "Finance.company.shareholders.board"; }).length === 1, "32.7.1 董事会席位已收录");
 assert(dw37.abilities.filter(function (a) { return a.varPath === "Finance.orphanage.pc_bought_out"; }).length === 1, "32.7.1 孤儿院买断已收录");
-assert(dw37.abilities.filter(function (a) { return a.varPath === "Transport.helmet"; }).length === 1, "32.7.1 头盔已收录");
 assert(dw37.stages.filter(function (s) { return s.varPath === "Finance.bank.account_tier"; }).length === 1, "32.7.1 银行档位阶段已收录");
 assert(dw37.stages.filter(function (s) { return s.varPath === "StreetLife.heist.stage"; }).length === 1, "32.7.1 劫案阶段已收录");
 assert(dw37Vp.indexOf("Finance.bank.balance") !== -1 && dw37Vp.indexOf("StreetLife.bounties.completed") !== -1, "32.7.1 银行余额/悬赏计数值已收录");
 // 32.7.2) 抽样写入生效
 api.toggleCheatAbility("deadwood-reblooms", "vp_lock_willpower", true);
-assert(V.VanillaPlus.lock.willpower === true, "32.7.2 锁定意志勾选生效");
+assert(V.Breakthroughs.lock.willpower === true, "32.7.2 锁定意志勾选生效");
 api.toggleCheatAbility("deadwood-reblooms", "r_invest_agreed", true);
-assert(V.RobinExpansion.investment.agreed === true, "32.7.2 投资协议勾选生效");
+assert(V.Romance.robin.investment.agreed === true, "32.7.2 投资协议勾选生效");
 api.toggleCheatAbility("deadwood-reblooms", "fin_board", true);
 assert(V.Finance.company.shareholders.board === true, "32.7.2 董事会席位勾选生效");
 api.toggleCheatAbility("deadwood-reblooms", "fin_orc_pc_free", true);
 assert(V.Finance.orphanage.pc_bought_out === true, "32.7.2 孤儿院买断勾选生效");
-api.toggleCheatAbility("deadwood-reblooms", "tr_helmet", true);
-assert(V.Transport.helmet === true, "32.7.2 头盔勾选生效");
 api.setCheatStage("deadwood-reblooms", "fin_bank_tier", "premier");
 assert(V.Finance.bank.account_tier === "premier", "32.7.2 银行档位写入尊享, 实际 " + V.Finance.bank.account_tier);
 api.setCheatStage("deadwood-reblooms", "sl_heist_stage", "vault");
@@ -2575,10 +2669,10 @@ api.applyCheatModValue("deadwood-reblooms", "sl_bounty_completed", 1);
 assert(V.StreetLife.bounties.completed === 1, "32.7.2 已结悬赏写 1（成就判定 ≥1）");
 api.applyCheatModValue("deadwood-reblooms", "tr_parts_bike", 5);
 assert(V.Transport.repair_parts.bicycle === 5, "32.7.2 自行车零件写 5");
-delete V.VanillaPlus; delete V.RobinExpansion; delete V.Finance; delete V.Transport; delete V.StreetLife; delete V.mbCE_wrote;
+delete V.Breakthroughs; delete V.Romance.robin; delete V.Finance; delete V.Transport; delete V.StreetLife; delete V.mbCE_wrote;
 // 32.7.3) 联动补足断言（v1.9.6 自查优化：写卡/余额/投资/租金自动补前置，避免「键写了但功能不生效」）
 V.Finance = { bank: { opened: false, debit_card: false, credit_card: false, balance: 0 } };
-V.RobinExpansion = { investment: { agreed: false, share: 0 }, self_rent: false, rent_separated: false };
+V.Romance.robin = { investment: { agreed: false, share: 0 }, self_rent: false };
 V.mbCE_wrote = {};
 api.toggleCheatAbility("deadwood-reblooms", "fin_debit", true);
 assert(V.Finance.bank.opened === true && V.Finance.bank.debit_card === true, "32.7.3 勾借记卡自动联动开户");
@@ -2588,13 +2682,13 @@ api.applyCheatModValue("deadwood-reblooms", "fin_bank_balance", 500000);
 assert(V.Finance.bank.balance === 500000 && V.Finance.bank.opened === true && V.Finance.bank.debit_card === true, "32.7.3 写余额自动联动开户+借记卡");
 api.applyCheatModValue("deadwood-reblooms", "r_invest_total", 100000);
 api.toggleCheatAbility("deadwood-reblooms", "r_invest_agreed", true);
-assert(V.RobinExpansion.investment.agreed === true && V.RobinExpansion.shop === true && V.RobinExpansion.shop_flowers === true && V.RobinExpansion.shop_popcorn === true && V.RobinExpansion.shop_balloons === true, "32.7.3 投资协议勾选联动四门店（2.5.0 已移除股份 share 键）");
+assert(V.Romance.robin.investment.agreed === true && V.Romance.robin.shop === true && V.Romance.robin.shop_flowers === true && V.Romance.robin.shop_popcorn === true && V.Romance.robin.shop_balloons === true, "32.7.3 投资协议勾选联动四门店（2.5.0 已移除股份 share 键）");
 api.toggleCheatAbility("deadwood-reblooms", "r_invest_agreed", false);
 api.toggleCheatAbility("deadwood-reblooms", "r_invest_agreed", true);
-assert(V.RobinExpansion.investment.agreed === true && V.RobinExpansion.investment.share === 0, "32.7.3 再次勾选不联动写 share（2.5.0 无此键）");
+assert(V.Romance.robin.investment.agreed === true && V.Romance.robin.investment.share === 0, "32.7.3 再次勾选不联动写 share（2.5.0 无此键）");
 api.toggleCheatAbility("deadwood-reblooms", "r_rent_self", true);
-assert(V.RobinExpansion.self_rent === true && V.RobinExpansion.rent_separated === true, "32.7.3 勾自租联动分开租房标记（对齐模组自身语义）");
-delete V.Finance; delete V.RobinExpansion; delete V.mbCE_wrote;
+assert(V.Romance.robin.self_rent === true, "32.7.3 勾自租写 self_rent（3.0.1 已移除 rent_separated）");
+delete V.Finance; delete V.Romance.robin; delete V.mbCE_wrote;
 
 // ============ 第 33 节：v1.6.0 SmartPhone Alpha 0.3.91 新增适配（V.Phone 探测 + 0/1 数字语义） ============
 V.Phone = { Owned: [], photography: 0, TaskDanger: 0, FengMeeet: 0, MetFengGiveup: 0, SecondShopKnown: 0, FengAcceptExposed: 0, SydneySexLiveCompanion: 0, FengLine: 0 };
@@ -3855,10 +3949,10 @@ assert(gValues45.children[1].getAttribute("data-collapsed") === "1", "45.1 数�
 assert(gValues45.children[1].children.length === 0, "45.1 收起组不建行（懒渲染）, 行数 " + gValues45.children[1].children.length);
 /* 45.2 组头文本含计数（values 组 2 项：数值V+列表L） */
 assert(gValues45.children[0].textContent.indexOf("（2）") !== -1, "45.2 组头计数含 （2）, 实际 " + gValues45.children[0].textContent);
-/* 45.3 点击组头展开 → 补建行（数值V 1 行 + 列表L 2 选项 = 3 行） */
+/* 45.3 点击组头展开 → 补建行（数值V 1 行 + 列表L 1 个归属块 = 2 行；列表候选人收在块内网格） */
 gValues45.children[0].listeners.click[0]();
 assert(gValues45.children[1].getAttribute("data-collapsed") === "0", "45.3 点击展开 → data-collapsed=0");
-assert(gValues45.children[1].children.length === 3, "45.3 展开后补建行（数值V+列表L 3 行）, 行数 " + gValues45.children[1].children.length);
+assert(gValues45.children[1].children.length === 2, "45.3 展开后补建行（数值V+列表L 归属块 2 行）, 行数 " + gValues45.children[1].children.length);
 /* 45.4 展开后行内控件可用（数值行有输入框 + 应用修改按钮） */
 const valRow45 = gValues45.children[1].children[0];
 assert(!!valRow45 && valRow45.getAttribute("data-mce-key") === "values:v1", "45.4 行带 data-mce-key（局部刷新寻址）, key=" + (valRow45 ? valRow45.getAttribute("data-mce-key") : "null"));
@@ -3872,7 +3966,7 @@ assert(gStages45.children[1].children.length === 2 && gScenes45.children[1].chil
 /* 45.6 展开态持久化：重建子页后恢复展开并补建行 */
 api44.renderModCheatDetail("mockmod45");
 const gValues45b = pane45.querySelector('[data-gkey="values"]');
-assert(gValues45b.children[1].getAttribute("data-collapsed") === "0" && gValues45b.children[1].children.length === 3, "45.6 重建后按持久化恢复展开并补建行, 行数 " + gValues45b.children[1].children.length);
+assert(gValues45b.children[1].getAttribute("data-collapsed") === "0" && gValues45b.children[1].children.length === 2, "45.6 重建后按持久化恢复展开并补建行, 行数 " + gValues45b.children[1].children.length);
 /* 45.7 收起工具行 → 组体收起（行保留，等下次展开时 pending 已空不再重复建） */
 const closeAll45 = pane45.querySelector('[data-mce-tool="mods-close"]');
 closeAll45.listeners.click[0]();
@@ -5284,13 +5378,139 @@ try {
   // 56.20~56.21 凯拉尔 / 惠特尼 state 切换
   y56.yanlingKylar(true); y56.yanlingWhitney(true);
   assert(V.NPCName[1].state === "prison" && V.NPCName[2].state === "dungeon", "56.20 凯拉尔送监狱（prison）/ 惠特尼关地牢（dungeon）");
+  delete V.whitneyrescued;
   y56.yanlingKylar(false); y56.yanlingWhitney(false);
   assert(V.NPCName[1].state === "active" && V.NPCName[2].state === "active", "56.21 两者均召回为 active");
+  assert(V.whitneyrescued === true, "56.21b 惠特尼捞回必须置 $whitneyrescued=true（原版 rescued→active+标记，188671-188673）；实际 " + String(V.whitneyrescued));
 
   // 56.22 未相遇守卫
   V.NPCName[0].init = 0;
   const gz56 = y56.yanlingGwylanBanish();
   assert(gz56.ok === false && V.NPCName[0].state === "active", "56.22 init=0（未相遇）拒绝放逐且不改 state");
+
+  // 56.23~56.26 原帖补遗：玩家转化 build / 开卷有益 / 衣柜 / 回自控 +200
+  V.angelbuild = 0; V.dragonbuild = 9;
+  const bld56 = y56.yanlingBuild("angel", 100);
+  assert(bld56.ok === true && V.angelbuild === 100 && V.dragonbuild === 9, "56.23 build 只写原版指定项（angel=100，其他 build 不动）");
+  delete V.beebuild;
+  const bldBee56 = y56.yanlingBuild("bee", 40);
+  assert(bldBee56.ok === false && /未知转化/.test(bldBee56.msg) && !("beebuild" in V), "56.23a 已移除的新世界 build（bee）按未知转化拒绝且不造假键");
+  const bldFallen56 = y56.yanlingBuild("fallenangel", 100);
+  assert(bldFallen56.ok === false && /未知转化/.test(bldFallen56.msg), "56.23c $fallenangelbuild 在原版/maplebirch 均不存在，按未知转化拒绝");
+  const bldBad56 = y56.yanlingBuild("unicorn", 100);
+  assert(bldBad56.ok === false && /未知转化/.test(bldBad56.msg), "56.23d 未知转化名拒绝写入");
+  const bldRange56 = y56.yanlingBuild("angel", 101);
+  assert(bldRange56.ok === false && V.angelbuild === 100, "56.23e build 超出 0–100 拒绝写入");
+  V.science_exam = 180; V.maths_exam = 0; V.english_exam = 195; V.history_exam = 40;
+  V.science_star = 2; V.maths_star = 0; V.english_star = 1; V.history_star = 2;
+  const ac56 = y56.yanlingAcademic();
+  assert(ac56.ok === true && V.science_exam === 200 && V.maths_exam === 20 && V.english_exam === 200 && V.history_exam === 60, "56.24 开卷有益：四科 +20，考试进度按原版 200 上限钳制");
+  assert(V.science_star === 3 && V.maths_star === 1 && V.english_star === 2 && V.history_star === 3, "56.24b 开卷有益：四科星标 +1，按原版 0–3 钳制");
+  V.science_exam = "bad";
+  const acBad56 = y56.yanlingAcademic();
+  assert(acBad56.ok === false && /类型/.test(acBad56.msg) && V.science_exam === "bad" && V.maths_exam === 20, "56.24c 学科进度非数字时整组拒绝，不静默清零或写坏其他科目");
+  V.science_exam = NaN;
+  const acNaN56 = y56.yanlingAcademic();
+  assert(acNaN56.ok === false && /类型/.test(acNaN56.msg) && typeof V.science_exam === "number" && isNaN(V.science_exam), "56.24d 学科进度 NaN 时拒绝，不把 NaN 写进存档");
+  V.science_exam = 200;
+  const wdOrig56 = V.wardrobe;
+  V.wardrobe = { space: 20 };
+  const wd56 = y56.yanlingWardrobe();
+  assert(wd56.ok === true && V.wardrobe.space === 1000, "56.25 衣柜扩容写 V.wardrobe.space=1000");
+  if (wdOrig56 === undefined) { delete V.wardrobe; } else { V.wardrobe = wdOrig56; }
+  V.control = 500;
+  const c156 = y56.yanlingControl200();
+  assert(c156.ok === true && V.control === 700, "56.26 回自控 +200（500 → 700）");
+  V.control = 900;
+  const c256 = y56.yanlingControl200();
+  assert(c256.ok === true && V.control === 1000, "56.26b 回自控按原版 1000 上限钳制（900 → 1000）");
+
+  // 56.27~56.31 原帖二轮补遗：招财 +88800 / 胡椒喷雾 +1、上限 +1、无限开关
+  const moneyBefore56 = V.money;
+  const sprayBefore56 = { spray: V.spray, spraymax: V.spraymax, infinitespray: V.infinitespray };
+  const playerBefore56 = V.player;
+  const hypnoBefore56 = V.hypnosis_traits;
+  const timersBefore56 = V.hypnosisTimers;
+  V.money = 500;
+  const mo56 = y56.yanlingMoney();
+  assert(mo56.ok === true && V.money === 89300, "56.27 招财：$money += 88800（500 → 89300）");
+  assert(!!(V.mbCE_wrote && V.mbCE_wrote["yanling:money"] && V.mbCE_wrote["yanling:money"].before === 500), "56.27b 招财按 yanling:op 留痕原值");
+  V.money = "bad";
+  assert(y56.yanlingMoney().ok === false && V.money === "bad", "56.27c 非数字 $money 拒绝写入，不把存档写成 NaN");
+
+  V.spray = 0; V.spraymax = 1; V.infinitespray = 0;
+  const sp56 = y56.yanlingSpray();
+  assert(sp56.ok === true && V.spray === 1 && V.spraymax === 2, "56.28 胡椒喷雾 +1：弹药 0→1、上限 1→2（对齐原帖两条 set）");
+  const spm56 = y56.yanlingSprayMax();
+  assert(spm56.ok === true && V.spraymax === 3 && V.spray === 1, "56.29 胡椒喷雾上限 +1：上限 2→3，弹药不超上限");
+  const spi56 = y56.yanlingSprayInfinite();
+  assert(spi56.ok === true && V.infinitespray === 1, "56.30 无限胡椒喷雾开启写 1（原版以真值判定）");
+  const spio56 = y56.yanlingSprayInfinite();
+  assert(spio56.ok === true && V.infinitespray === 0, "56.30b 再点关闭写 0，可逆");
+  V.spray = 0; V.spraymax = 0;
+  assert(y56.yanlingSprayInfinite().ok === false && V.infinitespray === 0, "56.31 没弹药时拒绝开启无限（原帖备注：至少要有 1 瓶）");
+
+  // 56.32~56.35 守卫分支：缺键 / NaN / 布尔真值，防止覆盖率被新增分支压到 80% 以下
+  delete V.money;
+  assert(y56.yanlingMoney().ok === false, "56.33 缺 $money 时拒绝");
+  V.money = NaN;
+  assert(y56.yanlingMoney().ok === false, "56.33b $money=NaN 时拒绝，不把存档写成 NaN");
+  V.money = 500;
+  delete V.spray;
+  assert(y56.yanlingSpray().ok === false && y56.yanlingSprayMax().ok === false && y56.yanlingSprayInfinite().ok === false, "56.34 缺 $spray 时三个喷雾动作都拒绝");
+  V.spray = 0;
+  delete V.spraymax;
+  assert(y56.yanlingSpray().ok === false && y56.yanlingSprayMax().ok === false, "56.34b 缺 $spraymax 时补弹药/扩上限都拒绝");
+  V.spraymax = 1;
+  V.infinitespray = true;
+  V.spray = 1;
+  assert(y56.yanlingSprayInfinite().ok === true && V.infinitespray === 0, "56.35 布尔 true 也能识别为已开启并关闭（兼容旧档布尔写法）");
+
+  // 56.36~56.40 其他来源补遗：喷雾补满 / 清除叫喊·掩护·淫癖催眠特质 / 神殿贞洁誓言
+  V.spray = 2; V.spraymax = 5;
+  const sf56 = y56.yanlingSprayFill();
+  assert(sf56.ok === true && V.spray === 5 && V.spraymax === 5, "56.36 胡椒喷雾补满：弹药 2 → 上限 5，不动上限");
+  assert(!!(V.mbCE_wrote && V.mbCE_wrote["yanling:spray_fill"] && V.mbCE_wrote["yanling:spray_fill"].before === 2), "56.36b 喷雾补满按 yanling:spray_fill 留痕原值");
+  delete V.spray;
+  assert(y56.yanlingSprayFill().ok === false, "56.36c 缺 $spray 时补满拒绝");
+  V.spray = 1; V.spraymax = -1;
+  assert(y56.yanlingSprayFill().ok === false, "56.36d 负数 $spraymax 拒绝");
+  V.spraymax = NaN;
+  assert(y56.yanlingSprayFill().ok === false, "56.36e NaN $spraymax 拒绝");
+  V.hypnosis_traits = { scream: 3, cover: 2, deviancy: 1, devotion: 2, suggestion: 1 };
+  V.hypnosisTimers = { scream: { time: 1 }, cover: { time: 2 }, deviancy: { time: 3 }, devotion: { time: 4 } };
+  const ht56 = y56.yanlingHypnoTraits();
+  assert(ht56.ok === true && V.hypnosis_traits.scream === undefined && V.hypnosis_traits.cover === undefined && V.hypnosis_traits.deviancy === undefined, "56.37 清除叫喊/掩护/淫癖三项催眠特质");
+  assert(V.hypnosis_traits.devotion === 2 && V.hypnosis_traits.suggestion === 1, "56.37b 保留好奇（devotion）与暗示（suggestion），不误删");
+  assert(V.hypnosisTimers.scream === undefined && V.hypnosisTimers.cover === undefined && V.hypnosisTimers.deviancy === undefined && V.hypnosisTimers.devotion.time === 4, "56.37c 同步删除三项计时器，保留 devotion 计时器");
+  const htAgain56 = y56.yanlingHypnoTraits();
+  assert(htAgain56.ok === false && /没有/.test(htAgain56.msg), "56.38 三项都不存在时明确拒绝，不写空操作");
+  V.hypnosis_traits = { scream: 1 };
+  delete V.hypnosisTimers;
+  assert(y56.yanlingHypnoTraits().ok === true && V.hypnosis_traits.scream === undefined, "56.38b 旧档缺 $hypnosisTimers 时仍能清特质");
+  V.hypnosis_traits = [];
+  assert(y56.yanlingHypnoTraits().ok === false, "56.38c $hypnosis_traits 是数组时拒绝");
+  V.hypnosis_traits = { scream: 1 };
+  V.hypnosisTimers = [];
+  assert(y56.yanlingHypnoTraits().ok === true && V.hypnosis_traits.scream === undefined, "56.38d $hypnosisTimers 是数组时按缺失处理，仍能清特质");
+  delete V.hypnosis_traits;
+  assert(y56.yanlingHypnoTraits().ok === false, "56.39 缺 $hypnosis_traits 时拒绝");
+  V.player = null;
+  assert(y56.yanlingTempleVow().ok === false, "56.39b $player 为 null 时拒绝");
+  V.player = { virginity: { temple: false } };
+  const tv56 = y56.yanlingTempleVow();
+  assert(tv56.ok === true && V.player.virginity.temple === true, "56.40 神殿贞洁誓言写 $player.virginity.temple=true");
+  V.player = {};
+  assert(y56.yanlingTempleVow().ok === false, "56.40b 缺 $player.virginity 时拒绝，不建坏结构");
+
+  if (playerBefore56 === undefined) { delete V.player; } else { V.player = playerBefore56; }
+  if (hypnoBefore56 === undefined) { delete V.hypnosis_traits; } else { V.hypnosis_traits = hypnoBefore56; }
+  if (timersBefore56 === undefined) { delete V.hypnosisTimers; } else { V.hypnosisTimers = timersBefore56; }
+
+  if (moneyBefore56 === undefined) { delete V.money; } else { V.money = moneyBefore56; }
+  if (sprayBefore56.spray === undefined) { delete V.spray; } else { V.spray = sprayBefore56.spray; }
+  if (sprayBefore56.spraymax === undefined) { delete V.spraymax; } else { V.spraymax = sprayBefore56.spraymax; }
+  if (sprayBefore56.infinitespray === undefined) { delete V.infinitespray; } else { V.infinitespray = sprayBefore56.infinitespray; }
 
   global.window = origWin56;
   global.Time = origTime56;
@@ -5797,7 +6017,7 @@ try {
     "59.47 yanling op 中文（purge_cross）, " + api59.undoItemName("yanling:purge_cross", {}));
   assert(api59.undoItemName("weird:unknown_key", {}) === "unknown_key", "59.48 未知命名空间兜底原键体（不返回空）");
   assert(api59.undoItemName("", {}) === "", "59.49 空键不抛错");
-  const dw59 = api59.undoItemName("cheat:deadwood-reblooms:stage_set:r_shop_stage", { path: "RobinExpansion.shop_stage" });
+  const dw59 = api59.undoItemName("cheat:deadwood-reblooms:stage_set:r_shop_stage", { path: "Romance.robin.shop_stage" });
   assert(dw59.indexOf("店铺开办阶段") !== -1, "59.50 适配器 entry 反查行名（枯木 r_shop_stage）, " + dw59);
 
   // 收尾

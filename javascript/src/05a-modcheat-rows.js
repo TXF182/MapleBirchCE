@@ -338,6 +338,7 @@
 					var lb = row.querySelector('input[type="checkbox"]');
 					var arr = Array.isArray(cheatReadSafe(modId, it.varPath)) ? cheatReadSafe(modId, it.varPath) : [];
 					if (lb) { lb.checked = arr.indexOf(opt) !== -1; }
+					refreshCheatListBadge(cheatListBlockFromNode(row), it, modId);
 				} else if (it) {
 					var inp = row.querySelector("input");
 					var cur = cheatReadSafe(modId, it.varPath);

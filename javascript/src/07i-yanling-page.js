@@ -39,14 +39,14 @@
 			var gD = mceNewGroup(pane, "D · 剧情与系统", "艾弗里办公室补开 / 作弊模式（无副作用）", true);
 			/* v2.1.17 原帖 52 条补丁：独立 E 组 + 4 个页内选项卡（同类型合并），不挤进 A~D 的开关语义。
 			   v2.2.x 排版：A~E 五组默认收起（点组头展开），长页只留 5 行组头，点开再看区块。 */
-			var gE = mceNewGroup(pane, "E · 言灵补丁（原帖 52 条）", "52 条 · 4 类选项卡", true);
+			var gE = mceNewGroup(pane, "E · 言灵补丁（原帖 52 条 + 补遗 3 条）", "55 条 · 4 类选项卡", true);
 
 			mbCEYanlingRenderGroupA(gA, ctx);
 			mbCEYanlingRenderGroupB(gB, ctx);
 			mbCEYanlingRenderGroupC(gC, ctx);
 			mbCEYanlingRenderGroupD(gD, ctx);
 
-			/* E 组：52 条补丁（数据见 07i-yanling-quick-data.js，执行与回退见 07i-yanling-quick.js） */
+			/* E 组：55 条补丁（数据见 07i-yanling-quick-data.js，执行与回退见 07i-yanling-quick.js） */
 			renderYanlingQuick(gE);
 
 			mbCEYanlingRenderInfo(pane, ctx);

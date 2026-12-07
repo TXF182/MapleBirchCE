@@ -221,6 +221,10 @@
 				return { ok: false, message: "目标变量路径无效（" + path + "）" };
 			}
 			var cur = r.parent[r.leaf];
+			/* 列表型只接受数组/缺省；旧档字段被写成字符串或对象时拒绝，避免一次勾选把坏档静默覆盖成数组。 */
+			if (cur !== undefined && !Array.isArray(cur)) {
+				return { ok: false, message: "目标变量不是数组（" + path + "），拒绝覆盖；请先修复存档字段类型" };
+			}
 			var arr = Array.isArray(cur) ? cur.slice() : [];
 			var idx = arr.indexOf(value);
 			if (on && idx === -1) { arr.push(value); }
@@ -234,14 +238,51 @@
 			}
 			var prev = V.mbCE_wrote && V.mbCE_wrote["cheat:" + modId + ":" + itemKey];
 			if (prev && "before" in prev) { before = prev.before; }
+			/* v2.4.3：整表回退的基线必须钉在「该表第一次面板写入前」，不能跟着逐项 before 漂移。
+			   首次写记录当前数组；后续逐项写继承首条 listBase。旧留痕无该字段时退化为当前值，
+			   优先保证「不复活已单项撤销项」，而不是硬猜更早的快照。 */
+			var listBase = Array.isArray(cur) ? cur.slice() : undefined;
+			var listPrefix = "cheat:" + modId + ":" + String(itemKey).replace(/:[^:]*$/, ":");
+			var traceKeys = V.mbCE_wrote ? Object.keys(V.mbCE_wrote) : [], ti;
+			for (ti = 0; ti < traceKeys.length; ti++) {
+				if (traceKeys[ti].indexOf(listPrefix) !== 0) { continue; }
+				var tr = V.mbCE_wrote[traceKeys[ti]];
+				if (tr && tr.type === "cheat" && tr.path === path && Object.prototype.hasOwnProperty.call(tr, "listBase")) {
+					listBase = Array.isArray(tr.listBase) ? tr.listBase.slice() : undefined;
+					break;
+				}
+			}
 			r.parent[r.leaf] = arr;
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
-			V.mbCE_wrote["cheat:" + modId + ":" + itemKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: arr.slice(), t: Date.now() };
+			V.mbCE_wrote["cheat:" + modId + ":" + itemKey] = { type: "cheat", modId: modId, op: op, path: path, before: before, after: arr.slice(), listValue: value, listBase: listBase, t: Date.now() };
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 			return { ok: true, message: "已更新 " + path + (on ? " ＋ " : " － ") + value, after: arr.slice() };
 		} catch (e) {
 			return { ok: false, message: "操作异常：" + mbCEErr(e) };
 		}
+	}
+	function cheatSafeDelete(obj, key) {
+		try { delete obj[key]; } catch (e) { obj[key] = undefined; }
+	}
+	/* v2.4.2：列表逐项回退只还原这一个值。旧实现直接写回整表 before——
+	   先加 Robin 再加 Kylar 后回退 Robin，会把 Kylar 一起抹掉（MLI 的 $loveInterestList 是多人共享数组）。
+	   这里保持其他项与当前顺序，只补回/移除目标值；整表还原走 undoCheatModList。
+	   单独成函数，避免 undoCheatModValue 的分支数越过复杂度棘轮。 */
+	function undoCheatListValue(rec, r, V, key) {
+		var curArr = Array.isArray(r.parent[r.leaf]) ? r.parent[r.leaf].slice() : [];
+		var beforeArr = Array.isArray(rec.before) ? rec.before : [];
+		var hadValue = beforeArr.indexOf(rec.listValue) !== -1;
+		var curAt = curArr.indexOf(rec.listValue);
+		if (!hadValue && curAt !== -1) {
+			curArr.splice(curAt, 1);
+		} else if (hadValue && curAt === -1) {
+			var wantAt = beforeArr.indexOf(rec.listValue);
+			curArr.splice(Math.max(0, Math.min(wantAt, curArr.length)), 0, rec.listValue);
+		}
+		if (rec.before === undefined && curArr.length === 0) { cheatSafeDelete(r.parent, r.leaf); }
+		else { r.parent[r.leaf] = curArr; }
+		cheatSafeDelete(V.mbCE_wrote, key);
+		return { ok: true, message: "已回退单项（保留列表其他项）" };
 	}
 	/* 回退：还原 before（首次面板写入前状态）；无痕迹 / 结构已变化 → 拒绝。
 	   v2.2.2：连同 sync 快照逆序还原联动键（后写的先撤），无法解析的跳过并点名；旧留痕无 sync 时行为不变。 */
@@ -266,6 +307,8 @@
 					if (s.had) { sr.parent[sr.leaf] = s.before; } else { try { delete sr.parent[sr.leaf]; } catch (e) { sr.parent[sr.leaf] = undefined; } }
 				}
 			}
+			/* v2.4.2：列表型逐项回退只还原这一个值，保留列表其他项；整表还原走 undoCheatModList。 */
+			if (rec.listValue !== undefined) { return undoCheatListValue(rec, r, V, key); }
 			if (rec.before === undefined) {
 				try { delete r.parent[r.leaf]; } catch (e) { r.parent[r.leaf] = undefined; }
 			} else {
@@ -277,5 +320,48 @@
 			return { ok: true, message: msg };
 		} catch (e) {
 			return { ok: false, message: "回退异常：" + mbCEErr(e) };
+		}
+	}
+	/* 取同一列表全部逐项留痕里最早的一条；返回 keys 供整表回退后一次清理。 */
+	function earliestCheatTrace(V, prefix) {
+		var keys = Object.keys(V.mbCE_wrote).filter(function (k) { return k.indexOf(prefix) === 0; });
+		if (!keys.length) { return null; }
+		var first = V.mbCE_wrote[keys[0]];
+		for (var i = 1; i < keys.length; i++) {
+			var rec = V.mbCE_wrote[keys[i]];
+			if (rec && typeof rec.t === "number" && (!first || typeof first.t !== "number" || rec.t < first.t)) { first = rec; }
+		}
+		return first ? { rec: first, keys: keys } : null;
+	}
+	/* 还原一条留痕的 before；数组做浅拷贝，避免面板内后续修改反向污染留痕。 */
+	function restoreCheatBefore(rec, r) {
+		if (rec.before === undefined) { cheatSafeDelete(r.parent, r.leaf); return; }
+		r.parent[r.leaf] = Array.isArray(rec.before) ? rec.before.slice() : rec.before;
+	}
+	/* 整表回退优先用 listBase（首次写入前基线）；旧留痕没有该字段时退回 before。 */
+	function restoreCheatListBase(rec, r) {
+		if (!Object.prototype.hasOwnProperty.call(rec, "listBase")) { restoreCheatBefore(rec, r); return; }
+		if (rec.listBase === undefined) { cheatSafeDelete(r.parent, r.leaf); return; }
+		r.parent[r.leaf] = Array.isArray(rec.listBase) ? rec.listBase.slice() : rec.listBase;
+	}
+	/* 整表回退（v2.4.2；v2.4.3 改用 listBase 基线）：列表块「回退本列表」专用。
+	   找到该列表全部逐项留痕，用首条记录的 listBase（该表第一次面板写入前状态）还原，
+	   再清掉全部逐项留痕；不再取「最早剩余 before」，避免先单项撤销一项后整表把该项复活。 */
+	function undoCheatModList(modId, key) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, message: "存档变量不可用" }; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { return { ok: false, message: "无面板写入痕迹" }; }
+			var found = earliestCheatTrace(V, "cheat:" + modId + ":value_set:" + key + ":");
+			if (!found) { return { ok: false, message: "该列表没有面板写入痕迹（或已回退）" }; }
+			var firstRec = found.rec;
+			if (!firstRec || firstRec.type !== "cheat") { return { ok: false, message: "该列表无有效面板留痕" }; }
+			var r = cheatResolvePath(firstRec.path);
+			if (r.ok !== true) { return { ok: false, message: "目标变量结构已变化，拒绝回退（" + firstRec.path + "）" }; }
+			restoreCheatListBase(firstRec, r);
+			found.keys.forEach(function (k) { cheatSafeDelete(V.mbCE_wrote, k); });
+			return { ok: true, message: "已回退「" + key + "」整表（清除 " + found.keys.length + " 条逐项留痕）" };
+		} catch (e) {
+			return { ok: false, message: "整表回退异常：" + mbCEErr(e) };
 		}
 	}

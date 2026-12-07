@@ -174,7 +174,7 @@
 				renderModCheatDetail: renderModCheatDetail,
 				applyCheatModValue: applyCheatModValue,
 				cheatReadSafe: cheatReadSafe,
-				undoCheatModValue: undoCheatModValue,
+				undoCheatModValue: undoCheatModValue, undoCheatModList: undoCheatModList,
 				skipCheatTask: skipCheatTask,
 				completeCheatTask: completeCheatTask,
 				setCheatStage: setCheatStage,

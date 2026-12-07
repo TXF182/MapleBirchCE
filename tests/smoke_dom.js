@@ -267,6 +267,34 @@ assert(abFirst.indexOf("写入路径：") !== -1 && abFirst.indexOf("类型：")
 const detailTxt2 = document.querySelector('[data-pane="mods"]').textContent;
 assert(detailTxt2.indexOf("说明：") !== -1, "note 手写说明已渲染，实际 " + detailTxt2.slice(0, 300));
 
+/* ---------- 5b. MLI 恋人列表：归属成一个块 + 中文候选人 + 整表回退 ---------- */
+setup.foodPreference = { smoke: { name: "smoke", NPC: [] } };
+V.loveInterestList = ["Robin"];
+api.renderModCheatDetail("more_love_interests");
+[].slice.call(modsPane.querySelectorAll(".mce-collapse-head")).forEach(function (h) { try { h.click(); } catch (e) {} });
+const mliBlock = modsPane.querySelector('[data-mce-list-key="values:loveInterestList"]');
+assert(!!mliBlock, "5b.1 MLI 恋人列表渲染为单一归属块");
+const mliOpts = mliBlock ? mliBlock.querySelectorAll(".mce-list-opt") : [];
+assert(mliOpts.length === 12, "5b.2 MLI 候选人 12 项（含象牙怨灵），实际 " + mliOpts.length);
+assert(mliBlock && mliBlock.textContent.indexOf("罗宾") !== -1 && mliBlock.textContent.indexOf("象牙怨灵") !== -1, "5b.3 候选人中文名渲染，实际 " + (mliBlock ? mliBlock.textContent.slice(0, 160) : ""));
+assert(mliBlock && mliBlock.textContent.indexOf("雷米（雷米恋爱）") !== -1, "5b.4 雷米标注来源模组");
+const mliUndoBtns = mliBlock ? [].slice.call(mliBlock.querySelectorAll("button")).filter(function (b) { return b.textContent === "回退本列表"; }) : [];
+assert(mliUndoBtns.length === 1, "5b.5 列表只有一个整表回退按钮，不再逐项铺回退，实际 " + mliUndoBtns.length);
+assert(mliBlock && [].slice.call(mliBlock.querySelectorAll("button")).filter(function (b) { return b.textContent === "回退"; }).length === 0, "5b.5b 列表块不再有逐项回退按钮");
+const mliKylar = mliBlock ? mliBlock.querySelector('[data-mce-key="values:loveInterestList:Kylar"] input[type="checkbox"]') : null;
+assert(!!mliKylar, "5b.6 Kylar 选项可定位");
+if (mliKylar) {
+  mliKylar.checked = true;
+  mliKylar.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert(V.loveInterestList.indexOf("Kylar") !== -1, "5b.7 勾选写入 Kylar，实际 " + JSON.stringify(V.loveInterestList));
+  const mliBadge = mliBlock.querySelector(".mce-list-badge");
+  assert(mliBadge && mliBadge.textContent.indexOf("2 / 12") !== -1, "5b.7b 勾选后计数同步，实际 " + (mliBadge ? mliBadge.textContent : ""));
+}
+if (mliUndoBtns[0]) { mliUndoBtns[0].click(); }
+assert(V.loveInterestList.join() === "Robin", "5b.8 整表回退恢复勾选前状态，实际 " + JSON.stringify(V.loveInterestList));
+delete setup.foodPreference; delete V.loveInterestList;
+api.renderModCheats();
+
 /* ---------- 6. 属性面板快捷编辑（quickWrite 顶层键） ---------- */
 const r = api.quickWrite("purity", "15");
 assert(!!r && V.purity === 15, "quickWrite 改纯洁 purity=15，实际 " + V.purity);
@@ -707,6 +735,10 @@ assert(ylPane.textContent.indexOf("无视着装性别") !== -1 && ylPane.textCon
 /* v2.0.2 言灵扩容：4 新增区块渲染 + 玩家路径真实点击读回 */
 assert(ylPane.textContent.indexOf("身体与衣物") !== -1 && ylPane.textContent.indexOf("数值快补") !== -1 && ylPane.textContent.indexOf("天气") !== -1 && ylPane.textContent.indexOf("角色放逐") !== -1,
   "言灵页含扩容 4 区块（身体与衣物 / 数值快补 / 天气 / 角色放逐）");
+const ylBuildSel = ylPane.querySelector("select");
+const ylBuildOpts = ylBuildSel ? [].slice.call(ylBuildSel.options).map(function (o) { return o.value; }) : [];
+assert(ylBuildOpts.join(",") === "wolf,cat,cow,bird,fox,angel,demon",
+  "玩家转化 build 只保留原版 7 项，实际 " + JSON.stringify(ylBuildOpts));
 V.upperwet = 12; V.lowerwet = 8; V.underupperwet = 5; V.underlowerwet = 3;
 const ylDry = [].slice.call(ylPane.querySelectorAll("button")).filter(function (b) { return b.textContent === "一键烘干衣服"; });
 assert(ylDry.length === 1, "「一键烘干衣服」按钮存在");
@@ -799,7 +831,7 @@ assert(ylS1.groups === 5 && ylS1.blocks === 15, "言灵页 5 个分组（A~D 原
 const ylQuickPane = document.querySelector('[data-pane="yanling"]');
 const ylTopGroups = [].slice.call(ylQuickPane.children).filter(function (g) { return g.classList.contains("mce-group"); });
 assert(ylTopGroups.length === 5 && ylTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length === 5, "言灵页 5 个分组默认收起（点组头展开），实际收起 " + ylTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length + " / " + ylTopGroups.length);
-assert(ylQuickPane.textContent.includes("言灵补丁（原帖 52 条）"), "言灵页含 E 组「言灵补丁（原帖 52 条）」");
+assert(ylQuickPane.textContent.includes("言灵补丁（原帖 52 条 + 补遗 3 条）"), "言灵页含 E 组「言灵补丁（原帖 52 条 + 补遗 3 条）」");
 assert(ylQuickPane.querySelectorAll(".mce-subtabs .mce-btn").length === 4, "言灵补丁 4 个页内选项卡（贞洁统计 / 身体状态 / 名声 / 角色时间），实际 " + ylQuickPane.querySelectorAll(".mce-subtabs .mce-btn").length);
 assert(ylQuickPane.querySelectorAll(".mce-subtabs").length === 1, "页内选项卡容器唯一（外层 .mce-tabs 不被复用）");
 assert(ylQuickPane.textContent.includes("格威岚 · 森林商店") && ylQuickPane.textContent.includes("解除今日讲故事限制"), "言灵页含合并后的「格威岚 · 森林商店」大块 + 讲故事按钮（原 ⑬/⑭项圈/⑮ 三块收拢）");
@@ -835,7 +867,7 @@ assert(JSON.stringify(ylFp.groups) === JSON.stringify([
   "B · 身体与数值|衣物湿度与耐久 / 体液与精神 / 快补数值 / 天气",
   "C · 角色状态|放逐 / 监狱 / 格威岚 / 绝望轮回",
   "D · 剧情与系统|艾弗里办公室补开 / 作弊模式（无副作用）",
-  "E · 言灵补丁（原帖 52 条）|52 条 · 4 类选项卡"
+  "E · 言灵补丁（原帖 52 条 + 补遗 3 条）|55 条 · 4 类选项卡"
 ]), "言灵页分组标题+副标指纹与拆分前一致，实际 " + JSON.stringify(ylFp.groups));
 assert(JSON.stringify(ylFp.secs) === JSON.stringify([
   "①|无视着装性别", "②|异装癖压制", "③|负面名声清零", "⑩|枝叶变装",
@@ -843,7 +875,7 @@ assert(JSON.stringify(ylFp.secs) === JSON.stringify([
   "⑧|角色放逐", "⑨|监狱庇护", "⑬|格威岚 · 森林商店", "⑭|绝望轮回 · 结局与成就",
   "⑪|艾弗里办公室（补）", "⑫|作弊模式", "|"
 ]), "言灵页业务区块编号+标题指纹与拆分前一致，实际 " + JSON.stringify(ylFp.secs));
-assert(ylFp.btnCount === 82 && ylFp.btnHash === "9fff5bb5d720", "言灵页按钮数+文案哈希与拆分前一致（v2.2.7 改两条文案；v2.3.3 天气 4 档→7 档 +3 钮），实际 " + ylFp.btnCount + " / " + ylFp.btnHash);
+assert(ylFp.btnCount === 94 && ylFp.btnHash === "a99443c7216c", "言灵页按钮数+文案哈希与拆分前一致（v2.2.7 改两条文案；v2.3.3 天气 4 档→7 档 +3 钮；2026-12-07 ⑥ 补 4 个原帖按钮 +4；二轮补招财/喷雾 +4；三轮补喷雾补满/催眠特质/神殿誓言 +3；四轮补连续高潮/孤儿院希望/叛逆 +3）, 实际 " + ylFp.btnCount + " / " + ylFp.btnHash);
 V.mbCE_yanling = { noCross: true, noTrait: false };
 ylApi.yanlingInstall();
 const ylHookRef = window.isCrossdressing;
