@@ -20,11 +20,12 @@
 			if (!Vp) { return { ok: false, message: "存档变量不可用" }; }
 			var parts = String(path || "").split(".");
 			if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
+			var label = placeStageLabelSafe(path);
 			var cur = Vp, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
 					if (parts[i] === "town_projects") { cur[parts[i]] = {}; }
-					else { return { ok: false, message: "宿主不存在（" + parts.slice(0, i + 1).join(".") + "），请先推进剧情或检查版本" }; }
+					else { return { ok: false, message: "宿主不存在（" + label + "），请先推进剧情或检查版本" }; }
 				}
 				cur = cur[parts[i]];
 			}
@@ -42,19 +43,20 @@
 			if (!replay && typeof mbCEPreviewGate === "function" &&
 				mbCEPreviewGate(path, cur[leaf], final,
 					function () { return placeStageWrite(path, target, min, max, true); })) {
-				return { ok: false, pending: true, message: "待确认写入：" + path };
+				return { ok: false, pending: true, message: "待确认写入：" + label };
 			}
 			cur[leaf] = final;
 			if (!Vp.mbCE_wrote || typeof Vp.mbCE_wrote !== "object") { Vp.mbCE_wrote = {}; }
 			Vp.mbCE_wrote["place:" + path] = { type: "place", path: path, before: before, after: final, t: Date.now() };
 			mbCEWroteTrim(Vp);
-			return { ok: true, message: "已写入 " + path + " = " + final, before: before, after: final };
+			return { ok: true, message: "已写入 " + label + " = " + final, before: before, after: final };
 		} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
 	}
 	/* 地点阶段回退：还原首次写入前状态（before 为 undefined → 删除字段） */
 	function placeStageUndo(path) {
 		try {
 			var Vp = getV();
+			var label = placeStageLabelSafe(path);
 			if (!Vp || !Vp.mbCE_wrote || !Vp.mbCE_wrote["place:" + path]) { return { ok: false, message: "无该写入留痕（不可回退）" }; }
 			var rec = Vp.mbCE_wrote["place:" + path];
 			var parts = String(path || "").split(".");
@@ -67,7 +69,7 @@
 			if (rec.before === undefined) { delete cur[leaf]; }
 			else { cur[leaf] = rec.before; }
 			delete Vp.mbCE_wrote["place:" + path];
-			return { ok: true, message: "已回退 " + path + " 到写入前状态" };
+			return { ok: true, message: "已回退 " + label + " 到写入前状态" };
 		} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
 	}
 

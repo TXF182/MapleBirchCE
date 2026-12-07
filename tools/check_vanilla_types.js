@@ -4,7 +4,7 @@
    SugarCube 的 `is` 等价 `===`，面板写数字 → 两个 is 判定全部落空、`!$prison.protection` 又因数字为真值而不成立，
    表现为「面板显示写入成功、游戏侧静默半失效」。这类错配 audit / resolve_missing / check_key_types 都抓不到：
    前两个只查键在不在，第三个只扫模组源码里的 0/1 布尔形态。
-   本工具补这一维：把「场景 → 地点」页 PLACE_GROUPS 的数字档位声明，逐条拿到原版 HTML 里比对赋值形态。
+   本工具补这一维：把「场景 → 地点」页 PLACE_STAGE_GROUPS 的数字档位声明，逐条拿到原版 HTML 里比对赋值形态。
 
    判据（只认显式证据，宁缺勿滥）：
      · 锚定字符串赋值：`<<set $<path> to "…">>`（含 += 之外的直写）
@@ -22,7 +22,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SRC = path.join(__dirname, "..", "javascript", "src", "07d-places.js");
+const SRC = path.join(__dirname, "..", "javascript", "src", "07d-places-stage.js");
 const DEFAULT_PROJECT = "C:\\Users\\27352\\Doubao\\chats\\2026-10-19\\new-chat\\DoL-Project";
 
 function resolveHtml(argv) {
@@ -72,7 +72,7 @@ function main() {
 	const raw = fs.readFileSync(html, "utf8");
 	const lines = raw.split("\n");
 	console.log("原版：" + html + "（" + lines.length + " 行）");
-	console.log("声明：" + decls.length + " 条数字档位（07d-places.js PLACE_GROUPS）\n");
+	console.log("声明：" + decls.length + " 条数字档位（07d-places-stage.js PLACE_STAGE_GROUPS）\n");
 
 	const conflicts = [];
 	const noEvidence = [];

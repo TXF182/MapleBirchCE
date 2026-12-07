@@ -101,7 +101,7 @@
 	}
 	function mbCEPreviewFmt(v) {
 		if (v === undefined) { return "未初始化（确认后创建）"; }
-		if (v === null) { return "null"; }
+		if (v === null) { return "空值"; }
 		try {
 			var s = JSON.stringify(v);
 			if (s === undefined) { return String(v); }
@@ -110,6 +110,12 @@
 	}
 	/* 中文名：复用 07f-lock 的三级回落（快速面板索引 label → zhKey(path) → zhKey(leaf) → path 原文） */
 	function mbCEPreviewLabel(path) {
+		try {
+			if (typeof placeStageLabel === "function") {
+				var stageLabel = placeStageLabel(path);
+				if (stageLabel) { return stageLabel; }
+			}
+		} catch (e) {}
 		try {
 			if (typeof mbCELockLabel === "function") { return mbCELockLabel(path); }
 		} catch (e) {}

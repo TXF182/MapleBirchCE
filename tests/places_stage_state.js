@@ -78,6 +78,16 @@ assert(V.ghost.child === undefined, "拒绝时不臆造中间宿主");
 V.town_projects = undefined;
 api.placeStageWrite("town_projects.road", 4, 0, 5);
 assert(V.town_projects && V.town_projects.road === 4, "town_projects 顶层缺失 → 自动建壳后写入");
+const wLabel = api.placeStageWrite("town_projects.road", 3, 0, 5);
+assert(wLabel.ok === true && wLabel.message.indexOf("市政改造") !== -1 && wLabel.message.indexOf("道路") !== -1 &&
+  wLabel.message.indexOf("town_projects") === -1, "写入状态显示中文项名，不露路径：" + wLabel.message);
+const uLabel = api.placeStageUndo("town_projects.road");
+assert(uLabel.ok === true && uLabel.message.indexOf("市政改造") !== -1 && uLabel.message.indexOf("town_projects") === -1,
+  "回退状态显示中文项名，不露路径：" + uLabel.message);
+delete V.farm;
+const wFarmMissing = api.placeStageWrite("farm.wall", 1, 0, 4);
+assert(wFarmMissing.ok === false && wFarmMissing.message.indexOf("农场") !== -1 && wFarmMissing.message.indexOf("farm") === -1,
+  "农场宿主缺失提示用中文项名，不露 farm 键：" + wFarmMissing.message);
 V.mbCE_wrote = "broken";
 V.town_projects = { ok: { v: 1 } };
 api.placeStageWrite("town_projects.ok.v", 2, 0, 5);
@@ -107,6 +117,65 @@ section("4 renderPlaces 阶段区按钮");
 const groups = api.PLACE_STAGE_GROUPS;
 assert(Array.isArray(groups) && groups.length > 0, "阶段分组表已导出（" + groups.length + " 组）");
 const firstItem = groups[0].items[0];
+
+/* ================= 4a. 阶段表完整性（v2.4.5 审计补录） ================= */
+section("4a 阶段表完整性与上限");
+function groupByName(prefix) {
+  return groups.filter(function (g) { return g.name.indexOf(prefix) === 0; })[0] || null;
+}
+function itemByPath(p) {
+  for (let gi = 0; gi < groups.length; gi++) {
+    for (let ii = 0; ii < groups[gi].items.length; ii++) {
+      if (groups[gi].items[ii].path === p) { return groups[gi].items[ii]; }
+    }
+  }
+  return null;
+}
+const farmGroup = groupByName("农场");
+assert(!!farmGroup, "农场分组存在");
+const farmExpected = {
+  "farm.wall": 4, "farm.tower": 2, "farm.woodland": 3, "farm.kennel": 1, "farm.barn": 2,
+  "farm.stable": 1, "farm.coop": 2, "farm.irrigation": 9, "farm.parasitebarn": 2
+};
+Object.keys(farmExpected).forEach(function (p) {
+  const it = farmGroup && farmGroup.items.filter(function (x) { return x.path === p; })[0];
+  assert(!!it && it.max === farmExpected[p], "农场含 " + p + " 0-" + farmExpected[p]);
+});
+assert(!!farmGroup && farmGroup.items.length === 10, "农场组 10 项（阶段 + 9 设施），实得 " + (farmGroup && farmGroup.items.length));
+assert(!!farmGroup && !farmGroup.items.some(function (i) { return i.path === "farm_phase"; }), "farm_phase 临时变量已移出农场组");
+const semenItem = itemByPath("livestock.semen");
+assert(!!semenItem && semenItem.max >= 3500, "产精量上限覆盖 3500 成就阈值，实得 " + (semenItem && semenItem.max));
+assert(!!itemByPath("livestock.dig.fence") && itemByPath("livestock.dig.fence").max === 25, "牧场含栅栏隧道 0-25");
+assert(!!itemByPath("livestock.dig.barn") && itemByPath("livestock.dig.barn").max === 25, "牧场含谷仓隧道 0-25");
+assert(!!itemByPath("livestock.horse.reputation") && itemByPath("livestock.horse.reputation").max === 2, "牧场含马匹声誉 0-2");
+assert(!!itemByPath("prison.attention") && itemByPath("prison.attention").max === 100, "监狱含关注热度 0-100");
+assert(!!itemByPath("prison.scarred") && itemByPath("prison.scarred").max === 100, "监狱含疤痕声望 0-100");
+assert(!!itemByPath("temple_garden") && itemByPath("temple_garden").max === 100, "机构含神殿花园 0-100");
+assert(!!itemByPath("temple_quarters") && itemByPath("temple_quarters").max === 100, "机构含神殿宿舍 0-100");
+assert(!!itemByPath("asylumstatus") && itemByPath("asylumstatus").max === 100, "机构含精神病院状态 0-100");
+assert(!!itemByPath("asylum_tunnels") && itemByPath("asylum_tunnels").max === 6, "机构含精神病院隧道 1-6");
+assert(!!itemByPath("loft_upgrade") && itemByPath("loft_upgrade").max === 6, "阁楼升级上限按原版 6 处 +1 收为 6");
+const sciItem = itemByPath("scienceprogression");
+assert(!!sciItem && sciItem.name.indexOf("科学课") !== -1 && sciItem.note.indexOf("科学展") !== -1, "scienceprogression 标为科学课暴露，不冒用科学展项目名");
+const farmLabel = api.mbCEUndoItemName("place:farm.wall", {});
+assert(farmLabel.indexOf("农场") !== -1 && farmLabel.indexOf("围墙") !== -1, "新增农场路径回退标签走同源表，实得 " + farmLabel);
+/* 玩家可见文案不得出现英文键名：分组名/说明 + 项名/说明；path/key 是内部字段，不参与本断言 */
+const latinVisible = [];
+groups.forEach(function (g) {
+  [g.name, g.note].forEach(function (s) { if (/[A-Za-z]/.test(String(s || ""))) { latinVisible.push(String(s)); } });
+  g.items.forEach(function (it) {
+    [it.name, it.note].forEach(function (s) { if (/[A-Za-z]/.test(String(s || ""))) { latinVisible.push(String(s)); } });
+  });
+});
+assert(latinVisible.length === 0, "阶段表可见文案无英文/键名，命中 " + latinVisible.length + " 条：" + latinVisible.slice(0, 3).join(" | "));
+V.farm = { wall: 0, tower: 0 };
+V.mbCE_wrote = {};
+const fw = api.placeStageWrite("farm.wall", 4, 0, 4);
+assert(fw.ok === true && V.farm.wall === 4, "农场围墙新路径可写，实得 " + (V.farm && V.farm.wall));
+V.livestock = { semen: 0 };
+const sw = api.placeStageWrite("livestock.semen", 3500, 0, 9999);
+assert(sw.ok === true && V.livestock.semen === 3500, "产精量 3500 新上限可写，实得 " + (V.livestock && V.livestock.semen));
+delete V.farm; delete V.livestock; V.mbCE_wrote = {};
 console.log("INFO: 首项 " + firstItem.key + " path=" + firstItem.path + " max=" + firstItem.max);
 /* 按真实 path 建宿主（中间层按需补对象） */
 function ensurePath(p, val) {
@@ -156,6 +225,16 @@ api.renderPlaces();
 const rowFull = document.querySelector(rowSel);
 rowFull.querySelector('[data-op="inc"]').click();
 assert(api.placeStageRead(firstItem.path) === firstItem.max, "+1 在满档时钳制在上限（不点出不存在档位）");
+/* 新增农场设施行：真实按钮路径（宿主 $farm 存在时） */
+V.farm = { wall: 0 };
+api.renderPlaces();
+const farmRow = document.querySelector('#mce-root [data-pane="places"] [data-stagekey="farm_wall"]');
+assert(!!farmRow, "农场围墙行按 data-stagekey 建出");
+if (farmRow) {
+  farmRow.querySelector('[data-op="max"]').click();
+  assert(V.farm.wall === 4, "农场围墙「拉满」写 4，实得 " + V.farm.wall);
+}
+delete V.farm; V.mbCE_wrote = {};
 
 /* ================= 5. 直达跳转的拒绝路径 ================= */
 section("5 teleportTo 拒绝路径");

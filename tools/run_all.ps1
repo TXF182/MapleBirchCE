@@ -93,7 +93,7 @@ if (Test-Path -LiteralPath "tools\_modcache\STATE.json") {
   Write-Host "    WARN: tools\_modcache\STATE.json 缺失（未下载对照源码），类型形态核查跳过" -ForegroundColor Yellow
 }
 
-Write-Host "[9/13] 原版数字档位形态（07d-places PLACE_GROUPS 声明 vs 0.5.12.13 赋值形态；原版 HTML 缺失时 SKIP）"
+Write-Host "[9/13] 原版数字档位形态（07d-places-stage PLACE_STAGE_GROUPS 声明 vs 0.5.12.13 赋值形态；原版 HTML 缺失时 SKIP）"
 node tools/check_vanilla_types.js
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL: check_vanilla_types（声明数字档位但原版是字符串枚举 → 面板写入会静默半失效，见工具输出）" -ForegroundColor Red; exit 1 }
 

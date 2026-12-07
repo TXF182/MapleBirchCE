@@ -3,7 +3,7 @@
    maint:temple_quarters / yanling:purge_cross …），玩家看不懂。本段只做展示层翻译，不改键本身、
    不改回退逻辑（回退仍按原始 key 精确分发）。解析顺序：专用词表 → 注册表（适配器 entry / 地点分组 /
    世界入口分组 / 汉化键表 ZH_KEYS）→ 兜底（原键去命名空间 + 中文动作前缀）。
-   词表与数据源同源：适配器 entry 的 name 字段、07d 的 PLACE_STAGE_GROUPS.item.name、
+   词表与数据源同源：适配器 entry 的 name 字段、07d-places-stage 的 PLACE_STAGE_GROUPS.item.name、
    PLACE_GROUPS.name、03d 的 ZH_KEYS（zhKey）。新增写入点若没中文名，兜底会退回原键，不会崩。 */
 
 	/* 写入动作（键前缀）→ 中文动作名；空串表示「路径本身就是项名」，不额外加前缀 */
@@ -275,7 +275,7 @@
 		var opName = MB_CE_UNDO_OPS[op];
 		return opName ? (opName + " · " + name) : name;
 	}
-	/* place:<path> → 「分组 · 项名」（07d PLACE_STAGE_GROUPS 同源） */
+	/* place:<path> → 「分组 · 项名」（07d-places-stage.js PLACE_STAGE_GROUPS 同源） */
 	function mbCEUndoPlaceName(rest) {
 		try {
 			if (typeof PLACE_STAGE_GROUPS === "object" && Array.isArray(PLACE_STAGE_GROUPS)) {

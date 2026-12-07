@@ -9778,54 +9778,8 @@ function teleportTo(name) {
 		if (typeof pane.scrollTop === "number") { pane.scrollTop = keepScroll; }
 	}
 
-	/* ---- 地点阶段任务数据表（max 来自 DoL 0.5.12.13 原版阈值实证扫描；town_projects 为嵌套宿主） ---- */
-	var PLACE_STAGE_GROUPS = [
-		{ name: "市政改造（市政府 town_projects）", note: "原版路过事件自动升级；此处可一键推进各项目阶段（0-5）", items: [
-			{ key: "road", name: "道路", path: "town_projects.road", max: 5, note: "市政道路工程（≥4 解锁森林深路/回城快速路）" },
-			{ key: "diving", name: "潜水考古", path: "town_projects.diving", max: 5, note: "潜水考古项目（≥3 关联博物馆项链，≥4 解锁 Winter 考古营地）" },
-			{ key: "thicket", name: "灌木丛", path: "town_projects.thicket", max: 5, note: "灌木丛清理工程（改变触手森林场景）" },
-			{ key: "bridge", name: "桥梁", path: "town_projects.bridge", max: 5, note: "桥梁工程（≥4 解锁穿桥去 Flats 公寓区）" },
-			{ key: "green", name: "绿地", path: "town_projects.green", max: 5, note: "绿地工程（≥4 解锁绿地社交场景）" }
-		]},
-		{ name: "农场（艾利克斯线）", note: "艾利克斯农场主线阶段系统", items: [
-			{ key: "farm_stage", name: "农场阶段", path: "farm_stage", max: 12, note: "艾利克斯农场主线阶段（≥7 满足恋人条件）" },
-			{ key: "farm_phase", name: "农场进程", path: "farm_phase", max: 1, note: "农场当季进程（0/1 二态）" }
-		]},
-		{ name: "城市与公寓", note: "公寓区/商店/阁楼/妓院地点阶段", items: [
-			{ key: "flats", name: "公寓区进度", path: "flats_progress", max: 2, note: "Flats 公寓区进度（与市政桥梁工程联动解锁）" },
-			{ key: "adultshop", name: "成人用品店", path: "adultshopprogress", max: 22, note: "成人用品店性玩具区解锁进度" },
-			{ key: "loft", name: "阁楼升级", path: "loft_upgrade", max: 7, note: "孤儿院阁楼房间升级计数（原版无硬性阈值，每次房间升级 +1）" },
-			{ key: "brothel", name: "妓院机械维修", path: "brothel_machine_repair", max: 4, note: "妓院地下机械维修进度" }
-		]},
-		{ name: "机构与学校", note: "修道院/精神病院/学校地点阶段", items: [
-			{ key: "temple_cloister", name: "修道院回廊", path: "temple_cloister_progress", max: 1, note: "修道院回廊进度（0/1 二态）" },
-			{ key: "temple_arcade", name: "修道院街机线", path: "temple_arcade_phase", max: 4, note: "修道院街机线阶段（0-4）" },
-			{ key: "asylum", name: "精神病院评估", path: "asylumassessmentprogress", max: 4, note: "精神病院评估进度（0-4）" },
-			{ key: "asylum_puzzle", name: "精神病院谜题", path: "asylumPuzzleProgress", max: 5, note: "精神病院谜题进度（0-5）" },
-			{ key: "science", name: "学校科学项目", path: "scienceprogression", max: 4, note: "学校科学项目进度（0-4）" },
-			{ key: "terrarium", name: "学校生态箱", path: "scienceterrariumprogression", max: 4, note: "学校生态箱进度（0-4）" },
-			{ key: "asylum_mirror", name: "精神病院镜像", path: "asylum_mirror", max: 5, note: "镜像线进度（0-5，原版 gte 5 判定触发深层镜像场景）" }
-		]},
-		/* v2.0.0.007 好友实测补录：监狱与雷米牧场的原版档位数（键名/取值形态均经 0.5.12.13 赋值实证） */
-		/* v2.0.3 修正：原 `prison.protection` 声明为数字 0-10 是错的——它是枚举字符串（657114 等 14 处 `set to "scarred"`、
-		   650845/651145/658072 用 `is "scarred"` / `is "tattooed"` 判定），本页写入通道强制 Number + clamp，
-		   会写出「两个 is 都不匹配、但 !protection 为假」的半失效态。故从本页移除，改由言灵页 ⑨「监狱庇护」按字符串直写；
-		   这里换成两个真正的数字键（均经 0.5.12.13 实证）：scarred_level 0-5（281352-281376 五档 + 657030 switch 判定）、
-		   tattooed 0-100（651161/651179/653267 按 gte 80 / gte 20 分档）。 */
-		{ name: "监狱（原版 Prison）", note: "狱中关注度 / 疤痕狱友等级 / 纹身狱友声望 / 当日劳动时数（$prison.* 对象键，宿主由原版初始化）", items: [
-			{ key: "prison_attention", name: "监狱关注度", path: "prison.attention_level", max: 3, note: "狱中关注度档位（实证 to 2/3；越高越容易被狱霸盯上）" },
-			{ key: "prison_scarred_level", name: "疤痕狱友等级", path: "prison.scarred_level", max: 5, note: "疤痕狱友线推进档位 0-5（657030 switch 判定；3 档「Molestation」、4 档为高危档）" },
-			{ key: "prison_tattooed", name: "纹身狱友声望", path: "prison.tattooed", max: 100, note: "纹身狱友声望 0-100（≥20 进中档文案、≥80 进高档；651161/651179/653267 实证）" },
-			{ key: "prison_hours", name: "监狱劳动时数", path: "prison.hours_worked", max: 12, note: "当日已劳动时数（原版按 Time.hour-7 计，0-12）" }
-		]},
-		{ name: "雷米牧场（原版 Livestock）", note: "牲口线服从度 / 产奶量 / 产精量 / 自尊（$livestock.* 对象键）", items: [
-			{ key: "lv_obey", name: "服从度", path: "livestock.obey", max: 100, note: "牲口服从度（默认 50；越高越顺从，反抗选项减少）" },
-			{ key: "lv_milk", name: "产奶量", path: "livestock.milk", max: 1000, note: "累计产奶量（number，挤奶事件累加）" },
-			{ key: "lv_semen", name: "产精量", path: "livestock.semen", max: 1000, note: "累计产精量（number，同步挤取事件累加）" },
-			{ key: "lv_pride", name: "自尊残留", path: "livestock.pride", max: 1, note: "0/1 二态（1=仍有自尊，会反抗）" }
-		]}
-	];
-	/* 地点阶段读取（safe：任何层级缺失 → 0） */
+	/* 地点阶段任务数据表已迁至 07d-places-stage.js：本段结构门禁上限 400 行；表与渲染同段维护，
+	   避免 400 行边缘再塞字段触发 S1。 */
 /* 职责：地点页阶段读写 —— placeStageRead / placeStageWrite / placeStageUndo，阶段区与直达区渲染 */
 	function placeStageRead(path) {
 		try {
@@ -9848,11 +9802,12 @@ function teleportTo(name) {
 			if (!Vp) { return { ok: false, message: "存档变量不可用" }; }
 			var parts = String(path || "").split(".");
 			if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
+			var label = placeStageLabelSafe(path);
 			var cur = Vp, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
 					if (parts[i] === "town_projects") { cur[parts[i]] = {}; }
-					else { return { ok: false, message: "宿主不存在（" + parts.slice(0, i + 1).join(".") + "），请先推进剧情或检查版本" }; }
+					else { return { ok: false, message: "宿主不存在（" + label + "），请先推进剧情或检查版本" }; }
 				}
 				cur = cur[parts[i]];
 			}
@@ -9870,19 +9825,20 @@ function teleportTo(name) {
 			if (!replay && typeof mbCEPreviewGate === "function" &&
 				mbCEPreviewGate(path, cur[leaf], final,
 					function () { return placeStageWrite(path, target, min, max, true); })) {
-				return { ok: false, pending: true, message: "待确认写入：" + path };
+				return { ok: false, pending: true, message: "待确认写入：" + label };
 			}
 			cur[leaf] = final;
 			if (!Vp.mbCE_wrote || typeof Vp.mbCE_wrote !== "object") { Vp.mbCE_wrote = {}; }
 			Vp.mbCE_wrote["place:" + path] = { type: "place", path: path, before: before, after: final, t: Date.now() };
 			mbCEWroteTrim(Vp);
-			return { ok: true, message: "已写入 " + path + " = " + final, before: before, after: final };
+			return { ok: true, message: "已写入 " + label + " = " + final, before: before, after: final };
 		} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
 	}
 	/* 地点阶段回退：还原首次写入前状态（before 为 undefined → 删除字段） */
 	function placeStageUndo(path) {
 		try {
 			var Vp = getV();
+			var label = placeStageLabelSafe(path);
 			if (!Vp || !Vp.mbCE_wrote || !Vp.mbCE_wrote["place:" + path]) { return { ok: false, message: "无该写入留痕（不可回退）" }; }
 			var rec = Vp.mbCE_wrote["place:" + path];
 			var parts = String(path || "").split(".");
@@ -9895,7 +9851,7 @@ function teleportTo(name) {
 			if (rec.before === undefined) { delete cur[leaf]; }
 			else { cur[leaf] = rec.before; }
 			delete Vp.mbCE_wrote["place:" + path];
-			return { ok: true, message: "已回退 " + path + " 到写入前状态" };
+			return { ok: true, message: "已回退 " + label + " 到写入前状态" };
 		} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
 	}
 
@@ -10160,8 +10116,83 @@ function teleportTo(name) {
 		} catch (e) { return ""; }
 	}
 
-/* 职责：地点页「地点阶段任务」渲染（6 组折叠 + 宿主缺失置灰）——v2.3.3 结构门禁 S1 从 07d-places2.js 拆出。
-   写入 / 回退执行器 placeStageWrite / placeStageUndo 仍在 07d-places2.js；本段只做渲染期宿主探测与分组 UI。 */
+/* 职责：地点页「地点阶段任务」数据表与渲染（分组折叠 + 宿主缺失置灰）。
+   本段 v2.4.5 审计补录：从 07d-places.js 迁入 PLACE_STAGE_GROUPS（原段 400 行结构门禁），并补农场设施、
+   监狱关注热度/疤痕声望、牧场隧道/马匹声誉、神殿/精神病院状态；写入 / 回退执行器仍在 07d-places2.js。 */
+	/* ---- 地点阶段任务数据表（max 来自 DoL 0.5.12.13 原版阈值实证扫描；town_projects 为嵌套宿主） ---- */
+	var PLACE_STAGE_GROUPS = [
+		{ name: "市政改造（市政府工程）", note: "原版路过事件自动升级；此处可一键推进各项目阶段（0-5）", items: [
+			{ key: "road", name: "道路", path: "town_projects.road", max: 5, note: "市政道路工程（≥4 解锁森林深路/回城快速路）" },
+			{ key: "diving", name: "潜水考古", path: "town_projects.diving", max: 5, note: "潜水考古项目（≥3 关联博物馆项链，≥4 解锁考古营地）" },
+			{ key: "thicket", name: "灌木丛", path: "town_projects.thicket", max: 5, note: "灌木丛清理工程（改变触手森林场景）" },
+			{ key: "bridge", name: "桥梁", path: "town_projects.bridge", max: 5, note: "桥梁工程（≥4 解锁穿桥去公寓区）" },
+			{ key: "green", name: "绿地", path: "town_projects.green", max: 5, note: "绿地工程（≥4 解锁绿地社交场景）" }
+		]},
+		{ name: "农场（艾利克斯线）", note: "主线阶段 + 原版农场升级设施档位；守卫本人、工资和在建状态不是数字档位，不在此直改", items: [
+			{ key: "farm_stage", name: "农场阶段", path: "farm_stage", max: 12, note: "艾利克斯农场主线阶段（≥7 满足恋人条件；≥8 解锁多数设施菜单）" },
+			{ key: "farm_wall", name: "围墙 / 围栏", path: "farm.wall", max: 4, note: "0-4（3 金属栅栏，4 铁丝网）；原版围墙不受农场阶段门槛限制" },
+			{ key: "farm_tower", name: "瞭望塔", path: "farm.tower", max: 2, note: "0-2（2 探照灯）；原版安保菜单在农场阶段≥8 显示；塔需守卫驻守才完全生效" },
+			{ key: "farm_woodland", name: "周边林地", path: "farm.woodland", max: 3, note: "0-3；影响采集/松露；原版农场阶段≥8 显示" },
+			{ key: "farm_kennel", name: "警犬设施", path: "farm.kennel", max: 1, note: "0-1；原版农场阶段≥8 显示" },
+			{ key: "farm_barn", name: "牛棚 / 挤奶设备", path: "farm.barn", max: 2, note: "0-2；原版农场阶段≥8 显示" },
+			{ key: "farm_stable", name: "马厩", path: "farm.stable", max: 1, note: "0-1；原版农场阶段≥8 显示" },
+			{ key: "farm_coop", name: "鸡舍", path: "farm.coop", max: 2, note: "0-2；原版农场阶段≥8 显示" },
+			{ key: "farm_irrigation", name: "田地灌溉", path: "farm.irrigation", max: 9, note: "0-9；原版 ≥9 视为完成；农场阶段≥8 显示" },
+			{ key: "farm_parasitebarn", name: "寄生虫谷仓", path: "farm.parasitebarn", max: 2, note: "0-2；仅相关怀孕状态显示入口；农场阶段≥8" }
+		]},
+		{ name: "城市与公寓", note: "公寓区/商店/阁楼/妓院地点阶段（拍卖/运河等支线不在本表）", items: [
+			{ key: "flats", name: "公寓区进度", path: "flats_progress", max: 2, note: "公寓区进度（与市政桥梁工程联动解锁）" },
+			{ key: "adultshop", name: "成人用品店", path: "adultshopprogress", max: 22, note: "成人用品店性玩具区解锁进度" },
+			{ key: "loft", name: "阁楼升级", path: "loft_upgrade", max: 6, note: "孤儿院阁楼房间升级计数；原版实证 6 处阁楼升级事件，无 7 档" },
+			{ key: "brothel", name: "妓院机械维修", path: "brothel_machine_repair", max: 4, note: "妓院地下机械维修进度" }
+		]},
+		{ name: "机构与学校", note: "修道院/精神病院/学校地点阶段；神殿负担与神殿职阶分别在特质页/枚举处理", items: [
+			{ key: "temple_cloister", name: "修道院回廊", path: "temple_cloister_progress", max: 1, note: "修道院回廊进度（0/1 二态）" },
+			{ key: "temple_arcade", name: "修道院街机线", path: "temple_arcade_phase", max: 4, note: "修道院街机线阶段（0-4）" },
+			{ key: "temple_garden", name: "神殿花园", path: "temple_garden", max: 100, note: "花园打理 0-100；≥100 且宿舍达标开放祈祷室；自动维护在照料技能≥1000 时写 100" },
+			{ key: "temple_quarters", name: "神殿宿舍", path: "temple_quarters", max: 100, note: "宿舍清洁 0-100；≥100 且花园达标开放祈祷室；自动维护在家务技能≥1000 时写 100" },
+			{ key: "asylum", name: "精神病院评估", path: "asylumassessmentprogress", max: 4, note: "精神病院评估进度（0-4）" },
+			{ key: "asylum_status", name: "精神病院状态", path: "asylumstatus", max: 100, note: "病人态度 0-100（≥20/60/80 分档；≥80 更友好）" },
+			{ key: "asylum_puzzle", name: "精神病院谜题", path: "asylumPuzzleProgress", max: 5, note: "精神病院谜题进度（0-5）" },
+			{ key: "asylum_tunnels", name: "精神病院隧道", path: "asylum_tunnels", max: 6, note: "隧道线 1-6；≥6 解锁「夜中之眼」；特质页也可满足" },
+			{ key: "science", name: "科学课暴露进度", path: "scienceprogression", max: 4, note: "科学课演示档位 0-4（科学课事件 3 实证）；不是科学展项目与倒计时" },
+			{ key: "terrarium", name: "学校生态箱", path: "scienceterrariumprogression", max: 4, note: "学校生态箱进度（0-4）" },
+			{ key: "asylum_mirror", name: "精神病院镜像", path: "asylum_mirror", max: 5, note: "镜像线进度（0-5，原版 ≥5 判定触发深层镜像场景）" }
+		]},
+		/* v2.0.0.007 好友实测补录：监狱与雷米牧场的原版档位数（键名/取值形态均经 0.5.12.13 赋值实证） */
+		/* v2.0.3 修正：原 `prison.protection` 是枚举字符串，本页数字通道会写出半失效态，故保留在言灵页处理；
+		   这里只放数字键。 */
+		{ name: "监狱", note: "关注等级/热度、疤痕等级/声望、纹身声望、当日劳动时数；庇护状态是字符串，在言灵页", items: [
+			{ key: "prison_attention", name: "监狱关注等级", path: "prison.attention_level", max: 3, note: "0-3 档位（实证 1/2/3）；关注热度见下一项，越高越容易被狱霸盯上" },
+			{ key: "prison_attention_heat", name: "监狱关注热度", path: "prison.attention", max: 100, note: "0-100；≥100 触发监狱关注事件；每日事件结算清零" },
+			{ key: "prison_scarred_level", name: "疤痕狱友等级", path: "prison.scarred_level", max: 5, note: "疤痕狱友线推进档位 0-5；3 档「猥亵」、4 档为高危档" },
+			{ key: "prison_scarred_rep", name: "疤痕狱友声望", path: "prison.scarred", max: 100, note: "0-100；20/60/80/85 分档；与纹身声望并列" },
+			{ key: "prison_tattooed", name: "纹身狱友声望", path: "prison.tattooed", max: 100, note: "纹身狱友声望 0-100（≥20 进中档文案、≥80 进高档）" },
+			{ key: "prison_hours", name: "监狱劳动时数", path: "prison.hours_worked", max: 12, note: "当日已劳动时数（按当日游戏时间结算，0-12）" }
+		]},
+		{ name: "雷米牧场", note: "牲口线核心数值 + 隧道/马匹声誉支线；工作分线不列入本表", items: [
+			{ key: "lv_obey", name: "服从度", path: "livestock.obey", max: 100, note: "牲口服从度（默认 50；越高越顺从，反抗选项减少）" },
+			{ key: "lv_milk", name: "产奶量", path: "livestock.milk", max: 9999, note: "累计产奶量（数值，挤奶事件累加；原版无 1000 硬上限）" },
+			{ key: "lv_semen", name: "产精量", path: "livestock.semen", max: 9999, note: "累计产精量（数值；≥3500 触发「农场之傲」，1000 封顶会截断成就区间）" },
+			{ key: "lv_pride", name: "自尊残留", path: "livestock.pride", max: 1, note: "0/1 二态（1=仍有自尊，会反抗）" },
+			{ key: "lv_dig_fence", name: "栅栏隧道进度", path: "livestock.dig.fence", max: 25, note: "0-25；≥25 可进栅栏下隧道；与谷仓隧道互斥，通常只推进一条" },
+			{ key: "lv_dig_barn", name: "谷仓隧道进度", path: "livestock.dig.barn", max: 25, note: "0-25；≥25 可进谷仓角落隧道；与栅栏隧道互斥" },
+			{ key: "lv_horse_rep", name: "马匹声誉", path: "livestock.horse.reputation", max: 2, note: "0-2；≥1 友好、2 高档（旧档马匹数据迁移）" }
+		]}
+	];
+	/* 阶段路径 → 中文显示名：状态栏、宿主拒绝、diff 预览不得露出裸路径。 */
+	var PLACE_STAGE_LABELS = Object.create(null);
+	PLACE_STAGE_GROUPS.forEach(function (g) {
+		if (!g || !Array.isArray(g.items)) { return; }
+		var gname = String(g.name || "").replace(/（.*?）/g, "").trim();
+		g.items.forEach(function (it) {
+			if (it && it.path) {
+				PLACE_STAGE_LABELS[it.path] = (gname ? gname + " · " : "") + String(it.name || "该阶段项");
+			}
+		});
+	});
+	function placeStageLabel(path) { return PLACE_STAGE_LABELS[path] || ""; }
+	function placeStageLabelSafe(path) { return placeStageLabel(path) || "该阶段项"; }
 	/* v2.3.3：渲染期宿主探测（只读不建壳）。返回 null=可写；否则返回拒绝原因文案。
 	   与 placeStageWrite 同口径：仅 town_projects 允许缺省（原版事件直接读写）。 */
 	function placeHostMissing(path) {
@@ -10171,14 +10202,14 @@ function teleportTo(name) {
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
 				if (parts[i] === "town_projects") { return null; }
-				return "宿主不存在（" + parts.slice(0, i + 1).join(".") + "），请先推进剧情或检查版本";
+				return "宿主不存在（" + placeStageLabelSafe(path) + "），请先推进剧情或检查版本";
 			}
 			cur = cur[parts[i]];
 		}
 		return null;
 	}
 	function renderPlacesStage(pane) {
-		pane.appendChild(el("div", MCE_CLS.hint, "地点阶段任务（原版 $变量 直改，全部留痕可回退）："));
+		pane.appendChild(el("div", MCE_CLS.hint, "地点阶段任务（原版变量直改，全部留痕可回退）："));
 		PLACE_STAGE_GROUPS.forEach(function (g) {
 			/* v2.3.3：6 组 78 钮改为可折叠分组（默认展开，折叠状态按组名持久化），此前是写死的 mce-grp */
 			var block = el("div", "mce-grp");
@@ -27394,7 +27425,7 @@ function mbCEUndoOne(key) {
 	}
 	function mbCEPreviewFmt(v) {
 		if (v === undefined) { return "未初始化（确认后创建）"; }
-		if (v === null) { return "null"; }
+		if (v === null) { return "空值"; }
 		try {
 			var s = JSON.stringify(v);
 			if (s === undefined) { return String(v); }
@@ -27403,6 +27434,12 @@ function mbCEUndoOne(key) {
 	}
 	/* 中文名：复用 07f-lock 的三级回落（快速面板索引 label → zhKey(path) → zhKey(leaf) → path 原文） */
 	function mbCEPreviewLabel(path) {
+		try {
+			if (typeof placeStageLabel === "function") {
+				var stageLabel = placeStageLabel(path);
+				if (stageLabel) { return stageLabel; }
+			}
+		} catch (e) {}
 		try {
 			if (typeof mbCELockLabel === "function") { return mbCELockLabel(path); }
 		} catch (e) {}
@@ -27588,7 +27625,7 @@ function mbCEUndoOne(key) {
    maint:temple_quarters / yanling:purge_cross …），玩家看不懂。本段只做展示层翻译，不改键本身、
    不改回退逻辑（回退仍按原始 key 精确分发）。解析顺序：专用词表 → 注册表（适配器 entry / 地点分组 /
    世界入口分组 / 汉化键表 ZH_KEYS）→ 兜底（原键去命名空间 + 中文动作前缀）。
-   词表与数据源同源：适配器 entry 的 name 字段、07d 的 PLACE_STAGE_GROUPS.item.name、
+   词表与数据源同源：适配器 entry 的 name 字段、07d-places-stage 的 PLACE_STAGE_GROUPS.item.name、
    PLACE_GROUPS.name、03d 的 ZH_KEYS（zhKey）。新增写入点若没中文名，兜底会退回原键，不会崩。 */
 
 	/* 写入动作（键前缀）→ 中文动作名；空串表示「路径本身就是项名」，不额外加前缀 */
@@ -27860,7 +27897,7 @@ function mbCEUndoOne(key) {
 		var opName = MB_CE_UNDO_OPS[op];
 		return opName ? (opName + " · " + name) : name;
 	}
-	/* place:<path> → 「分组 · 项名」（07d PLACE_STAGE_GROUPS 同源） */
+	/* place:<path> → 「分组 · 项名」（07d-places-stage.js PLACE_STAGE_GROUPS 同源） */
 	function mbCEUndoPlaceName(rest) {
 		try {
 			if (typeof PLACE_STAGE_GROUPS === "object" && Array.isArray(PLACE_STAGE_GROUPS)) {

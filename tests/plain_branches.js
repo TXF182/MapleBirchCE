@@ -216,7 +216,7 @@ assert(gateNull === true && gateFn === true, "null 与函数值都能入队待�
 const bar = document.getElementById("mce-preview-bar");
 assert(!!bar, "确认条已显示（fmt 渲染前置）");
 const barTitle = bar ? String((bar.querySelector(".mce-preview-lbl") || {}).title || "") : "";
-assert(barTitle.indexOf("旧值：null") !== -1, "旧值 null 渲染成字面 null（08d L29），实际 " + JSON.stringify(barTitle.slice(0, 60)));
+assert(barTitle.indexOf("旧值：空值") !== -1, "旧值 null 渲染成中文「空值」（08d L29），实际 " + JSON.stringify(barTitle.slice(0, 60)));
 /* L32 要看队首的旧值：确认条只渲染 queue[0]，所以清空队列后单独入队一个函数值 */
 call(function () { return api.mbCEPreviewCancel(); });
 const gateFnOnly = call(function () { return api.mbCEPreviewGate("t.fmtFn2", function () { return 1; }, 5, function () { return { ok: true, message: "f" }; }); });
