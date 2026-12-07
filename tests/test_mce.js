@@ -3283,12 +3283,25 @@ if (oldSC41 !== undefined) { window.SugarCube = oldSC41; } else { delete window.
 if (!hadWindow41) { delete global.window; }
 delete V.avery_fate; delete V.avery_mansion; delete V.foodstuff;
 
-/* 41.2）农场维护 mcMaintainFarm（学 AutoClean AutoCleanFarm）：塔卫≥1000 锁动物 / 清 aggro / stock 收获清零 */
+/* 41.2）农场维护 mcMaintainFarm（学 AutoClean AutoCleanFarm）：塔卫≥1000 锁动物 / 清 aggro / stock 交付后清零
+   v2.4.5 修复：cream 也走 tending_give；交付失败或未知键保留库存，不再静默丢货。 */
+var hadWindow412 = typeof window !== "undefined";
+if (!hadWindow412) { global.window = {}; }
+var oldSC412 = window.SugarCube;
+window.SugarCube = { Wikifier: function (ignore, code) {
+	var m = /<<tending_give\s+'([^']+)'\s+([0-9.]+)>>/.exec(String(code));
+	if (!m) { return; }
+	if (!V.foodstuff) { V.foodstuff = {}; }
+	if (!V.foodstuff[m[1]]) { V.foodstuff[m[1]] = { amount: 0 }; }
+	V.foodstuff[m[1]].amount += Number(m[2]);
+} };
+V.foodstuff = { chicken_egg: { amount: 0 }, bottle_of_milk: { amount: 0 }, truffle: { amount: 0 }, cream: { amount: 0 } };
 V.farm = { tower_guard: {}, tower_guard_skill: 1200, beasts: { horses: 12, pigs: 5, cattle: 8, dogs: 3 }, aggro: 1, stock: { eggs: 4, milk: 2 } };
 V.farm_stage = 6;
 var mf1 = api.mcMaintainFarm ? api.mcMaintainFarm() : (setup.mbStageCE.mcMaintainFarm ? setup.mbStageCE.mcMaintainFarm() : {});
 assert(mf1.beasts === 4 && V.farm.beasts.horses === 30 && V.farm.aggro === 0, "41.2 塔卫在岗且技能≥1000 动物锁 30 + aggro 清零，实际 beasts=" + mf1.beasts + " aggro=" + V.farm.aggro);
 assert(mf1.harvested === 2 && V.farm.stock.eggs === 0 && V.farm.stock.milk === 0, "41.2 库存收获并清零，实际 harvested=" + mf1.harvested + " eggs=" + V.farm.stock.eggs);
+assert(V.foodstuff.chicken_egg.amount === 4 && V.foodstuff.bottle_of_milk.amount === 2, "41.2 蛋/奶真实进入物品栏，实际 " + V.foodstuff.chicken_egg.amount + "/" + V.foodstuff.bottle_of_milk.amount);
 V.farmerCanSell = true;
 var mf2 = api.mcMaintainFarm ? api.mcMaintainFarm() : (setup.mbStageCE.mcMaintainFarm ? setup.mbStageCE.mcMaintainFarm() : {});
 assert(mf2.harvested === 0, "41.2 farmerCanSell 让位不自动收货，实际 " + mf2.harvested);
@@ -3296,8 +3309,11 @@ V.farmerCanSell = false;
 V.farm = { tower_guard: {}, tower_guard_skill: 1200, beasts: { horses: 1, pigs: 1, cattle: 1, dogs: 1 }, aggro: 1, stock: { eggs: 1, milk: 1, truffles: 1, cream: 2 } };
 V.farm_stage = 6;
 var mf1b = api.mcMaintainFarm ? api.mcMaintainFarm() : (setup.mbStageCE.mcMaintainFarm ? setup.mbStageCE.mcMaintainFarm() : {});
-assert(mf1b.harvested === 4 && V.farm.stock.cream === 0 && V.farm.stock.truffles === 0 && V.farm.stock.eggs === 0, "41.2b 四类库存全部处理并清零（eggs→chicken_egg/milk→bottle_of_milk/truffles→truffle 映射收货，cream 无原版食物键仅清库存），实际 harvested=" + mf1b.harvested + " cream=" + V.farm.stock.cream);
-delete V.farm; delete V.farm_stage; delete V.farmerCanSell;
+assert(mf1b.harvested === 4 && mf1b.failed === 0 && V.farm.stock.cream === 0 && V.farm.stock.truffles === 0 && V.farm.stock.eggs === 0, "41.2b 四类库存全部交付并清零，实际 harvested=" + mf1b.harvested + " failed=" + mf1b.failed + " cream=" + V.farm.stock.cream);
+assert(V.foodstuff.cream.amount === 2 && V.foodstuff.truffle.amount === 1, "41.2b cream/truffle 真实进入物品栏，实际 cream=" + V.foodstuff.cream.amount + " truffle=" + V.foodstuff.truffle.amount);
+if (oldSC412 !== undefined) { window.SugarCube = oldSC412; } else { delete window.SugarCube; }
+if (!hadWindow412) { delete global.window; }
+delete V.farm; delete V.farm_stage; delete V.farmerCanSell; delete V.foodstuff;
 
 /* 41.2c）v1.8.10 维护扩展（学 AutoClean 剩余维护面）：神殿条件锁 / 伊甸无条件锁 / 补给 / 打扫
    修复（v1.9.x）：神殿技能判断改为 V 顶层标量 V.housekeeping/V.tending（原版+AutoClean boot.json 实证，

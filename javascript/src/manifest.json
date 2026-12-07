@@ -558,6 +558,11 @@
       "layer": "ui"
     },
     {
+      "file": "08-npc-traits2b.js",
+      "layer": "ui",
+      "note": "v2.4.5 自动维护状态文案（08-npc-traits2 触 400 行上限后拆段；门控 / 未交付 / 未初始化原因集中在此）"
+    },
+    {
       "file": "08b-attitude.js",
       "layer": "ui"
     },

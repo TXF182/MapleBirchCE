@@ -115,43 +115,57 @@
 	}
 	function mcMaintainFarm() {
 		var V = getV();
-		var r = { beasts: 0, aggro: false, harvested: 0, error: "" };
+		var r = {
+			beasts: 0, aggro: false, harvested: 0, failed: 0,
+			guard: false, guardSkill: 0,
+			skipReason: "", stockSkipped: "", error: ""
+		};
 		var f = V.farm;
 		try {
-			/* 对齐 AutoClean 0.1.5 AutoClean_js.js 原文：
-			   if(V.farm && V.farm.tower_guard && V.farm.tower_guard_skill && V.farm.tower_guard_skill >= 1000)
-			   —— 塔卫（原版 $farm.tower_guard 实证存在）在岗且技能≥1000 才锁四畜 30 / 清 agro */
-			if (f && f.tower_guard && f.tower_guard_skill && f.tower_guard_skill >= 1000) {
+			if (!f) { r.skipReason = "farm-missing"; return r; }
+			r.guard = !!f.tower_guard;
+			var gs = Number(f.tower_guard_skill);
+			r.guardSkill = isFinite(gs) ? gs : 0;
+			/* 对齐 AutoClean：塔卫在岗且技能≥1000 才锁四畜 / 清 agro；这是前置门控，不负责训练。 */
+			if (f.tower_guard && r.guardSkill >= 1000) {
 				var b = f.beasts;
 				if (b) {
-					if (b.horses !== undefined) { mbCEMaintWrite("farm.beasts.horses", 30); r.beasts += 1; }
-					if (b.pigs !== undefined) { mbCEMaintWrite("farm.beasts.pigs", 30); r.beasts += 1; }
-					if (b.cattle !== undefined) { mbCEMaintWrite("farm.beasts.cattle", 30); r.beasts += 1; }
-					if (b.dogs !== undefined) { mbCEMaintWrite("farm.beasts.dogs", 30); r.beasts += 1; }
+					if (b.horses !== undefined) { if (b.horses === 30 || mbCEMaintWrite("farm.beasts.horses", 30)) { r.beasts += 1; } }
+					if (b.pigs !== undefined) { if (b.pigs === 30 || mbCEMaintWrite("farm.beasts.pigs", 30)) { r.beasts += 1; } }
+					if (b.cattle !== undefined) { if (b.cattle === 30 || mbCEMaintWrite("farm.beasts.cattle", 30)) { r.beasts += 1; } }
+					if (b.dogs !== undefined) { if (b.dogs === 30 || mbCEMaintWrite("farm.beasts.dogs", 30)) { r.beasts += 1; } }
 				}
-				if (V.farm_stage >= 5 && f.aggro) { mbCEMaintWrite("farm.aggro", 0); r.aggro = true; }
+				if (V.farm_stage >= 5 && f.aggro && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
+			} else {
+				r.skipReason = r.guard ? "guard-skill" : "no-guard";
 			}
-			if (f && f.stock && !V.farmerCanSell) {
-				Object.keys(f.stock).forEach(function (k) {
-					var v = f.stock[k];
-					if (!(v > 0)) { return; }
-					/* 原版收获走 <<tending_give>> widget 发货给玩家；面板内尝试 SugarCube 通道（游戏中可用），失败仅清库存 */
-					try {
-						/* v1.9.x 对齐 AutoClean 0.1.5 映射（原版 farm_stock_init 实证 stock 键为
-						   truffles/eggs/milk/cream，而原版食物键为 truffle/chicken_egg/bottle_of_milk：
-						   直接传 stock 键名会把货加进不存在的食物键 → 玩家拿不到收成）。
-						   cream 无原版食物键（原版 "cream" 均为药物），仅清库存、不进 tending_give。
-						   原版收获通道 tending_give 需 SugarCube 通道（游戏中可用），失败仅清库存 */
-						var STOCK_TO_FOOD = { truffles: "truffle", eggs: "chicken_egg", milk: "bottle_of_milk" };
-						var target = STOCK_TO_FOOD[k];
-						if (target && typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
-							new window.SugarCube.Wikifier(null, "<<tending_give '" + target + "' " + v + ">>");
-						}
-					} catch (e2) {}
-					f.stock[k] = 0;
-					r.harvested += 1;
-				});
-			}
+
+			if (!f.stock) { r.stockSkipped = "stock-missing"; return r; }
+			if (V.farmerCanSell) { r.stockSkipped = "farmer-sell"; return r; }
+			/* 原版 Farm Stock 的四类产物：truffles→truffle / eggs→chicken_egg /
+			   milk→bottle_of_milk / cream→cream。四类都必须真实交付后才清库存；
+			   交付失败或未知键时保留原值，宁可下次重试，也不静默丢货。 */
+			var STOCK_TO_FOOD = { truffles: "truffle", eggs: "chicken_egg", milk: "bottle_of_milk", cream: "cream" };
+			Object.keys(f.stock).forEach(function (k) {
+				var v = Number(f.stock[k]);
+				if (!(v > 0) || !isFinite(v)) { return; }
+				var target = STOCK_TO_FOOD[k];
+				if (!target) { r.failed += 1; return; }
+				var before = 0;
+				if (V.foodstuff && V.foodstuff[target] && typeof V.foodstuff[target].amount === "number") {
+					before = V.foodstuff[target].amount;
+				}
+				var delivered = false;
+				try {
+					if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
+						new window.SugarCube.Wikifier(null, "<<tending_give '" + target + "' " + v + ">>");
+						var after = (V.foodstuff && V.foodstuff[target]) ? Number(V.foodstuff[target].amount) : NaN;
+						if (isFinite(after) && after > before) { delivered = true; }
+					}
+				} catch (e2) { delivered = false; }
+				if (delivered) { f.stock[k] = 0; r.harvested += 1; }
+				else { r.failed += 1; }
+			});
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
@@ -160,7 +174,7 @@
 	   与投喂、农场同属「即时执行原模组每日 0 点的维护逻辑」；全部写原版键，键存在才写，防无效写入。 ============ */
 	function mcMaintainTemple() {
 		var V = getV();
-		var r = { quarters: false, garden: false, error: "" };
+		var r = { quarters: false, garden: false, quartersReason: "", gardenReason: "", error: "" };
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁原文：
 			   if(V.housekeeping >= 1000){V.temple_quarters = 100; }
@@ -170,45 +184,57 @@
 			   V.skill 在原版不存在，v1.9.x 曾误写 V.skill.housekeeping → 恒 false → 永远"未达标"） */
 			if (V.housekeeping >= 1000) {
 				if (typeof V.temple_quarters === "number") { mbCEMaintWrite("temple_quarters", 100); r.quarters = true; }
-			}
+				else { r.quartersReason = "missing"; }
+			} else { r.quartersReason = "skill"; }
 			if (V.tending >= 1000) {
 				if (typeof V.temple_garden === "number") { mbCEMaintWrite("temple_garden", 100); r.garden = true; }
-			}
+				else { r.gardenReason = "missing"; }
+			} else { r.gardenReason = "skill"; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcMaintainEden() {
 		var V = getV();
-		var r = { locked: 0, error: "" };
+		/** @type {{locked: number, missing: string[], error: string}} */
+		var r = { locked: 0, missing: [], error: "" };
 		try {
 			/* 对齐 AutoClean：伊甸菜地/菇桶/泉水无条件锁 4 */
 			["edengarden", "edenshrooms", "edenspring"].forEach(function (k) {
 				if (typeof V[k] === "number") { mbCEMaintWrite(k, 4); r.locked += 1; }
+				else { r.missing.push(k); }
 			});
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcRestockSupplies() {
 		var V = getV();
-		var r = { soap: false, salve: false, wood: false, error: "" };
+		var r = {
+			soap: false, salve: false, wood: false,
+			soapReason: "", salveReason: "", woodReason: "", error: ""
+		};
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
 			   if( V.soap != undefined && V.soap < 10 )V.soap = 10;  （不足 10 才补，不压低高值）
 			   if( V.salve != undefined && V.salve < 10 )V.salve = 10;
 			   if(V.bird.upgrades !=undefined && V.bird.upgrades.firepit >= 3 && V.bird.materials.wood < 10 )V.bird.materials.wood = 10;
 			   —— 鹰塔木材需火坑升级≥3 且不足 10 才补 */
-			if (typeof V.soap === "number" && V.soap < 10) { mbCEMaintWrite("soap", 10); r.soap = true; }
-			if (typeof V.salve === "number" && V.salve < 10) { mbCEMaintWrite("salve", 10); r.salve = true; }
-			if (V.bird && V.bird.upgrades && V.bird.upgrades.firepit >= 3 &&
-				V.bird.materials && typeof V.bird.materials.wood === "number" && V.bird.materials.wood < 10) {
-				mbCEMaintWrite("bird.materials.wood", 10); r.wood = true;
-			}
+			if (typeof V.soap !== "number") { r.soapReason = "missing"; }
+			else if (V.soap >= 10) { r.soapReason = "full"; }
+			else { mbCEMaintWrite("soap", 10); r.soap = true; }
+			if (typeof V.salve !== "number") { r.salveReason = "missing"; }
+			else if (V.salve >= 10) { r.salveReason = "full"; }
+			else { mbCEMaintWrite("salve", 10); r.salve = true; }
+			if (!V.bird || !V.bird.upgrades) { r.woodReason = "missing"; }
+			else if (!(V.bird.upgrades.firepit >= 3)) { r.woodReason = "firepit"; }
+			else if (!V.bird.materials || typeof V.bird.materials.wood !== "number") { r.woodReason = "missing"; }
+			else if (V.bird.materials.wood >= 10) { r.woodReason = "full"; }
+			else { mbCEMaintWrite("bird.materials.wood", 10); r.wood = true; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcCleanMansion() {
 		var V = getV();
-		/** @type {{rooms: number, days: boolean, error: string, skipped?: boolean}} */
+		/** @type {{rooms: number, days: boolean, skipped?: boolean, missing?: boolean, error: string}} */
 		var r = { rooms: 0, days: false, error: "" };
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
@@ -227,7 +253,7 @@
 					if (typeof man[k] === "number") { mbCEMaintWrite("avery_mansion." + k, 0); r.rooms += 1; }
 				});
 				if (typeof man.days_absent === "number") { mbCEMaintWrite("avery_mansion.days_absent", 0); r.days = true; }
-			}
+			} else { r.missing = true; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}

@@ -134,6 +134,11 @@ V.farmerCanSell = false;
 V.farm = { tower_guard: true, tower_guard_skill: 500, beasts: { horses: 5, pigs: 5, cattle: 5, dogs: 5 }, aggro: 3, stock: {} };
 const m1 = api.mcMaintainFarm();
 assert(m1.beasts === 0 && V.farm.beasts.horses === 5 && V.farm.aggro === 3, "塔卫技能 <1000 → 一只不锁、agro 不清（门控生效）");
+assert(m1.guard === true && m1.guardSkill === 500 && m1.skipReason === "guard-skill", "技能不足返回可读门控原因，实际 " + m1.skipReason);
+V.farm.tower_guard = false;
+const m1b = api.mcMaintainFarm();
+assert(m1b.skipReason === "no-guard", "塔卫未在岗返回 no-guard，实际 " + m1b.skipReason);
+V.farm.tower_guard = true;
 V.farm.tower_guard_skill = 1000; V.farm_stage = 5;
 const m2 = api.mcMaintainFarm();
 assert(m2.beasts === 4 && V.farm.beasts.horses === 30 && V.farm.beasts.dogs === 30, "塔卫在岗且技能≥1000 → 四畜锁 30");
@@ -145,17 +150,52 @@ assert(m3.aggro === false && V.farm.aggro === 5, "farm_stage<5 → 不清 agro�
 delete V.farm.beasts.dogs;
 const m4 = api.mcMaintainFarm();
 assert(m4.beasts === 3, "缺 beasts.dogs 键 → 只锁存在的 3 种（不补壳）");
-V.farm.stock = { truffles: 3, eggs: 0, milk: 2, cream: 1 };
+
+/* 真实交付通道模拟：tending_give 应把库存数量加进 V.foodstuff[target].amount。
+   只有 after > before 才允许清库存；否则保留，避免奶油/未知键直接蒸发。 */
+function installTendingGiveMock() {
+  const prev = window.SugarCube;
+  window.SugarCube = window.SugarCube || {};
+  window.SugarCube.Wikifier = function (ignore, code) {
+    const m = /<<tending_give\s+'([^']+)'\s+([0-9.]+)>>/.exec(String(code));
+    if (!m) { throw new Error("unexpected wikifier: " + code); }
+    if (!V.foodstuff) { V.foodstuff = {}; }
+    if (!V.foodstuff[m[1]] || typeof V.foodstuff[m[1]].amount !== "number") { V.foodstuff[m[1]] = { amount: 0 }; }
+    V.foodstuff[m[1]].amount += Number(m[2]);
+  };
+  return function () {
+    if (prev === undefined) { delete window.SugarCube; }
+    else { window.SugarCube = prev; }
+  };
+}
+let restoreSugarCube = installTendingGiveMock();
+V.farm = { tower_guard: true, tower_guard_skill: 1000, beasts: { horses: 30, pigs: 30, cattle: 30, dogs: 30 }, aggro: 0, stock: { truffles: 3, eggs: 0, milk: 2, cream: 1 } };
+V.foodstuff = { truffle: { amount: 0 }, chicken_egg: { amount: 0 }, bottle_of_milk: { amount: 0 }, cream: { amount: 0 } };
 const m5 = api.mcMaintainFarm();
-assert(m5.harvested === 3 && V.farm.stock.truffles === 0, "库存有值的都清 0（含 cream）；已有 0 的不计");
+assert(m5.harvested === 3 && m5.failed === 0, "三类有值库存全部交付成功，实际 harvested=" + m5.harvested + " failed=" + m5.failed);
+assert(m5.beasts === 4 && V.farm.stock.truffles === 0 && V.farm.stock.milk === 0 && V.farm.stock.cream === 0, "四畜已满、三类库存清 0（含 cream）");
+assert(V.foodstuff.truffle.amount === 3 && V.foodstuff.bottle_of_milk.amount === 2 && V.foodstuff.cream.amount === 1, "truffle / milk / cream 均真实进入物品栏，实际 " + V.foodstuff.truffle.amount + "/" + V.foodstuff.bottle_of_milk.amount + "/" + V.foodstuff.cream.amount);
+
+/* 交付异常：Wikifier 抛错 → 该键不得清库存，必须计 failed */
+window.SugarCube.Wikifier = function () { throw new Error("delivery boom"); };
+V.farm.stock = { cream: 2 };
+V.foodstuff = { cream: { amount: 0 } };
+const m5b = api.mcMaintainFarm();
+assert(m5b.harvested === 0 && m5b.failed === 1 && V.farm.stock.cream === 2 && V.foodstuff.cream.amount === 0, "交付异常 → 库存保留、failed=1，不静默丢货");
+V.farm.stock = { mystery: 2 };
+const m5c = api.mcMaintainFarm();
+assert(m5c.harvested === 0 && m5c.failed === 1 && V.farm.stock.mystery === 2, "未知库存键 → 不猜映射、不清库存");
+restoreSugarCube();
+
 V.farm.stock = { truffles: 2 };
 V.farmerCanSell = true;
 const m6 = api.mcMaintainFarm();
 assert(m6.harvested === 0 && V.farm.stock.truffles === 2, "farmerCanSell=true（农夫自售）→ 不清库存，避免截断模组经济");
+assert(m6.stockSkipped === "farmer-sell", "农夫自售返回 stockSkipped=farmer-sell，实际 " + m6.stockSkipped);
 V.farmerCanSell = false;
 V.farm = null;
 const m7 = api.mcMaintainFarm();
-assert(m7.beasts === 0 && m7.harvested === 0, "无 $farm → 全零空转，不抛错");
+assert(m7.beasts === 0 && m7.harvested === 0 && m7.skipReason === "farm-missing", "无 $farm → 全零空转并返回 farm-missing");
 
 /* ================= 5. 神殿 / 伊甸 / 补给 / 打扫 ================= */
 section("5 其余四个维护面");
@@ -163,30 +203,38 @@ V.mbCE_wrote = {};
 V.housekeeping = 999; V.tending = 1000; V.temple_quarters = 1; V.temple_garden = 1;
 const t1 = api.mcMaintainTemple();
 assert(t1.quarters === false && t1.garden === true, "技能门控逐个生效（housekeeping 999 不动 / tending 1000 满值）");
-assert(V.temple_quarters === 1 && V.temple_garden === 100, "只写达标的那个键");
+assert(t1.quartersReason === "skill" && V.temple_quarters === 1 && V.temple_garden === 100, "宿舍技能未达标返回 skill，只写达标的那个键");
 V.housekeeping = 1000;
 assert(api.mcMaintainTemple().quarters === true, "housekeeping 达标后神殿房间也写 100");
 delete V.temple_quarters;
-assert(api.mcMaintainTemple().quarters === false, "键不存在（模组未初始化）→ 不补壳");
+const t2 = api.mcMaintainTemple();
+assert(t2.quarters === false && t2.quartersReason === "missing", "宿舍键缺失返回 missing（不再误报技能未达标），实际 " + t2.quartersReason);
 V.edengarden = 1; V.edenshrooms = 1; V.edenspring = 1;
 const e1 = api.mcMaintainEden();
 assert(e1.locked === 3 && V.edengarden === 4 && V.edenshrooms === 4 && V.edenspring === 4, "伊甸三处无条件锁 4");
 delete V.edenspring;
-assert(api.mcMaintainEden().locked === 2, "缺一个键 → 只锁存在的两处");
+const e2 = api.mcMaintainEden();
+assert(e2.locked === 2 && e2.missing.length === 1 && e2.missing[0] === "edenspring", "缺一个键 → 只锁存在的两处，并返回缺失键名");
 V.soap = 3; V.salve = 20;
 V.bird = { upgrades: { firepit: 3 }, materials: { wood: 2 } };
 const s1 = api.mcRestockSupplies();
 assert(s1.soap === true && V.soap === 10, "肥皂不足 10 → 补到 10");
-assert(s1.salve === false && V.salve === 20, "药膏已够 20 → 不压低高值");
+assert(s1.salve === false && s1.salveReason === "full" && V.salve === 20, "药膏已够 20 → 不压低高值，返回 full");
 assert(s1.wood === true && V.bird.materials.wood === 10, "火坑≥3 且木材不足 → 补 10");
 V.bird.upgrades.firepit = 2; V.bird.materials.wood = 1;
 const s2 = api.mcRestockSupplies();
-assert(s2.wood === false && V.bird.materials.wood === 1, "火坑 <3 → 不补木材（未解锁鹰塔贮材）");
+assert(s2.wood === false && s2.woodReason === "firepit" && V.bird.materials.wood === 1, "火坑 <3 → 不补木材，返回 firepit");
+delete V.soap;
+const s3 = api.mcRestockSupplies();
+assert(s3.soap === false && s3.soapReason === "missing", "肥皂键未初始化 → 返回 missing，不补壳");
 V.avery_fate = "saved";
 V.avery_mansion = { pool: 5, kitchen: 3, garden: 2, days_absent: 4 };
 const c1 = api.mcCleanMansion();
 assert(c1.rooms === 3 && V.avery_mansion.pool === 0 && V.avery_mansion.kitchen === 0, "只清存在的 3 间房（study/garage 缺失不补壳）");
 assert(c1.days === true && V.avery_mansion.days_absent === 0, "days_absent 一并归零");
+V.avery_mansion = null;
+const c2 = api.mcCleanMansion();
+assert(c2.rooms === 0 && c2.missing === true, "关系已确立但庄园对象缺失 → 返回 missing，不冒充执行完成");
 V.avery_fate = "unknown";
 assert(api.mcCleanMansion().skipped === true, "关系未确立 → 跳过打扫");
 

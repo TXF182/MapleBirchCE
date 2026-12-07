@@ -261,10 +261,10 @@
 		   v1.9.x：一键按钮 → 自动开关。点击开关切换开启/关闭；开启即立即执行一次（即时生效），
 		   此后每日（Time.days 变化）由 mbCEOnPassageInit 自动执行。开关持久化 localStorage
 		   （mbCE_auto），不写 V → 不污染存档、新档不继承。 */
-		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
+		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；有前置条件的会显示跳过原因。状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
 		var acItems = [
 			{ key: "feed", name: "自动投喂艾弗里", desc: "按喜好 → 牛排/舒芙蕾/扁意面 → 最高难度菜谱；未达喂食阶段（关系未确立）不操作" },
-			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 锁四畜 30 / 清 agro；库存收获为食物并清零（cream 仅清理）" },
+			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 才锁四畜 30 / 清 agro；库存松露/蛋/奶/奶油交付成功后清零；锁畜是每日重置，不是永久冻结" },
 			{ key: "temple", name: "自动神殿维护", desc: "housekeeping≥1000 时宿舍=100，tending≥1000 时花园=100（原版顶层技能判定）" },
 			{ key: "eden", name: "自动伊甸维护", desc: "伊甸菜地/菇桶/泉水锁 4" },
 			{ key: "restock", name: "自动补给", desc: "肥皂/药膏不足 10 时补 10；鹰塔火坑≥3 且木材不足 10 时补 10" },
@@ -283,15 +283,7 @@
 				mcAutoSet(it.key, on);
 				if (on) {
 					var r = /** @type {any} */ (mcAutoRunOnce(it.key));
-					var msg;
-					if (r.error) { msg = it.name + "执行失败：" + r.error; }
-					else if (r.skipped) { msg = it.name + "已开启（本次跳过：艾弗里关系未确立）"; }
-					else if (it.key === "feed") { msg = r.missed ? it.name + "已开启，本次无菜可喂（dinner_missed+1）" : it.name + "已开启，本次已喂食：" + r.fed; }
-					else if (it.key === "farm") { msg = it.name + "已开启，本次锁满 " + r.beasts + " 只、收获 " + r.harvested + " 类库存"; }
-					else if (it.key === "temple") { msg = it.name + "已开启，本次宿舍" + (r.quarters ? "=100" : "未达标跳过") + "、花园" + (r.garden ? "=100" : "未达标跳过"); }
-					else if (it.key === "eden") { msg = it.name + "已开启，本次锁定 " + r.locked + " 项为 4"; }
-					else if (it.key === "restock") { msg = it.name + "已开启，本次肥皂" + (r.soap ? "=10" : "跳过") + "、药膏" + (r.salve ? "=10" : "跳过") + "、鹰塔木材" + (r.wood ? "=10" : "跳过"); }
-					else { msg = it.name + "已开启，本次执行完成"; }
+					var msg = mcAutoMaintStatusText(it, r);
 					setStatus(msg, r.error ? MCE_CLS.err : MCE_CLS.ok);
 				} else {
 					setStatus(it.name + "已关闭", MCE_CLS.err);

@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.4.4";
+	var MCE_VERSION = "2.4.5";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -1278,43 +1278,57 @@
 	}
 	function mcMaintainFarm() {
 		var V = getV();
-		var r = { beasts: 0, aggro: false, harvested: 0, error: "" };
+		var r = {
+			beasts: 0, aggro: false, harvested: 0, failed: 0,
+			guard: false, guardSkill: 0,
+			skipReason: "", stockSkipped: "", error: ""
+		};
 		var f = V.farm;
 		try {
-			/* 对齐 AutoClean 0.1.5 AutoClean_js.js 原文：
-			   if(V.farm && V.farm.tower_guard && V.farm.tower_guard_skill && V.farm.tower_guard_skill >= 1000)
-			   —— 塔卫（原版 $farm.tower_guard 实证存在）在岗且技能≥1000 才锁四畜 30 / 清 agro */
-			if (f && f.tower_guard && f.tower_guard_skill && f.tower_guard_skill >= 1000) {
+			if (!f) { r.skipReason = "farm-missing"; return r; }
+			r.guard = !!f.tower_guard;
+			var gs = Number(f.tower_guard_skill);
+			r.guardSkill = isFinite(gs) ? gs : 0;
+			/* 对齐 AutoClean：塔卫在岗且技能≥1000 才锁四畜 / 清 agro；这是前置门控，不负责训练。 */
+			if (f.tower_guard && r.guardSkill >= 1000) {
 				var b = f.beasts;
 				if (b) {
-					if (b.horses !== undefined) { mbCEMaintWrite("farm.beasts.horses", 30); r.beasts += 1; }
-					if (b.pigs !== undefined) { mbCEMaintWrite("farm.beasts.pigs", 30); r.beasts += 1; }
-					if (b.cattle !== undefined) { mbCEMaintWrite("farm.beasts.cattle", 30); r.beasts += 1; }
-					if (b.dogs !== undefined) { mbCEMaintWrite("farm.beasts.dogs", 30); r.beasts += 1; }
+					if (b.horses !== undefined) { if (b.horses === 30 || mbCEMaintWrite("farm.beasts.horses", 30)) { r.beasts += 1; } }
+					if (b.pigs !== undefined) { if (b.pigs === 30 || mbCEMaintWrite("farm.beasts.pigs", 30)) { r.beasts += 1; } }
+					if (b.cattle !== undefined) { if (b.cattle === 30 || mbCEMaintWrite("farm.beasts.cattle", 30)) { r.beasts += 1; } }
+					if (b.dogs !== undefined) { if (b.dogs === 30 || mbCEMaintWrite("farm.beasts.dogs", 30)) { r.beasts += 1; } }
 				}
-				if (V.farm_stage >= 5 && f.aggro) { mbCEMaintWrite("farm.aggro", 0); r.aggro = true; }
+				if (V.farm_stage >= 5 && f.aggro && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
+			} else {
+				r.skipReason = r.guard ? "guard-skill" : "no-guard";
 			}
-			if (f && f.stock && !V.farmerCanSell) {
-				Object.keys(f.stock).forEach(function (k) {
-					var v = f.stock[k];
-					if (!(v > 0)) { return; }
-					/* 原版收获走 <<tending_give>> widget 发货给玩家；面板内尝试 SugarCube 通道（游戏中可用），失败仅清库存 */
-					try {
-						/* v1.9.x 对齐 AutoClean 0.1.5 映射（原版 farm_stock_init 实证 stock 键为
-						   truffles/eggs/milk/cream，而原版食物键为 truffle/chicken_egg/bottle_of_milk：
-						   直接传 stock 键名会把货加进不存在的食物键 → 玩家拿不到收成）。
-						   cream 无原版食物键（原版 "cream" 均为药物），仅清库存、不进 tending_give。
-						   原版收获通道 tending_give 需 SugarCube 通道（游戏中可用），失败仅清库存 */
-						var STOCK_TO_FOOD = { truffles: "truffle", eggs: "chicken_egg", milk: "bottle_of_milk" };
-						var target = STOCK_TO_FOOD[k];
-						if (target && typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
-							new window.SugarCube.Wikifier(null, "<<tending_give '" + target + "' " + v + ">>");
-						}
-					} catch (e2) {}
-					f.stock[k] = 0;
-					r.harvested += 1;
-				});
-			}
+
+			if (!f.stock) { r.stockSkipped = "stock-missing"; return r; }
+			if (V.farmerCanSell) { r.stockSkipped = "farmer-sell"; return r; }
+			/* 原版 Farm Stock 的四类产物：truffles→truffle / eggs→chicken_egg /
+			   milk→bottle_of_milk / cream→cream。四类都必须真实交付后才清库存；
+			   交付失败或未知键时保留原值，宁可下次重试，也不静默丢货。 */
+			var STOCK_TO_FOOD = { truffles: "truffle", eggs: "chicken_egg", milk: "bottle_of_milk", cream: "cream" };
+			Object.keys(f.stock).forEach(function (k) {
+				var v = Number(f.stock[k]);
+				if (!(v > 0) || !isFinite(v)) { return; }
+				var target = STOCK_TO_FOOD[k];
+				if (!target) { r.failed += 1; return; }
+				var before = 0;
+				if (V.foodstuff && V.foodstuff[target] && typeof V.foodstuff[target].amount === "number") {
+					before = V.foodstuff[target].amount;
+				}
+				var delivered = false;
+				try {
+					if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
+						new window.SugarCube.Wikifier(null, "<<tending_give '" + target + "' " + v + ">>");
+						var after = (V.foodstuff && V.foodstuff[target]) ? Number(V.foodstuff[target].amount) : NaN;
+						if (isFinite(after) && after > before) { delivered = true; }
+					}
+				} catch (e2) { delivered = false; }
+				if (delivered) { f.stock[k] = 0; r.harvested += 1; }
+				else { r.failed += 1; }
+			});
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
@@ -1323,7 +1337,7 @@
 	   与投喂、农场同属「即时执行原模组每日 0 点的维护逻辑」；全部写原版键，键存在才写，防无效写入。 ============ */
 	function mcMaintainTemple() {
 		var V = getV();
-		var r = { quarters: false, garden: false, error: "" };
+		var r = { quarters: false, garden: false, quartersReason: "", gardenReason: "", error: "" };
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁原文：
 			   if(V.housekeeping >= 1000){V.temple_quarters = 100; }
@@ -1333,45 +1347,57 @@
 			   V.skill 在原版不存在，v1.9.x 曾误写 V.skill.housekeeping → 恒 false → 永远"未达标"） */
 			if (V.housekeeping >= 1000) {
 				if (typeof V.temple_quarters === "number") { mbCEMaintWrite("temple_quarters", 100); r.quarters = true; }
-			}
+				else { r.quartersReason = "missing"; }
+			} else { r.quartersReason = "skill"; }
 			if (V.tending >= 1000) {
 				if (typeof V.temple_garden === "number") { mbCEMaintWrite("temple_garden", 100); r.garden = true; }
-			}
+				else { r.gardenReason = "missing"; }
+			} else { r.gardenReason = "skill"; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcMaintainEden() {
 		var V = getV();
-		var r = { locked: 0, error: "" };
+		/** @type {{locked: number, missing: string[], error: string}} */
+		var r = { locked: 0, missing: [], error: "" };
 		try {
 			/* 对齐 AutoClean：伊甸菜地/菇桶/泉水无条件锁 4 */
 			["edengarden", "edenshrooms", "edenspring"].forEach(function (k) {
 				if (typeof V[k] === "number") { mbCEMaintWrite(k, 4); r.locked += 1; }
+				else { r.missing.push(k); }
 			});
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcRestockSupplies() {
 		var V = getV();
-		var r = { soap: false, salve: false, wood: false, error: "" };
+		var r = {
+			soap: false, salve: false, wood: false,
+			soapReason: "", salveReason: "", woodReason: "", error: ""
+		};
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
 			   if( V.soap != undefined && V.soap < 10 )V.soap = 10;  （不足 10 才补，不压低高值）
 			   if( V.salve != undefined && V.salve < 10 )V.salve = 10;
 			   if(V.bird.upgrades !=undefined && V.bird.upgrades.firepit >= 3 && V.bird.materials.wood < 10 )V.bird.materials.wood = 10;
 			   —— 鹰塔木材需火坑升级≥3 且不足 10 才补 */
-			if (typeof V.soap === "number" && V.soap < 10) { mbCEMaintWrite("soap", 10); r.soap = true; }
-			if (typeof V.salve === "number" && V.salve < 10) { mbCEMaintWrite("salve", 10); r.salve = true; }
-			if (V.bird && V.bird.upgrades && V.bird.upgrades.firepit >= 3 &&
-				V.bird.materials && typeof V.bird.materials.wood === "number" && V.bird.materials.wood < 10) {
-				mbCEMaintWrite("bird.materials.wood", 10); r.wood = true;
-			}
+			if (typeof V.soap !== "number") { r.soapReason = "missing"; }
+			else if (V.soap >= 10) { r.soapReason = "full"; }
+			else { mbCEMaintWrite("soap", 10); r.soap = true; }
+			if (typeof V.salve !== "number") { r.salveReason = "missing"; }
+			else if (V.salve >= 10) { r.salveReason = "full"; }
+			else { mbCEMaintWrite("salve", 10); r.salve = true; }
+			if (!V.bird || !V.bird.upgrades) { r.woodReason = "missing"; }
+			else if (!(V.bird.upgrades.firepit >= 3)) { r.woodReason = "firepit"; }
+			else if (!V.bird.materials || typeof V.bird.materials.wood !== "number") { r.woodReason = "missing"; }
+			else if (V.bird.materials.wood >= 10) { r.woodReason = "full"; }
+			else { mbCEMaintWrite("bird.materials.wood", 10); r.wood = true; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
 	function mcCleanMansion() {
 		var V = getV();
-		/** @type {{rooms: number, days: boolean, error: string, skipped?: boolean}} */
+		/** @type {{rooms: number, days: boolean, skipped?: boolean, missing?: boolean, error: string}} */
 		var r = { rooms: 0, days: false, error: "" };
 		try {
 			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
@@ -1390,7 +1416,7 @@
 					if (typeof man[k] === "number") { mbCEMaintWrite("avery_mansion." + k, 0); r.rooms += 1; }
 				});
 				if (typeof man.days_absent === "number") { mbCEMaintWrite("avery_mansion.days_absent", 0); r.days = true; }
-			}
+			} else { r.missing = true; }
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
@@ -26406,10 +26432,10 @@ function mbCEPGTentacleTick(V, st) {
 		   v1.9.x：一键按钮 → 自动开关。点击开关切换开启/关闭；开启即立即执行一次（即时生效），
 		   此后每日（Time.days 变化）由 mbCEOnPassageInit 自动执行。开关持久化 localStorage
 		   （mbCE_auto），不写 V → 不污染存档、新档不继承。 */
-		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
+		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；有前置条件的会显示跳过原因。状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
 		var acItems = [
 			{ key: "feed", name: "自动投喂艾弗里", desc: "按喜好 → 牛排/舒芙蕾/扁意面 → 最高难度菜谱；未达喂食阶段（关系未确立）不操作" },
-			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 锁四畜 30 / 清 agro；库存收获为食物并清零（cream 仅清理）" },
+			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 才锁四畜 30 / 清 agro；库存松露/蛋/奶/奶油交付成功后清零；锁畜是每日重置，不是永久冻结" },
 			{ key: "temple", name: "自动神殿维护", desc: "housekeeping≥1000 时宿舍=100，tending≥1000 时花园=100（原版顶层技能判定）" },
 			{ key: "eden", name: "自动伊甸维护", desc: "伊甸菜地/菇桶/泉水锁 4" },
 			{ key: "restock", name: "自动补给", desc: "肥皂/药膏不足 10 时补 10；鹰塔火坑≥3 且木材不足 10 时补 10" },
@@ -26428,15 +26454,7 @@ function mbCEPGTentacleTick(V, st) {
 				mcAutoSet(it.key, on);
 				if (on) {
 					var r = /** @type {any} */ (mcAutoRunOnce(it.key));
-					var msg;
-					if (r.error) { msg = it.name + "执行失败：" + r.error; }
-					else if (r.skipped) { msg = it.name + "已开启（本次跳过：艾弗里关系未确立）"; }
-					else if (it.key === "feed") { msg = r.missed ? it.name + "已开启，本次无菜可喂（dinner_missed+1）" : it.name + "已开启，本次已喂食：" + r.fed; }
-					else if (it.key === "farm") { msg = it.name + "已开启，本次锁满 " + r.beasts + " 只、收获 " + r.harvested + " 类库存"; }
-					else if (it.key === "temple") { msg = it.name + "已开启，本次宿舍" + (r.quarters ? "=100" : "未达标跳过") + "、花园" + (r.garden ? "=100" : "未达标跳过"); }
-					else if (it.key === "eden") { msg = it.name + "已开启，本次锁定 " + r.locked + " 项为 4"; }
-					else if (it.key === "restock") { msg = it.name + "已开启，本次肥皂" + (r.soap ? "=10" : "跳过") + "、药膏" + (r.salve ? "=10" : "跳过") + "、鹰塔木材" + (r.wood ? "=10" : "跳过"); }
-					else { msg = it.name + "已开启，本次执行完成"; }
+					var msg = mcAutoMaintStatusText(it, r);
 					setStatus(msg, r.error ? MCE_CLS.err : MCE_CLS.ok);
 				} else {
 					setStatus(it.name + "已关闭", MCE_CLS.err);
@@ -26542,6 +26560,76 @@ function mbCEPGTentacleTick(V, st) {
 			} catch (e) {}
 			wcsec.appendChild(row);
 		});
+	}
+	/* v2.4.5 自动维护状态文案：08-npc-traits2 触 400 行上限后拆段；
+	   把门控原因 / 未交付 / 未初始化等返回字段翻成一句玩家能读懂的提示。
+	   拆成小函数是为了不新增 >10 复杂度的函数（lint 棘轮只减不增）。 */
+	function mcAutoMaintStatusText(it, r) {
+		if (r.error) { return it.name + "执行失败：" + r.error; }
+		if (r.skipped) { return it.name + "已开启（本次跳过：艾弗里关系未确立）"; }
+		if (it.key === "feed") { return r.missed ? it.name + "已开启，本次无菜可喂（dinner_missed+1）" : it.name + "已开启，本次已喂食：" + r.fed; }
+		if (it.key === "farm") { return mcMaintFarmStatusText(it, r); }
+		if (it.key === "temple") { return mcMaintTempleStatusText(it, r); }
+		if (it.key === "eden") { return mcMaintEdenStatusText(it, r); }
+		if (it.key === "restock") { return mcMaintRestockStatusText(it, r); }
+		if (it.key === "clean") { return mcMaintCleanStatusText(it, r); }
+		return it.name + "已开启，本次执行完成";
+	}
+	function mcMaintFarmStatusText(it, r) {
+		var fp = [];
+		if (r.beasts) { fp.push("锁满 " + r.beasts + " 只"); }
+		if (r.harvested) { fp.push("收获 " + r.harvested + " 类库存"); }
+		if (r.failed) { fp.push(r.failed + " 类未交付，库存保留"); }
+		var guard = mcMaintFarmGuardText(r);
+		if (guard) { fp.push(guard); }
+		var stock = mcMaintFarmStockText(r);
+		if (stock) { fp.push(stock); }
+		return it.name + "已开启，" + (fp.length ? fp.join("；") : "本次没有可执行项");
+	}
+	function mcMaintFarmGuardText(r) {
+		if (r.skipReason === "no-guard") { return "塔卫未在岗，锁畜跳过"; }
+		if (r.skipReason === "guard-skill") { return "塔卫安保 " + r.guardSkill + "（<1000），锁畜跳过"; }
+		if (r.skipReason === "farm-missing") { return "农场未初始化"; }
+		return "";
+	}
+	function mcMaintFarmStockText(r) {
+		if (r.stockSkipped === "farmer-sell") { return "农夫自售已开启，库存不自动清"; }
+		if (r.stockSkipped === "stock-missing") { return "仓库未初始化"; }
+		return "";
+	}
+	function mcMaintTempleStatusText(it, r) {
+		var quarters = r.quarters ? "=100" : (r.quartersReason === "missing" ? "键未初始化" : "技能未达标");
+		var garden = r.garden ? "=100" : (r.gardenReason === "missing" ? "键未初始化" : "技能未达标");
+		return it.name + "已开启，本次宿舍" + quarters + "、花园" + garden;
+	}
+	function mcMaintEdenStatusText(it, r) {
+		var suffix = (r.missing && r.missing.length) ? "；未初始化：" + r.missing.join("/") : "";
+		return it.name + "已开启，本次锁定 " + r.locked + " 项为 4" + suffix;
+	}
+	function mcMaintRestockStatusText(it, r) {
+		var rp = [
+			"肥皂" + mcMaintFillLabel(r.soap, r.soapReason),
+			"药膏" + mcMaintFillLabel(r.salve, r.salveReason),
+			"鹰塔木材" + mcMaintWoodLabel(r)
+		];
+		return it.name + "已开启，本次" + rp.join("、");
+	}
+	function mcMaintFillLabel(ok, reason) {
+		if (ok) { return "=10"; }
+		if (reason === "missing") { return "未初始化"; }
+		if (reason === "full") { return "已满"; }
+		return "跳过";
+	}
+	function mcMaintWoodLabel(r) {
+		if (r.wood) { return "=10"; }
+		if (r.woodReason === "missing") { return "未初始化"; }
+		if (r.woodReason === "firepit") { return "火坑<3"; }
+		if (r.woodReason === "full") { return "已满"; }
+		return "跳过";
+	}
+	function mcMaintCleanStatusText(it, r) {
+		if (r.missing) { return it.name + "已开启，本次跳过：艾弗里庄园未初始化"; }
+		return it.name + "已开启，本次清理 " + r.rooms + " 间房" + (r.days ? "，days_absent=0" : "");
 	}
 /* 职责：原版「你对什么感到不安?」直写 —— 5 项白名单 + 回退留痕 */
 	/* ============ v2.0.0.003 需求②：原版「你对什么感到不安?」直写 ============
