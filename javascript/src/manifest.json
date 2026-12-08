@@ -145,6 +145,11 @@
       "layer": "ui"
     },
     {
+      "file": "05b1-quick-max.js",
+      "layer": "ui",
+      "note": "2026-12-08 全属性拉满动态上限 + 数值接管：按 beautymax/physiquesize/willpowermax 等当前上限写入，接管期间玩家的游戏只保留机制"
+    },
+    {
       "file": "05b2-modcheat-attitude.js",
       "layer": "ui"
     },
@@ -210,6 +215,21 @@
     {
       "file": "07d-places-stage.js",
       "note": "2026-11-29 两轮扫描清单落地：地点阶段任务 6 组改可折叠 + 宿主缺失置灰（结构门禁 S1 从 07d-places2.js 拆段）",
+      "layer": "ui"
+    },
+    {
+      "file": "07d-places-mine.js",
+      "note": "v2.4.6 矿场作弊数据与写入：0.5.13 新版状态 / 0.5.12 旧字段按版本分流；迷宫实例、宝石池、工作队列、携带状态不直写",
+      "layer": "ui"
+    },
+    {
+      "file": "07d-places-mine-actions.js",
+      "note": "v2.4.6 矿场一键前置与旧版一键清场（从数据段拆出，避免单段超 400 行）",
+      "layer": "ui"
+    },
+    {
+      "file": "07d-places-mine-ui.js",
+      "note": "v2.4.6 矿场区块界面：核心数值、惩罚洞穴、一键前置、设施、剧情、好感干扰与不可直写说明",
       "layer": "ui"
     },
     {
@@ -392,7 +412,7 @@
     {
       "file": "07m-vanilla-econ-data.js",
       "layer": "ui",
-      "note": "经济/学业/农田/消耗品四项直写通道 + vcore-econ 留痕（全局页 ⑪ 数据层，结构门禁拆段）"
+      "note": "经济/学业/农田/消耗品四项直写通道 + vcore-econ 留痕（全局页 ⑪ 数据层，结构门禁拆段）；2026-12-08 修复轮：rent 组五键兼容 0.5.12 / 0.5.13"
     },
     {
       "file": "07m-vanilla-econ-bw-data.js",
@@ -477,7 +497,7 @@
     {
       "file": "07x-calendar.js",
       "layer": "ui",
-      "note": "v2.2.8 事件日历页签：未来 14 天逐日列出原版时间敏感事件（租金 $rentday/$renttime、贝利扣押 +7 赎回/+8 变卖、学校假期 4/7/8/12 月），提供原版 passTime 跳日与 07m 租金锁定入口；只读不写档"
+      "note": "v2.2.8 事件日历页签：未来 14 天逐日列出原版时间敏感事件（租金 收租星期/租期倒计时、贝利扣押 +7 赎回/+8 变卖、学校假期 4/7/8/12 月），提供原版 passTime 跳日与 07m 租金锁定入口；只读不写档；2026-12-08 修复轮：rent 组五键兼容 0.5.12 / 0.5.13"
     },
     {
       "file": "07y-player-game-data1.js",
@@ -493,6 +513,11 @@
       "file": "07y-player-game-core.js",
       "layer": "ui",
       "note": "v2.3.0 玩家的游戏 · 引擎：V.mbCE_playerGame 存档状态、63 项开关/子开关、全开全关恢复默认、四套预设、战斗/状态 tick、基础 traits 注册"
+    },
+    {
+      "file": "07y-player-game-caps.js",
+      "layer": "ui",
+      "note": "全属性拉满 · 玩家的游戏数值写入口：接管期间让位，未接管时按当前上限封顶"
     },
     {
       "file": "07y-player-game-tick.js",
@@ -622,6 +647,11 @@
       "file": "09-exports8-preview.js",
       "layer": "export",
       "note": "2026-11-30 P1 diff 预览持久化 3 键导出（追加/恢复/清空内存；mountApi 后调用，幂等）"
+    },
+    {
+      "file": "09-exports9-mine.js",
+      "layer": "export",
+      "note": "v2.4.6 矿场接口导出（独立段，避免导出段超 400 行；赋值后调用，幂等）"
     },
     {
       "file": "09-exports2.js",

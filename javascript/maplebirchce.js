@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.4.5";
+	var MCE_VERSION = "2.4.6";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -2035,7 +2035,7 @@
 		"outside", "overlowerwet", "overupperwet", "oxygen", "pain", "penileskill",
 		"penistarget", "phase", "physique", "physiquesize", "player", "possessed", "pregnancyStats",
 		"prevPassage", "promiscuity", "prostitutionstat", "pubwhore", "purity", "rapestat",
-		"rapetrait", "renttime", "rightarm", "rng", "robinPillory", "robindebt",
+		"rapetrait", "rentday", "rentDay", "renttime", "rentTime", "rentmoney", "rentMoney", "rentstage", "rentStage", "rentsale", "rentSale", "rightarm", "rng", "robinPillory", "robindebt",
 		"robinmissing", "robinnote", "robinpaid", "robinromance", "scenePassages", "scenes",
 		"school", "schoolswimshortsno", "science", "science_exam", "scienceprogression",
 		"sciencetrait", "sea", "seductionskill", "selectedToy", "settings", "sexStats",
@@ -2382,7 +2382,7 @@ var CHEAT_ADAPTERS = {};
 	   V.VanillaPlus / V.CelestialAnomalies（各模块类 super 构造 name 逐一实证）。
 	   边界隔离：模组从不读写原版顶层 V.rebellion/V.victories/V.self_rent/V.both_rent/V.rent_separated
 	   （全量 grep 实证），适配器也不声明原版复用键；只暴露模组自建字段。 */
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。 */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -2392,7 +2392,7 @@ var CHEAT_ADAPTERS = {};
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 3.0.3",
+			modName: "枯木逢春 · Deadwood Reblooms 3.1.1",
 			tasks: [],
 			stages: [
 				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",
@@ -2461,7 +2461,15 @@ var CHEAT_ADAPTERS = {};
 					{ path: "MoreTransformations.raven.met", value: true, if: { min: 1 } },
 					{ path: "maplebirch.npc.Tsukihan.init", value: 1, if: { min: 3 } }
 				  ] },
-				  note: "神社线：0 未开始 → 1 已接过渡鸦衔来的信（需喂鸦≥3 次且已遇见渡鸦，写 1+ 自动补 feeds=3 与已遇见渡鸦）→ 2 已交信给格威岚获鸦羽项链（项链为衣柜物品，不代发）→ 3 森林深度 20-40 神社小路到访认识 19 岁月羽（血月/追猎关闭；写 3 自动补月羽已认识 init=1，月羽 npc 数值请到月羽键写入）；写 0 为重置不联动" }
+				  note: "神社线：0 未开始 → 1 已接过渡鸦衔来的信（需喂鸦≥3 次且已遇见渡鸦，写 1+ 自动补 feeds=3 与已遇见渡鸦）→ 2 已交信给格威岚获鸦羽项链（项链为衣柜物品，不代发）→ 3 森林深度 20-40 神社小路到访认识 19 岁月羽（血月/追猎关闭；写 3 自动补月羽已认识 init=1，月羽 npc 数值请到月羽键写入）；写 0 为重置不联动" },
+				{ key: "r_mason_sketch", name: "梅森 · 湖岸草图核对（3.1.0 新增）", varPath: "Romance.dates.mason.safety_walk",
+				  levels: ["", "agreed", "done"],
+				  labels: ["未触发", "已约定", "已核对"],
+				  note: "3.1.0 梅森约会线：agreed=在泳池约会后约定一起核对湖岸草图，done=已在湖岸完成核对（模组加梅森好感 2、压力 -4）；写 done 只补进度并阻止该事件重播，不补好感/压力结算" },
+				{ key: "r_wren_receipt", name: "伦恩 · 码头收据归还（3.1.0 新增）", varPath: "Romance.dates.wren.dock_receipt",
+				  levels: ["", "owed", "returned"],
+				  labels: ["未触发", "待归还", "已归还"],
+				  note: "3.1.0 伦恩约会线：owed=在码头约会后拿到待归还收据，returned=已在酒吧归还（模组加信任 4、伦恩好感 1）；写 returned 只补进度并阻止事件重播，不补信任/好感结算" }
 			],
 			abilities: [
 				{ key: "r_rebellion", name: "罗宾 · 反抗贝利路线", varPath: "Romance.robin.rebellion", type: "boolean" },
@@ -4760,6 +4768,11 @@ function mbCEFertRenderChildren(container) {
 			if (!V) { return { ok: false, message: "存档变量不可用" }; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { return { ok: false, message: "无面板写入痕迹" }; }
 			var key = "cheat:" + modId + ":" + itemKey;
+			/* 全属性拉满接管期间，任何一项面板回退都视为玩家要收回数值控制权；
+			   先解除接管，否则下一段 tick 会把刚回退的值重新拉满。 */
+			if (V.mbCE_quickStatsOwner === "max" && modId === "player-self" && String(itemKey).indexOf("p:") === 0) {
+				try { delete V.mbCE_quickStatsOwner; } catch (e0) { V.mbCE_quickStatsOwner = ""; }
+			}
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
 			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */
@@ -5666,19 +5679,20 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		renderPlayerEdit();
 	}
 	/* v1.8.12 功能6：能力项数据驱动重构——数据表声明式（path/label/type/min/max/note），渲染与钳制统一走表数据。
-	   口径：purity 内部 0-2000（UI 显示 %）；beauty/physique 及意志/意识/淫乱/暴露癖/异种癖按用户要求无硬上限
-	   （999999 仅防误输入，非游戏上限；v1.8.19 体能 physique 由 0-100 提为无上限）；技能/性技能/成绩/武器 0-1000（百分比量纲）。 */
+	   口径：purity 原版 0-1000（未受保护 999）；beauty 上限 beautymax、physique 上限 physiquesize、
+	   willpower 上限 willpowermax、意识/淫乱/暴露癖/异种癖等各自 max；技能/性技能/成绩/武器 0-1000。
+	   全属性拉满按这些当前上限写入，其他模组改高上限后同步。 */
 	var PANEL_QUICK_GROUPS = [
 		{ title: "核心属性", items: [
-			{ path: "purity", label: zhKey("purity"), min: 0, max: 2000, note: "面板显示 0-100%，内部 0-2000" },
-			{ path: "beauty", label: zhKey("beauty"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "physique", label: zhKey("physique"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "willpower", label: zhKey("willpower"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "awareness", label: zhKey("awareness"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "promiscuity", label: zhKey("promiscuity"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "exhibitionism", label: zhKey("exhibitionism"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "deviancy", label: zhKey("deviancy"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "money", label: zhKey("money"), min: 0, max: 99999999, note: "单位 £，建议输入整数；上限已放开（防误输入）" }
+			{ path: "purity", label: zhKey("purity"), min: 0, max: 1000, note: "原版 0-1000；未受保护时上限 999" },
+			{ path: "beauty", label: zhKey("beauty"), min: 0, max: 10000, note: "上限取 beautymax（默认 10000），其他模组提高后同步" },
+			{ path: "physique", label: zhKey("physique"), min: 0, max: 20000, note: "上限取 physiquesize（默认 3500），其他模组提高后同步" },
+			{ path: "willpower", label: zhKey("willpower"), min: 0, max: 1000, note: "上限取 willpowermax（默认 1000）" },
+			{ path: "awareness", label: zhKey("awareness"), min: -200, max: 1000, note: "原版 -200～1000；支持 awarenessmax 抬高上限" },
+			{ path: "promiscuity", label: zhKey("promiscuity"), min: 0, max: 100, note: "原版 0-100；支持 promiscuitymax 抬高上限" },
+			{ path: "exhibitionism", label: zhKey("exhibitionism"), min: 0, max: 100, note: "原版 0-100；支持 exhibitionismmax 抬高上限" },
+			{ path: "deviancy", label: zhKey("deviancy"), min: 0, max: 100, note: "原版 0-100；支持 deviancymax 抬高上限" },
+			{ path: "money", label: zhKey("money"), min: 0, max: 99999999, note: "单位 £；预设写 999999，不参与逐段接管" }
 		] },
 		{ title: "基础技能", items: [
 			{ path: "skulduggery", label: zhKey("skulduggery"), min: 0, max: 1000 },
@@ -5906,7 +5920,9 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		var inp = el("input", MCE_CLS.inp);
 		inp.type = "text"; inp.inputmode = "decimal"; inp.value = (typeof cur === "number") ? String(cur) : "0";
 		inp.placeholder = "+N / -N 相对";
-		var rangeTxt = (typeof it.min === "number" && typeof it.max === "number") ? "；合理范围 " + it.min + "–" + it.max : "";
+		var dynMax = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(getV(), path) : 0;
+		var maxShow = dynMax > 0 ? dynMax : it.max;
+		var rangeTxt = (typeof it.min === "number" && typeof maxShow === "number") ? "；合理范围 " + it.min + "–" + maxShow : "";
 		inp.title = "支持相对调整：+100 / -20；直接输入数字为绝对值" + rangeTxt + (it.note ? "（" + it.note + "）" : "");
 		var b = el("button", "", "应用"); b.type = "button";
 		b.addEventListener("click", function () { actPlayer(quickWrite(path, inp.value), path); });
@@ -5948,7 +5964,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		var psec = mceNewSec(pane, 2, "一键方案（预设模板）", "整组批量写入（每个键各自留痕，可单独回退）；与下方各属性折叠组不冲突，预设只写固定档位。");
 		var pWrap = el("div", MCE_CLS.row);
 		var presets = [
-			{ key: "max", name: "全属性拉满", desc: "全部核心/技能/性技能/成绩/武器写满 + 负面清零 + 名声清零" },
+			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零；数值由本预设接管" },
 			{ key: "fresh", name: "经典开局", desc: "资金 5000 + 技能/成绩/武器 100 + 负面清零 + 名声清零" }
 		];
 		presets.forEach(function (p) {
@@ -5962,7 +5978,18 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 			pWrap.appendChild(b);
 		});
 		psec.appendChild(pWrap);
-		psec.appendChild(el("div", MCE_CLS.hint, "预设为固定值批量写入，逐项留痕（「回退」可逐项还原）；如需微调请在各分组手动改。"));
+		psec.appendChild(el("div", MCE_CLS.hint, "全属性拉满按当前上限写入并接管这些数值；「玩家的游戏」只保留机制，不再覆盖。需要交还时点「解除数值接管」。"));
+		if (mbCEQuickStatsOwned(getV())) {
+			var rel = el("button", MCE_CLS.btn, "解除数值接管");
+			rel.type = "button";
+			rel.title = "解除后「玩家的游戏」会重新按机制写入这些数值；当前值保留";
+			rel.addEventListener("click", function () {
+				var rr = mbCEQuickStatsRelease();
+				setStatus(rr.message, rr.ok ? MCE_CLS.ok : MCE_CLS.err);
+				renderPlayerEdit();
+			});
+			psec.appendChild(rel);
+		}
 		/* v2.0.3：mceNewSec 已把区块挂到 pane，无需再 append */
 		PANEL_QUICK_GROUPS.forEach(function (g) {
 			/* v1.9.16：属性分组改可折叠（学特质页 .mce-collapse-head 机制，mbCEUiCollapsed 持久化，默认收起） */
@@ -5996,24 +6023,149 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 			pane.appendChild(grp);
 		});
 	}
-	/* v1.9.13 预设模板执行器：固定值表 × PANEL_QUICK_GROUPS 逐项写入（统一走 quickWrite 留痕）。
-	   值语义：核心属性 max 写 999（无上限属性的“很高”量纲）/ purity 2000（满）/ 资金 999999；
-	   技能/性技能/成绩/武器 fresh=100、max=1000；负面与名声一律清零。
-	   组归属判断用组标题（面板文案），改名时需同步本函数。 */
+
+/* 职责：全属性拉满 · 动态上限解析与数值接管。
+   上限口径：优先读游戏/其他模组当前写进存档的上限变量，读不到才用原版默认值。
+   - 美貌 beautymax（默认 10000）、意志 willpowermax（默认 1000）、体能 physiquesize（默认 3500）；
+   - 意识 awarenessmax（默认 1000）、淫乱/暴露癖/异种癖各自 max（默认 100）、纯洁 puritymax（默认 1000，未受保护 999）；
+   - 技能/成绩/武器逐项 `路径+max`，其次 skillmax/skillsmax，最后 1000。
+   接管：全属性拉满成功后写 V.mbCE_quickStatsOwner="max"；接管期间「玩家的游戏」只保留机制，
+   不再改写这些数值；每次进段按最新上限重新拉满，其他模组提高上限后自动跟上。 */
+	function mbCEQuickPositive(v) {
+		var n = Number(v);
+		return isFinite(n) && n > 0 ? n : 0;
+	}
+	function mbCEQuickPathGet(V, path) {
+		try {
+			var parts = String(path || "").split("."), obj = V, i;
+			for (i = 0; i < parts.length - 1; i++) {
+				if (!obj || typeof obj !== "object") { return undefined; }
+				obj = obj[parts[i]];
+			}
+			return obj ? obj[parts[parts.length - 1]] : undefined;
+		} catch (e) { return undefined; }
+	}
+	function mbCEQuickPathSet(V, path, val) {
+		try {
+			var parts = String(path || "").split("."), obj = V, i;
+			if (parts[0] === "prof" && (!obj.prof || typeof obj.prof !== "object")) { obj.prof = {}; }
+			for (i = 0; i < parts.length - 1; i++) {
+				if (!obj[parts[i]] || typeof obj[parts[i]] !== "object") { obj[parts[i]] = {}; }
+				obj = obj[parts[i]];
+			}
+			obj[parts[parts.length - 1]] = val;
+			return true;
+		} catch (e) { return false; }
+	}
+	function mbCEQuickDirectMax(V, path) {
+		var cap = mbCEQuickCap(V, path);
+		if (!(cap > 0)) { return false; }
+		var cur = mbCEQuickPathGet(V, path);
+		if (typeof cur === "number" && Math.abs(cur - cap) < 0.0001) { return false; }
+		return mbCEQuickPathSet(V, path, cap);
+	}
+	var MB_CE_QUICK_CAP_VARS = {
+		beauty: "beautymax", physique: "physiquesize", willpower: "willpowermax",
+		awareness: "awarenessmax", promiscuity: "promiscuitymax",
+		exhibitionism: "exhibitionismmax", deviancy: "deviancymax", money: "moneymax"
+	};
+	var MB_CE_QUICK_CAP_DEFAULTS = {
+		beauty: 10000, physique: 3500, willpower: 1000, awareness: 1000,
+		promiscuity: 100, exhibitionism: 100, deviancy: 100, money: 999999
+	};
+	function mbCEQuickPurityCap(V) {
+		var pc = mbCEQuickPositive(V.puritymax) || 1000;
+		return (V.virginityProtected === false || V.virginityProtected === 0) ? Math.min(pc, 999) : pc;
+	}
+	function mbCEQuickProfCap(V) {
+		return mbCEQuickPositive(V.profmax) || mbCEQuickPositive(V.weaponmax) || 1000;
+	}
+	function mbCEQuickCoreCap(V, p) {
+		var key = MB_CE_QUICK_CAP_VARS[p];
+		if (!key) { return 0; }
+		return mbCEQuickPositive(V[key]) || MB_CE_QUICK_CAP_DEFAULTS[p];
+	}
+	function mbCEQuickOwnCap(V, p) {
+		return mbCEQuickPositive(V[p + "max"]) || mbCEQuickPositive(V[p + "Max"]);
+	}
+	function mbCEQuickSkillCap(V, p) {
+		var isSkill = false;
+		try { isSkill = (MB_CE_PG_SKILL_ITEMS || []).some(function (it) { return it.path === p; }); } catch (e) { isSkill = false; }
+		if (!isSkill) { return 0; }
+		return mbCEQuickPositive(V.skillmax) || mbCEQuickPositive(V.skillsmax) || 1000;
+	}
+	function mbCEQuickCap(V, path) {
+		if (!V) { return 0; }
+		var p = String(path || "");
+		if (p === "purity") { return mbCEQuickPurityCap(V); }
+		if (p.indexOf("prof.") === 0) { return mbCEQuickProfCap(V); }
+		var core = mbCEQuickCoreCap(V, p);
+		if (core) { return core; }
+		var own = mbCEQuickOwnCap(V, p);
+		if (own) { return own; }
+		return mbCEQuickSkillCap(V, p);
+	}
+	var MB_CE_QUICK_OWNED = null;
+	function mbCEQuickOwnedMap() {
+		if (MB_CE_QUICK_OWNED) { return MB_CE_QUICK_OWNED; }
+		MB_CE_QUICK_OWNED = {};
+		try {
+			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
+				(g.items || []).forEach(function (it) { if (it && it.path) { MB_CE_QUICK_OWNED[it.path] = 1; } });
+			});
+		} catch (e) { /* 数据表未就绪时等下次 */ }
+		return MB_CE_QUICK_OWNED;
+	}
+	function mbCEQuickStatsOwned(V) {
+		return !!(V && V.mbCE_quickStatsOwner === "max");
+	}
+	function mbCEQuickOwnsPath(path, V) {
+		var v = V || getV();
+		return mbCEQuickStatsOwned(v) && !!mbCEQuickOwnedMap()[String(path || "")];
+	}
+	function mbCEQuickMaxTick() {
+		var V = getV();
+		if (!mbCEQuickStatsOwned(V)) { return false; }
+		if (typeof mbCEPureIsOn === "function" && mbCEPureIsOn() === true) { return false; }
+		var changed = false;
+		["purity", "beauty", "physique", "willpower", "awareness", "promiscuity", "exhibitionism", "deviancy"].forEach(function (p) {
+			if (mbCEQuickDirectMax(V, p)) { changed = true; }
+		});
+		try {
+			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
+				if (!g || g.title === "核心属性" || g.title === "负面状态" || g.title === "名声（fame）") { return; }
+				(g.items || []).forEach(function (it) {
+					if (it && it.path && it.path !== "money" && mbCEQuickDirectMax(V, it.path)) { changed = true; }
+				});
+			});
+		} catch (e) { /* 数据表异常不阻断进段 */ }
+		return changed;
+	}
+	function mbCEQuickStatsRelease() {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用" }; }
+		var had = mbCEQuickStatsOwned(V);
+		try { delete V.mbCE_quickStatsOwner; } catch (e) { V.mbCE_quickStatsOwner = ""; }
+		return { ok: true, message: had ? "已解除数值接管；玩家的游戏会重新按机制写入数值" : "当前没有数值接管" };
+	}
+	/* 预设执行器：max 按当前上限逐项写满；fresh 仍是经典开局档位。
+	   max 成功后开启数值接管，玩家的游戏不再抢这些数值；逐项仍走 quickWrite 留痕。 */
 	function applyQuickPreset(kind) {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, message: "存档变量不可用" }; }
 			var map = {};
 			if (kind === "fresh") {
-				map.money = 5000; map.purity = 2000;
+				map.money = 5000; map.purity = mbCEQuickCap(V, "purity");
 			} else {
-				map.purity = 2000; map.beauty = 999; map.physique = 999; map.willpower = 999; map.awareness = 999;
-				map.promiscuity = 999; map.exhibitionism = 999; map.deviancy = 999; map.money = 999999;
+				PANEL_QUICK_GROUPS.forEach(function (g) {
+					if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
+					g.items.forEach(function (it) { map[it.path] = mbCEQuickCap(V, it.path); });
+				});
 			}
-			var skillVal = kind === "fresh" ? 100 : 1000;
+			var skillVal = kind === "fresh" ? 100 : 0;
 			PANEL_QUICK_GROUPS.forEach(function (g) {
-				if (g.title === "负面状态" || g.title === "名声（fame）") { return; } /* 末尾统一清零 */
+				if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
 				g.items.forEach(function (it) {
 					if (map[it.path] !== undefined) { return; }
 					map[it.path] = skillVal;
@@ -6028,7 +6180,11 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 				var r = quickWrite(path, map[path]);
 				if (r && r.ok) { done++; } else { fails++; }
 			});
-			return { ok: fails === 0, message: "预设「" + (kind === "max" ? "全属性拉满" : "经典开局") + "」已写入 " + done + " 项" + (fails ? "，失败 " + fails + " 项" : "") };
+			if (kind === "max") { V.mbCE_quickStatsOwner = "max"; }
+			else { try { delete V.mbCE_quickStatsOwner; } catch (e2) { V.mbCE_quickStatsOwner = ""; } }
+			var title = kind === "max" ? "全属性拉满" : "经典开局";
+			var tail = kind === "max" ? "；数值由本预设接管，玩家的游戏只保留机制" : "";
+			return { ok: fails === 0, message: "预设「" + title + "」已按当前上限写入 " + done + " 项" + (fails ? "，失败 " + fails + " 项" : "") + tail };
 		} catch (e) {
 			return { ok: false, message: "预设执行异常：" + mbCEErr(e) };
 		}
@@ -10140,11 +10296,23 @@ function teleportTo(name) {
 			{ key: "farm_irrigation", name: "田地灌溉", path: "farm.irrigation", max: 9, note: "0-9；原版 ≥9 视为完成；农场阶段≥8 显示" },
 			{ key: "farm_parasitebarn", name: "寄生虫谷仓", path: "farm.parasitebarn", max: 2, note: "0-2；仅相关怀孕状态显示入口；农场阶段≥8" }
 		]},
-		{ name: "城市与公寓", note: "公寓区/商店/阁楼/妓院地点阶段（拍卖/运河等支线不在本表）", items: [
+		{ name: "城市与公寓", note: "公寓区/商店/妓院地点阶段（阁楼归入孤儿院，拍卖/运河等支线不在本表）", items: [
 			{ key: "flats", name: "公寓区进度", path: "flats_progress", max: 2, note: "公寓区进度（与市政桥梁工程联动解锁）" },
 			{ key: "adultshop", name: "成人用品店", path: "adultshopprogress", max: 22, note: "成人用品店性玩具区解锁进度" },
-			{ key: "loft", name: "阁楼升级", path: "loft_upgrade", max: 6, note: "孤儿院阁楼房间升级计数；原版实证 6 处阁楼升级事件，无 7 档" },
 			{ key: "brothel", name: "妓院机械维修", path: "brothel_machine_repair", max: 4, note: "妓院地下机械维修进度" }
+		]},
+		/* 2026-12-08 修复：原 loft_upgrade 只是孤儿院阁楼六次事件的累计计数，原版没有任何条件读取它；
+		   写它不会解锁入口或房间。此处改为真正的入口 / 房间开关，计数不再作为可写阶段项。
+		   同轮审计：旧表 43 项逐一在 0.5.12.13 HTML 中搜 <<if/elseif $path>>，只有 loft_upgrade 无读取，
+		   其余 42 项都能在原版条件里找到；0.5.13.7 的 loft.twee / main.twee 仍使用同一组开关。 */
+		{ name: "孤儿院（阁楼）", note: "孤儿院阁楼入口与六个升级开关（原版没有住宅区阁楼升级；这里只写状态，不补事件奖励或材料）", items: [
+			{ key: "loft_known", name: "阁楼入口", path: "loft_known", max: 1, note: "原版进入条件：孤儿院大厅出现「阁楼」入口；只解锁入口，不推进房间事件" },
+			{ key: "loft_gh", name: "鸟阁楼装饰", path: "loft_gh", max: 3, note: "鸟阁楼装饰阶段（≥2 凸窗，3 抱枕）；不补鸟阁楼事件奖励" },
+			{ key: "loft_river", name: "秘密厨房", path: "loft_river", max: 1, note: "里弗安装厨房后置 1；原版会据此生成厨房入口与食材表" },
+			{ key: "loft_doren", name: "阅读角", path: "loft_doren", max: 1, note: "多伦布置阅读角后置 1" },
+			{ key: "loft_kylar", name: "化学实验室", path: "loft_kylar", max: 1, note: "凯拉尔布置实验室后置 1；防狼喷雾补充入口也依赖它" },
+			{ key: "loft_sam", name: "咖啡壶", path: "loft_sam", max: 1, note: "山姆布置咖啡壶后置 1" },
+			{ key: "loft_whitney", name: "惠特尼线阶段", path: "loft_whitney", max: 6, note: "惠特尼阁楼线 1–4、6 档；写 6 为完成态，不补剧情奖励" }
 		]},
 		{ name: "机构与学校", note: "修道院/精神病院/学校地点阶段；神殿负担与神殿职阶分别在特质页/枚举处理", items: [
 			{ key: "temple_cloister", name: "修道院回廊", path: "temple_cloister_progress", max: 1, note: "修道院回廊进度（0/1 二态）" },
@@ -10305,9 +10473,743 @@ function teleportTo(name) {
 		});
 		pane.appendChild(el("div", MCE_CLS.hint, "拉满 = 置为原版上限值；「−1/+1」逐步推进；写入记录在 V.mbCE_wrote（place: 前缀）可回退。"));
 		/* v2.0.7：R3 小岛生存作弊 + R4 地下妓院角色（07k-island-npc.js）挂在本子页签末尾 */
+		/* v2.4.6：矿场属于地点阶段线，排在小岛/地下角色之前 */
+		if (typeof renderMineSec === "function") { renderMineSec(pane); }
 		if (typeof renderIslandSec === "function") { renderIslandSec(pane); }
 		if (typeof renderNpcUndergroundSec === "function") { renderNpcUndergroundSec(pane); }
 	}
+/* 职责：矿场作弊（0.5.13 $mine 新结构 + 0.5.12 $mines_* 旧结构） */
+/* ============================================================
+ * 07d-places-mine.js — 地点阶段页尾「矿场」区块
+ *
+ * 原版取证（0.5.13.7 passages.json，16,455 段全量扫描）：
+ *   Widgets Mines 初始化 $mine：
+ *     hope:0 / bomb:{parts:0} / job:{list:[], mining:{shackle:8}, cleaning:{}}
+ *     favor:{} / favor.job:{} / distraction:{} / setup:{} / tunnel:{} / gemPool:[]
+ *   · mine_init 的 job.list 初值为空；mine_job 在空时补 ["mining","minecarts","cleaning"]，
+ *     job.current 由 pluck() 产生，属于队列，不能直写。
+ *   · $mine.hope 由 Math.clamp(...,0,50) 限制。
+ *   · job.mining.shackle 初始/重置 8；Mine Job Mining 每次 -1，0 时下一次事件挣脱。
+ *   · bomb.parts 原版无硬上限；Bomb Work 每次 -1，progress 每次 +1；progress ≥10 完成。
+ *   · tunnel.collapse：Mine 按 lte 10 走塌方，>10 走积水隧道；Mine Clear 累加。
+ *   · distraction.mining/minecarts：0-4 为天数；0 计入 mine_distract_check。
+ *   · distraction.night：0-4 或 "inprogress"/"complete"。
+ *   · setup.food / setup.dust：原版完成值均为 5，不是布尔 1。
+ *   · job.cleaning.chemical：0/1；配合 setup.food=5 完成下毒线。
+ *   · 剧情标记：intro / song / freed / bailey / birth / diamond_talk / tunnel.intro / tunnel.diamond。
+ *   · 瞬时/类实例：maze 是 MineMaze 类实例（有方法），gemPool / job.list 是队列；
+ *     heldGem 是宝石携带态字符串，只影响文本，不会发宝石/黑钱；这些字段只说明、不提供输入。
+ *
+ * 0.5.12.13：没有 $mine 对象，只有 $mines_suspicion / $mines_crystals /
+ *   $mines_guards_dig / $mines_entrance_drains 四个旧字段；0.5.13 的
+ *   variablesVersionUpdate 会 unset 它们。本段按 StartConfig.version_numeric 分流，
+ *   0.5.12 只显示旧字段，0.5.13 只显示新结构，避免把 $mine 壳建进旧版存档。
+ * ============================================================ */
+
+var MB_CE_MINE_NUMS = [
+	{ path: "mine.hope", name: "希望值", group: "core", max: 50, note: "0–50：原版上限 50；达到 20 会触发奴隶之歌" },
+	{ path: "mine.tunnel.collapse", name: "矿道塌方进度", group: "core", max: 11, note: "0–10 为塌方；11 进入积水隧道（原版按不超过 10 判定）" },
+	{ path: "mine.job.mining.shackle", name: "镣铐强度", group: "core", max: 8, note: "0–8：原版初始 8；为 0 时下一次采矿事件可直接挣脱" },
+	{ path: "mine.bomb.parts", name: "炸弹零件", group: "core", max: 10, note: "原版无硬上限；每次炸弹作业消耗 1，10 个足够做满炸弹" },
+	{ path: "mine.bomb.progress", name: "炸弹进度", group: "core", max: 10, note: "0–10：达到 10 即炸弹完成，可在起义大门使用" },
+	{ path: "mine.creature", name: "惩罚洞穴计数", group: "cave", max: 11, note: "只用于惩罚洞穴事件；达到 11 直接到终点，完成时原版会清除该字段；平时写入不生效" },
+	{ path: "mine.distraction.mining", name: "采矿干扰", group: "distract", max: 4, note: "0=今天，1=明天…4=四天后；0 计入起义干扰数" },
+	{ path: "mine.distraction.minecarts", name: "推车干扰", group: "distract", max: 4, note: "0=今天，1=明天…4=四天后；0 计入起义干扰数" }
+];
+var MB_CE_MINE_FLAGS = [
+	{ path: "mine.setup.map", name: "矿区地图", group: "facility", note: "解锁越狱路线判定（起义跟进的地图分支）" },
+	{ path: "mine.setup.weapons", name: "武器破坏", group: "facility", note: "起义时解锁「上前一步」等主动选项" },
+	{ path: "mine.setup.lantern", name: "提灯", group: "facility", note: "迷宫照明；原版由惩罚洞穴终点设置" },
+	{ path: "mine.job.cleaning.chemical", name: "化学药剂", group: "facility", note: "清洁工作时可对守卫的汤下毒；配合食物下毒 5 天档" },
+	{ path: "mine.intro", name: "矿场再入", group: "story", note: "解锁巴布街矿场入口；原版由矿场再入事件设置，通常还需要贝利问话标记" },
+	{ path: "mine.bailey", name: "贝利问话已看", group: "story", note: "孤儿院贝利问话已看；与矿场再入一起构成入口前置" },
+	{ path: "mine.tunnel.intro", name: "塌方隧道已发现", group: "story", note: "解锁矿场页的塌方隧道 / 积水隧道；原版由塌方隧道开场设置" },
+	{ path: "mine.song", name: "奴隶之歌", group: "story", note: "高希望采矿事件设置；起义胜利时防身后奴隶偷袭" },
+	{ path: "mine.freed", name: "已越狱", group: "story", onText: "已越狱", offText: "未越狱", onBtn: "已越狱（点此清除）", offBtn: "设为已越狱", note: "只写起义胜利标记；不代发成就，也不直接跳完整结局" },
+	{ path: "mine.birth", name: "矿场生产", group: "story", note: "只写「已发生」标记，不伪造怀孕；用于矿场分娩文本" },
+	{ path: "mine.diamond_talk", name: "紫钻石对话", group: "story", note: "博物馆温特的紫钻石对话分支；原版由博物馆紫钻石事件设置" },
+	{ path: "mine.tunnel.diamond", name: "紫钻石已取得", group: "story", note: "只写标记，不发博物馆状态和 £5000；正常取得走紫钻石取得事件" },
+	{ path: "mine.favor.mining", name: "矿工好感", group: "favor", note: "采矿工作可请求「制造干扰」" },
+	{ path: "mine.favor.minecarts", name: "推车好感", group: "favor", note: "推车工作可请求「制造干扰」" },
+	{ path: "mine.favor.night", name: "夜间任务完成", group: "favor", note: "解锁夜间「请求制造干扰」；原版完成任务后置 1" }
+];
+var MB_CE_MINE_PREPS = [
+	{ path: "mine.setup.food", name: "守卫食物下毒", group: "facility", onVal: 5, note: "原版完成值 5（守卫食物被毁 5 天）；0=未发生" },
+	{ path: "mine.setup.dust", name: "推车尘土", group: "facility", onVal: 5, note: "原版完成值 5；大于 0 即解锁迷宫尘土" }
+];
+var MB_CE_MINE_ENUMS = [
+	{ path: "mine.job.current", name: "当前工作", group: "core", values: [
+		{ v: "mining", n: "采矿" }, { v: "minecarts", n: "推车" }, { v: "cleaning", n: "清洁" }
+	], note: "下一次工作分线；不要在事件进行中改，避免当前事件文案与分线不一致" },
+	{ path: "mine.favor.job.night", name: "夜间任务类型", group: "favor", values: [
+		{ v: "gem", n: "宝石" }, { v: "note", n: "纸条" }, { v: "firework", n: "烟花" }
+	], note: "只在对应工作分线出现任务；不是直接完成，配合夜间任务未完成状态" },
+	{ path: "mine.distraction.night", name: "夜间干扰", group: "distract", values: [
+		{ v: 0, n: "今天" }, { v: 1, n: "明天" }, { v: 2, n: "两天后" }, { v: 3, n: "三天后" }, { v: 4, n: "四天后" },
+		{ v: "complete", n: "已完成" }, { v: "inprogress", n: "进行中" }
+	], note: "0–4 为排期；已完成是原版完成态；进行中是任务已开始、尚未结算的中间态；0 计入起义干扰数" }
+];
+var MB_CE_MINE_LEGACY_NUMS = [
+	{ path: "mines_suspicion", name: "守卫怀疑", max: 100, note: "0–100：为 0 时守卫基本无视你；旧版矿场组件初始 61" },
+	{ path: "mines_crystals", name: "水晶数量", max: 10, note: "0–10：旧版采矿产出与难度；0.5.13 已废弃" },
+	{ path: "mines_guards_dig", name: "守卫挖掘进度", max: 20, note: "0–20：达到 20 触发守卫挖通出口；0.5.13 已废弃" }
+];
+var MB_CE_MINE_LEGACY_FLAGS = [
+	{ path: "mines_entrance_drains", name: "排水口入口", note: "0/1：旧版排水口入口已发现；0.5.13 已废弃" }
+];
+
+var MB_CE_MINE_BLOCKED = [
+	{ path: "mine.maze", name: "矿场迷宫实例", why: "类实例带方法，直写会破坏迷宫事件" },
+	{ path: "mine.gemPool", name: "宝石池队列", why: "宝石抽取队列，直写会打乱检查顺序" },
+	{ path: "mine.job.list", name: "工作队列", why: "工作分线队列，直写会打乱下一次分配" },
+	{ path: "mine.heldGem", name: "宝石携带状态", why: "只影响文本的携带状态，直写不会发宝石或黑钱" }
+];
+
+function mbCEMineParseVersion(text) {
+	var p = String(text).replace(/[^0-9.]/g, "").split(".");
+	return (Number(p[0]) || 0) * 1000000 + (Number(p[1]) || 0) * 10000 +
+		(Number(p[2]) || 0) * 100 + (Number(p[3]) || 0);
+}
+
+function mbCEMineVersionInfo() {
+	try {
+		var w = (typeof window !== "undefined") ? window : null;
+		var sc = w && w.StartConfig ? w.StartConfig : null;
+		if (!sc) { return { text: "", num: 0 }; }
+		var text = String(sc.version || "");
+		var num = Number(sc.version_numeric);
+		if (!isFinite(num) && text) { num = mbCEMineParseVersion(text); }
+		return { text: text, num: isFinite(num) ? num : 0 };
+	} catch (e) { return { text: "", num: 0 }; }
+}
+
+function mbCEMineLegacyProbe(V) {
+	if (V.mines_suspicion !== undefined) { return true; }
+	if (V.mines_crystals !== undefined) { return true; }
+	if (V.mines_guards_dig !== undefined) { return true; }
+	return V.mines_entrance_drains !== undefined;
+}
+
+function mbCEMineMode() {
+	var V = getV();
+	if (!V) { return "unknown"; }
+	/* StartConfig 是权威版本源；先判版本，避免 0.5.12 存档里恰好有第三方 $mine 时误判 */
+	var info = mbCEMineVersionInfo();
+	if (info.num) { return info.num >= 51300 ? "513" : "512"; }
+	if (V.mine && typeof V.mine === "object" && !Array.isArray(V.mine)) { return "513"; }
+	return mbCEMineLegacyProbe(V) ? "512" : "unknown";
+}
+
+function mbCEMineNewShell() {
+	return {
+		hope: 0,
+		bomb: { parts: 0 },
+		job: { list: [], mining: { shackle: 8 }, cleaning: {} },
+		favor: { job: {} },
+		distraction: {},
+		setup: {},
+		tunnel: {},
+		gemPool: []
+	};
+}
+
+function mbCEMineBadObj(v) {
+	return !v || typeof v !== "object" || Array.isArray(v);
+}
+
+function mbCEMineAnyBad(list) {
+	for (var i = 0; i < list.length; i++) { if (mbCEMineBadObj(list[i])) { return true; } }
+	return false;
+}
+
+/* 建壳或修复异常壳时才补 mine_init 副作用；健康壳的日常写入不重复消费 foundMineGem */
+function mbCEMineNeedsInit(m) {
+	if (mbCEMineBadObj(m)) { return true; }
+	if (mbCEMineAnyBad([m.bomb, m.job, m.favor, m.distraction, m.setup, m.tunnel])) { return true; }
+	if (!Array.isArray(m.job.list) || !Array.isArray(m.gemPool)) { return true; }
+	return mbCEMineAnyBad([m.job.mining, m.job.cleaning, m.favor.job]);
+}
+
+function mbCEMineObj(m, key, def) {
+	if (mbCEMineBadObj(m[key])) { m[key] = def; }
+	return m[key];
+}
+
+function mbCEMineNormalize(m) {
+	mbCEMineObj(m, "bomb", { parts: 0 });
+	var job = mbCEMineObj(m, "job", { list: [], mining: { shackle: 8 }, cleaning: {} });
+	mbCEMineObj(m, "favor", { job: {} });
+	mbCEMineObj(m, "distraction", {});
+	mbCEMineObj(m, "setup", {});
+	mbCEMineObj(m, "tunnel", {});
+	if (!Array.isArray(m.gemPool)) { m.gemPool = []; }
+	if (!Array.isArray(job.list)) { job.list = []; }
+	if (mbCEMineBadObj(job.mining)) { job.mining = { shackle: 8 }; }
+	if (mbCEMineBadObj(job.cleaning)) { job.cleaning = {}; }
+	if (mbCEMineBadObj(m.favor.job)) { m.favor.job = {}; }
+	if (m.hope == null) { m.hope = 0; }
+	if (m.bomb.parts == null) { m.bomb.parts = 0; }
+	if (m.job.mining.shackle == null) { m.job.mining.shackle = 8; }
+	return m;
+}
+
+/* 0.5.13 建壳：只补 Widgets Mines 的稳定字段，不碰 maze / heldGem / job.list 当前内容 */
+function mbCEMineEnsure() {
+	if (mbCEMineMode() !== "513") { return null; }
+	var V = getV();
+	if (!V || typeof V !== "object") { return null; }
+	var needsInit = mbCEMineNeedsInit(V.mine);
+	if (mbCEMineBadObj(V.mine)) { V.mine = mbCEMineNewShell(); }
+	var m = mbCEMineNormalize(V.mine);
+	/* 只在建壳/修复异常壳时对齐 mine_init 的两项副作用，健康壳的日常写入不重复消费 */
+	if (needsInit) {
+		try {
+			if (V.prof && V.prof.pickaxe === undefined) { V.prof.pickaxe = 0; }
+			if (V.foundMineGem) { delete V.foundMineGem; m.heldGem = "small gem"; }
+		} catch (e) {}
+	}
+	return m;
+}
+
+function mbCEMineFind(list, path) {
+	for (var i = 0; i < list.length; i++) { if (list[i].path === path) { return list[i]; } }
+	return null;
+}
+
+function mbCEMineLabel(path) {
+	var all = [MB_CE_MINE_NUMS, MB_CE_MINE_FLAGS, MB_CE_MINE_PREPS, MB_CE_MINE_ENUMS, MB_CE_MINE_LEGACY_NUMS, MB_CE_MINE_LEGACY_FLAGS];
+	for (var i = 0; i < all.length; i++) {
+		var it = mbCEMineFind(all[i], path);
+		if (it) { return it.name; }
+	}
+	return "该字段";
+}
+
+function mbCEMineReadRaw(path) {
+	try {
+		var V = getV();
+		var parts = String(path || "").split(".");
+		var cur = V;
+		for (var i = 0; i < parts.length; i++) {
+			if (cur == null) { return undefined; }
+			cur = cur[parts[i]];
+		}
+		return cur;
+	} catch (e) { return undefined; }
+}
+
+function mbCEMineBlocked(path) {
+	for (var i = 0; i < MB_CE_MINE_BLOCKED.length; i++) {
+		var b = MB_CE_MINE_BLOCKED[i];
+		if (path === b.path || String(path).indexOf(b.path + ".") === 0) { return b; }
+	}
+	return null;
+}
+
+function mbCEMineFmt(v) {
+	if (typeof v === "string") { return v; }
+	if (v === undefined) { return "（无）"; }
+	try { return JSON.stringify(v); } catch (e) { return String(v); }
+}
+
+/* 原版写入器在“值本来就等于目标值”时返回 ok=true + “值未变化”；
+   这里统一改成中文“未变化”，不要伪装成刚写入。 */
+function mbCEMineNoChange(r) {
+	return !!(r && r.ok && !r.pending && /值未变化|未变化/.test(String(r.message || "")));
+}
+function mbCEMineDone(name, value, r) {
+	if (mbCEMineNoChange(r)) {
+		return "未变化：" + name + " 已是" + (value === "（无）" ? "（无）" : "目标值");
+	}
+	return "已写入 " + name + " = " + value;
+}
+
+function mbCEMineSameValue(path, final) {
+	var now = mbCEMineReadRaw(path);
+	return now !== undefined && now !== null && Number(now) === final;
+}
+
+/* 预览门控前置：先按当前值入队，确认后才建壳/写入；取消预览时存档保持不变。 */
+function mbCEMineGate(path, value, replay, run) {
+	if (replay || typeof mbCEPreviewGate !== "function") { return false; }
+	return mbCEPreviewGate(path, mbCEMineReadRaw(path), value, run);
+}
+
+function mbCEMineFriendly(r, path, value) {
+	if (!r || typeof r !== "object") { return r; }
+	if (r.pending) { r.message = "待确认写入：" + mbCEMineLabel(path); return r; }
+	if (r.ok) { r.message = mbCEMineDone(mbCEMineLabel(path), mbCEMineFmt(value), r); }
+	return r;
+}
+
+/* 原样写入：字符串/数字/枚举/开关都走这里；先拒绝瞬时字段 */
+function mbCEMineRawWrite(path, value, replay) {
+	try {
+		var blocked = mbCEMineBlocked(path);
+		if (blocked) { return { ok: false, message: "不可直写：" + blocked.name + "（" + blocked.why + "）" }; }
+		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构，不能写 $mine" }; }
+		if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
+			return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
+		}
+		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
+		var r = mbCEPlaceWriteRaw(path, value, !!replay);
+		return mbCEMineFriendly(r, path, value);
+	} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
+}
+
+function mbCEMineNumResult(r, it) {
+	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
+	return r;
+}
+
+function mbCEMineNumWrite(path, value, replay) {
+	try {
+		var it = mbCEMineFind(MB_CE_MINE_NUMS, path);
+		if (!it) { return { ok: false, message: "未知矿场数值字段" }; }
+		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构" }; }
+		var final = Math.max(0, Math.min(it.max, Math.round(Number(value) || 0)));
+		if (mbCEMineSameValue(path, final)) {
+			return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
+		}
+		if (mbCEMineGate(path, final, replay, function () { return mbCEMineNumWrite(path, final, true); })) {
+			return { ok: false, pending: true, message: "待确认写入：" + it.name };
+		}
+		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
+		return mbCEMineNumResult(placeStageWrite(path, final, 0, it.max, !!replay), it);
+	} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
+}
+
+function mbCEMineFlagWrite(path, on, replay) {
+	var it = mbCEMineFind(MB_CE_MINE_FLAGS, path);
+	if (!it) { return { ok: false, message: "未知矿场开关字段" }; }
+	var r = mbCEMineRawWrite(path, on ? 1 : 0, replay);
+	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
+	return r;
+}
+
+function mbCEMinePrepWrite(path, on, replay) {
+	var it = mbCEMineFind(MB_CE_MINE_PREPS, path);
+	if (!it) { return { ok: false, message: "未知矿场准备字段" }; }
+	var r = mbCEMineRawWrite(path, on ? it.onVal : 0, replay);
+	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, on ? it.onVal : 0, r); }
+	return r;
+}
+
+function mbCEMineEnumSame(a, b) {
+	if (typeof a === "number" || typeof b === "number") { return Number(a) === Number(b); }
+	return String(a) === String(b);
+}
+
+function mbCEMineEnumLabel(it, value) {
+	if (value === "inprogress") { return "进行中"; }
+	for (var i = 0; i < it.values.length; i++) {
+		if (mbCEMineEnumSame(it.values[i].v, value)) { return it.values[i].n; }
+	}
+	/* 存档里出现原版之外的档位时，界面只报「未知档位」，不把英文键名露给玩家。 */
+	return "未知档位";
+}
+
+function mbCEMineEnumWrite(path, value, replay) {
+	var it = mbCEMineFind(MB_CE_MINE_ENUMS, path);
+	if (!it) { return { ok: false, message: "未知矿场枚举字段" }; }
+	var valid = false;
+	var chosen;
+	for (var i = 0; i < it.values.length; i++) {
+		if (mbCEMineEnumSame(it.values[i].v, value)) { valid = true; chosen = it.values[i].v; break; }
+	}
+	if (!valid) { return { ok: false, message: "非法档位（未写入）" }; }
+	var r = mbCEMineRawWrite(path, chosen, replay);
+	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, mbCEMineEnumLabel(it, chosen), r); }
+	return r;
+}
+
+function mbCEMineUndo(path) {
+	var r = placeStageUndo(path);
+	if (r && r.ok) { r.message = "已回退 " + mbCEMineLabel(path); }
+	return r;
+}
+
+function mbCEMineLegacyNumWrite(path, value, replay) {
+	var it = mbCEMineFind(MB_CE_MINE_LEGACY_NUMS, path);
+	if (!it) { return { ok: false, message: "未知旧版矿场数值字段" }; }
+	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
+	var final = Math.max(0, Math.min(it.max, Math.round(Number(value) || 0)));
+	if (mbCEMineSameValue(path, final)) {
+		return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
+	}
+	var r = placeStageWrite(path, final, 0, it.max, !!replay);
+	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
+	return r;
+}
+
+function mbCEMineLegacyFlagWrite(path, on, replay) {
+	var it = mbCEMineFind(MB_CE_MINE_LEGACY_FLAGS, path);
+	if (!it) { return { ok: false, message: "未知旧版矿场开关字段" }; }
+	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
+	var r = mbCEPlaceWriteRaw(path, on ? 1 : 0, !!replay);
+	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
+	return r;
+}
+
+/* 一键前置 / 旧版一键清场：07d-places-mine2.js（本段超 400 行后拆出） */
+/* 职责：矿场一键前置 / 0.5.12 旧版一键清场（07d-places-mine.js 超 400 行门禁后拆段） */
+function mbCEMineStep(p, v, kind, replay) {
+	if (kind === "flag") { return mbCEMineFlagWrite(p, !!v, !!replay); }
+	if (kind === "prep") { return mbCEMinePrepWrite(p, !!v, !!replay); }
+	if (kind === "num") { return mbCEMineNumWrite(p, v, !!replay); }
+	return mbCEMineEnumWrite(p, v, !!replay);
+}
+
+function mbCEMineTally(state, r) {
+	if (r && r.pending) { state.pending++; }
+	else if (r && r.ok) { state.ok++; state.same += Number(mbCEMineNoChange(r)); }
+	else { state.fail++; }
+}
+
+function mbCEMineBatchGate(path, afterText, message, run) {
+	if (typeof mbCEPreviewGate !== "function" || typeof mbCEPreviewEnabled !== "function" || !mbCEPreviewEnabled()) { return null; }
+	if (typeof mbCEPreviewCount === "function" && mbCEPreviewCount() >= 8) {
+		return { ok: false, message: "待确认写入已满 8 项，请先确认或取消后再一键" };
+	}
+	if (!mbCEPreviewGate(path, "未执行", afterText, run)) { return null; }
+	return { ok: false, pending: true, message: message };
+}
+
+function mbCEMineOneClick(replay) {
+	if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构" }; }
+	/* 12 项若逐项入预览队列会超过队列上限（8），这里合成一笔批次确认。 */
+	if (!replay) {
+		var batch = mbCEMineBatchGate("mine.oneclick", "写入 12 项", "待确认写入：越狱前置 12 项",
+			function () { return mbCEMineOneClick(true); });
+		if (batch) { return batch; }
+	}
+	var steps = [
+		["mine.setup.map", 1, "flag"], ["mine.setup.weapons", 1, "flag"], ["mine.setup.lantern", 1, "flag"],
+		["mine.setup.food", 5, "prep"], ["mine.setup.dust", 5, "prep"], ["mine.song", 1, "flag"],
+		["mine.job.mining.shackle", 0, "num"], ["mine.bomb.parts", 0, "num"], ["mine.bomb.progress", 10, "num"],
+		["mine.distraction.mining", 0, "num"], ["mine.distraction.minecarts", 0, "num"], ["mine.distraction.night", 0, "enum"]
+	];
+	var state = { ok: 0, same: 0, pending: 0, fail: 0 };
+	for (var i = 0; i < steps.length; i++) {
+		mbCEMineTally(state, mbCEMineStep(steps[i][0], steps[i][1], steps[i][2], replay));
+	}
+	return {
+		ok: state.fail === 0 && state.pending === 0,
+		message: "已写入 " + (state.ok - state.same) + " 项" + (state.same ? "，未变化 " + state.same + " 项" : "") +
+			(state.pending ? "，待确认 " + state.pending + " 项" : "") +
+			(state.fail ? "，失败 " + state.fail + " 项" : "")
+	};
+}
+
+function mbCEMineLegacyOneClick(replay) {
+	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
+	if (!replay) {
+		var batch = mbCEMineBatchGate("mine.legacy.oneclick", "写入 4 项", "待确认写入：旧矿场清场 4 项",
+			function () { return mbCEMineLegacyOneClick(true); });
+		if (batch) { return batch; }
+	}
+	var steps = [["mines_suspicion", 0], ["mines_crystals", 10], ["mines_guards_dig", 20]];
+	var state = { ok: 0, same: 0, pending: 0, fail: 0 };
+	for (var i = 0; i < steps.length; i++) {
+		mbCEMineTally(state, mbCEMineLegacyNumWrite(steps[i][0], steps[i][1], !!replay));
+	}
+	mbCEMineTally(state, mbCEMineLegacyFlagWrite("mines_entrance_drains", true, !!replay));
+	return {
+		ok: state.fail === 0 && state.pending === 0,
+		message: "已写入 " + (state.ok - state.same) + " 项" + (state.same ? "，未变化 " + state.same + " 项" : "") +
+			(state.pending ? "，待确认 " + state.pending + " 项" : "") +
+			(state.fail ? "，失败 " + state.fail + " 项" : "")
+	};
+}
+
+/* 职责：矿场作弊 UI（数据/写入逻辑在 07d-places-mine.js） */
+/* ============================================================
+ * 07d-places-mine-ui.js — 地点阶段页尾「矿场」区块渲染
+ *
+ * 依赖 07d-places-mine.js 的 MB_CE_MINE_* 数据表与 mbCEMine* 写入函数；
+ * 本段只做 DOM/交互，不重复定义数据与校验。玩家可见文案不露字段名。
+ * ============================================================ */
+
+function mbCEMineDisplay(v) {
+	if (v === undefined) { return "未初始化"; }
+	if (v === null) { return "空值"; }
+	if (typeof v === "object") { return "异常值"; }
+	return String(v);
+}
+
+function mbCEMineCurrentText(path) {
+	return mbCEMineDisplay(mbCEMineReadRaw(path));
+}
+
+/* 行内只显示中文名与状态；字段路径留在 data 属性里供测试核对，不进入提示。 */
+function mbCEMineTip(it) {
+	return (it && it.note) ? String(it.note) : "";
+}
+
+function mbCEMineUndoButton(parent, path) {
+	try {
+		var V = getV();
+		if (!(V && V.mbCE_wrote && V.mbCE_wrote["place:" + path])) { return; }
+		var un = el("button", "mce-btn mce-red", "回退"); un.type = "button";
+		un.addEventListener("click", function () {
+			var r = mbCEMineUndo(path);
+			renderPlaces(); setStatus(r && r.message ? r.message : "回退失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		parent.appendChild(un);
+	} catch (e) {}
+}
+
+function mbCEMineNumRow(parent, it) {
+	var cur = mbCEMineReadRaw(it.path);
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-minekey", it.path);
+	var lbl = el("span", MCE_CLS.rowLbl, it.name + "（当前 " + mbCEMineDisplay(cur) + " / " + it.max + "）");
+	lbl.title = mbCEMineTip(it);
+	row.appendChild(lbl);
+	var inp = el("input", MCE_CLS.inp);
+	inp.type = "text"; inp.inputmode = "decimal";
+	inp.value = (cur === undefined || cur === null || typeof cur === "object") ? "" : String(cur);
+	inp.placeholder = "目标值";
+	inp.title = mbCEMineTip(it);
+	var btn = el("button", MCE_CLS.btn, "写入"); btn.type = "button";
+	btn.title = "写入 " + it.name + "（范围 0–" + it.max + "）";
+	btn.addEventListener("click", function () {
+		var r = mbCEMineNumWrite(it.path, inp.value, false);
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	var maxB = el("button", "mce-btn mce-gold", "拉满"); maxB.type = "button";
+	maxB.title = "把 " + it.name + " 置为 " + it.max + "（原版上限）";
+	maxB.addEventListener("click", function () {
+		var r = mbCEMineNumWrite(it.path, it.max, false);
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	row.appendChild(inp); row.appendChild(btn); row.appendChild(maxB);
+	mbCEMineUndoButton(row, it.path);
+	parent.appendChild(row);
+}
+
+function mbCEMineFlagOn(cur) {
+	if (cur === 1) { return true; }
+	if (cur === true) { return true; }
+	return cur === 5;
+}
+
+function mbCEMineFlagText(cur, it, on) {
+	var onText = it.onText || "已开启", offText = it.offText || "未开启";
+	if (cur === undefined) { return "未初始化"; }
+	return on ? onText : offText;
+}
+
+function mbCEMineFlagButtonText(on, it) {
+	return on ? (it.onBtn || "已开启（点此关闭）") : (it.offBtn || "开启");
+}
+
+function mbCEMineFlagRow(parent, it, legacy) {
+	var cur = mbCEMineReadRaw(it.path);
+	var on = mbCEMineFlagOn(cur);
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-minekey", it.path);
+	var lbl = el("span", MCE_CLS.rowLbl, it.name + "（" + mbCEMineFlagText(cur, it, on) + "）");
+	lbl.title = mbCEMineTip(it);
+	row.appendChild(lbl);
+	var btn = el("button", MCE_CLS.btn + (on ? " mce-gold" : ""), mbCEMineFlagButtonText(on, it));
+	btn.type = "button";
+	btn.title = mbCEMineTip(it);
+	btn.addEventListener("click", function () {
+		var r = legacy ? mbCEMineLegacyFlagWrite(it.path, !on, false) : mbCEMineFlagWrite(it.path, !on, false);
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	row.appendChild(btn);
+	mbCEMineUndoButton(row, it.path);
+	parent.appendChild(row);
+}
+
+function mbCEMinePrepRow(parent, it) {
+	var cur = mbCEMineReadRaw(it.path);
+	var on = (Number(cur) >= it.onVal);
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-minekey", it.path);
+	var lbl = el("span", MCE_CLS.rowLbl, it.name + "（" + (cur === undefined ? "未初始化" : (on ? "已完成" : "未完成")) + "）");
+	lbl.title = mbCEMineTip(it);
+	row.appendChild(lbl);
+	var btn = el("button", MCE_CLS.btn + (on ? " mce-gold" : ""), on ? "已完成（点此清零）" : "完成");
+	btn.type = "button";
+	btn.title = mbCEMineTip(it);
+	btn.addEventListener("click", function () {
+		var r = mbCEMinePrepWrite(it.path, !on, false);
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	row.appendChild(btn);
+	mbCEMineUndoButton(row, it.path);
+	parent.appendChild(row);
+}
+
+function mbCEMineEnumRow(parent, it) {
+	var cur = mbCEMineReadRaw(it.path);
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-minekey", it.path);
+	var curLabel = (cur === undefined) ? "未初始化" : mbCEMineEnumLabel(it, cur);
+	var lbl = el("span", MCE_CLS.rowLbl, it.name + "（当前 " + curLabel + "）");
+	lbl.title = mbCEMineTip(it);
+	row.appendChild(lbl);
+	it.values.forEach(function (v) {
+		var on = (cur !== undefined && mbCEMineEnumSame(v.v, cur));
+		var b = el("button", MCE_CLS.btn + (on ? " mce-gold" : ""), v.n);
+		b.type = "button";
+		b.title = mbCEMineTip(it);
+		b.addEventListener("click", function () {
+			var r = mbCEMineEnumWrite(it.path, v.v, false);
+			renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		row.appendChild(b);
+	});
+	mbCEMineUndoButton(row, it.path);
+	parent.appendChild(row);
+}
+
+function renderMine512(pane) {
+	var sec = mceNewSec(pane, 4, "矿场（旧版守卫系统）· 0.5.12 兼容",
+		"依据：0.5.12.13 原版矿场组件。只有四个旧版矿场字段；0.5.13 的版本升级清理会删除它们。" +
+		"进入矿场时原版初始化会把怀疑 / 水晶 / 挖掘重置为 61 / 10 / 0，清场值适合在矿场内写。");
+	sec.appendChild(el("div", MCE_CLS.hint, "当前存档：守卫怀疑 " + mbCEMineCurrentText("mines_suspicion") +
+		" ｜ 水晶 " + mbCEMineCurrentText("mines_crystals") +
+		" ｜ 守卫挖掘 " + mbCEMineCurrentText("mines_guards_dig") +
+		" ｜ 排水口 " + (mbCEMineReadRaw("mines_entrance_drains") ? "已发现" : "未发现")));
+	var gOne = mceNewGroup(sec, "一键清场", "只写旧矿场四项，不改新版矿场状态");
+	var bOne = el("button", "mce-btn mce-gold", "一键：旧矿场清场"); bOne.type = "button";
+	bOne.title = "守卫怀疑 0 / 水晶 10 / 挖掘 20 / 排水口 1；进入矿场时原版初始化仍会重置前三项";
+	bOne.addEventListener("click", function () {
+		var r = mbCEMineLegacyOneClick();
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	gOne.appendChild(bOne);
+	var gNum = mceNewGroup(sec, "旧版数值", "只写旧版真实数值；0.5.13 不显示本组");
+	MB_CE_MINE_LEGACY_NUMS.forEach(function (it) {
+		var cur = mbCEMineReadRaw(it.path);
+		var row = el("div", MCE_CLS.row);
+		row.setAttribute("data-minekey", it.path);
+		var lbl = el("span", MCE_CLS.rowLbl, it.name + "（当前 " + mbCEMineDisplay(cur) + " / " + it.max + "）");
+		lbl.title = mbCEMineTip(it);
+		row.appendChild(lbl);
+		var inp = el("input", MCE_CLS.inp);
+		inp.type = "text"; inp.inputmode = "decimal";
+		inp.value = (cur === undefined || cur === null || typeof cur === "object") ? "" : String(cur);
+		inp.title = mbCEMineTip(it);
+		var btn = el("button", MCE_CLS.btn, "写入"); btn.type = "button";
+		btn.title = "写入 " + it.name + "（范围 0–" + it.max + "）";
+		btn.addEventListener("click", function () {
+			var r = mbCEMineLegacyNumWrite(it.path, inp.value, false);
+			renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		var maxB = el("button", "mce-btn mce-gold", "拉满"); maxB.type = "button";
+		maxB.title = "把 " + it.name + " 置为 " + it.max;
+		maxB.addEventListener("click", function () {
+			var r = mbCEMineLegacyNumWrite(it.path, it.max, false);
+			renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		row.appendChild(inp); row.appendChild(btn); row.appendChild(maxB);
+		mbCEMineUndoButton(row, it.path);
+		gNum.appendChild(row);
+	});
+	var gFlag = mceNewGroup(sec, "旧版入口", "排水口入口是 0/1 二态");
+	MB_CE_MINE_LEGACY_FLAGS.forEach(function (it) { mbCEMineFlagRow(gFlag, it, true); });
+}
+
+function mbCEMineShackle(m) {
+	return (m.job && m.job.mining) ? m.job.mining.shackle : null;
+}
+
+function mbCEMineBombProgress(m) {
+	return m.bomb ? m.bomb.progress : null;
+}
+
+function mbCEMineTodayCount(m) {
+	if (!m.distraction) { return 0; }
+	return ["mining", "minecarts", "night"].filter(function (k) { return m.distraction[k] === 0; }).length;
+}
+
+function mbCEMineFacilityCount(m) {
+	if (!m || !m.setup) { return 0; }
+	var n = 0;
+	["map", "weapons", "lantern"].forEach(function (k) { if (m.setup[k]) { n++; } });
+	if (m.job && m.job.cleaning && m.job.cleaning.chemical === 1) { n++; }
+	if (Number(m.setup.food) >= 5) { n++; }
+	if (Number(m.setup.dust) >= 5) { n++; }
+	return n;
+}
+
+function mbCEMineSummary(m) {
+	var shackle = mbCEMineShackle(m);
+	var bomb = mbCEMineBombProgress(m);
+	return "当前：希望 " + (m.hope == null ? "—" : m.hope) + "/50 ｜ 镣铐 " +
+		(shackle != null ? shackle : "—") + "/8 ｜ 炸弹 " + (bomb != null ? bomb : "—") +
+		"/10 ｜ 今日干扰 " + mbCEMineTodayCount(m) + "/3 ｜ 设施 " + mbCEMineFacilityCount(m) + "/6";
+}
+
+function renderMineSec(pane) {
+	if (!pane) { return; }
+	var mode = mbCEMineMode();
+	if (mode === "512") { renderMine512(pane); return; }
+	if (mode !== "513") {
+		mceNewSec(pane, 4, "矿场 · 版本未识别",
+			"未能读取游戏版本，且当前存档没有新版或旧版矿场字段。" +
+			"进入一次矿场后再打开本页即可自动识别；0.5.13 与 0.5.12 的矿场字段不同，未识别时不做写入。");
+		return;
+	}
+	var V = getV();
+	var m = (V && V.mine && typeof V.mine === "object") ? V.mine : null;
+	var sec = mceNewSec(pane, 4, "矿场 · 0.5.13 结构",
+		"依据：0.5.13.7 原版矿场组件，按游戏版本号分流。" +
+		"只写数值、档位与开关标记；迷宫实例、宝石池队列、工作队列、宝石携带状态不直写。");
+	if (!m) {
+		sec.appendChild(el("div", MCE_CLS.hint,
+			"当前存档还没有新版矿场状态（没进过矿场）：点任一写入会按原版初始化建空壳，已有进度不会被覆盖；" +
+			"预览待确认时不会提前建壳。"));
+	} else {
+		sec.appendChild(el("div", MCE_CLS.hint, mbCEMineSummary(m)));
+	}
+
+	var gCore = mceNewGroup(sec, "状态与工作", "原版取值域；拉满按钮按上限写");
+	MB_CE_MINE_NUMS.filter(function (x) { return x.group === "core"; }).forEach(function (it) { mbCEMineNumRow(gCore, it); });
+	MB_CE_MINE_ENUMS.filter(function (x) { return x.group === "core"; }).forEach(function (it) { mbCEMineEnumRow(gCore, it); });
+
+	var gCave = mceNewGroup(sec, "惩罚洞穴", "只在惩罚洞穴事件里生效；达到 11 直接到终点");
+	MB_CE_MINE_NUMS.filter(function (x) { return x.group === "cave"; }).forEach(function (it) { mbCEMineNumRow(gCave, it); });
+
+	var gOne = mceNewGroup(sec, "越狱前置（一键）", "只写 12 项设施 / 镣铐 / 炸弹 / 干扰；不写越狱标记，也不跳结局");
+	gOne.appendChild(el("div", MCE_CLS.hint,
+		"目标：地图 / 武器 / 提灯 / 食物下毒 / 尘土 / 奴隶之歌；镣铐 0、炸弹零件 0、炸弹进度 10、三处干扰今天。"));
+	var bOne = el("button", "mce-btn mce-gold", "一键：越狱前置"); bOne.type = "button";
+	bOne.title = "写入 12 项；不写再入 / 贝利问话 / 越狱标记 / 紫钻石，不代发成就";
+	bOne.addEventListener("click", function () {
+		var r = mbCEMineOneClick();
+		renderPlaces(); setStatus(r && r.message ? r.message : "写入失败", r && r.ok ? MCE_CLS.ok : MCE_CLS.err);
+	});
+	gOne.appendChild(bOne);
+
+	var gFac = mceNewGroup(sec, "越狱设施", "地图 / 武器 / 提灯 / 化学药剂 + 食物与尘土两个 5 天档");
+	MB_CE_MINE_FLAGS.filter(function (x) { return x.group === "facility"; }).forEach(function (it) { mbCEMineFlagRow(gFac, it, false); });
+	MB_CE_MINE_PREPS.forEach(function (it) { mbCEMinePrepRow(gFac, it); });
+
+	var gStory = mceNewGroup(sec, "剧情标记", "按入场 → 隧道 → 起义 → 生产 / 博物馆排列；只写标记，不代发成就或奖励");
+	MB_CE_MINE_FLAGS.filter(function (x) { return x.group === "story"; }).forEach(function (it) { mbCEMineFlagRow(gStory, it, false); });
+
+	var gFav = mceNewGroup(sec, "好感与干扰", "好感解锁「请求制造干扰」；干扰 0 计入起义当天三处干扰");
+	MB_CE_MINE_FLAGS.filter(function (x) { return x.group === "favor"; }).forEach(function (it) { mbCEMineFlagRow(gFav, it, false); });
+	MB_CE_MINE_ENUMS.filter(function (x) { return x.group === "favor"; }).forEach(function (it) { mbCEMineEnumRow(gFav, it); });
+	MB_CE_MINE_NUMS.filter(function (x) { return x.group === "distract"; }).forEach(function (it) { mbCEMineNumRow(gFav, it); });
+	MB_CE_MINE_ENUMS.filter(function (x) { return x.group === "distract"; }).forEach(function (it) { mbCEMineEnumRow(gFav, it); });
+
+	var gT = mceNewGroup(sec, "不可直写（队列 / 迷宫实例 / 携带状态）",
+		"保留给原版事件；直写会破坏事件或只改文本", true);
+	MB_CE_MINE_BLOCKED.forEach(function (b) {
+		gT.appendChild(el("div", MCE_CLS.hint, "• " + b.name + " — " + b.why));
+	});
+}
 /* 职责：剧情入口四组（象牙怨灵 / 万圣节 / 情人节 / 圣诞）+ 节日与怨灵状态保底 */
 /* 剧情入口四组（用户拍板 A 象牙怨灵 + B 节日三线）—— 结构门禁 S1 拆段。
    本片段只放「四组登记 + 节日/怨灵状态保底」；分组与渲染主逻辑仍在
@@ -19798,10 +20700,11 @@ function renderNpcUndergroundSec(pane) {
    按 kind 还原；统一回退中心按 type==="vcore" 分发到 mbCEVanillaExtUndo，后者在未知 kind 处委派到本段
    （这样不必把 07l 主段撑过结构门禁 S1 的 400 行）。视图在同名 -view 段。
 
-   原版事实（DoL 0.5.12.13 源码实证，勿凭印象改口径）：
-   - 租：passRentTick() 走 V.renttime--；仅 `V.renttime < 0 and V.renttime % 7 === 0` 时才把
-     V.rentmoney + (V.babyRent||0) 累进 V.baileyRefusedToPayTotal / baileyRefusedToPayTotalStat。
-     所以 renttime 写 0 = 今天刚见过 Bailey；负数才是欠租计时，作弊层不接受手填负数。
+   原版事实（DoL 0.5.12.13 源码实证；0.5.13.7 起 rent 组五个键改为驼峰，租期语义不变）：
+   - 租：0.5.12 的 passRentTick() 走 V.renttime--；0.5.13 读 V.rentTime；仅
+     `<0 and %7===0` 时才把 V.rentmoney / V.rentMoney + (V.babyRent||0) 累进
+     V.baileyRefusedToPayTotal / baileyRefusedToPayTotalStat。
+     所以租期写 0 = 今天刚见过 Bailey；负数才是欠租计时，作弊层不接受手填负数。
    - 校：V.daily.school.attended.<6 科> 是当天出勤位；缺席时原版 `+= !Number(attended.x)` 累进
      V.schoolLessonsMissed 同名键（每日重置 attended，不清 missed）。
    - 田：V.plots 是以地点为键的对象（原版实证键 garden / farm），值是 plot 数组；
@@ -19867,12 +20770,41 @@ function renderNpcUndergroundSec(pane) {
 	}
 
 	/* ---------- 只读快照的分域取数（供 mbCEVanillaEconStats 汇总；拆分只为压复杂度） ---------- */
+	/* 0.5.13.7 的 variablesVersionUpdate 把 rent 组五个键统一为驼峰：
+	   rentday / renttime / rentmoney / rentstage / rentsale → rentDay / rentTime / rentMoney / rentStage / rentSale。
+	   按版本号选规范键，版本读不到时看存档已有键；只读写规范键、不双写，旧键仅在读不到新键时兜底。 */
+	function mbCEVanillaEconRentKey(V, base) {
+		base = base || "time";
+		var lower = "rent" + base;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var sc = null, num = 0;
+		try { sc = window.StartConfig; } catch (e0) { sc = null; }
+		try { num = Number(sc && sc.version_numeric) || 0; } catch (e1) { num = 0; }
+		if (num >= 51300) { return camel; }
+		if (num > 0) { return lower; }
+		if (V && V[camel] !== undefined) { return camel; }
+		return lower;
+	}
+	function mbCEVanillaEconRentRead(V, base) {
+		base = base || "time";
+		var lower = "rent" + base;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var key = mbCEVanillaEconRentKey(V, base);
+		var val = V ? V[key] : undefined;
+		if (val === undefined && V) {
+			var alt = key === camel ? lower : camel;
+			if (V[alt] !== undefined) { key = alt; val = V[alt]; }
+		}
+		return { key: key, has: val !== undefined, value: Number(val) || 0, raw: val };
+	}
 	function mbCEVanillaEconRentSnap(V) {
+		var rt = mbCEVanillaEconRentRead(V, "time");
+		var rm = mbCEVanillaEconRentRead(V, "money");
 		return {
-			has: (V.renttime !== undefined) || (V.rentmoney !== undefined),
-			renttime: Number(V.renttime) || 0,
+			has: rt.has || rm.has,
+			renttime: rt.value,
 			debt: Number(V.baileyRefusedToPayTotal) || 0,
-			rentmoney: Number(V.rentmoney) || 0,
+			rentmoney: rm.value,
 			babyRent: Number(V.babyRent) || 0
 		};
 	}
@@ -19961,9 +20893,14 @@ function renderNpcUndergroundSec(pane) {
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var n = mbCEVanillaEconNum(raw, 0, 365);
 		if (n === null) { return { ok: false, message: "租期天数需为 0–365 的整数（0 = 今天已见 Bailey，7 天内不催租）" }; }
-		var before = { kind: "rent-days", renttime: V.renttime === undefined ? undefined : Number(V.renttime) };
-		V.renttime = n;
-		mbCEVanillaTrace("rent-days", before, "renttime", "租期倒计时直写", "vcore-econ");
+		var key = mbCEVanillaEconRentKey(V, "time");
+		var before = {
+			kind: "rent-days", key: key, had: V[key] !== undefined,
+			renttime: V.renttime === undefined ? undefined : Number(V.renttime),
+			rentTime: V.rentTime === undefined ? undefined : Number(V.rentTime)
+		};
+		V[key] = n;
+		mbCEVanillaTrace("rent-days", before, key, "租期倒计时直写", "vcore-econ");
 		return { ok: true, message: "租期已设为 " + n + " 天" };
 	}
 	function mbCEVanillaEconRentDebt(raw) {
@@ -20278,11 +21215,11 @@ function renderNpcUndergroundSec(pane) {
 		return { ok: true, message: "已" + (on ? "启用" : "关闭") + "身体涂鸦图像显示" };
 	}
 /* 职责：房租金额的「便士 ↔ 英镑」换算 · 每周租金直写 · 租金锁定（07m 房租组的补充分段）。
-   原版事实（DoL 0.5.12.13 源码实证，勿凭印象改口径）：
+   原版事实（DoL 0.5.12.13 源码实证；0.5.13.7 起 rentmoney 改名 rentMoney）：
    - 金额一律按便士存：printmoney 注释 "amount in pennies"（HTML L346818），formatMoney 显示时 Math.floor(amount / 100)（L68492–L68502）。
    - 租金档位表 [10000,30000,50000,70000,100000,150000,200000]（<<rentpay>> L589275）= £100 / £300 / £500 / £700 / £1000 / £1500 / £2000。
-   - <<rentmod>>（L589266–L589271）在初始化与每次交租时重算：rentmoney *= settings.rentCostModifier（滑块 ≥1、默认 1），robinpaid === 1 时再 ×2。
-   - 因此「锁定」= 记住目标便士值，在每次 passageinit 检查 rentmoney 是否被重算改写，改了就写回；
+   - <<rentmod>>（L589266–L589271）在初始化与每次交租时重算：rentmoney / rentMoney *= settings.rentCostModifier（滑块 ≥1、默认 1），robinpaid === 1 时再 ×2。
+   - 因此「锁定」= 记住目标便士值，在每次 passageinit 检查 rent 金额是否被重算改写，改了就写回；
      若玩家开着倍率或替 Robin 付，结算瞬间仍会乘一次，返回文案里显式警告。
    留痕走 07l 的 vcore 通道，回退由 07m-vanilla-econ-undo.js 的 rent-money / rent-lock 分支处理。 */
 
@@ -20311,10 +21248,15 @@ function renderNpcUndergroundSec(pane) {
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var pence = mbCEVanillaEconPoundsToPence(raw);
 		if (pence === null) { return { ok: false, message: "每周租金需为 £0 – £999,999.99 的金额（可带两位小数）" }; }
-		var before = { kind: "rent-money", rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney) };
-		V.rentmoney = pence;
+		var key = mbCEVanillaEconRentKey(V, "money");
+		var before = {
+			kind: "rent-money", key: key, had: V[key] !== undefined,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+		};
+		V[key] = pence;
 		if (V.mbCE_rentLock && typeof V.mbCE_rentLock === "object") { V.mbCE_rentLock.money = pence; }
-		mbCEVanillaTrace("rent-money", before, "rentmoney", "每周租金直写（英镑输入转便士）", "vcore-econ");
+		mbCEVanillaTrace("rent-money", before, key, "每周租金直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "每周租金已设为 " + mbCEVanillaEconFmt(pence) };
 	}
 	function mbCEVanillaEconRentLockRaw() {
@@ -20338,22 +21280,32 @@ function renderNpcUndergroundSec(pane) {
 	function mbCEVanillaEconRentLockOn() {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
-		var cur = Number(V.rentmoney);
-		if (!isFinite(cur) || cur < 0) { return { ok: false, message: "当前没有可锁定的周租金额（先写入每周租金）" }; }
+		var cur = mbCEVanillaEconRentRead(V, "money");
+		if (!cur.has || cur.value < 0) { return { ok: false, message: "当前没有可锁定的周租金额（先写入每周租金）" }; }
+		var key = cur.key;
 		var before = {
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
-			rentmoney: cur
+			key: key,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
 		};
-		V.mbCE_rentLock = { money: Math.round(cur), at: Date.now() };
+		V.mbCE_rentLock = { money: Math.round(cur.value), at: Date.now() };
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "锁定每周租金（每次进入段落检查并写回）", "vcore-econ");
-		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur) + mbCEVanillaEconRentLockWarn(V) };
+		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur.value) + mbCEVanillaEconRentLockWarn(V) };
 	}
 	function mbCEVanillaEconRentLockOff() {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		if (!V.mbCE_rentLock) { return { ok: false, message: "当前没有锁定" }; }
-		var before = { kind: "rent-lock", lock: mbCEVanillaEconClone(V.mbCE_rentLock), rentmoney: Number(V.rentmoney) || 0 };
+		var key = mbCEVanillaEconRentKey(V, "money");
+		var before = {
+			kind: "rent-lock",
+			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
+			key: key,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+		};
 		delete V.mbCE_rentLock;
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "解除每周租金锁定", "vcore-econ");
 		return { ok: true, message: "已解除每周租金锁定（原版重算将恢复正常）" };
@@ -20363,18 +21315,31 @@ function renderNpcUndergroundSec(pane) {
 		var V = getV();
 		var lock = mbCEVanillaEconRentLockRaw();
 		if (!V || !lock) { return; }
-		if (Number(V.rentmoney) !== lock.money) { V.rentmoney = lock.money; }
+		var cur = mbCEVanillaEconRentRead(V, "money");
+		if (cur.value !== lock.money) { V[cur.key] = lock.money; }
 	}
 /* 职责：07m 五项直写的回退处理器（vcore-econ 留痕落地；拆分原因为结构门禁 S1 单段 400 行）。
    由 mbCEVanillaExtUndo 在未知 kind 处委派；未知 kind 返回 null。 */
 
 /* ---------- 回退（由 mbCEVanillaExtUndo 在未知 kind 处委派；未知 kind 返回 null） ----------
 	   每种 kind 一个处理器，避免一个巨型 if 链把复杂度顶穿 lint 棘轮。 */
+	function mbCEVanillaEconUndoRentMoney(V, b) {
+		var rk = b.key || "rentmoney";
+		var rv = b[rk] !== undefined ? b[rk] : b.rentmoney;
+		if (rv === undefined || rv === null) {
+			try { delete V[rk]; } catch (e0) {}
+		} else {
+			V[rk] = Number(rv) || 0;
+		}
+		return rv;
+	}
 	var MB_CE_ECON_UNDO = {
 		"rent-days": function (V, b, key) {
-			if (b.renttime === undefined) { try { delete V.renttime; } catch (e1) {} } else { V.renttime = b.renttime; }
+			var rk = b.key || "renttime";
+			var rv = b[rk];
+			if (b.had === false || rv === undefined) { try { delete V[rk]; } catch (e1) {} } else { V[rk] = rv; }
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: "已还原租期倒计时为 " + (b.renttime === undefined ? "未设置" : b.renttime + " 天") };
+			return { ok: true, message: "已还原租期倒计时为 " + (rv === undefined ? "未设置" : rv + " 天") };
 		},
 		"rent-debt": function (V, b, key) {
 			V.baileyRefusedToPayTotal = Number(b.debt) || 0;
@@ -20382,23 +21347,20 @@ function renderNpcUndergroundSec(pane) {
 			return { ok: true, message: "已还原欠租为 " + mbCEVanillaEconFmt(Number(b.debt) || 0) };
 		},
 		"rent-money": function (V, b, key) {
-			if (b.rentmoney === undefined || b.rentmoney === null) {
-				try { delete V.rentmoney; } catch (e4) {}
-			} else {
-				V.rentmoney = Number(b.rentmoney) || 0;
-			}
+			var rv = mbCEVanillaEconUndoRentMoney(V, b);
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: "已还原每周租金为 " + (b.rentmoney === undefined || b.rentmoney === null ? "未设置" : mbCEVanillaEconFmt(b.rentmoney)) };
+			return { ok: true, message: "已还原每周租金为 " + (rv === undefined || rv === null ? "未设置" : mbCEVanillaEconFmt(rv)) };
 		},
 		"rent-lock": function (V, b, key) {
-			if (!b.lock || typeof b.lock !== "object") {
-				try { delete V.mbCE_rentLock; } catch (e5) {}
-			} else {
+			var hadLock = !!b.lock && typeof b.lock === "object";
+			if (hadLock) {
 				V.mbCE_rentLock = mbCEVanillaEconClone(b.lock);
+			} else {
+				try { delete V.mbCE_rentLock; } catch (e5) {}
 			}
-			if (b.rentmoney !== undefined && b.rentmoney !== null) { V.rentmoney = Number(b.rentmoney) || 0; }
+			mbCEVanillaEconUndoRentMoney(V, b);
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: (b.lock && typeof b.lock === "object") ? "已还原租金锁（锁定 " + mbCEVanillaEconFmt(b.lock.money) + "）" : "已还原为未锁定状态" };
+			return { ok: true, message: hadLock ? "已还原租金锁（锁定 " + mbCEVanillaEconFmt(b.lock.money) + "）" : "已还原为未锁定状态" };
 		},
 		"school": function (V, b, key) {
 			if (V.daily && V.daily.school && b.attended) { V.daily.school.attended = mbCEVanillaEconClone(b.attended); }
@@ -20767,7 +21729,7 @@ function renderNpcUndergroundSec(pane) {
 			mbCEVanillaEconUiBtn(g2, "清空欠租", "欠款归 0，Bailey 不再追这笔钱", function () {
 				mbCEVanillaEconUiRun(mbCEVanillaEconClearDebt(), redraw);
 			});
-			var rentInp = mbCEVanillaEconUiNumRow(body, "每周租金（£）", "按英镑输入（可带两位小数），内部按便士存 rentmoney", st.rent.rentmoney / 100);
+			var rentInp = mbCEVanillaEconUiNumRow(body, "每周租金（£）", "按英镑输入（可带两位小数），内部按便士存", st.rent.rentmoney / 100);
 			var g3 = mceBtnGrid(body);
 			mbCEVanillaEconUiBtn(g3, "写入每周租金", "覆盖原版周租；原版在初始化与每次交租时都会按倍率重算，建议配合锁定", function () {
 				mbCEVanillaEconUiRun(mbCEVanillaEconRentMoney(rentInp.value), redraw);
@@ -23128,8 +24090,8 @@ function mbCEPureRender(sec) {
  * 取证（DoL 0.5.12.13 HTML，行号即源码位置，勿凭印象改口径）：
  *   · 起点/偏移：Time.set 用 new DateTime(2022, 9, 4, 7) 作 $startDate，V.timeStamp 为相对起点的毫秒偏移（L76786–76795）
  *   · 假期月份：holidayMonths = [4, 7, 8, 12]（L76779），Time.schoolTerm 据此判定学期/假期
- *   · 租金：$rentday = 收租星期（1=周日…7=周六，L76696 定义；交租后 <<set $rentday to Time.weekDay>> L346510）；
- *     $renttime <= 0 视为逾期（L308066「Bailey is looking for you」）
+ *   · 租金：$rentDay（0.5.13.7+）/ $rentday（0.5.12）= 收租星期（1=周日…7=周六，L76696 定义；交租后 <<set $rentday to Time.weekDay>> L346510）；
+ *     $rentTime / $renttime <= 0 视为逾期（L308066「Bailey is looking for you」）
  *   · 贝利扣押：赎回截止 = 扣押日 + 7、变卖 = 扣押日 + 8，均以 Time.days 相对（L308077–308078）
  *   · 跳日：passTime(time, type) → Time.pass(毫秒)（L76623–76627），type 用 "day"
  *
@@ -23161,11 +24123,25 @@ function mbCECalGameDay(V) {
 	return isFinite(off) ? Math.floor(off / MCE_CAL_DAY_MS) : null;
 }
 
-/* 租金判定（拆出以控复杂度）：rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
+/* 租金判定（拆出以控复杂度）：rentDay / rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
+function mbCECalRentDayNum(V) {
+	if (typeof mbCEVanillaEconRentRead === "function") { return mbCEVanillaEconRentRead(V, "day").value; }
+	var raw = V && V.rentDay !== undefined ? V.rentDay : (V && V.rentday);
+	return Number(raw);
+}
+function mbCECalRentOverdue(V) {
+	var n;
+	if (typeof mbCEVanillaEconRentRead === "function") {
+		n = mbCEVanillaEconRentRead(V, "time").value;
+	} else {
+		n = Number(V && V.rentTime !== undefined ? V.rentTime : (V && V.renttime));
+	}
+	return n <= 0;
+}
 function mbCECalRentSetup(V, todayWd) {
-	var rentDay = Number(V.rentday);
-	var on = !!V.rentday && isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
-	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: Number(V.renttime) <= 0 };
+	var rentDay = mbCECalRentDayNum(V);
+	var on = isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
+	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: mbCECalRentOverdue(V) };
 }
 
 /* 扣押判定（拆出以控复杂度）：day 为扣押发生时的游戏日（Time.days） */
@@ -23283,7 +24259,7 @@ function mbCECalLockBar(V) {
 		renderCalendar();
 	});
 	bar.appendChild(btn);
-	if (!lock && V && !isFinite(Number(V.rentmoney))) {
+	if (!lock && V && V.rentMoney === undefined && V.rentmoney === undefined) {
 		bar.appendChild(el("span", MCE_CLS.hint, "（当前没有可锁定的周租金额，先去「原版扩展 → 经济」写入）"));
 	}
 	return bar;
@@ -23324,7 +24300,7 @@ function renderCalendar() {
 	for (i = 0; i < rows.length; i++) { pane.appendChild(mbCECalRowEl(rows[i])); }
 
 	pane.appendChild(el("div", MCE_CLS.hint,
-		"事件来源：租金（$rentday/$renttime）· 贝利扣押（$bailey_confiscation，+7 赎回 / +8 变卖）· 学校假期（4/7/8/12 月）。" +
+		"事件来源：租金（收租星期 / 租期倒计时）· 贝利扣押（+7 赎回 / +8 变卖）· 学校假期（4/7/8/12 月）。" +
 		"原版没有固定节日表，未列节日；「跳到」只推进时间，不触发每日结算。"));
 }
 /* 职责：玩家的游戏 · 数据层（一）——分组表、效果操作 helper、书籍/镜子/武器 22 项。
@@ -23363,7 +24339,7 @@ function renderCalendar() {
 			[pgProf(1000), pgFlag("arsenalOpen")],
 			[], ["全武器熟练", "熟练1000"]),
 		pgEntry("quantum_cram", "books", "量", "量子速成",
-			"阅读耗时减半、阅读收益 ×2；战斗与性技能检定 +50%，失败自动改判成功；科学、数学、英语、历史四科直接拉满。",
+			"阅读耗时减半、阅读收益 ×2；战斗与性技能检定 +50%，失败自动改判成功；科学、数学、英语、历史四科按当前上限拉满。",
 			[pgSet(["science", "maths", "english", "history"], 1000), pgFlag("quantumCram")],
 			[], ["四科满", "学校科目"]),
 		pgEntry("blood_rage", "books", "怒", "血怒战神",
@@ -23371,7 +24347,7 @@ function renderCalendar() {
 			[pgSet("physique", 999999), pgClear("pain"), pgFlag("bloodRage")],
 			[], ["体能按上限", "战斗疼痛0", "最多+5"]),
 		pgEntry("omniscient", "books", "知", "万变全知",
-			"学习收益 ×2，技能上限拉到 1000；每次阅读额外 +10；检定失败自动再试一次；全技能一键推满。",
+			"学习收益 ×2，技能按当前上限拉满；每次阅读额外 +10；检定失败自动再试一次；全技能一键推满。",
 			[{ op: "skillsMax", val: 1000 }, pgFlag("omniscient")],
 			[], ["技能1000", "上限提升"]),
 		pgEntry("undying_father", "books", "慈", "不朽慈父",
@@ -23383,7 +24359,7 @@ function renderCalendar() {
 			[pgFlag("pleasureLord"), { op: "purityBranch" }, pgSet(["beauty", "arousal", "promiscuity"], 999999)],
 			[], ["纯洁分支", "三项满"]),
 		pgEntry("emperor_aegis", "books", "帝", "帝皇庇护",
-			"意志拉到 999999；压力、创伤与精神控制每段清零。",
+			"意志按当前上限拉满；压力、创伤与精神控制每段清零。",
 			[pgSet("willpower", 999999), pgClear(["stress", "trauma"]), pgFlag("emperorAegis")],
 			[], ["意志满", "压力创伤0"]),
 		pgEntry("mirror_lord", "books", "镜", "镜界主宰",
@@ -23597,11 +24573,11 @@ function renderCalendar() {
 			[{ id: "thievery", name: "偷窃/掠夺" }, { id: "combat", name: "战斗结算" }, { id: "drop", name: "钓鱼必中" }],
 			["所有进账×4", "钓鱼必中", "可叠财神"]),
 		pgEntry("all_stats_max", "new", "满", "全属性满级",
-			"核心属性拉满；体能按体型上限填满，不把性别外观算成男孩；每一项都能单独关闭。",
+			"核心属性按当前上限拉满；体能按体型上限填满，不把性别外观算成男孩；每一项都能单独关闭。",
 			[{ op: "statsMax" }],
 			MB_CE_PG_CORE_SUBS, ["属性拉满", "体能按上限", "可单关"]),
 		pgEntry("all_skills_max", "new", "技", "技能全满",
-			"全部基础、性技能、学校成绩、武器熟练拉到 1000；检定值 +100%。子开关按技能列表逐项生成。",
+			"全部基础、性技能、学校成绩、武器熟练按当前上限拉满（默认 1000）；检定值 +100%。子开关按技能列表逐项生成。",
 			[{ op: "skillsMax" }],
 			MB_CE_PG_SKILL_SUBS, ["全技能1000", "上限提升"]),
 		pgEntry("status_lock", "new", "锁", "状态锁定",
@@ -23614,7 +24590,7 @@ function renderCalendar() {
 			[{ id: "demon", name: "恶魔" }, { id: "fallen", name: "堕天使" }, { id: "angel", name: "天使" }, { id: "human", name: "凡人" }],
 			["三形态10", "只增不减"]),
 		pgEntry("charmer", "new", "魅", "万人迷",
-			"社交检定失败自动改判；NPC 好感与信任拉到 100；善名拉到 999999；怀疑、暴露、犯罪清零。",
+			"社交检定失败自动改判；NPC 好感与信任拉到 100；善名拉满；怀疑、暴露、犯罪清零。",
 			[{ op: "loveAll", val: 100 }, pgSet("fame.good", 999999), pgClear(["suspicion", "exposed"]), pgFlag("charmer")],
 			[{ id: "social", name: "社交必成" }, { id: "love", name: "好感只增" }, { id: "fame", name: "声望只增" }, { id: "report", name: "不被告发" }],
 			["好感满", "善名满", "犯罪0"]),
@@ -23704,56 +24680,42 @@ function renderCalendar() {
 		var v = (st && st.subs) ? st.subs[key] : undefined;
 		return (v === 0 || v === "0") ? false : true;
 	}
-	function mbCEPGSetPath(V, path, val) {
-		try {
-			var parts = String(path).split("."), obj = V, i;
-			for (i = 0; i < parts.length - 1; i++) {
-				if (!obj[parts[i]] || typeof obj[parts[i]] !== "object") { obj[parts[i]] = {}; }
-				obj = obj[parts[i]];
-			}
-			obj[parts[parts.length - 1]] = val;
-		} catch (e) { /* 坏路径不写入，避免造脏键 */ }
-	}
-	function mbCEPGClearPath(V, path) {
-		try {
-			var parts = String(path).split("."), obj = V, i;
-			for (i = 0; i < parts.length - 1; i++) {
-				if (!obj || typeof obj !== "object" || !obj[parts[i]]) { return; }
-				obj = obj[parts[i]];
-			}
-			if (obj && Object.prototype.hasOwnProperty.call(obj, parts[parts.length - 1])) {
-				obj[parts[parts.length - 1]] = 0;
-			}
-		} catch (e) { /* 缺键不造键 */ }
-	}
 	function mbCEPGMaxCoreStats(V, entry, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var hasSubs = entry && entry.subs && entry.subs.length > 0;
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
 			if (hasSubs && !mbCEPGSubOn(entry.id, p, st)) { return; }
-			if (p !== "physique") { V[p] = 999999; return; }
-			var cap = Number(V.physiquesize);
-			/* 体能上限是 physiquesize；写成 999999 会让原版 Toned muscles 惩罚压过女性外观。 */
-			V[p] = (isFinite(cap) && cap > 0) ? cap : 999999;
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+			V[p] = cap > 0 ? cap : 999999;
 		});
-		V.purity = 2000;
+		V.purity = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "purity") : 1000;
 	}
 	function mbCEPGStatsMax(entry, V, st) { mbCEPGMaxCoreStats(V, entry, st); }
 	function mbCEPGClampPhysique(V) {
 		if (!V) { return; }
-		var cap = Number(V.physiquesize), cur = Number(V.physique);
-		if (isFinite(cap) && cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "physique") : Number(V.physiquesize);
+		var cur = Number(V.physique);
+		if (cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
 	}
 	function mbCEPGSkillsMax(entry, V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var hasSubs = entry.subs && entry.subs.length > 0;
 		MB_CE_PG_SKILL_ITEMS.forEach(function (it) {
-			if (!hasSubs || mbCEPGSubOn(entry.id, it.path, st)) { mbCEPGSetPath(V, it.path, 1000); }
+			if (!hasSubs || mbCEPGSubOn(entry.id, it.path, st)) {
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, it.path) : 1000;
+				mbCEPGSetPath(V, it.path, cap > 0 ? cap : 1000);
+			}
 		});
 	}
 	function mbCEPGProfAll(V, val) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (!V.prof || typeof V.prof !== "object") { V.prof = {}; }
 		var keys = ["spray", "baton", "whip", "net", "pickaxe"];
 		Object.keys(V.prof).forEach(function (k) { if (keys.indexOf(k) === -1) { keys.push(k); } });
-		keys.forEach(function (k) { V.prof[k] = val; });
+		keys.forEach(function (k) {
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "prof." + k) : 0;
+			V.prof[k] = (cap > 0 && val > cap) ? cap : val;
+		});
 	}
 	function mbCEPGStatusLock(entry, V, st) {
 		MB_CE_PG_STATUS_SUBS.forEach(function (s) {
@@ -23776,10 +24738,12 @@ function renderCalendar() {
 	}
 	function mbCEPGPurityBranch(V, st) {
 		if (st.meta.pleasureApplied === 1) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var purity = Number(V.purity);
 		if (!isFinite(purity)) { purity = 1000; }
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "purity") : 1000;
 		if (Number(V.demon) >= 6) { V.purity = Math.max(0, purity - 200); purity = V.purity; }
-		if (Number(V.fallenangel) >= 4) { V.purity = Math.min(2000, purity + 180); }
+		if (Number(V.fallenangel) >= 4) { V.purity = Math.min(cap, purity + 180); }
 		st.meta.pleasureApplied = 1;
 	}
 	var MB_CE_PG_OPS = {
@@ -23822,6 +24786,7 @@ function renderCalendar() {
 		(entry.eff || []).forEach(function (op) { mbCEPGApplyOp(op, entry, V, st); });
 		if (typeof mbCEPGRealAfter === "function") { mbCEPGRealAfter(entry, V, st); }
 		mbCEPGClampPhysique(V);
+		mbCEPGClampCaps(V);
 	}
 	function mbCEPGApplyAll(V, st) {
 		MB_CE_PG_REGISTRY.forEach(function (e) {
@@ -24019,6 +24984,50 @@ function renderCalendar() {
 		MB_CE_PG_REGISTRY.forEach(function (e) { if (st.on[e.id] === 1) { n++; } });
 		return { total: MB_CE_PG_REGISTRY.length, on: n, passive: st.passive, mode: st.mode, trait: st.trait };
 	}
+/* 职责：玩家的游戏 · 数值写入口与动态上限钳制。
+   口径：接管开启时，面板路径由「全属性拉满」负责，这里只让机制通过、不抢数值；
+   未接管时，玩家的游戏写入按当前真实上限封顶，不再写死 999999。 */
+	function mbCEPGSetRaw(V, path, val) {
+		try {
+			var parts = String(path).split("."), obj = V, i;
+			for (i = 0; i < parts.length - 1; i++) {
+				if (!obj[parts[i]] || typeof obj[parts[i]] !== "object") { obj[parts[i]] = {}; }
+				obj = obj[parts[i]];
+			}
+			obj[parts[parts.length - 1]] = val;
+			return true;
+		} catch (e) { return false; /* 坏路径不写入，避免造脏键 */ }
+	}
+	function mbCEPGSetPath(V, path, val) {
+		if (mbCEQuickOwnsPath(path, V)) { return; }
+		var cap = mbCEQuickCap(V, path);
+		if (cap > 0 && typeof val === "number" && val > cap) { val = cap; }
+		mbCEPGSetRaw(V, path, val);
+	}
+	function mbCEPGClearPath(V, path) {
+		if (mbCEQuickOwnsPath(path, V)) { return; }
+		try {
+			var parts = String(path).split("."), obj = V, i;
+			for (i = 0; i < parts.length - 1; i++) {
+				if (!obj || typeof obj !== "object" || !obj[parts[i]]) { return; }
+				obj = obj[parts[i]];
+			}
+			if (obj && Object.prototype.hasOwnProperty.call(obj, parts[parts.length - 1])) {
+				obj[parts[parts.length - 1]] = 0;
+			}
+		} catch (e) { /* 缺键不造键 */ }
+	}
+	function mbCEPGClampCaps(V) {
+		MB_CE_PG_CORE_STATS.concat(["purity"]).forEach(function (p) {
+			var cap = mbCEQuickCap(V, p), cur = Number(V[p]);
+			if (cap > 0 && isFinite(cur) && cur > cap) { mbCEPGSetRaw(V, p, cap); }
+		});
+		MB_CE_PG_SKILL_ITEMS.forEach(function (it) {
+			var cur = mbCEQuickPathGet(V, it.path);
+			var cap = mbCEQuickCap(V, it.path);
+			if (cap > 0 && typeof cur === "number" && cur > cap) { mbCEPGSetRaw(V, it.path, cap); }
+		});
+	}
 /* 职责：玩家的游戏 · 逐段 tick（每进一段由 07f-pins4-hook 的 mbCEOnPassageInitTicks 调用）。
    从 07y-player-game-core.js 拆出（结构门禁 S1：加触手自愈后 403 行超 400 上限）。
    顺序即语义：① 触手槽自愈（红屏修复，先于纯净模式门禁）② 纯净模式门禁 ③ 状态
@@ -24035,6 +25044,8 @@ function mbCEPGTick() {
 	if (!st) { return; }
 	mbCEPGTickApplyAll(V, st);
 	mbCEPGTickCombat(V, st);
+	/* 全属性拉满接管：放在玩家的游戏全部结算之后，保证最终值按最新上限落盘。 */
+	try { if (typeof mbCEQuickMaxTick === "function") { mbCEQuickMaxTick(); } } catch (e10) {}
 }
 /* 钩子幂等补装 + 已开启能力复写 + 高级日循环 + 体能封顶（拆小函数控复杂度） */
 function mbCEPGTickApplyAll(V, st) {
@@ -24046,6 +25057,7 @@ function mbCEPGTickApplyAll(V, st) {
 	if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
 	if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
 	mbCEPGClampPhysique(V);
+	mbCEPGClampCaps(V);
 }
 function mbCEPGTickCombat(V, st) {
 	if (Number(V.combat) === 1 && (st.on.absolute_defense === 1 || st.on.blood_rage === 1)) { V.pain = 0; }
@@ -24347,6 +25359,7 @@ function mbCEPGInstallFishingHook() {
 	}
 	function mbCEPGRestorePathEntries(bak, V, st, entry) {
 		Object.keys(bak.p || {}).forEach(function (p) {
+			if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(p, V)) { return; }
 			if (mbCEPGPathBusy(V, st, p, entry.id)) { return; }
 			mbCEPGApplyBakRecord(V, p, bak.p[p]);
 		});
@@ -24386,12 +25399,14 @@ function mbCEPGInstallFishingHook() {
 	function mbCEPGRealRestoreSub(entry, sub, V, st) {
 		var target = mbCEPGSubRestoreTarget(entry, sub, V, st);
 		if (!target) { return; }
+		if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(target.path, V)) { delete target.bak.p[target.path]; return; }
 		if (mbCEPGPathBusy(V, st, target.path, entry.id)) { return; }
 		mbCEPGApplyBakRecord(V, target.path, target.bak.p[target.path]);
 		delete target.bak.p[target.path];
 	}
 	function mbCEPGRealPassiveApply(V, st) {
 		if (!V || !st || st.passive !== 1) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (!st.meta.passiveBak) {
 			var bak = {};
 			MB_CE_PG_CORE_STATS.forEach(function (p) {
@@ -24401,7 +25416,8 @@ function mbCEPGInstallFishingHook() {
 			st.meta.passiveBak = bak;
 			MB_CE_PG_CORE_STATS.forEach(function (p) {
 				var cur = Number(V[p]);
-				if (isFinite(cur) && cur > 0) { V[p] = Math.min(999999, Math.floor(cur * 1.1)); }
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 999999;
+				if (isFinite(cur) && cur > 0) { V[p] = Math.min(cap > 0 ? cap : 999999, Math.floor(cur * 1.1)); }
 			});
 		}
 		st.meta.passiveDone = 1;
@@ -24411,6 +25427,7 @@ function mbCEPGInstallFishingHook() {
 		if (!V || !st || !st.meta || !st.meta.passiveBak) { return; }
 		var bak = st.meta.passiveBak;
 		Object.keys(bak).forEach(function (p) {
+			if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(p, V)) { delete bak[p]; return; }
 			if (mbCEPGPathBusy(V, st, p, null)) { return; }
 			var rec = bak[p];
 			if (rec.h) { mbCEPGPathSet(V, p, mbCEPGCloneValue(rec.v)); } else { mbCEPGPathDel(V, p); }
@@ -24582,17 +25599,23 @@ function mbCEPGInstallFishingHook() {
 		return pct;
 	}
 	function mbCEPGApplyBookRes(V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var bak = st.meta.bak && st.meta.bak.book_resonance, pct = mbCEPGBookPercent(st, mbCEPGBookCount(st));
 		if (!bak || !bak.p) { return; }
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
 			var rec = bak.p[p], base = (rec && rec.h) ? Number(rec.v) : Number(V[p]);
 			if (!isFinite(base)) { return; }
-			V[p] = pct > 0 ? Math.min(999999, Math.floor(base * (1 + pct / 100))) : base;
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 999999;
+			var target = pct > 0 ? Math.floor(base * (1 + pct / 100)) : base;
+			V[p] = (cap > 0 && target > cap) ? cap : target;
 		});
 	}
 	var MB_CE_PG_REAL_AFTER = {
 		allmap: function (V, st) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); mbCEPGDangerLock(); },
-		stealth: function (V) { V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); },
+		stealth: function (V) {
+			if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); return; }
+			V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V);
+		},
 		charmer: function (V) { V.allure = Math.max(Number(V.allure) || 0, 10000); mbCEPGZeroCrime(V); },
 		common_sense: function (V) { mbCEPGZeroCrime(V); },
 		time_control: function () { mbCEPGInstallTimeHook(); },
@@ -24872,10 +25895,14 @@ function mbCEPGDangerUnlock() {
 			st.meta.eternalBase = base;
 		}
 		var lvl = Number(st.meta.eternalLevel) || 0;
-		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			var target = (Number(base[p]) || 0) + lvl;
-			if ((Number(V[p]) || 0) < target) { V[p] = target; }
-		});
+		if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+			MB_CE_PG_CORE_STATS.forEach(function (p) {
+				var target = (Number(base[p]) || 0) + lvl;
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+				if (cap > 0 && target > cap) { target = cap; }
+				if ((Number(V[p]) || 0) < target) { V[p] = target; }
+			});
+		}
 		if (!st.meta.tfMax) { st.meta.tfMax = {}; }
 		["demon", "angel", "fallenangel"].forEach(function (k) {
 			var cur = Number(V[k]) || 0, max = Number(st.meta.tfMax[k]) || 0;
@@ -24885,6 +25912,7 @@ function mbCEPGDangerUnlock() {
 	}
 	function mbCEPGCharmerSocial(V, st) {
 		if (!mbCEPGSubOn("charmer", "social", st)) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		V.seductionskill = 1000; V.oralskill = 1000; V.handskill = 1000;
 		V.vaginalskill = 1000; V.analskill = 1000; V.feetskill = 1000;
 		V.bottomskill = 1000; V.thighskill = 1000; V.chestskill = 1000; V.penileskill = 1000;
@@ -24897,6 +25925,7 @@ function mbCEPGDangerUnlock() {
 		if (map) { Object.keys(map).forEach(function (k) { if (map[k]) { map[k].love = 100; map[k].trust = 100; } }); }
 	}
 	function mbCEPGCharmerFame(V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (mbCEPGSubOn("charmer", "fame", st) && V.fame && typeof V.fame === "object") {
 			V.fame.good = Math.max(Number(V.fame.good) || 0, 999999);
 			Object.keys(V.fame).forEach(function (k) {
@@ -24935,13 +25964,19 @@ function mbCEPGDangerUnlock() {
 		V.pain = Math.min(Number(V.pain) || 0, 99);
 		V.willpower = Math.max(Number(V.willpower) || 0, 1);
 	}
+	function mbCEPGInfiniteBodyTick(V, st) {
+		if (st.on.infinite_body !== 1) { return; }
+		V.tiredness = 0;
+		if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "physique") : 20000;
+			V.physique = Math.max(Number(V.physique) || 0, cap > 0 ? cap : 20000);
+		}
+		V.physiquesize = Math.max(Number(V.physiquesize) || 0, 1);
+	}
 	function mbCEPGDefenseTick(V, st) {
 		if (st.on.absolute_defense === 1) { V.pain = 0; V.controlled = 0; }
 		if (st.on.defeat_guard === 1 && Number(V.combat) === 1) { mbCEPGDefeatGuardTick(V); }
-		if (st.on.infinite_body === 1) {
-			V.tiredness = 0; V.physique = Math.max(Number(V.physique) || 0, 20000);
-			V.physiquesize = Math.max(Number(V.physiquesize) || 0, 1);
-		}
+		mbCEPGInfiniteBodyTick(V, st);
 		if (st.on.mind_wall === 1 || st.on.emperor_aegis === 1) { V.stress = 0; V.trauma = 0; V.controlled = 0; }
 	}
 	function mbCEPGNegativeTick(V, st) {
@@ -24952,7 +25987,9 @@ function mbCEPGDangerUnlock() {
 			V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = V.spraymax;
 		}
 		if (st.on.library_unlock === 1 || st.on.library_owner === 1) {
-			V.science_exam = 1000; V.maths_exam = 1000; V.english_exam = 1000; V.history_exam = 1000;
+			if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+				V.science_exam = 1000; V.maths_exam = 1000; V.english_exam = 1000; V.history_exam = 1000;
+			}
 			V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4;
 		}
 	}
@@ -25121,9 +26158,12 @@ function mbCEPGTentacleTick(V, st) {
 	if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
 	if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
 	if (st.on.tentacle_grow !== 1) { return; }
+	if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 	var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
 	MB_CE_PG_CORE_STATS.forEach(function (p) {
 		var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+		if (cap > 0 && target > cap) { target = cap; }
 		if ((Number(V[p]) || 0) < target) { V[p] = target; }
 	});
 }
@@ -27434,6 +28474,8 @@ function mbCEUndoOne(key) {
 	}
 	/* 中文名：复用 07f-lock 的三级回落（快速面板索引 label → zhKey(path) → zhKey(leaf) → path 原文） */
 	function mbCEPreviewLabel(path) {
+		if (path === "mine.oneclick") { return "矿场 · 越狱前置（12 项）"; }
+		if (path === "mine.legacy.oneclick") { return "矿场 · 旧版清场（4 项）"; }
 		try {
 			if (typeof placeStageLabel === "function") {
 				var stageLabel = placeStageLabel(path);
@@ -28612,6 +29654,32 @@ function mbCEExportPlayerGame() {
 			a.mbCEPreviewClearMemory = mbCEPreviewClearMemory;
 		} catch (e) { /* 导出失败不阻断面板启动 */ }
 	}
+/* 职责：矿场 API 导出（独立段，避免 09-exports2 超过单段行数门禁） */
+	function mbCEExportMine() {
+		try {
+			var api = getSetup().mbStageCE;
+			if (!api) { return; }
+			api.mbCEMineMode = mbCEMineMode;
+			api.mbCEMineEnsure = mbCEMineEnsure;
+			api.mbCEMineReadRaw = mbCEMineReadRaw;
+			api.mbCEMineNumWrite = mbCEMineNumWrite;
+			api.mbCEMineFlagWrite = mbCEMineFlagWrite;
+			api.mbCEMinePrepWrite = mbCEMinePrepWrite;
+			api.mbCEMineEnumWrite = mbCEMineEnumWrite;
+			api.mbCEMineRawWrite = mbCEMineRawWrite;
+			api.mbCEMineUndo = mbCEMineUndo;
+			api.mbCEMineOneClick = mbCEMineOneClick;
+			api.mbCEMineLegacyNumWrite = mbCEMineLegacyNumWrite;
+			api.mbCEMineLegacyFlagWrite = mbCEMineLegacyFlagWrite;
+			api.mbCEMineLegacyOneClick = mbCEMineLegacyOneClick;
+			api.MB_CE_MINE_NUMS = MB_CE_MINE_NUMS;
+			api.MB_CE_MINE_FLAGS = MB_CE_MINE_FLAGS;
+			api.MB_CE_MINE_PREPS = MB_CE_MINE_PREPS;
+			api.MB_CE_MINE_ENUMS = MB_CE_MINE_ENUMS;
+			api.MB_CE_MINE_LEGACY_NUMS = MB_CE_MINE_LEGACY_NUMS;
+			api.MB_CE_MINE_LEGACY_FLAGS = MB_CE_MINE_LEGACY_FLAGS;
+		} catch (e) {}
+	}
 /* 职责：初始化与刷新钩子 —— hookRefresh（:passagedisplay）、init()、mountApi() 导出 */
 	function hookRefresh() {
 		var mb = resolveMB();
@@ -28637,7 +29705,7 @@ function mbCEExportPlayerGame() {
 		if (initialized) { return; }
 		initialized = true;
 		if (typeof document === "undefined") { return; }
-		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出，均与 mountApi 同步补齐 */
+		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); mbCEExportMine(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出 + v2.4.6 矿场 API 导出，均与 mountApi 同步补齐 */
 		hookPassageOverride();
 		hookPassageInit();
 		hookPassageEnd(); /* v1.9.23：锚定触发判定（走到锚定地点交互时弹确认条） */
@@ -28971,7 +30039,7 @@ function mbCEExportPlayerGame() {
 				MB_CE_ISLAND_LOCS: MB_CE_ISLAND_LOCS,
 				MB_CE_ISLAND_BUILDS: MB_CE_ISLAND_BUILDS,
 				MB_CE_NPC_REUNION: MB_CE_NPC_REUNION,
-				renderTransformHideSec: renderTransformHideSec, renderIslandSec: renderIslandSec, renderNpcUndergroundSec: renderNpcUndergroundSec,
+				renderTransformHideSec: renderTransformHideSec, renderIslandSec: renderIslandSec, renderNpcUndergroundSec: renderNpcUndergroundSec, renderMineSec: renderMineSec,
 				/* 兼容导出（v1.7.x 保留） */
 				isModOnlyRoot: isModOnlyRoot,
 				ORIGINAL_V_ROOT_KEYS: ORIGINAL_V_ROOT_KEYS,
@@ -28986,7 +30054,7 @@ function mbCEExportPlayerGame() {
 				quickWrite: quickWrite,
 				ensureProfShell: ensureProfShell,
 				/* v1.9.13 预设模板 / 时间调节 / 数值搜索（全局页 + 玩家自己页 + Mod 作弊页） */
-				applyQuickPreset: applyQuickPreset,
+				applyQuickPreset: applyQuickPreset, mbCEQuickStatsRelease: mbCEQuickStatsRelease, mbCEQuickCap: mbCEQuickCap, mbCEQuickStatsOwned: mbCEQuickStatsOwned,
 				mcTimeNow: mcTimeNow, mcTimeAdvance: mcTimeAdvance, mcTimeJump: mcTimeJump,
 				setModValueFilter: setModValueFilter, cheatValueMatches: cheatValueMatches, renderCheatValues: renderCheatValues,
 				/* v1.9.0 性别切换（玩家自己页）：原版键 penisExist/vaginaExist/penissize/gender_body */

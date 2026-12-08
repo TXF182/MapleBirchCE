@@ -292,6 +292,11 @@
 			if (!V) { return { ok: false, message: "存档变量不可用" }; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { return { ok: false, message: "无面板写入痕迹" }; }
 			var key = "cheat:" + modId + ":" + itemKey;
+			/* 全属性拉满接管期间，任何一项面板回退都视为玩家要收回数值控制权；
+			   先解除接管，否则下一段 tick 会把刚回退的值重新拉满。 */
+			if (V.mbCE_quickStatsOwner === "max" && modId === "player-self" && String(itemKey).indexOf("p:") === 0) {
+				try { delete V.mbCE_quickStatsOwner; } catch (e0) { V.mbCE_quickStatsOwner = ""; }
+			}
 			var rec = V.mbCE_wrote[key];
 			if (!rec || rec.type !== "cheat") { return { ok: false, message: "该操作非面板写入（或已回退），无可撤销痕迹" }; }
 			/* v2.3.3：特质条件数值通道（itemKey 以 trait: 开头）写入时放行了原版根，回退同样放行，否则「可写不可回退」 */

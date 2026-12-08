@@ -154,7 +154,16 @@ assert(!!itemByPath("temple_garden") && itemByPath("temple_garden").max === 100,
 assert(!!itemByPath("temple_quarters") && itemByPath("temple_quarters").max === 100, "机构含神殿宿舍 0-100");
 assert(!!itemByPath("asylumstatus") && itemByPath("asylumstatus").max === 100, "机构含精神病院状态 0-100");
 assert(!!itemByPath("asylum_tunnels") && itemByPath("asylum_tunnels").max === 6, "机构含精神病院隧道 1-6");
-assert(!!itemByPath("loft_upgrade") && itemByPath("loft_upgrade").max === 6, "阁楼升级上限按原版 6 处 +1 收为 6");
+assert(!itemByPath("loft_upgrade"), "阁楼累计计数已移出阶段表（原版没有条件读取，写它不会解锁）");
+const loftGroup = groupByName("孤儿院");
+assert(!!loftGroup && loftGroup.items.length === 7, "孤儿院阁楼组 7 项（入口 + 6 个实际开关），实得 " + (loftGroup ? loftGroup.items.length : "无"));
+assert(!!itemByPath("loft_known") && itemByPath("loft_known").max === 1, "阁楼入口上限 1");
+assert(!!itemByPath("loft_gh") && itemByPath("loft_gh").max === 3, "鸟阁楼装饰上限 3");
+assert(!!itemByPath("loft_river") && itemByPath("loft_river").max === 1, "秘密厨房上限 1");
+assert(!!itemByPath("loft_doren") && itemByPath("loft_doren").max === 1, "阅读角上限 1");
+assert(!!itemByPath("loft_kylar") && itemByPath("loft_kylar").max === 1, "化学实验室上限 1");
+assert(!!itemByPath("loft_sam") && itemByPath("loft_sam").max === 1, "咖啡壶上限 1");
+assert(!!itemByPath("loft_whitney") && itemByPath("loft_whitney").max === 6, "惠特尼阁楼线上限 6");
 const sciItem = itemByPath("scienceprogression");
 assert(!!sciItem && sciItem.name.indexOf("科学课") !== -1 && sciItem.note.indexOf("科学展") !== -1, "scienceprogression 标为科学课暴露，不冒用科学展项目名");
 const farmLabel = api.mbCEUndoItemName("place:farm.wall", {});
@@ -235,6 +244,22 @@ if (farmRow) {
   assert(V.farm.wall === 4, "农场围墙「拉满」写 4，实得 " + V.farm.wall);
 }
 delete V.farm; V.mbCE_wrote = {};
+/* 新增孤儿院阁楼行：未解锁时点「+1」应真正写入入口，回退应删除新字段 */
+delete V.loft_known;
+V.mbCE_wrote = {};
+api.renderPlaces();
+const loftRow = document.querySelector('#mce-root [data-pane="places"] [data-stagekey="loft_known"]');
+assert(!!loftRow, "孤儿院阁楼入口行按 data-stagekey 建出");
+if (loftRow) {
+  loftRow.querySelector('[data-op="inc"]').click();
+  assert(V.loft_known === 1, "阁楼入口未解锁时「+1」写入 1，实得 " + V.loft_known);
+}
+const loftRow2 = document.querySelector('#mce-root [data-pane="places"] [data-stagekey="loft_known"]');
+const loftUndo = loftRow2 ? loftRow2.querySelector('[data-op="undo"]') : null;
+assert(!!loftUndo, "阁楼入口写入后出现回退按钮");
+if (loftUndo) { loftUndo.click(); }
+assert(("loft_known" in V) === false, "回退阁楼入口删除首次写入前不存在的字段");
+delete V.loft_known; V.mbCE_wrote = {};
 
 /* ================= 5. 直达跳转的拒绝路径 ================= */
 section("5 teleportTo 拒绝路径");

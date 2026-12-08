@@ -198,10 +198,14 @@
 			st.meta.eternalBase = base;
 		}
 		var lvl = Number(st.meta.eternalLevel) || 0;
-		MB_CE_PG_CORE_STATS.forEach(function (p) {
-			var target = (Number(base[p]) || 0) + lvl;
-			if ((Number(V[p]) || 0) < target) { V[p] = target; }
-		});
+		if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+			MB_CE_PG_CORE_STATS.forEach(function (p) {
+				var target = (Number(base[p]) || 0) + lvl;
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+				if (cap > 0 && target > cap) { target = cap; }
+				if ((Number(V[p]) || 0) < target) { V[p] = target; }
+			});
+		}
 		if (!st.meta.tfMax) { st.meta.tfMax = {}; }
 		["demon", "angel", "fallenangel"].forEach(function (k) {
 			var cur = Number(V[k]) || 0, max = Number(st.meta.tfMax[k]) || 0;
@@ -211,6 +215,7 @@
 	}
 	function mbCEPGCharmerSocial(V, st) {
 		if (!mbCEPGSubOn("charmer", "social", st)) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		V.seductionskill = 1000; V.oralskill = 1000; V.handskill = 1000;
 		V.vaginalskill = 1000; V.analskill = 1000; V.feetskill = 1000;
 		V.bottomskill = 1000; V.thighskill = 1000; V.chestskill = 1000; V.penileskill = 1000;
@@ -223,6 +228,7 @@
 		if (map) { Object.keys(map).forEach(function (k) { if (map[k]) { map[k].love = 100; map[k].trust = 100; } }); }
 	}
 	function mbCEPGCharmerFame(V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (mbCEPGSubOn("charmer", "fame", st) && V.fame && typeof V.fame === "object") {
 			V.fame.good = Math.max(Number(V.fame.good) || 0, 999999);
 			Object.keys(V.fame).forEach(function (k) {
@@ -261,13 +267,19 @@
 		V.pain = Math.min(Number(V.pain) || 0, 99);
 		V.willpower = Math.max(Number(V.willpower) || 0, 1);
 	}
+	function mbCEPGInfiniteBodyTick(V, st) {
+		if (st.on.infinite_body !== 1) { return; }
+		V.tiredness = 0;
+		if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "physique") : 20000;
+			V.physique = Math.max(Number(V.physique) || 0, cap > 0 ? cap : 20000);
+		}
+		V.physiquesize = Math.max(Number(V.physiquesize) || 0, 1);
+	}
 	function mbCEPGDefenseTick(V, st) {
 		if (st.on.absolute_defense === 1) { V.pain = 0; V.controlled = 0; }
 		if (st.on.defeat_guard === 1 && Number(V.combat) === 1) { mbCEPGDefeatGuardTick(V); }
-		if (st.on.infinite_body === 1) {
-			V.tiredness = 0; V.physique = Math.max(Number(V.physique) || 0, 20000);
-			V.physiquesize = Math.max(Number(V.physiquesize) || 0, 1);
-		}
+		mbCEPGInfiniteBodyTick(V, st);
 		if (st.on.mind_wall === 1 || st.on.emperor_aegis === 1) { V.stress = 0; V.trauma = 0; V.controlled = 0; }
 	}
 	function mbCEPGNegativeTick(V, st) {
@@ -278,7 +290,9 @@
 			V.infinitespray = 1; V.spraymax = Math.max(Number(V.spraymax) || 0, 20); V.spray = V.spraymax;
 		}
 		if (st.on.library_unlock === 1 || st.on.library_owner === 1) {
-			V.science_exam = 1000; V.maths_exam = 1000; V.english_exam = 1000; V.history_exam = 1000;
+			if (!(typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V))) {
+				V.science_exam = 1000; V.maths_exam = 1000; V.english_exam = 1000; V.history_exam = 1000;
+			}
 			V.sciencetrait = 4; V.mathstrait = 4; V.englishtrait = 4; V.historytrait = 4;
 		}
 	}

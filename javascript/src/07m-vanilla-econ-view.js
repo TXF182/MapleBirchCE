@@ -135,7 +135,7 @@
 			mbCEVanillaEconUiBtn(g2, "清空欠租", "欠款归 0，Bailey 不再追这笔钱", function () {
 				mbCEVanillaEconUiRun(mbCEVanillaEconClearDebt(), redraw);
 			});
-			var rentInp = mbCEVanillaEconUiNumRow(body, "每周租金（£）", "按英镑输入（可带两位小数），内部按便士存 rentmoney", st.rent.rentmoney / 100);
+			var rentInp = mbCEVanillaEconUiNumRow(body, "每周租金（£）", "按英镑输入（可带两位小数），内部按便士存", st.rent.rentmoney / 100);
 			var g3 = mceBtnGrid(body);
 			mbCEVanillaEconUiBtn(g3, "写入每周租金", "覆盖原版周租；原版在初始化与每次交租时都会按倍率重算，建议配合锁定", function () {
 				mbCEVanillaEconUiRun(mbCEVanillaEconRentMoney(rentInp.value), redraw);

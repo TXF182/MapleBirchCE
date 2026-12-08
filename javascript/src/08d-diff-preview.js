@@ -110,6 +110,8 @@
 	}
 	/* 中文名：复用 07f-lock 的三级回落（快速面板索引 label → zhKey(path) → zhKey(leaf) → path 原文） */
 	function mbCEPreviewLabel(path) {
+		if (path === "mine.oneclick") { return "矿场 · 越狱前置（12 项）"; }
+		if (path === "mine.legacy.oneclick") { return "矿场 · 旧版清场（4 项）"; }
 		try {
 			if (typeof placeStageLabel === "function") {
 				var stageLabel = placeStageLabel(path);

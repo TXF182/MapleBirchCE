@@ -1,4 +1,4 @@
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。 */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -8,7 +8,7 @@
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 3.0.3",
+			modName: "枯木逢春 · Deadwood Reblooms 3.1.1",
 			tasks: [],
 			stages: [
 				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",
@@ -77,7 +77,15 @@
 					{ path: "MoreTransformations.raven.met", value: true, if: { min: 1 } },
 					{ path: "maplebirch.npc.Tsukihan.init", value: 1, if: { min: 3 } }
 				  ] },
-				  note: "神社线：0 未开始 → 1 已接过渡鸦衔来的信（需喂鸦≥3 次且已遇见渡鸦，写 1+ 自动补 feeds=3 与已遇见渡鸦）→ 2 已交信给格威岚获鸦羽项链（项链为衣柜物品，不代发）→ 3 森林深度 20-40 神社小路到访认识 19 岁月羽（血月/追猎关闭；写 3 自动补月羽已认识 init=1，月羽 npc 数值请到月羽键写入）；写 0 为重置不联动" }
+				  note: "神社线：0 未开始 → 1 已接过渡鸦衔来的信（需喂鸦≥3 次且已遇见渡鸦，写 1+ 自动补 feeds=3 与已遇见渡鸦）→ 2 已交信给格威岚获鸦羽项链（项链为衣柜物品，不代发）→ 3 森林深度 20-40 神社小路到访认识 19 岁月羽（血月/追猎关闭；写 3 自动补月羽已认识 init=1，月羽 npc 数值请到月羽键写入）；写 0 为重置不联动" },
+				{ key: "r_mason_sketch", name: "梅森 · 湖岸草图核对（3.1.0 新增）", varPath: "Romance.dates.mason.safety_walk",
+				  levels: ["", "agreed", "done"],
+				  labels: ["未触发", "已约定", "已核对"],
+				  note: "3.1.0 梅森约会线：agreed=在泳池约会后约定一起核对湖岸草图，done=已在湖岸完成核对（模组加梅森好感 2、压力 -4）；写 done 只补进度并阻止该事件重播，不补好感/压力结算" },
+				{ key: "r_wren_receipt", name: "伦恩 · 码头收据归还（3.1.0 新增）", varPath: "Romance.dates.wren.dock_receipt",
+				  levels: ["", "owed", "returned"],
+				  labels: ["未触发", "待归还", "已归还"],
+				  note: "3.1.0 伦恩约会线：owed=在码头约会后拿到待归还收据，returned=已在酒吧归还（模组加信任 4、伦恩好感 1）；写 returned 只补进度并阻止事件重播，不补信任/好感结算" }
 			],
 			abilities: [
 				{ key: "r_rebellion", name: "罗宾 · 反抗贝利路线", varPath: "Romance.robin.rebellion", type: "boolean" },

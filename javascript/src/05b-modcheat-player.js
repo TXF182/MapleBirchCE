@@ -28,19 +28,20 @@
 		renderPlayerEdit();
 	}
 	/* v1.8.12 功能6：能力项数据驱动重构——数据表声明式（path/label/type/min/max/note），渲染与钳制统一走表数据。
-	   口径：purity 内部 0-2000（UI 显示 %）；beauty/physique 及意志/意识/淫乱/暴露癖/异种癖按用户要求无硬上限
-	   （999999 仅防误输入，非游戏上限；v1.8.19 体能 physique 由 0-100 提为无上限）；技能/性技能/成绩/武器 0-1000（百分比量纲）。 */
+	   口径：purity 原版 0-1000（未受保护 999）；beauty 上限 beautymax、physique 上限 physiquesize、
+	   willpower 上限 willpowermax、意识/淫乱/暴露癖/异种癖等各自 max；技能/性技能/成绩/武器 0-1000。
+	   全属性拉满按这些当前上限写入，其他模组改高上限后同步。 */
 	var PANEL_QUICK_GROUPS = [
 		{ title: "核心属性", items: [
-			{ path: "purity", label: zhKey("purity"), min: 0, max: 2000, note: "面板显示 0-100%，内部 0-2000" },
-			{ path: "beauty", label: zhKey("beauty"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "physique", label: zhKey("physique"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "willpower", label: zhKey("willpower"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "awareness", label: zhKey("awareness"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "promiscuity", label: zhKey("promiscuity"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "exhibitionism", label: zhKey("exhibitionism"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "deviancy", label: zhKey("deviancy"), min: 0, max: 999999, note: "无硬上限，仅防误输入" },
-			{ path: "money", label: zhKey("money"), min: 0, max: 99999999, note: "单位 £，建议输入整数；上限已放开（防误输入）" }
+			{ path: "purity", label: zhKey("purity"), min: 0, max: 1000, note: "原版 0-1000；未受保护时上限 999" },
+			{ path: "beauty", label: zhKey("beauty"), min: 0, max: 10000, note: "上限取 beautymax（默认 10000），其他模组提高后同步" },
+			{ path: "physique", label: zhKey("physique"), min: 0, max: 20000, note: "上限取 physiquesize（默认 3500），其他模组提高后同步" },
+			{ path: "willpower", label: zhKey("willpower"), min: 0, max: 1000, note: "上限取 willpowermax（默认 1000）" },
+			{ path: "awareness", label: zhKey("awareness"), min: -200, max: 1000, note: "原版 -200～1000；支持 awarenessmax 抬高上限" },
+			{ path: "promiscuity", label: zhKey("promiscuity"), min: 0, max: 100, note: "原版 0-100；支持 promiscuitymax 抬高上限" },
+			{ path: "exhibitionism", label: zhKey("exhibitionism"), min: 0, max: 100, note: "原版 0-100；支持 exhibitionismmax 抬高上限" },
+			{ path: "deviancy", label: zhKey("deviancy"), min: 0, max: 100, note: "原版 0-100；支持 deviancymax 抬高上限" },
+			{ path: "money", label: zhKey("money"), min: 0, max: 99999999, note: "单位 £；预设写 999999，不参与逐段接管" }
 		] },
 		{ title: "基础技能", items: [
 			{ path: "skulduggery", label: zhKey("skulduggery"), min: 0, max: 1000 },
@@ -268,7 +269,9 @@
 		var inp = el("input", MCE_CLS.inp);
 		inp.type = "text"; inp.inputmode = "decimal"; inp.value = (typeof cur === "number") ? String(cur) : "0";
 		inp.placeholder = "+N / -N 相对";
-		var rangeTxt = (typeof it.min === "number" && typeof it.max === "number") ? "；合理范围 " + it.min + "–" + it.max : "";
+		var dynMax = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(getV(), path) : 0;
+		var maxShow = dynMax > 0 ? dynMax : it.max;
+		var rangeTxt = (typeof it.min === "number" && typeof maxShow === "number") ? "；合理范围 " + it.min + "–" + maxShow : "";
 		inp.title = "支持相对调整：+100 / -20；直接输入数字为绝对值" + rangeTxt + (it.note ? "（" + it.note + "）" : "");
 		var b = el("button", "", "应用"); b.type = "button";
 		b.addEventListener("click", function () { actPlayer(quickWrite(path, inp.value), path); });
@@ -310,7 +313,7 @@
 		var psec = mceNewSec(pane, 2, "一键方案（预设模板）", "整组批量写入（每个键各自留痕，可单独回退）；与下方各属性折叠组不冲突，预设只写固定档位。");
 		var pWrap = el("div", MCE_CLS.row);
 		var presets = [
-			{ key: "max", name: "全属性拉满", desc: "全部核心/技能/性技能/成绩/武器写满 + 负面清零 + 名声清零" },
+			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零；数值由本预设接管" },
 			{ key: "fresh", name: "经典开局", desc: "资金 5000 + 技能/成绩/武器 100 + 负面清零 + 名声清零" }
 		];
 		presets.forEach(function (p) {
@@ -324,7 +327,18 @@
 			pWrap.appendChild(b);
 		});
 		psec.appendChild(pWrap);
-		psec.appendChild(el("div", MCE_CLS.hint, "预设为固定值批量写入，逐项留痕（「回退」可逐项还原）；如需微调请在各分组手动改。"));
+		psec.appendChild(el("div", MCE_CLS.hint, "全属性拉满按当前上限写入并接管这些数值；「玩家的游戏」只保留机制，不再覆盖。需要交还时点「解除数值接管」。"));
+		if (mbCEQuickStatsOwned(getV())) {
+			var rel = el("button", MCE_CLS.btn, "解除数值接管");
+			rel.type = "button";
+			rel.title = "解除后「玩家的游戏」会重新按机制写入这些数值；当前值保留";
+			rel.addEventListener("click", function () {
+				var rr = mbCEQuickStatsRelease();
+				setStatus(rr.message, rr.ok ? MCE_CLS.ok : MCE_CLS.err);
+				renderPlayerEdit();
+			});
+			psec.appendChild(rel);
+		}
 		/* v2.0.3：mceNewSec 已把区块挂到 pane，无需再 append */
 		PANEL_QUICK_GROUPS.forEach(function (g) {
 			/* v1.9.16：属性分组改可折叠（学特质页 .mce-collapse-head 机制，mbCEUiCollapsed 持久化，默认收起） */
@@ -358,40 +372,4 @@
 			pane.appendChild(grp);
 		});
 	}
-	/* v1.9.13 预设模板执行器：固定值表 × PANEL_QUICK_GROUPS 逐项写入（统一走 quickWrite 留痕）。
-	   值语义：核心属性 max 写 999（无上限属性的“很高”量纲）/ purity 2000（满）/ 资金 999999；
-	   技能/性技能/成绩/武器 fresh=100、max=1000；负面与名声一律清零。
-	   组归属判断用组标题（面板文案），改名时需同步本函数。 */
-	function applyQuickPreset(kind) {
-		try {
-			var V = getV();
-			if (!V) { return { ok: false, message: "存档变量不可用" }; }
-			var map = {};
-			if (kind === "fresh") {
-				map.money = 5000; map.purity = 2000;
-			} else {
-				map.purity = 2000; map.beauty = 999; map.physique = 999; map.willpower = 999; map.awareness = 999;
-				map.promiscuity = 999; map.exhibitionism = 999; map.deviancy = 999; map.money = 999999;
-			}
-			var skillVal = kind === "fresh" ? 100 : 1000;
-			PANEL_QUICK_GROUPS.forEach(function (g) {
-				if (g.title === "负面状态" || g.title === "名声（fame）") { return; } /* 末尾统一清零 */
-				g.items.forEach(function (it) {
-					if (map[it.path] !== undefined) { return; }
-					map[it.path] = skillVal;
-				});
-			});
-			["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk",
-			 "fame.prostitution", "fame.sex", "fame.rape", "fame.exhibitionism", "fame.bestiality", "fame.good"].forEach(function (p) {
-				map[p] = 0;
-			});
-			var done = 0, fails = 0;
-			Object.keys(map).forEach(function (path) {
-				var r = quickWrite(path, map[path]);
-				if (r && r.ok) { done++; } else { fails++; }
-			});
-			return { ok: fails === 0, message: "预设「" + (kind === "max" ? "全属性拉满" : "经典开局") + "」已写入 " + done + " 项" + (fails ? "，失败 " + fails + " 项" : "") };
-		} catch (e) {
-			return { ok: false, message: "预设执行异常：" + mbCEErr(e) };
-		}
-	}
+

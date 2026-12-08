@@ -1,9 +1,9 @@
 /* 职责：房租金额的「便士 ↔ 英镑」换算 · 每周租金直写 · 租金锁定（07m 房租组的补充分段）。
-   原版事实（DoL 0.5.12.13 源码实证，勿凭印象改口径）：
+   原版事实（DoL 0.5.12.13 源码实证；0.5.13.7 起 rentmoney 改名 rentMoney）：
    - 金额一律按便士存：printmoney 注释 "amount in pennies"（HTML L346818），formatMoney 显示时 Math.floor(amount / 100)（L68492–L68502）。
    - 租金档位表 [10000,30000,50000,70000,100000,150000,200000]（<<rentpay>> L589275）= £100 / £300 / £500 / £700 / £1000 / £1500 / £2000。
-   - <<rentmod>>（L589266–L589271）在初始化与每次交租时重算：rentmoney *= settings.rentCostModifier（滑块 ≥1、默认 1），robinpaid === 1 时再 ×2。
-   - 因此「锁定」= 记住目标便士值，在每次 passageinit 检查 rentmoney 是否被重算改写，改了就写回；
+   - <<rentmod>>（L589266–L589271）在初始化与每次交租时重算：rentmoney / rentMoney *= settings.rentCostModifier（滑块 ≥1、默认 1），robinpaid === 1 时再 ×2。
+   - 因此「锁定」= 记住目标便士值，在每次 passageinit 检查 rent 金额是否被重算改写，改了就写回；
      若玩家开着倍率或替 Robin 付，结算瞬间仍会乘一次，返回文案里显式警告。
    留痕走 07l 的 vcore 通道，回退由 07m-vanilla-econ-undo.js 的 rent-money / rent-lock 分支处理。 */
 
@@ -32,10 +32,15 @@
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var pence = mbCEVanillaEconPoundsToPence(raw);
 		if (pence === null) { return { ok: false, message: "每周租金需为 £0 – £999,999.99 的金额（可带两位小数）" }; }
-		var before = { kind: "rent-money", rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney) };
-		V.rentmoney = pence;
+		var key = mbCEVanillaEconRentKey(V, "money");
+		var before = {
+			kind: "rent-money", key: key, had: V[key] !== undefined,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+		};
+		V[key] = pence;
 		if (V.mbCE_rentLock && typeof V.mbCE_rentLock === "object") { V.mbCE_rentLock.money = pence; }
-		mbCEVanillaTrace("rent-money", before, "rentmoney", "每周租金直写（英镑输入转便士）", "vcore-econ");
+		mbCEVanillaTrace("rent-money", before, key, "每周租金直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "每周租金已设为 " + mbCEVanillaEconFmt(pence) };
 	}
 	function mbCEVanillaEconRentLockRaw() {
@@ -59,22 +64,32 @@
 	function mbCEVanillaEconRentLockOn() {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
-		var cur = Number(V.rentmoney);
-		if (!isFinite(cur) || cur < 0) { return { ok: false, message: "当前没有可锁定的周租金额（先写入每周租金）" }; }
+		var cur = mbCEVanillaEconRentRead(V, "money");
+		if (!cur.has || cur.value < 0) { return { ok: false, message: "当前没有可锁定的周租金额（先写入每周租金）" }; }
+		var key = cur.key;
 		var before = {
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
-			rentmoney: cur
+			key: key,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
 		};
-		V.mbCE_rentLock = { money: Math.round(cur), at: Date.now() };
+		V.mbCE_rentLock = { money: Math.round(cur.value), at: Date.now() };
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "锁定每周租金（每次进入段落检查并写回）", "vcore-econ");
-		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur) + mbCEVanillaEconRentLockWarn(V) };
+		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur.value) + mbCEVanillaEconRentLockWarn(V) };
 	}
 	function mbCEVanillaEconRentLockOff() {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		if (!V.mbCE_rentLock) { return { ok: false, message: "当前没有锁定" }; }
-		var before = { kind: "rent-lock", lock: mbCEVanillaEconClone(V.mbCE_rentLock), rentmoney: Number(V.rentmoney) || 0 };
+		var key = mbCEVanillaEconRentKey(V, "money");
+		var before = {
+			kind: "rent-lock",
+			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
+			key: key,
+			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
+			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+		};
 		delete V.mbCE_rentLock;
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "解除每周租金锁定", "vcore-econ");
 		return { ok: true, message: "已解除每周租金锁定（原版重算将恢复正常）" };
@@ -84,5 +99,6 @@
 		var V = getV();
 		var lock = mbCEVanillaEconRentLockRaw();
 		if (!V || !lock) { return; }
-		if (Number(V.rentmoney) !== lock.money) { V.rentmoney = lock.money; }
+		var cur = mbCEVanillaEconRentRead(V, "money");
+		if (cur.value !== lock.money) { V[cur.key] = lock.money; }
 	}

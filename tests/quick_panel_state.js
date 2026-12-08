@@ -128,12 +128,24 @@ section("5 一键方案");
 const presetBtn = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function (b) { return b.textContent === "经典开局"; })[0];
 assert(!!presetBtn, "预设模板按钮「经典开局」存在");
 presetBtn.click();
-assert(V.money === 5000 && V.purity === 2000, "经典开局：资金 5000 + 纯洁 2000");
+assert(V.money === 5000 && V.purity === 1000, "经典开局：资金 5000 + 纯洁 1000（原版上限）");
 assert(V.stress === 0, "经典开局把负面状态清零");
 assert(V.fame.sex === 0, "经典开局把名声清零（对象子键也能写）");
 const maxBtn = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function (b) { return b.textContent === "全属性拉满"; })[0];
 maxBtn.click();
-assert(V.purity === 2000 && V.prof.baton === 1000, "全属性拉满：武器写满 1000");
+assert(V.purity === 1000 && V.prof.baton === 1000, "全属性拉满：纯洁 1000 + 武器 1000");
+assert(V.beauty === 10000 && V.physique === 3500 && V.willpower === 1000, "全属性拉满：按原版上限（美貌/体能/意志）, 实际 " + V.beauty + "/" + V.physique + "/" + V.willpower);
+assert(V.deviancy === 100 && V.awareness === 1000, "全属性拉满：异种癖 100 / 意识 1000");
+assert(V.mbCE_quickStatsOwner === "max", "全属性拉满：数值接管标记已开启");
+const releaseBtn = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function (b) { return b.textContent === "解除数值接管"; })[0];
+assert(!!releaseBtn, "全属性拉满后出现「解除数值接管」按钮");
+if (releaseBtn) { releaseBtn.click(); }
+assert(!V.mbCE_quickStatsOwner, "解除数值接管后标记清除");
+const maxBtn2 = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function (b) { return b.textContent === "全属性拉满"; })[0];
+maxBtn2.click();
+assert(V.mbCE_quickStatsOwner === "max", "再次全属性拉满：接管标记恢复");
+api.undoCheatModValue("player-self", "p:beauty");
+assert(!V.mbCE_quickStatsOwner, "回退任意属性时自动解除接管，避免下一段又拉满");
 api.close();
 
 console.log("\nQUICK PANEL STATE: passed=" + passes + " failed=" + failures);

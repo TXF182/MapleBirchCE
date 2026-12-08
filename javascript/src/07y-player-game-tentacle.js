@@ -72,9 +72,12 @@ function mbCEPGTentacleTick(V, st) {
 	if (st.on.tentacle_king !== 1 && st.on.tentacle_grow !== 1 && st.on.tentacle_weapon !== 1) { return; }
 	if (st.on.tentacle_king === 1 || st.on.tentacle_weapon === 1) { mbCEPGTentacleState(V); }
 	if (st.on.tentacle_grow !== 1) { return; }
+	if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 	var lvl = Math.min(20, Number(V.mbCE_pg_tentacleLevel) || 0), base = mbCEPGTentacleBase(st, V);
 	MB_CE_PG_CORE_STATS.forEach(function (p) {
 		var target = Math.floor((Number(base[p]) || 0) * (1 + lvl * 0.1));
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+		if (cap > 0 && target > cap) { target = cap; }
 		if ((Number(V[p]) || 0) < target) { V[p] = target; }
 	});
 }
