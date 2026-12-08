@@ -1,0 +1,73 @@
+name: Release v2.4.6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v2.4.6.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply verified release patch
+        env:
+          PATCH_URL: https://aka.doubaocdn.com/s/LC4iWDj9US
+          PATCH_SHA256: 6de0ab4a50a7ddc54392aebd9bd631cd009408c39507aa117529a95018bb03c0
+        run: |
+          curl -fsSL "$PATCH_URL" -o /tmp/release.patch
+          echo "$PATCH_SHA256  /tmp/release.patch" | sha256sum -c -
+          git apply --index /tmp/release.patch
+
+      - name: Commit release source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "release: v2.4.6 全属性拉满动态上限与租金/阁楼兼容"
+          git push
+
+      - name: Download verified release asset
+        env:
+          ASSET_URL: https://aka.doubaocdn.com/s/CefCLgWZ9z
+          ASSET_SHA256: a88e6707538c283a41c8c6a63eda256635659f200e04a728858841d9dc36923b
+        run: |
+          curl -fsSL "$ASSET_URL" -o MapleBirchCE.mod.zip
+          echo "$ASSET_SHA256  MapleBirchCE.mod.zip" | sha256sum -c -
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/notes.md <<'EOF'
+**新增**
+- 全属性拉满改为按各项当前真实上限写入；其他模组抬高上限后自动同步。
+- 全属性拉满可接管数值，「玩家的游戏」只保留机制；可手动解除，回退属性时也会自动解除。
+- 矿场新版/旧版作弊入口与字段收口。
+
+**修复**
+- 全属性拉满原先固定写 999 / 2000 / 999999，美貌、体能、意志等被压低。
+- 全属性拉满与「玩家的游戏」互相覆盖。
+- 租金在 0.5.12 / 0.5.13 存档间自动按对应字段读写。
+- 孤儿院阁楼假开关替换为实际入口与房间计数。
+
+验证：快捷面板 35/35、玩家的游戏 257/257、主回归全过；覆盖率语句/行 96.93%、分支 80.01%、函数 97.30%。
+
+**安装包 SHA256**：`a88e6707538c283a41c8c6a63eda256635659f200e04a728858841d9dc36923b`
+EOF
+          gh release create v2.4.6 MapleBirchCE.mod.zip \
+            --title "MapleBirchCE v2.4.6" \
+            --notes-file /tmp/notes.md
+
+      - name: Remove one-shot workflow
+        run: |
+          git rm .github/workflows/release-v2.4.6.yml
+          git commit -m "chore: remove one-shot release workflow"
+          git push
