@@ -105,6 +105,21 @@ assert(r.ok === true && V.baileyRefusedToPayTotal === 1234, "欠租输入 £12.3
 u = api.vanillaEconUndo("rent-debt");
 assert(u.ok === true && V.baileyRefusedToPayTotal === 1080, "回退欠租还原 1080 便士");
 
+/* 0.5.13.7 起 rentmoney → rentMoney：锁定 / tick 写回 / 回退都要认新名 */
+section("1b 0.5.13 rentMoney 锁定");
+delete V.rentmoney;
+V.rentMoney = 30000;
+r = api.vanillaEconRentLock();
+assert(r.ok === true && api.vanillaEconRentLockState().money === 30000, "0.5.13 用 rentMoney 锁定 30000 便士");
+assert(V.mbCE_wrote["vcore:rent-lock"].before.rentMoney === 30000, "锁定留痕 before.rentMoney = 30000");
+V.rentMoney = 60000; /* 模拟原版 <<rentmod>> 重算 */
+api.vanillaEconRentLockTick();
+assert(V.rentMoney === 30000 && V.rentmoney === undefined, "tick 把 rentMoney 写回锁值，不建旧名");
+r = api.vanillaEconRentUnlock();
+assert(r.ok === true && !V.mbCE_rentLock, "0.5.13 解除锁定");
+u = api.vanillaEconUndo("rent-lock");
+assert(u.ok === true && !V.mbCE_rentLock && V.rentMoney === 30000, "回退 rent-lock 还原未锁定与 rentMoney 原值");
+
 /* ================= 2. 格威岚消失期 A 档 ================= */
 section("2 格威岚消失期 A 档");
 let gs = api.gwylanWaitState();

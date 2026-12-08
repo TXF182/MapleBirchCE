@@ -3,8 +3,8 @@
  * 取证（DoL 0.5.12.13 HTML，行号即源码位置，勿凭印象改口径）：
  *   · 起点/偏移：Time.set 用 new DateTime(2022, 9, 4, 7) 作 $startDate，V.timeStamp 为相对起点的毫秒偏移（L76786–76795）
  *   · 假期月份：holidayMonths = [4, 7, 8, 12]（L76779），Time.schoolTerm 据此判定学期/假期
- *   · 租金：$rentday = 收租星期（1=周日…7=周六，L76696 定义；交租后 <<set $rentday to Time.weekDay>> L346510）；
- *     $renttime <= 0 视为逾期（L308066「Bailey is looking for you」）
+ *   · 租金：$rentDay（0.5.13.7+）/ $rentday（0.5.12）= 收租星期（1=周日…7=周六，L76696 定义；交租后 <<set $rentday to Time.weekDay>> L346510）；
+ *     $rentTime / $renttime <= 0 视为逾期（L308066「Bailey is looking for you」）
  *   · 贝利扣押：赎回截止 = 扣押日 + 7、变卖 = 扣押日 + 8，均以 Time.days 相对（L308077–308078）
  *   · 跳日：passTime(time, type) → Time.pass(毫秒)（L76623–76627），type 用 "day"
  *
@@ -36,11 +36,25 @@ function mbCECalGameDay(V) {
 	return isFinite(off) ? Math.floor(off / MCE_CAL_DAY_MS) : null;
 }
 
-/* 租金判定（拆出以控复杂度）：rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
+/* 租金判定（拆出以控复杂度）：rentDay / rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
+function mbCECalRentDayNum(V) {
+	if (typeof mbCEVanillaEconRentRead === "function") { return mbCEVanillaEconRentRead(V, "day").value; }
+	var raw = V && V.rentDay !== undefined ? V.rentDay : (V && V.rentday);
+	return Number(raw);
+}
+function mbCECalRentOverdue(V) {
+	var n;
+	if (typeof mbCEVanillaEconRentRead === "function") {
+		n = mbCEVanillaEconRentRead(V, "time").value;
+	} else {
+		n = Number(V && V.rentTime !== undefined ? V.rentTime : (V && V.renttime));
+	}
+	return n <= 0;
+}
 function mbCECalRentSetup(V, todayWd) {
-	var rentDay = Number(V.rentday);
-	var on = !!V.rentday && isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
-	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: Number(V.renttime) <= 0 };
+	var rentDay = mbCECalRentDayNum(V);
+	var on = isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
+	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: mbCECalRentOverdue(V) };
 }
 
 /* 扣押判定（拆出以控复杂度）：day 为扣押发生时的游戏日（Time.days） */
@@ -158,7 +172,7 @@ function mbCECalLockBar(V) {
 		renderCalendar();
 	});
 	bar.appendChild(btn);
-	if (!lock && V && !isFinite(Number(V.rentmoney))) {
+	if (!lock && V && V.rentMoney === undefined && V.rentmoney === undefined) {
 		bar.appendChild(el("span", MCE_CLS.hint, "（当前没有可锁定的周租金额，先去「原版扩展 → 经济」写入）"));
 	}
 	return bar;
@@ -199,6 +213,6 @@ function renderCalendar() {
 	for (i = 0; i < rows.length; i++) { pane.appendChild(mbCECalRowEl(rows[i])); }
 
 	pane.appendChild(el("div", MCE_CLS.hint,
-		"事件来源：租金（$rentday/$renttime）· 贝利扣押（$bailey_confiscation，+7 赎回 / +8 变卖）· 学校假期（4/7/8/12 月）。" +
+		"事件来源：租金（收租星期 / 租期倒计时）· 贝利扣押（+7 赎回 / +8 变卖）· 学校假期（4/7/8/12 月）。" +
 		"原版没有固定节日表，未列节日；「跳到」只推进时间，不触发每日结算。"));
 }

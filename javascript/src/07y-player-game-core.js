@@ -64,56 +64,42 @@
 		var v = (st && st.subs) ? st.subs[key] : undefined;
 		return (v === 0 || v === "0") ? false : true;
 	}
-	function mbCEPGSetPath(V, path, val) {
-		try {
-			var parts = String(path).split("."), obj = V, i;
-			for (i = 0; i < parts.length - 1; i++) {
-				if (!obj[parts[i]] || typeof obj[parts[i]] !== "object") { obj[parts[i]] = {}; }
-				obj = obj[parts[i]];
-			}
-			obj[parts[parts.length - 1]] = val;
-		} catch (e) { /* 坏路径不写入，避免造脏键 */ }
-	}
-	function mbCEPGClearPath(V, path) {
-		try {
-			var parts = String(path).split("."), obj = V, i;
-			for (i = 0; i < parts.length - 1; i++) {
-				if (!obj || typeof obj !== "object" || !obj[parts[i]]) { return; }
-				obj = obj[parts[i]];
-			}
-			if (obj && Object.prototype.hasOwnProperty.call(obj, parts[parts.length - 1])) {
-				obj[parts[parts.length - 1]] = 0;
-			}
-		} catch (e) { /* 缺键不造键 */ }
-	}
 	function mbCEPGMaxCoreStats(V, entry, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var hasSubs = entry && entry.subs && entry.subs.length > 0;
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
 			if (hasSubs && !mbCEPGSubOn(entry.id, p, st)) { return; }
-			if (p !== "physique") { V[p] = 999999; return; }
-			var cap = Number(V.physiquesize);
-			/* 体能上限是 physiquesize；写成 999999 会让原版 Toned muscles 惩罚压过女性外观。 */
-			V[p] = (isFinite(cap) && cap > 0) ? cap : 999999;
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 0;
+			V[p] = cap > 0 ? cap : 999999;
 		});
-		V.purity = 2000;
+		V.purity = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "purity") : 1000;
 	}
 	function mbCEPGStatsMax(entry, V, st) { mbCEPGMaxCoreStats(V, entry, st); }
 	function mbCEPGClampPhysique(V) {
 		if (!V) { return; }
-		var cap = Number(V.physiquesize), cur = Number(V.physique);
-		if (isFinite(cap) && cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "physique") : Number(V.physiquesize);
+		var cur = Number(V.physique);
+		if (cap > 0 && isFinite(cur) && cur > cap) { V.physique = cap; }
 	}
 	function mbCEPGSkillsMax(entry, V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var hasSubs = entry.subs && entry.subs.length > 0;
 		MB_CE_PG_SKILL_ITEMS.forEach(function (it) {
-			if (!hasSubs || mbCEPGSubOn(entry.id, it.path, st)) { mbCEPGSetPath(V, it.path, 1000); }
+			if (!hasSubs || mbCEPGSubOn(entry.id, it.path, st)) {
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, it.path) : 1000;
+				mbCEPGSetPath(V, it.path, cap > 0 ? cap : 1000);
+			}
 		});
 	}
 	function mbCEPGProfAll(V, val) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (!V.prof || typeof V.prof !== "object") { V.prof = {}; }
 		var keys = ["spray", "baton", "whip", "net", "pickaxe"];
 		Object.keys(V.prof).forEach(function (k) { if (keys.indexOf(k) === -1) { keys.push(k); } });
-		keys.forEach(function (k) { V.prof[k] = val; });
+		keys.forEach(function (k) {
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "prof." + k) : 0;
+			V.prof[k] = (cap > 0 && val > cap) ? cap : val;
+		});
 	}
 	function mbCEPGStatusLock(entry, V, st) {
 		MB_CE_PG_STATUS_SUBS.forEach(function (s) {
@@ -136,10 +122,12 @@
 	}
 	function mbCEPGPurityBranch(V, st) {
 		if (st.meta.pleasureApplied === 1) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var purity = Number(V.purity);
 		if (!isFinite(purity)) { purity = 1000; }
+		var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, "purity") : 1000;
 		if (Number(V.demon) >= 6) { V.purity = Math.max(0, purity - 200); purity = V.purity; }
-		if (Number(V.fallenangel) >= 4) { V.purity = Math.min(2000, purity + 180); }
+		if (Number(V.fallenangel) >= 4) { V.purity = Math.min(cap, purity + 180); }
 		st.meta.pleasureApplied = 1;
 	}
 	var MB_CE_PG_OPS = {
@@ -182,6 +170,7 @@
 		(entry.eff || []).forEach(function (op) { mbCEPGApplyOp(op, entry, V, st); });
 		if (typeof mbCEPGRealAfter === "function") { mbCEPGRealAfter(entry, V, st); }
 		mbCEPGClampPhysique(V);
+		mbCEPGClampCaps(V);
 	}
 	function mbCEPGApplyAll(V, st) {
 		MB_CE_PG_REGISTRY.forEach(function (e) {

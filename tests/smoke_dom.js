@@ -617,8 +617,8 @@ V.replayScene = savedReplayBanner;
 const stageBtnV7 = placesPane.querySelector('.mce-inner button[data-place="stage"]');
 assert(!!stageBtnV7, "地点阶段页签按钮可再次获取");
 stageBtnV7.click();
-assert(placesPane.textContent.indexOf("监狱（原版 Prison）") !== -1 && placesPane.textContent.indexOf("雷米牧场（原版 Livestock）") !== -1, "地点阶段新增监狱/雷米牧场档位组，实际 " + placesPane.textContent.slice(0, 200));
-assert(placesPane.textContent.indexOf("监狱关注度") !== -1 && placesPane.textContent.indexOf("服从度") !== -1, "监狱关注度 / 牲口服从度 档位行渲染");
+assert(placesPane.textContent.indexOf("监狱") !== -1 && placesPane.textContent.indexOf("雷米牧场") !== -1, "地点阶段新增监狱/雷米牧场档位组，实际 " + placesPane.textContent.slice(0, 200));
+assert(placesPane.textContent.indexOf("监狱关注等级") !== -1 && placesPane.textContent.indexOf("服从度") !== -1, "监狱关注等级 / 牲口服从度 档位行渲染");
 const directBtnV7 = placesPane.querySelector('.mce-inner button[data-place="direct"]');
 if (directBtnV7) { directBtnV7.click(); }
 /* v2.0.3 回退语义补齐：世界入口解锁留痕小节（world:* 记录 → 行 + 撤回按钮，点击后记录清除） */
@@ -2858,6 +2858,168 @@ setTimeout(function () {
     const setD20 = btnByTxt20(paneOf20("places"), "设为地下重逢");
     if (setD20) { setD20.click(); }
     assert(V.whitneyReunionScene === "dungeon" && V.whitneyromance === 1, "20.34 设置惠特妮重逢 → scene=dungeon 且 whitneyromance 自动置 1");
+
+    /* 20.35~20.44 v2.4.6 矿场：5.13 $mine 区块 + 5.12 旧字段兼容 */
+    const oldSC20m = window.StartConfig;
+    const oldMine20m = V.mine;
+    const oldWrote20m = V.mbCE_wrote;
+    const oldLegacy20m = {
+      suspicion: V.mines_suspicion,
+      crystals: V.mines_crystals,
+      dig: V.mines_guards_dig,
+      drains: V.mines_entrance_drains
+    };
+    try {
+      window.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+      V.mine = {
+        hope: 0, bomb: { parts: 0, progress: 0 },
+        job: { list: [], current: "mining", mining: { shackle: 8 }, cleaning: {} },
+        favor: { job: {} }, distraction: {}, setup: {}, tunnel: {}, gemPool: []
+      };
+      V.mbCE_wrote = {};
+      api.renderPlaces();
+      const tabPl20m = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20m) { tabPl20m.click(); }
+      const stageTab20m = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20m) { stageTab20m.click(); }
+      const plTxt20m = paneOf20("places") ? paneOf20("places").textContent : "";
+      assert(plTxt20m.indexOf("矿场 · 0.5.13 结构") !== -1, "20.35 地点阶段页渲染 0.5.13 矿场区块");
+      assert(plTxt20m.indexOf("希望值") !== -1 && plTxt20m.indexOf("镣铐强度") !== -1 &&
+        plTxt20m.indexOf("炸弹进度") !== -1, "20.36 核心数值行渲染（希望/镣铐/炸弹）");
+      const hopeLbl20m = paneOf20("places").querySelector('[data-minekey="mine.hope"] .mce-row-lbl');
+      assert(hopeLbl20m && hopeLbl20m.title && !/[A-Za-z_$]/.test(String(hopeLbl20m.title)) &&
+        String(hopeLbl20m.title).indexOf("原版上限") !== -1,
+        "20.36b 行提示只讲中文说明，不露字段名");
+      assert(plTxt20m.indexOf("越狱设施") !== -1 && plTxt20m.indexOf("地图") !== -1 &&
+        plTxt20m.indexOf("化学药剂") !== -1, "20.37 越狱设施组渲染");
+      assert(plTxt20m.indexOf("越狱前置（一键）") !== -1 &&
+        plTxt20m.indexOf("越狱前置（一键）") < plTxt20m.indexOf("越狱设施"),
+        "20.37b 一键前置组排在设施组之前");
+      assert(plTxt20m.indexOf("不可直写") !== -1 && plTxt20m.indexOf("矿场迷宫实例") !== -1 &&
+        plTxt20m.indexOf("宝石池队列") !== -1 && plTxt20m.indexOf("工作队列") !== -1 &&
+        plTxt20m.indexOf("宝石携带状态") !== -1 &&
+        !/MineMaze|gemPool|job\.list|heldGem/.test(plTxt20m),
+        "20.38 不可直写组用中文说明，不露类名与字段名");
+      assert(!paneOf20("places").querySelector('[data-minekey="mine.maze"]') &&
+        !paneOf20("places").querySelector('[data-minekey="mine.heldGem"]'),
+        "20.39 页面不提供 mine.maze / mine.heldGem 输入控件");
+      assert(plTxt20m.indexOf("矿场再入") < plTxt20m.indexOf("已越狱"),
+        "20.39b 剧情标记按入场 → 结局排序");
+
+      const hopeRow20m = paneOf20("places").querySelector('[data-minekey="mine.hope"]');
+      const hopeMax20m = hopeRow20m ? btnByTxt20(hopeRow20m, "拉满") : null;
+      if (hopeMax20m) { hopeMax20m.click(); }
+      assert(V.mine.hope === 50, "20.40 希望值拉满 → 50");
+      const mapRow20m = paneOf20("places").querySelector('[data-minekey="mine.setup.map"]');
+      const mapOn20m = mapRow20m ? btnByTxt20(mapRow20m, "开启") : null;
+      if (mapOn20m) { mapOn20m.click(); }
+      assert(V.mine.setup.map === 1, "20.41 地图开关 → 1");
+      const jobRow20m = paneOf20("places").querySelector('[data-minekey="mine.job.current"]');
+      const cartBtn20m = jobRow20m ? btnByTxt20(jobRow20m, "推车") : null;
+      if (cartBtn20m) { cartBtn20m.click(); }
+      assert(V.mine.job.current === "minecarts", "20.42 当前工作枚举 → minecarts");
+      const nightRow20m = paneOf20("places").querySelector('[data-minekey="mine.distraction.night"]');
+      const progressBtn20m = nightRow20m ? btnByTxt20(nightRow20m, "进行中") : null;
+      if (progressBtn20m) { progressBtn20m.click(); }
+      assert(V.mine.distraction.night === "inprogress", "20.42b 夜间干扰可写原版「进行中」中间态");
+      const caveRow20m = paneOf20("places").querySelector('[data-minekey="mine.creature"]');
+      const caveGrp20m = caveRow20m ? caveRow20m.closest(".mce-group") : null;
+      assert(caveGrp20m && caveGrp20m.textContent.indexOf("惩罚洞穴") !== -1,
+        "20.42c 惩罚洞穴计数归入惩罚洞穴组");
+      const mineSec20m = Array.prototype.slice.call(paneOf20("places").querySelectorAll(".mce-block"))
+        .filter(function (b) { return b.querySelector(".mce-sec-t") && b.querySelector(".mce-sec-t").textContent === "矿场 · 0.5.13 结构"; })[0];
+      const mineTxt20m = mineSec20m ? mineSec20m.textContent : "";
+      assert(mineTxt20m && !/[A-Za-z_$]/.test(mineTxt20m),
+        "20.42d 矿场区块玩家可见文字零英文 / 零裸键名");
+      const secTitles20m = Array.prototype.slice.call(paneOf20("places").querySelectorAll(".mce-sec-t"))
+        .map(function (x) { return x.textContent; });
+      const atMine20m = secTitles20m.indexOf("矿场 · 0.5.13 结构");
+      const atIsland20m = secTitles20m.findIndex(function (x) { return x.indexOf("小岛") === 0; });
+      assert(atMine20m !== -1 && atIsland20m !== -1 && atMine20m < atIsland20m,
+        "20.42e 矿场区块排在小岛/地下角色之前，归属地点阶段线");
+      const mineKeys20m = Array.prototype.slice.call(paneOf20("places").querySelectorAll("[data-minekey]"))
+        .map(function (x) { return x.getAttribute("data-minekey"); });
+      assert(mineKeys20m.length === 28 && new Set(mineKeys20m).size === 28,
+        "20.42f 矿场 28 个可写字段全部渲染，无重复，实际 " + mineKeys20m.length);
+
+      window.StartConfig = { version: "0.5.12.13", version_numeric: 51213 };
+      delete V.mine;
+      V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
+      V.mbCE_wrote = {};
+      api.renderPlaces();
+      const tabPl20n = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20n) { tabPl20n.click(); }
+      const stageTab20n = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20n) { stageTab20n.click(); }
+      const plTxt20n = paneOf20("places") ? paneOf20("places").textContent : "";
+      assert(plTxt20n.indexOf("矿场（旧版守卫系统）· 0.5.12 兼容") !== -1,
+        "20.43 切到 0.5.12 后显示旧矿场兼容组");
+      assert(plTxt20n.indexOf("0.5.13 结构") === -1 && V.mine === undefined,
+        "20.44 0.5.12 不显示 5.13 组，也不建 $mine 壳");
+      const suspRow20n = paneOf20("places").querySelector('[data-minekey="mines_suspicion"]');
+      const suspMax20n = suspRow20n ? btnByTxt20(suspRow20n, "拉满") : null;
+      if (suspMax20n) { suspMax20n.click(); }
+      assert(V.mines_suspicion === 100, "20.45 旧版守卫怀疑拉满 → 100");
+
+      /* 20.46 旧版写入后重渲染出现回退按钮，点回退恢复写入前值 */
+      api.renderPlaces();
+      const tabPl20u = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20u) { tabPl20u.click(); }
+      const stageTab20u = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20u) { stageTab20u.click(); }
+      const suspRow20u = paneOf20("places").querySelector('[data-minekey="mines_suspicion"]');
+      const undo51220 = suspRow20u ? btnByTxt20(suspRow20u, "回退") : null;
+      if (undo51220) { undo51220.click(); }
+      assert(V.mines_suspicion === 61 && !V.mbCE_wrote["place:mines_suspicion"],
+        "20.46 旧版回退按钮恢复 61 并清留痕");
+
+      /* 20.47 0.5.13 准备项完成 / 清零 + 回退按钮 */
+      window.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+      V.mine = { hope: 0, bomb: { parts: 0, progress: 0 }, job: { list: [], current: "mining", mining: { shackle: 8 }, cleaning: {} },
+        favor: { job: {} }, distraction: {}, setup: { food: 0 }, tunnel: {}, gemPool: [] };
+      V.mbCE_wrote = {};
+      api.renderPlaces();
+      const tabPl20v = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20v) { tabPl20v.click(); }
+      const stageTab20v = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20v) { stageTab20v.click(); }
+      const foodRow20v = paneOf20("places").querySelector('[data-minekey="mine.setup.food"]');
+      const foodBtn20v = foodRow20v ? btnByTxt20(foodRow20v, "完成") : null;
+      if (foodBtn20v) { foodBtn20v.click(); }
+      assert(V.mine.setup.food === 5, "20.47 准备项「完成」写入原版 5 天档");
+
+      /* 20.48 0.5.13 $mine 缺失时显示建壳说明，不伪造对象 */
+      delete V.mine;
+      V.mbCE_wrote = {};
+      api.renderPlaces();
+      const tabPl20w = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20w) { tabPl20w.click(); }
+      const stageTab20w = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20w) { stageTab20w.click(); }
+      const plTxt20w = paneOf20("places") ? paneOf20("places").textContent : "";
+      assert(plTxt20w.indexOf("当前存档还没有新版矿场状态") !== -1 && V.mine === undefined,
+        "20.48 $mine 缺失时只提示建壳，不提前创建对象");
+
+      /* 20.49 版本未识别时只显示说明，不做写入 */
+      window.StartConfig = undefined;
+      delete V.mines_suspicion; delete V.mines_crystals; delete V.mines_guards_dig; delete V.mines_entrance_drains;
+      api.renderPlaces();
+      const tabPl20x = document.querySelector('.mce-tabs button[data-tab="places"]');
+      if (tabPl20x) { tabPl20x.click(); }
+      const stageTab20x = paneOf20("places") ? paneOf20("places").querySelector('.mce-inner button[data-place="stage"]') : null;
+      if (stageTab20x) { stageTab20x.click(); }
+      const plTxt20x = paneOf20("places") ? paneOf20("places").textContent : "";
+      assert(plTxt20x.indexOf("矿场 · 版本未识别") !== -1,
+        "20.49 无版本且无字段时显示「版本未识别」说明");
+    } finally {
+      window.StartConfig = oldSC20m;
+      if (oldMine20m === undefined) { delete V.mine; } else { V.mine = oldMine20m; }
+      V.mbCE_wrote = oldWrote20m;
+      if (oldLegacy20m.suspicion === undefined) { delete V.mines_suspicion; } else { V.mines_suspicion = oldLegacy20m.suspicion; }
+      if (oldLegacy20m.crystals === undefined) { delete V.mines_crystals; } else { V.mines_crystals = oldLegacy20m.crystals; }
+      if (oldLegacy20m.dig === undefined) { delete V.mines_guards_dig; } else { V.mines_guards_dig = oldLegacy20m.dig; }
+      if (oldLegacy20m.drains === undefined) { delete V.mines_entrance_drains; } else { V.mines_entrance_drains = oldLegacy20m.drains; }
+    }
 
     delete V.transformationParts; delete V.mbCE_hide; delete V.mbCE_hideSnap;
     delete V.island; delete V.undergroundbrothel; delete V.undergroundbrothelescaped;

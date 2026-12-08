@@ -3,8 +3,8 @@
   "note": "由 tools/gen_adapter_matrix.js 从声明自动生成，勿手改；改声明后重跑生成器。",
   "source": "javascript/src/04a-*.js（段序取自 manifest.json）",
   "adapterCount": 12,
-  "itemCount": 430,
-  "probeCount": 978,
+  "itemCount": 432,
+  "probeCount": 984,
   "items": [
     {
       "modId": "revelation-the-book-of-return",
@@ -3044,6 +3044,74 @@
           }
         ]
       }
+    },
+    {
+      "modId": "deadwood-reblooms",
+      "section": "stages",
+      "index": 13,
+      "key": "r_mason_sketch",
+      "varPath": "Romance.dates.mason.safety_walk",
+      "kind": "stage-string",
+      "type": "string",
+      "min": null,
+      "max": null,
+      "levels": [
+        "",
+        "agreed",
+        "done"
+      ],
+      "probes": [
+        {
+          "label": "level0 ()",
+          "write": "",
+          "expect": ""
+        },
+        {
+          "label": "level1 (agreed)",
+          "write": "agreed",
+          "expect": "agreed"
+        },
+        {
+          "label": "level2 (done)",
+          "write": "done",
+          "expect": "done"
+        }
+      ],
+      "sync": null
+    },
+    {
+      "modId": "deadwood-reblooms",
+      "section": "stages",
+      "index": 14,
+      "key": "r_wren_receipt",
+      "varPath": "Romance.dates.wren.dock_receipt",
+      "kind": "stage-string",
+      "type": "string",
+      "min": null,
+      "max": null,
+      "levels": [
+        "",
+        "owed",
+        "returned"
+      ],
+      "probes": [
+        {
+          "label": "level0 ()",
+          "write": "",
+          "expect": ""
+        },
+        {
+          "label": "level1 (owed)",
+          "write": "owed",
+          "expect": "owed"
+        },
+        {
+          "label": "level2 (returned)",
+          "write": "returned",
+          "expect": "returned"
+        }
+      ],
+      "sync": null
     },
     {
       "modId": "deadwood-reblooms",

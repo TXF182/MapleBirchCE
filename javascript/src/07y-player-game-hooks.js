@@ -112,6 +112,7 @@
 	}
 	function mbCEPGRestorePathEntries(bak, V, st, entry) {
 		Object.keys(bak.p || {}).forEach(function (p) {
+			if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(p, V)) { return; }
 			if (mbCEPGPathBusy(V, st, p, entry.id)) { return; }
 			mbCEPGApplyBakRecord(V, p, bak.p[p]);
 		});
@@ -151,12 +152,14 @@
 	function mbCEPGRealRestoreSub(entry, sub, V, st) {
 		var target = mbCEPGSubRestoreTarget(entry, sub, V, st);
 		if (!target) { return; }
+		if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(target.path, V)) { delete target.bak.p[target.path]; return; }
 		if (mbCEPGPathBusy(V, st, target.path, entry.id)) { return; }
 		mbCEPGApplyBakRecord(V, target.path, target.bak.p[target.path]);
 		delete target.bak.p[target.path];
 	}
 	function mbCEPGRealPassiveApply(V, st) {
 		if (!V || !st || st.passive !== 1) { return; }
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		if (!st.meta.passiveBak) {
 			var bak = {};
 			MB_CE_PG_CORE_STATS.forEach(function (p) {
@@ -166,7 +169,8 @@
 			st.meta.passiveBak = bak;
 			MB_CE_PG_CORE_STATS.forEach(function (p) {
 				var cur = Number(V[p]);
-				if (isFinite(cur) && cur > 0) { V[p] = Math.min(999999, Math.floor(cur * 1.1)); }
+				var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 999999;
+				if (isFinite(cur) && cur > 0) { V[p] = Math.min(cap > 0 ? cap : 999999, Math.floor(cur * 1.1)); }
 			});
 		}
 		st.meta.passiveDone = 1;
@@ -176,6 +180,7 @@
 		if (!V || !st || !st.meta || !st.meta.passiveBak) { return; }
 		var bak = st.meta.passiveBak;
 		Object.keys(bak).forEach(function (p) {
+			if (typeof mbCEQuickOwnsPath === "function" && mbCEQuickOwnsPath(p, V)) { delete bak[p]; return; }
 			if (mbCEPGPathBusy(V, st, p, null)) { return; }
 			var rec = bak[p];
 			if (rec.h) { mbCEPGPathSet(V, p, mbCEPGCloneValue(rec.v)); } else { mbCEPGPathDel(V, p); }
@@ -347,17 +352,23 @@
 		return pct;
 	}
 	function mbCEPGApplyBookRes(V, st) {
+		if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { return; }
 		var bak = st.meta.bak && st.meta.bak.book_resonance, pct = mbCEPGBookPercent(st, mbCEPGBookCount(st));
 		if (!bak || !bak.p) { return; }
 		MB_CE_PG_CORE_STATS.forEach(function (p) {
 			var rec = bak.p[p], base = (rec && rec.h) ? Number(rec.v) : Number(V[p]);
 			if (!isFinite(base)) { return; }
-			V[p] = pct > 0 ? Math.min(999999, Math.floor(base * (1 + pct / 100))) : base;
+			var cap = (typeof mbCEQuickCap === "function") ? mbCEQuickCap(V, p) : 999999;
+			var target = pct > 0 ? Math.floor(base * (1 + pct / 100)) : base;
+			V[p] = (cap > 0 && target > cap) ? cap : target;
 		});
 	}
 	var MB_CE_PG_REAL_AFTER = {
 		allmap: function (V, st) { mbCEPGAllMap(V); mbCEPGInstallDangerHook(); mbCEPGDangerLock(); },
-		stealth: function (V) { V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); },
+		stealth: function (V) {
+			if (typeof mbCEQuickStatsOwned === "function" && mbCEQuickStatsOwned(V)) { V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V); return; }
+			V.skulduggery = 1000; V.suspicion = 0; V.exposed = 0; mbCEPGZeroCrime(V);
+		},
 		charmer: function (V) { V.allure = Math.max(Number(V.allure) || 0, 10000); mbCEPGZeroCrime(V); },
 		common_sense: function (V) { mbCEPGZeroCrime(V); },
 		time_control: function () { mbCEPGInstallTimeHook(); },

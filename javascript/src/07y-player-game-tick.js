@@ -14,6 +14,8 @@ function mbCEPGTick() {
 	if (!st) { return; }
 	mbCEPGTickApplyAll(V, st);
 	mbCEPGTickCombat(V, st);
+	/* 全属性拉满接管：放在玩家的游戏全部结算之后，保证最终值按最新上限落盘。 */
+	try { if (typeof mbCEQuickMaxTick === "function") { mbCEQuickMaxTick(); } } catch (e10) {}
 }
 /* 钩子幂等补装 + 已开启能力复写 + 高级日循环 + 体能封顶（拆小函数控复杂度） */
 function mbCEPGTickApplyAll(V, st) {
@@ -25,6 +27,7 @@ function mbCEPGTickApplyAll(V, st) {
 	if (st.on.fate_driver === 1 && Number(V.tiredness) > 2000) { V.stress = 0; V.trauma = 0; }
 	if (typeof mbCEPGAdvancedTick === "function") { mbCEPGAdvancedTick(V, st); }
 	mbCEPGClampPhysique(V);
+	mbCEPGClampCaps(V);
 }
 function mbCEPGTickCombat(V, st) {
 	if (Number(V.combat) === 1 && (st.on.absolute_defense === 1 || st.on.blood_rage === 1)) { V.pain = 0; }

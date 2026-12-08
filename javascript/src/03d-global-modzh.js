@@ -41,7 +41,7 @@
 		"outside", "overlowerwet", "overupperwet", "oxygen", "pain", "penileskill",
 		"penistarget", "phase", "physique", "physiquesize", "player", "possessed", "pregnancyStats",
 		"prevPassage", "promiscuity", "prostitutionstat", "pubwhore", "purity", "rapestat",
-		"rapetrait", "renttime", "rightarm", "rng", "robinPillory", "robindebt",
+		"rapetrait", "rentday", "rentDay", "renttime", "rentTime", "rentmoney", "rentMoney", "rentstage", "rentStage", "rentsale", "rentSale", "rightarm", "rng", "robinPillory", "robindebt",
 		"robinmissing", "robinnote", "robinpaid", "robinromance", "scenePassages", "scenes",
 		"school", "schoolswimshortsno", "science", "science_exam", "scienceprogression",
 		"sciencetrait", "sea", "seductionskill", "selectedToy", "settings", "sexStats",

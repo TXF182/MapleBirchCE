@@ -247,6 +247,14 @@
         "varPath": "MoreTransformations.shrine.stage"
       },
       {
+        "key": "r_mason_sketch",
+        "varPath": "Romance.dates.mason.safety_walk"
+      },
+      {
+        "key": "r_wren_receipt",
+        "varPath": "Romance.dates.wren.dock_receipt"
+      },
+      {
         "key": "r_rebellion",
         "varPath": "Romance.robin.rebellion"
       },
@@ -1753,7 +1761,7 @@
   },
   "totals": {
     "adapters": 12,
-    "entries": 430,
+    "entries": 432,
     "keysWithoutVarPath": 1
   }
 }

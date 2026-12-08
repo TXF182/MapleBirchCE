@@ -4,10 +4,11 @@
    按 kind 还原；统一回退中心按 type==="vcore" 分发到 mbCEVanillaExtUndo，后者在未知 kind 处委派到本段
    （这样不必把 07l 主段撑过结构门禁 S1 的 400 行）。视图在同名 -view 段。
 
-   原版事实（DoL 0.5.12.13 源码实证，勿凭印象改口径）：
-   - 租：passRentTick() 走 V.renttime--；仅 `V.renttime < 0 and V.renttime % 7 === 0` 时才把
-     V.rentmoney + (V.babyRent||0) 累进 V.baileyRefusedToPayTotal / baileyRefusedToPayTotalStat。
-     所以 renttime 写 0 = 今天刚见过 Bailey；负数才是欠租计时，作弊层不接受手填负数。
+   原版事实（DoL 0.5.12.13 源码实证；0.5.13.7 起 rent 组五个键改为驼峰，租期语义不变）：
+   - 租：0.5.12 的 passRentTick() 走 V.renttime--；0.5.13 读 V.rentTime；仅
+     `<0 and %7===0` 时才把 V.rentmoney / V.rentMoney + (V.babyRent||0) 累进
+     V.baileyRefusedToPayTotal / baileyRefusedToPayTotalStat。
+     所以租期写 0 = 今天刚见过 Bailey；负数才是欠租计时，作弊层不接受手填负数。
    - 校：V.daily.school.attended.<6 科> 是当天出勤位；缺席时原版 `+= !Number(attended.x)` 累进
      V.schoolLessonsMissed 同名键（每日重置 attended，不清 missed）。
    - 田：V.plots 是以地点为键的对象（原版实证键 garden / farm），值是 plot 数组；
@@ -73,12 +74,41 @@
 	}
 
 	/* ---------- 只读快照的分域取数（供 mbCEVanillaEconStats 汇总；拆分只为压复杂度） ---------- */
+	/* 0.5.13.7 的 variablesVersionUpdate 把 rent 组五个键统一为驼峰：
+	   rentday / renttime / rentmoney / rentstage / rentsale → rentDay / rentTime / rentMoney / rentStage / rentSale。
+	   按版本号选规范键，版本读不到时看存档已有键；只读写规范键、不双写，旧键仅在读不到新键时兜底。 */
+	function mbCEVanillaEconRentKey(V, base) {
+		base = base || "time";
+		var lower = "rent" + base;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var sc = null, num = 0;
+		try { sc = window.StartConfig; } catch (e0) { sc = null; }
+		try { num = Number(sc && sc.version_numeric) || 0; } catch (e1) { num = 0; }
+		if (num >= 51300) { return camel; }
+		if (num > 0) { return lower; }
+		if (V && V[camel] !== undefined) { return camel; }
+		return lower;
+	}
+	function mbCEVanillaEconRentRead(V, base) {
+		base = base || "time";
+		var lower = "rent" + base;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var key = mbCEVanillaEconRentKey(V, base);
+		var val = V ? V[key] : undefined;
+		if (val === undefined && V) {
+			var alt = key === camel ? lower : camel;
+			if (V[alt] !== undefined) { key = alt; val = V[alt]; }
+		}
+		return { key: key, has: val !== undefined, value: Number(val) || 0, raw: val };
+	}
 	function mbCEVanillaEconRentSnap(V) {
+		var rt = mbCEVanillaEconRentRead(V, "time");
+		var rm = mbCEVanillaEconRentRead(V, "money");
 		return {
-			has: (V.renttime !== undefined) || (V.rentmoney !== undefined),
-			renttime: Number(V.renttime) || 0,
+			has: rt.has || rm.has,
+			renttime: rt.value,
 			debt: Number(V.baileyRefusedToPayTotal) || 0,
-			rentmoney: Number(V.rentmoney) || 0,
+			rentmoney: rm.value,
 			babyRent: Number(V.babyRent) || 0
 		};
 	}
@@ -167,9 +197,14 @@
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var n = mbCEVanillaEconNum(raw, 0, 365);
 		if (n === null) { return { ok: false, message: "租期天数需为 0–365 的整数（0 = 今天已见 Bailey，7 天内不催租）" }; }
-		var before = { kind: "rent-days", renttime: V.renttime === undefined ? undefined : Number(V.renttime) };
-		V.renttime = n;
-		mbCEVanillaTrace("rent-days", before, "renttime", "租期倒计时直写", "vcore-econ");
+		var key = mbCEVanillaEconRentKey(V, "time");
+		var before = {
+			kind: "rent-days", key: key, had: V[key] !== undefined,
+			renttime: V.renttime === undefined ? undefined : Number(V.renttime),
+			rentTime: V.rentTime === undefined ? undefined : Number(V.rentTime)
+		};
+		V[key] = n;
+		mbCEVanillaTrace("rent-days", before, key, "租期倒计时直写", "vcore-econ");
 		return { ok: true, message: "租期已设为 " + n + " 天" };
 	}
 	function mbCEVanillaEconRentDebt(raw) {

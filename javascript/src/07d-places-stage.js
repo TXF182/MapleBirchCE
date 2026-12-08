@@ -22,11 +22,23 @@
 			{ key: "farm_irrigation", name: "田地灌溉", path: "farm.irrigation", max: 9, note: "0-9；原版 ≥9 视为完成；农场阶段≥8 显示" },
 			{ key: "farm_parasitebarn", name: "寄生虫谷仓", path: "farm.parasitebarn", max: 2, note: "0-2；仅相关怀孕状态显示入口；农场阶段≥8" }
 		]},
-		{ name: "城市与公寓", note: "公寓区/商店/阁楼/妓院地点阶段（拍卖/运河等支线不在本表）", items: [
+		{ name: "城市与公寓", note: "公寓区/商店/妓院地点阶段（阁楼归入孤儿院，拍卖/运河等支线不在本表）", items: [
 			{ key: "flats", name: "公寓区进度", path: "flats_progress", max: 2, note: "公寓区进度（与市政桥梁工程联动解锁）" },
 			{ key: "adultshop", name: "成人用品店", path: "adultshopprogress", max: 22, note: "成人用品店性玩具区解锁进度" },
-			{ key: "loft", name: "阁楼升级", path: "loft_upgrade", max: 6, note: "孤儿院阁楼房间升级计数；原版实证 6 处阁楼升级事件，无 7 档" },
 			{ key: "brothel", name: "妓院机械维修", path: "brothel_machine_repair", max: 4, note: "妓院地下机械维修进度" }
+		]},
+		/* 2026-12-08 修复：原 loft_upgrade 只是孤儿院阁楼六次事件的累计计数，原版没有任何条件读取它；
+		   写它不会解锁入口或房间。此处改为真正的入口 / 房间开关，计数不再作为可写阶段项。
+		   同轮审计：旧表 43 项逐一在 0.5.12.13 HTML 中搜 <<if/elseif $path>>，只有 loft_upgrade 无读取，
+		   其余 42 项都能在原版条件里找到；0.5.13.7 的 loft.twee / main.twee 仍使用同一组开关。 */
+		{ name: "孤儿院（阁楼）", note: "孤儿院阁楼入口与六个升级开关（原版没有住宅区阁楼升级；这里只写状态，不补事件奖励或材料）", items: [
+			{ key: "loft_known", name: "阁楼入口", path: "loft_known", max: 1, note: "原版进入条件：孤儿院大厅出现「阁楼」入口；只解锁入口，不推进房间事件" },
+			{ key: "loft_gh", name: "鸟阁楼装饰", path: "loft_gh", max: 3, note: "鸟阁楼装饰阶段（≥2 凸窗，3 抱枕）；不补鸟阁楼事件奖励" },
+			{ key: "loft_river", name: "秘密厨房", path: "loft_river", max: 1, note: "里弗安装厨房后置 1；原版会据此生成厨房入口与食材表" },
+			{ key: "loft_doren", name: "阅读角", path: "loft_doren", max: 1, note: "多伦布置阅读角后置 1" },
+			{ key: "loft_kylar", name: "化学实验室", path: "loft_kylar", max: 1, note: "凯拉尔布置实验室后置 1；防狼喷雾补充入口也依赖它" },
+			{ key: "loft_sam", name: "咖啡壶", path: "loft_sam", max: 1, note: "山姆布置咖啡壶后置 1" },
+			{ key: "loft_whitney", name: "惠特尼线阶段", path: "loft_whitney", max: 6, note: "惠特尼阁楼线 1–4、6 档；写 6 为完成态，不补剧情奖励" }
 		]},
 		{ name: "机构与学校", note: "修道院/精神病院/学校地点阶段；神殿负担与神殿职阶分别在特质页/枚举处理", items: [
 			{ key: "temple_cloister", name: "修道院回廊", path: "temple_cloister_progress", max: 1, note: "修道院回廊进度（0/1 二态）" },
@@ -187,6 +199,8 @@
 		});
 		pane.appendChild(el("div", MCE_CLS.hint, "拉满 = 置为原版上限值；「−1/+1」逐步推进；写入记录在 V.mbCE_wrote（place: 前缀）可回退。"));
 		/* v2.0.7：R3 小岛生存作弊 + R4 地下妓院角色（07k-island-npc.js）挂在本子页签末尾 */
+		/* v2.4.6：矿场属于地点阶段线，排在小岛/地下角色之前 */
+		if (typeof renderMineSec === "function") { renderMineSec(pane); }
 		if (typeof renderIslandSec === "function") { renderIslandSec(pane); }
 		if (typeof renderNpcUndergroundSec === "function") { renderNpcUndergroundSec(pane); }
 	}

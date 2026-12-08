@@ -4,7 +4,7 @@
  * 取证依据（DoL 0.5.12.13 HTML）：
  *   - 起点 new DateTime(2022, 9, 4, 7)，V.timeStamp 为毫秒偏移（L76786–76795）
  *   - holidayMonths = [4, 7, 8, 12]（L76779）
- *   - $rentday = 收租星期（1=周日…7=周六，L76696）；$renttime <= 0 逾期（L308066）
+ *   - $rentDay / $rentday = 收租星期（1=周日…7=周六，L76696）；$rentTime / $renttime <= 0 逾期（L308066）
  *   - 扣押赎回 = 扣押日 + 7 / 变卖 = +8（L308077–308078）
  *   - passTime(time, "day") 走 Time.pass（L76623–76627）
  *
@@ -90,6 +90,27 @@ function load(opts) {
 	const S2 = load({ V: V2 });
 	const rows2 = S2.mbCECalendarRows(V2, 14);
 	assert(rows2[0].tags.indexOf("租金已逾期") !== -1, "12 rentday=今天 + renttime<=0 → 首行「租金已逾期」");
+
+	/* 0.5.13.7 起 rentday / renttime 改为 rentDay / rentTime；日历必须认新名，双名并存时以新名为准 */
+	const V4 = { startDate: START, timeStamp: 0, rentDay: 1, rentTime: 0 };
+	const S4 = load({ V: V4 });
+	const rows4 = S4.mbCECalendarRows(V4, 14);
+	assert(rows4[0].tags.indexOf("租金已逾期") !== -1, "12b rentDay=今天 + rentTime<=0 → 首行「租金已逾期」");
+
+	const V5 = { startDate: START, timeStamp: 0, rentDay: 1, rentTime: 5 };
+	const S5 = load({ V: V5 });
+	const rows5 = S5.mbCECalendarRows(V5, 14);
+	assert(rows5[0].tags.indexOf("租金已逾期") === -1, "12c rentTime=5 → 不标逾期");
+
+	const V6 = { startDate: START, timeStamp: 0, rentDay: 1, rentTime: 0, renttime: 5 };
+	const S6 = load({ V: V6 });
+	const rows6 = S6.mbCECalendarRows(V6, 14);
+	assert(rows6[0].tags.indexOf("租金已逾期") !== -1, "12d 双名并存优先 rentTime=0 → 标逾期");
+
+	const V7 = { startDate: START, timeStamp: 0, rentDay: 3, rentTime: 5 };
+	const S7 = load({ V: V7 });
+	const rows7 = S7.mbCECalendarRows(V7, 14);
+	assert(rows7[2].tags.indexOf("租金到期") !== -1, "12e rentDay=周二 → 第 2 行「租金到期」");
 
 	const V3 = { startDate: START, timeStamp: 0 };
 	const S3 = load({ V: V3 });

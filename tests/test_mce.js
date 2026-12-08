@@ -1637,7 +1637,7 @@ delete V.lemonadeShouldPayBack; delete V.liveStreamShouldPayBack; delete V.choco
 delete V.robinFightChain; delete V.liveStream; delete V.lemonadeNewGoodsList; delete V.liveStreamStage;
 Object.keys(V.mbCE_wrote || {}).filter(function (k) { return k.indexOf("cheat:dom_robin") === 0; }).forEach(function (k) { delete V.mbCE_wrote[k]; });
 
-// 21) 枯木逢春适配器（v1.4.3 + v1.6.0 核对）：Deadwood Reblooms 3.0.3（maplebirch 20 模块大型模组，作者楓樺葉）
+// 21) 枯木逢春适配器（v1.4.3 + v1.6.0 核对）：Deadwood Reblooms 3.1.1（maplebirch 20 模块大型模组，作者楓樺葉）
 // 21.1) 探测：框架根模块注册 → 自动识别
 global.window = { maplebirch: { get: function (n) { return n === "DeadwoodReblooms" ? {} : undefined; } } };
 var dwd = api.getCheatMods().filter(function (x) { return x.modId === "deadwood-reblooms"; })[0];
@@ -1663,6 +1663,7 @@ V.LifeSimulation = { school: { role: "student", attendance_exempt: false, bailey
 V.StreetLife = { reputation: 0, races: { wins: 0, completed: 0 } };
 V.BirdTower = { seen: { milk: false }, ring: { kept: 0 } };
 V.Finance = { orphanage: {} };
+V.Romance.dates = { mason: {}, wren: {} };
 api.setCheatStage("deadwood-reblooms", "r_shop_stage", "permitted");
 assert(V.Romance.robin.shop_stage === "permitted", "21.3 店铺阶段写入 permitted, 实际 " + V.Romance.robin.shop_stage);
 api.setCheatStage("deadwood-reblooms", "ls_role", "president");
@@ -1811,6 +1812,20 @@ V.Countryside.mushrooms = { found: false, learned: false };
 api.toggleCheatAbility("deadwood-reblooms", "mushroom_found", true);
 api.toggleCheatAbility("deadwood-reblooms", "mushroom_learned", true);
 assert(V.Countryside.mushrooms.found === true && V.Countryside.mushrooms.learned === true, "21.13b 菌床发现/学会写 true");
+// 21.13c) 3.1.0 新增梅森/伦恩约会进度（3.1.1 沿用）
+var dwdMasonSketch = dwd.stages.filter(function (x) { return x.key === "r_mason_sketch"; })[0];
+var dwdWrenReceipt = dwd.stages.filter(function (x) { return x.key === "r_wren_receipt"; })[0];
+assert(dwdMasonSketch && dwdMasonSketch.varPath === "Romance.dates.mason.safety_walk"
+	&& dwdMasonSketch.levels.join(",") === ",agreed,done"
+	&& dwdWrenReceipt && dwdWrenReceipt.varPath === "Romance.dates.wren.dock_receipt"
+	&& dwdWrenReceipt.levels.join(",") === ",owed,returned",
+	"21.13c 梅森草图/伦恩收据阶段声明存在（空串/agreed/done 与 空串/owed/returned）");
+api.setCheatStage("deadwood-reblooms", "r_mason_sketch", "done");
+api.setCheatStage("deadwood-reblooms", "r_wren_receipt", "returned");
+assert(V.Romance.dates.mason.safety_walk === "done" && V.Romance.dates.wren.dock_receipt === "returned",
+	"21.13c 梅森草图写 done、伦恩收据写 returned, 实际 " + V.Romance.dates.mason.safety_walk + "/" + V.Romance.dates.wren.dock_receipt);
+api.setCheatStage("deadwood-reblooms", "r_mason_sketch", "");
+assert(V.Romance.dates.mason.safety_walk === "", "21.13c 空串阶段可回退未触发, 实际 " + JSON.stringify(V.Romance.dates.mason.safety_walk));
 // 21.14) v2.5.3 新增键：科学课事件档位 + 心智恐惧/入迷（模组 PsycheCheats 页同键同界）
 var dwdSci = dwd.values.filter(function (x) { return x.key === "dw_science_progression"; })[0];
 assert(dwdSci && dwdSci.varPath === "scienceprogression" && dwdSci.min === 0 && dwdSci.max === 4, "21.14 科学课进度声明存在（scienceprogression 0-4）");
@@ -1828,7 +1843,7 @@ api.applyCheatModValue("deadwood-reblooms", "psy_mood", -5000);
 assert(V.Resolve.mood === -1000, "21.14 心智入迷下限钳 -1000（min 声明生效）, 实际 " + V.Resolve.mood);
 // 清理 21 节
 delete V.Romance.robin; delete V.LifeSimulation; delete V.StreetLife; delete V.BirdTower; delete global.window;
-delete V.MoreTransformations; delete V.Resolve; delete V.maplebirch; delete V.Countryside.orchard; delete V.Countryside.berries; delete V.Countryside.mushrooms; delete V.loveInterestList; delete V.scienceprogression;
+delete V.MoreTransformations; delete V.Resolve; delete V.maplebirch; delete V.Countryside.orchard; delete V.Countryside.berries; delete V.Countryside.mushrooms; delete V.Romance.dates; delete V.loveInterestList; delete V.scienceprogression;
 Object.keys(V.mbCE_wrote || {}).filter(function (k) { return k.indexOf("cheat:deadwood-reblooms") === 0; }).forEach(function (k) { delete V.mbCE_wrote[k]; });
 
 // 22) v1.4.4 修复：原版 scenes 的 unlocked 全依赖 $scenePassages.includes(...)（已看段落表），
@@ -3525,7 +3540,7 @@ var ddAll = api.PANEL_QUICK_GROUPS.reduce(function (a, g) { return a.concat(g.it
 assert(ddAll.length === 49, "42.4 数据表共 49 个能力项（9 核心+6 技能+10 性技能+4 成绩+5 武器+9 负面状态+6 名声，v1.9.13 新增 15）, 实际 " + ddAll.length);
 assert(ddAll.every(function (it) { return typeof it.path === "string" && typeof it.label === "string" && typeof it.min === "number" && typeof it.max === "number"; }), "42.4 每项均含 path/label/min/max（声明式数据表），缺失项 " + JSON.stringify(ddAll.filter(function (it) { return !(typeof it.path === "string" && typeof it.label === "string" && typeof it.min === "number" && typeof it.max === "number"); })[0]));
 var ddPurity = ddAll.filter(function (it) { return it.path === "purity"; })[0];
-assert(!!ddPurity && ddPurity.max === 2000 && ddPurity.min === 0, "42.4 purity 范围 0-2000（面板 0-100% 内部量纲），实际 " + ddPurity.min + "-" + ddPurity.max);
+assert(!!ddPurity && ddPurity.max === 1000 && ddPurity.min === 0, "42.4 purity 范围 0-1000（原版上限；未受保护 999），实际 " + ddPurity.min + "-" + ddPurity.max);
 var ddSkill = ddAll.filter(function (it) { return it.path === "skulduggery"; })[0];
 assert(!!ddSkill && ddSkill.max === 1000, "42.4 技能量纲 0-1000，实际 max=" + ddSkill.max);
 var ddProf = ddAll.filter(function (it) { return it.path === "prof.spray"; })[0];
@@ -4218,12 +4233,13 @@ var r49a = api49.applyQuickPreset("fresh");
 assert(r49a.ok && V.money === 5000, "49.3 经典开局 money=5000, 实际 " + V.money);
 assert(V.stress === 0 && V.trauma === 0 && V.drunk === 0 && V.delinquency === 0, "49.3 经典开局负面清零, 实际 stress=" + V.stress + " trauma=" + V.trauma);
 assert(V.handskill === 100 && V.oralskill === 100 && V.maths === 100 && V.prof.spray === 100, "49.3 经典开局技能/成绩/武器=100, 实际 hand=" + V.handskill + " oral=" + V.oralskill + " maths=" + V.maths + " spray=" + V.prof.spray);
-assert(V.beauty === 100 && V.purity === 2000, "49.3 经典开局核心属性=100 / purity=2000, 实际 beauty=" + V.beauty + " purity=" + V.purity);
-/* 49.4 预设「全属性拉满」：核心 999 / purity 2000 / 资金 999999 / 技能 1000 + 负面清零 */
+assert(V.beauty === 100 && V.purity === 1000, "49.3 经典开局核心属性=100 / purity=1000（原版上限）, 实际 beauty=" + V.beauty + " purity=" + V.purity);
+/* 49.4 预设「全属性拉满」：按各项真实上限（beautymax/physiquesize/willpowermax 等）写入 + 负面清零 */
 delete V.mbCE_wrote;
 var r49b = api49.applyQuickPreset("max");
-assert(r49b.ok && V.money === 999999 && V.purity === 2000 && V.willpower === 999, "49.4 拉满 money/purity/willpower, 实际 " + V.money + "/" + V.purity + "/" + V.willpower);
-assert(V.handskill === 1000 && V.maths === 1000 && V.prof.baton === 1000 && V.deviancy === 999, "49.4 拉满技能/成绩/武器=1000、异种癖=999, 实际 " + V.handskill + "/" + V.maths + "/" + V.prof.baton + "/" + V.deviancy);
+assert(r49b.ok && V.money === 999999 && V.purity === 1000 && V.willpower === 1000, "49.4 拉满 money/purity/willpower, 实际 " + V.money + "/" + V.purity + "/" + V.willpower);
+assert(V.beauty === 10000 && V.physique === 3500 && V.awareness === 1000, "49.4 核心按原版上限：美貌 10000 / 体能 3500 / 意识 1000, 实际 " + V.beauty + "/" + V.physique + "/" + V.awareness);
+assert(V.handskill === 1000 && V.maths === 1000 && V.prof.baton === 1000 && V.deviancy === 100, "49.4 拉满技能/成绩/武器=1000、异种癖=100, 实际 " + V.handskill + "/" + V.maths + "/" + V.prof.baton + "/" + V.deviancy);
 assert(V.stress === 0 && V.pain === 0, "49.4 拉满负面清零, 实际 stress=" + V.stress + " pain=" + V.pain);
 /* 49.5 留痕可回退：预设写入项均在 mbCE_wrote 留痕（key=p:path） */
 assert(!!V.mbCE_wrote && !!V.mbCE_wrote["cheat:player-self:p:stress"], "49.5 预设留痕存在（cheat:player-self:p:stress）, 实际 keys=" + Object.keys(V.mbCE_wrote || {}).length);
@@ -7172,6 +7188,330 @@ try {
 } catch (e66) {
   failures++;
   console.error("FAIL: 66 枝叶变装测试异常: " + (e66 && e66.stack ? e66.stack : e66));
+}
+
+/* ---------- 67. 矿场（5.13 $mine / 5.12 $mines_*） ---------- */
+try {
+  const api67 = global.setup.mbStageCE;
+  const win67 = global.window || (global.window = {});
+  const oldSC67 = win67.StartConfig;
+  const oldMine67 = V.mine;
+  const oldWrote67 = V.mbCE_wrote;
+  const oldLegacy67 = {
+    suspicion: V.mines_suspicion,
+    crystals: V.mines_crystals,
+    dig: V.mines_guards_dig,
+    drains: V.mines_entrance_drains
+  };
+
+  win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+  delete V.mine;
+  V.mbCE_wrote = {};
+  assert(api67.mbCEMineMode() === "513", "67.1 0.5.13.7 → 矿场模式 513，实际 " + api67.mbCEMineMode());
+
+  const m67 = api67.mbCEMineEnsure();
+  assert(!!m67 && m67.hope === 0 && m67.bomb && m67.bomb.parts === 0 &&
+    m67.job && Array.isArray(m67.job.list) && m67.job.list.length === 0 &&
+    m67.job.mining && m67.job.mining.shackle === 8 && m67.job.cleaning &&
+    m67.favor && m67.favor.job && m67.distraction && m67.setup && m67.tunnel &&
+    Array.isArray(m67.gemPool), "67.2 建壳字段与 Widgets Mines 初始化一致（hope/bomb/job/favor/distraction/setup/tunnel/gemPool）");
+  assert(m67.heldGem === undefined, "67.3 建壳不伪造 heldGem（原版只有 foundMineGem 才设置）");
+  m67.hope = 12;
+  api67.mbCEMineEnsure();
+  assert(V.mine.hope === 12, "67.4 建壳幂等，不覆盖已有进度");
+  V.mine.hope = 0;
+
+  assert(api67.mbCEMineNumWrite("mine.hope", 999, true).ok === true && V.mine.hope === 50,
+    "67.5 希望值钳制上限 50");
+  assert(api67.mbCEMineNumWrite("mine.tunnel.collapse", 99, true).ok === true && V.mine.tunnel.collapse === 11,
+    "67.6 矿道塌方钳制上限 11（>10 为积水隧道）");
+  assert(api67.mbCEMineNumWrite("mine.job.mining.shackle", -3, true).ok === true && V.mine.job.mining.shackle === 0,
+    "67.7 镣铐强度下限 0");
+  assert(api67.mbCEMineNumWrite("mine.bomb.parts", 99, true).ok === true && V.mine.bomb.parts === 10,
+    "67.8 炸弹零件钳制到 10（做满所需）");
+
+  assert(api67.mbCEMineFlagWrite("mine.setup.map", true, true).ok === true && V.mine.setup.map === 1,
+    "67.9 设施开关写入 1");
+  assert(api67.mbCEMineFlagWrite("mine.setup.map", false, true).ok === true && V.mine.setup.map === 0,
+    "67.10 设施开关可清零");
+  assert(api67.mbCEMinePrepWrite("mine.setup.food", true, true).ok === true && V.mine.setup.food === 5,
+    "67.11 食物下毒使用原版 5 天档，不写 1");
+  assert(api67.mbCEMinePrepWrite("mine.setup.dust", true, true).ok === true && V.mine.setup.dust === 5,
+    "67.12 尘土使用原版 5 档");
+  assert(api67.mbCEMineEnumWrite("mine.job.current", "minecarts", true).ok === true && V.mine.job.current === "minecarts",
+    "67.13 当前工作枚举写入 minecarts");
+  const badEnum67 = api67.mbCEMineEnumWrite("mine.job.current", "boss", true);
+  assert(badEnum67.ok === false && V.mine.job.current === "minecarts",
+    "67.14 非法枚举拒绝且不污染当前值");
+  assert(api67.mbCEMineEnumWrite("mine.distraction.night", "complete", true).ok === true &&
+    V.mine.distraction.night === "complete", "67.15 夜间干扰可用原版 complete 字符串");
+  assert(api67.mbCEMineEnumWrite("mine.distraction.night", "2", true).ok === true &&
+    V.mine.distraction.night === 2, "67.15b 夜间干扰字符串档位归一为数字，避免严格比较失效");
+  assert(api67.mbCEMineNumWrite("mine.distraction.mining", 0, true).ok === true &&
+    V.mine.distraction.mining === 0, "67.16 干扰 0 = 今天，可写入");
+
+  const blocked67 = api67.mbCEMineRawWrite("mine.maze", { a: 1 }, true);
+  assert(blocked67.ok === false && /瞬时|迷宫|队列/.test(String(blocked67.message)),
+    "67.17 MineMaze 类实例拒绝直写，实际 " + blocked67.message);
+  assert(api67.mbCEMineRawWrite("mine.gemPool", [3], true).ok === false,
+    "67.18 gemPool 队列拒绝直写");
+  assert(api67.mbCEMineRawWrite("mine.job.list", ["mining"], true).ok === false,
+    "67.19 job.list 队列拒绝直写");
+
+  const trace67 = V.mbCE_wrote["place:mine.hope"];
+  assert(!!trace67 && trace67.before === 0 && trace67.after === 50,
+    "67.20 写入留痕保留首次写入前值（0 → 50）");
+  const undo67 = api67.mbCEMineUndo("mine.hope");
+  assert(undo67.ok === true && V.mine.hope === 0 && !V.mbCE_wrote["place:mine.hope"],
+    "67.21 回退恢复首次写入前状态并删除留痕");
+
+  const one67 = api67.mbCEMineOneClick();
+  assert(one67.ok === true && V.mine.setup.map === 1 && V.mine.setup.weapons === 1 && V.mine.setup.lantern === 1 &&
+    V.mine.setup.food === 5 && V.mine.setup.dust === 5 && V.mine.song === 1 &&
+    V.mine.job.mining.shackle === 0 && V.mine.bomb.progress === 10 &&
+    V.mine.distraction.mining === 0 && V.mine.distraction.minecarts === 0 && V.mine.distraction.night === 0,
+    "67.22 一键越狱前置写入全部目标字段");
+
+  win67.StartConfig = { version: "0.5.12.13", version_numeric: 51213 };
+  delete V.mine;
+  V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
+  assert(api67.mbCEMineMode() === "512", "67.23 0.5.12.13 → 矿场模式 512，实际 " + api67.mbCEMineMode());
+  assert(api67.mbCEMineEnsure() === null && V.mine === undefined,
+    "67.24 0.5.12 不建 $mine 壳（旧版没有这个对象）");
+  assert(api67.mbCEMineLegacyNumWrite("mines_suspicion", 999, true).ok === true && V.mines_suspicion === 100,
+    "67.25 旧版守卫怀疑钳制 100");
+  assert(api67.mbCEMineLegacyNumWrite("mines_crystals", 99, true).ok === true && V.mines_crystals === 10,
+    "67.26 旧版水晶钳制 10");
+  assert(api67.mbCEMineLegacyNumWrite("mines_guards_dig", 99, true).ok === true && V.mines_guards_dig === 20,
+    "67.27 旧版挖掘进度钳制 20");
+  assert(api67.mbCEMineLegacyFlagWrite("mines_entrance_drains", true, true).ok === true && V.mines_entrance_drains === 1,
+    "67.28 旧版排水入口开关写入 1");
+  const one51267 = api67.mbCEMineLegacyOneClick();
+  assert(one51267.ok === true && V.mines_suspicion === 0 && V.mines_crystals === 10 &&
+    V.mines_guards_dig === 20 && V.mines_entrance_drains === 1,
+    "67.29 旧版一键清场写入四项");
+
+  /* 67.30+ 边界分支：版本探测 / 异常外壳 / 错误路径（不改变 67.1–67.29 的结论） */
+  delete V.mines_suspicion; delete V.mines_crystals; delete V.mines_guards_dig; delete V.mines_entrance_drains;
+  win67.StartConfig = { version: "0.5.13.7" };
+  delete V.mine;
+  assert(api67.mbCEMineMode() === "513", "67.30 缺 version_numeric 时按 version 字符串解析为 513");
+  win67.StartConfig = { version: "0.5.13" };
+  assert(api67.mbCEMineMode() === "513", "67.31 三段版本号缺第四段按 0 补齐");
+  win67.StartConfig = { version_numeric: "not-a-number", version: "" };
+  assert(api67.mbCEMineMode() === "unknown", "67.32 版本号为空且 numeric 非法 → unknown");
+  win67.StartConfig = { version_numeric: 51213 };
+  assert(api67.mbCEMineMode() === "512", "67.33 纯 numeric 51213 → 512");
+
+  win67.StartConfig = undefined;
+  V.mine = { hope: 3 };
+  assert(api67.mbCEMineMode() === "513", "67.34 无 StartConfig 时回退 $mine 对象探测");
+  V.mine = [];
+  assert(api67.mbCEMineMode() === "unknown", "67.35 $mine 是数组不当作 0.5.13 结构");
+  V.mine = "x";
+  assert(api67.mbCEMineMode() === "unknown", "67.36 $mine 是字符串不当作 0.5.13 结构");
+  delete V.mine;
+  V.mines_crystals = 2;
+  assert(api67.mbCEMineMode() === "512", "67.37 仅旧版 crystals 也能识别 512");
+  delete V.mines_crystals;
+  V.mines_guards_dig = 2;
+  assert(api67.mbCEMineMode() === "512", "67.38 仅旧版 guards_dig 也能识别 512");
+  delete V.mines_guards_dig;
+  V.mines_entrance_drains = 1;
+  assert(api67.mbCEMineMode() === "512", "67.39 仅旧版 entrance_drains 也能识别 512");
+  delete V.mines_entrance_drains;
+  assert(api67.mbCEMineMode() === "unknown", "67.40 无版本且无任何矿场字段 → unknown");
+
+  try {
+    delete win67.StartConfig;
+    Object.defineProperty(win67, "StartConfig", { configurable: true, get: function () { throw new Error("boom"); } });
+    assert(api67.mbCEMineMode() === "unknown", "67.41 StartConfig 读取抛异常时安全回退 unknown");
+  } finally {
+    delete win67.StartConfig;
+  }
+
+  win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+  V.prof = { pickaxe: 7 };
+  V.foundMineGem = 0;
+  V.mine = undefined;
+  let m67b = api67.mbCEMineEnsure();
+  assert(m67b && V.prof.pickaxe === 7 && m67b.heldGem === undefined,
+    "67.42 已有 pickaxe / 无 foundMineGem 时不改 prof，也不伪造 heldGem");
+
+  V.mine = { bomb: null, job: { list: "x", mining: [], cleaning: [] }, favor: { job: [] },
+    distraction: [], setup: null, tunnel: "x", gemPool: {} };
+  V.prof = { pickaxe: undefined };
+  V.foundMineGem = 1;
+  m67b = api67.mbCEMineEnsure();
+  assert(m67b && m67b.bomb && m67b.bomb.parts === 0 && Array.isArray(m67b.job.list) &&
+    m67b.job.mining && m67b.job.mining.shackle === 8 && m67b.job.cleaning &&
+    m67b.favor && m67b.favor.job && m67b.distraction && m67b.setup && m67b.tunnel &&
+    Array.isArray(m67b.gemPool) && m67b.hope === 0 && V.prof.pickaxe === 0 &&
+    m67b.heldGem === "small gem" && V.foundMineGem === undefined,
+    "67.43 异常外壳逐字段修复（null/数组/字符串/队列），并补齐 pickaxe / foundMineGem 副作用");
+
+  V.mine = [];
+  assert(api67.mbCEMineEnsure() && V.mine && !Array.isArray(V.mine), "67.44 $mine 为数组时重建对象");
+  V.mine = "x";
+  assert(api67.mbCEMineEnsure() && V.mine && typeof V.mine === "object", "67.45 $mine 为字符串时重建对象");
+  V.mine = { bomb: { parts: 2 } };
+  V.prof = null;
+  delete V.foundMineGem;
+  m67b = api67.mbCEMineEnsure();
+  assert(m67b && V.prof === null && m67b.bomb.parts === 2 && m67b.heldGem === undefined,
+    "67.46 无 prof / 无 foundMineGem 时不产生副作用，已有 bomb.parts 保留");
+
+  assert(api67.mbCEMineReadRaw("") === undefined, "67.47 空路径读取返回 undefined");
+  assert(api67.mbCEMineReadRaw("mine.nope.deep") === undefined, "67.48 缺失路径读取返回 undefined");
+  const rawUndef67 = api67.mbCEMineRawWrite("mine.nope", undefined, true);
+  assert(rawUndef67.ok === true && /（无）/.test(rawUndef67.message), "67.49 undefined 值写入提示为（无）");
+  const rawStr67 = api67.mbCEMineRawWrite("mine.note", "hello", true);
+  assert(rawStr67.ok === true && /hello/.test(rawStr67.message), "67.50 字符串值按原样写入");
+  assert(api67.mbCEMineRawWrite("mine.gemPool.0", 1, true).ok === false, "67.51 gemPool 子路径也拒绝直写");
+
+  assert(api67.mbCEMineNumWrite("mine.nope", 1, true).ok === false, "67.52 未知数值字段拒绝");
+  assert(api67.mbCEMineFlagWrite("mine.nope", true, true).ok === false, "67.53 未知开关字段拒绝");
+  assert(api67.mbCEMinePrepWrite("mine.nope", true, true).ok === false, "67.54 未知准备字段拒绝");
+  assert(api67.mbCEMineEnumWrite("mine.nope", 1, true).ok === false, "67.55 未知枚举字段拒绝");
+  assert(api67.mbCEMineLegacyNumWrite("mines_nope", 1, true).ok === false, "67.56 未知旧版数值字段拒绝");
+  assert(api67.mbCEMineLegacyFlagWrite("mines_nope", 1, true).ok === false, "67.57 未知旧版开关字段拒绝");
+  assert(api67.mbCEMinePrepWrite("mine.setup.food", false, true).ok === true && V.mine.setup.food === 0,
+    "67.58 准备项关闭分支写入 0");
+  assert(api67.mbCEMineUndo("mine.nope").ok === false, "67.59 未写入路径回退失败且不崩");
+
+  win67.StartConfig = { version_numeric: 51213 };
+  assert(api67.mbCEMineRawWrite("mine.hope", 1, true).ok === false, "67.60 0.5.12 下拒绝写 $mine raw");
+  assert(api67.mbCEMineNumWrite("mine.hope", 1, true).ok === false, "67.61 0.5.12 下拒绝写 $mine 数值");
+  assert(api67.mbCEMineEnumWrite("mine.job.current", "mining", true).ok === false, "67.62 0.5.12 下拒绝写 $mine 枚举");
+  assert(api67.mbCEMineOneClick().ok === false, "67.63 0.5.12 下拒绝一键越狱前置");
+  assert(api67.mbCEMineLegacyFlagWrite("mines_entrance_drains", false, true).ok === true &&
+    V.mines_entrance_drains === 0, "67.64 旧版开关关闭分支写入 0");
+  win67.StartConfig = { version_numeric: 51307 };
+  assert(api67.mbCEMineLegacyNumWrite("mines_suspicion", 0, true).ok === false, "67.65 0.5.13 下拒绝写旧版数值");
+  assert(api67.mbCEMineLegacyFlagWrite("mines_entrance_drains", true, true).ok === false, "67.66 0.5.13 下拒绝写旧版开关");
+  assert(api67.mbCEMineLegacyOneClick().ok === false, "67.67 0.5.13 下拒绝旧版一键清场");
+
+  const held67 = api67.mbCEMineRawWrite("mine.heldGem", "large gem", true);
+  assert(held67.ok === false && /宝石|携带/.test(String(held67.message)),
+    "67.68 heldGem 是瞬时携带态，拒绝直写，实际 " + held67.message);
+
+  delete V.mine;
+  V.mbCE_wrote = {};
+  api67.mbCEUiSave({ diffPreview: "1" });
+  const pShell67 = api67.mbCEMineFlagWrite("mine.setup.map", true, false);
+  assert(pShell67.pending === true && V.mine === undefined,
+    "67.69 预览待确认时不提前创建 $mine 壳");
+  api67.mbCEPreviewCancel();
+
+  delete V.mine;
+  V.mbCE_wrote = {};
+  const pOne67 = api67.mbCEMineOneClick();
+  assert(pOne67.ok === false && /待确认/.test(String(pOne67.message)),
+    "67.70 一键越狱前置有待确认项时不报成功，实际 " + pOne67.message);
+  api67.mbCEPreviewCancel();
+
+  win67.StartConfig = { version_numeric: 51213 };
+  V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
+  const pLegacy67 = api67.mbCEMineLegacyOneClick();
+  assert(pLegacy67.ok === false && /待确认/.test(String(pLegacy67.message)),
+    "67.71 旧版一键清场有待确认项时不报成功，实际 " + pLegacy67.message);
+  api67.mbCEPreviewCancel();
+  api67.mbCEUiSave({ diffPreview: "0" });
+  win67.StartConfig = { version_numeric: 51307 };
+
+  delete V.mine;
+  V.foundMineGem = 1;
+  api67.mbCEMineEnsure();
+  assert(V.mine && V.mine.heldGem === "small gem" && V.foundMineGem === undefined,
+    "67.72 建壳时对齐 mine_init：消费 foundMineGem 并转 heldGem");
+  V.foundMineGem = 1;
+  api67.mbCEMineEnsure();
+  assert(V.foundMineGem === 1, "67.73 已有 $mine 壳时不重复消费 foundMineGem");
+  delete V.foundMineGem;
+
+  const nightEnum67 = api67.MB_CE_MINE_ENUMS.filter(function (it) { return it.path === "mine.distraction.night"; })[0];
+  assert(nightEnum67 && nightEnum67.values.some(function (v) { return v.v === "inprogress" && v.n === "进行中"; }),
+    "67.74 夜间干扰补原版「进行中」中间态");
+  const creature67 = api67.MB_CE_MINE_NUMS.filter(function (it) { return it.path === "mine.creature"; })[0];
+  assert(creature67 && creature67.group === "cave", "67.75 惩罚洞穴计数归入惩罚洞穴组，不再混在核心数值");
+  const writable67 = [];
+  [api67.MB_CE_MINE_NUMS, api67.MB_CE_MINE_FLAGS, api67.MB_CE_MINE_PREPS, api67.MB_CE_MINE_ENUMS].forEach(function (list) {
+    list.forEach(function (it) { writable67.push(it.path); });
+  });
+  const blockedPaths67 = ["mine.maze", "mine.gemPool", "mine.job.list", "mine.heldGem"];
+  assert(writable67.length === 28 && new Set(writable67).size === 28 &&
+    blockedPaths67.every(function (p) { return writable67.indexOf(p) === -1; }),
+    "67.82 矿场 28 个可写字段全覆盖且不重复，4 个不可直写不混入，实际 " + writable67.length);
+  win67.StartConfig = { version_numeric: 51213 };
+  V.mines_entrance_drains = 0;
+  api67.mbCEUiSave({ diffPreview: "1" });
+  const pLegacyFlag67 = api67.mbCEMineLegacyFlagWrite("mines_entrance_drains", true, false);
+  assert(pLegacyFlag67.pending === true && !/[A-Za-z_]/.test(String(pLegacyFlag67.message)),
+    "67.76 旧版排水口待确认消息不露字段名，实际 " + pLegacyFlag67.message);
+  api67.mbCEPreviewCancel();
+  api67.mbCEUiSave({ diffPreview: "0" });
+
+  win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+  delete V.mine;
+  V.mbCE_wrote = {};
+  api67.mbCEMineEnsure();
+  V.mine.setup.map = 1;
+  const same67 = api67.mbCEMineFlagWrite("mine.setup.map", true, true);
+  assert(same67.ok === true && /未变化/.test(String(same67.message)) && !/mine\./.test(String(same67.message)),
+    "67.77 同值写入提示「未变化」，不伪装成已写入、不露字段名，实际 " + same67.message);
+
+  delete V.mine;
+  V.mbCE_wrote = {};
+  api67.mbCEUiSave({ diffPreview: "1" });
+  const batch67 = api67.mbCEMineOneClick();
+  assert(batch67.pending === true && /12 项/.test(String(batch67.message)) && api67.mbCEPreviewCount() === 1,
+    "67.78 预览模式下越狱前置合成一笔批次确认，不挤爆 8 项队列，实际 " + batch67.message);
+  const batchOk67 = api67.mbCEPreviewConfirmAll();
+  assert(batchOk67.ok === true && V.mine && V.mine.setup.map === 1 && V.mine.setup.weapons === 1 &&
+    V.mine.setup.lantern === 1 && V.mine.setup.food === 5 && V.mine.setup.dust === 5 && V.mine.song === 1 &&
+    V.mine.job.mining.shackle === 0 && V.mine.bomb.parts === 0 && V.mine.bomb.progress === 10 &&
+    V.mine.distraction.mining === 0 && V.mine.distraction.minecarts === 0 && V.mine.distraction.night === 0,
+    "67.79 批次确认后 12 项全部落档");
+
+  win67.StartConfig = { version_numeric: 51213 };
+  V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
+  const lbatch67 = api67.mbCEMineLegacyOneClick();
+  assert(lbatch67.pending === true && api67.mbCEPreviewCount() === 1,
+    "67.80 旧版一键清场同样合成一笔批次确认");
+  const lbatchOk67 = api67.mbCEPreviewConfirmAll();
+  assert(lbatchOk67.ok === true && V.mines_suspicion === 0 && V.mines_crystals === 10 &&
+    V.mines_guards_dig === 20 && V.mines_entrance_drains === 1,
+    "67.81 旧版批次确认后 4 项落档");
+
+  /* 67.83 全同值批次：只报未变化，不虚报「已写入 12 项」 */
+  win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
+  V.mine = { hope: 0, bomb: { parts: 0, progress: 10 }, job: { list: [], current: "mining", mining: { shackle: 0 }, cleaning: { chemical: 1 } },
+    favor: { job: {} }, distraction: { mining: 0, minecarts: 0, night: 0 },
+    setup: { map: 1, weapons: 1, lantern: 1, food: 5, dust: 5 }, tunnel: {}, gemPool: [] };
+  V.mine.song = 1;
+  const sameBatch67 = api67.mbCEMineOneClick(true);
+  assert(sameBatch67.ok === true && /未变化 12 项/.test(String(sameBatch67.message)),
+    "67.83 全同值批次只报未变化，实际 " + sameBatch67.message);
+
+  /* 67.84 预览队列满 8 项时一键直接拒绝，不再静默丢最旧项 */
+  api67.mbCEUiSave({ diffPreview: "1" });
+  for (var q67 = 0; q67 < 8; q67++) { api67.mbCEMineOneClick(); }
+  const full67 = api67.mbCEMineOneClick();
+  assert(full67.ok === false && /已满 8 项/.test(String(full67.message)) && api67.mbCEPreviewCount() === 8,
+    "67.84 预览队列满时一键拒绝且不丢项，实际 " + full67.message);
+  api67.mbCEPreviewCancel();
+  api67.mbCEUiSave({ diffPreview: "0" });
+
+  win67.StartConfig = oldSC67;
+  if (oldMine67 === undefined) { delete V.mine; } else { V.mine = oldMine67; }
+  V.mbCE_wrote = oldWrote67;
+  if (oldLegacy67.suspicion === undefined) { delete V.mines_suspicion; } else { V.mines_suspicion = oldLegacy67.suspicion; }
+  if (oldLegacy67.crystals === undefined) { delete V.mines_crystals; } else { V.mines_crystals = oldLegacy67.crystals; }
+  if (oldLegacy67.dig === undefined) { delete V.mines_guards_dig; } else { V.mines_guards_dig = oldLegacy67.dig; }
+  if (oldLegacy67.drains === undefined) { delete V.mines_entrance_drains; } else { V.mines_entrance_drains = oldLegacy67.drains; }
+} catch (e67) {
+  failures++;
+  console.error("FAIL: 67 矿场测试异常: " + (e67 && e67.stack ? e67.stack : e67));
 }
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURES");

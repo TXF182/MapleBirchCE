@@ -3,11 +3,23 @@
 
 /* ---------- 回退（由 mbCEVanillaExtUndo 在未知 kind 处委派；未知 kind 返回 null） ----------
 	   每种 kind 一个处理器，避免一个巨型 if 链把复杂度顶穿 lint 棘轮。 */
+	function mbCEVanillaEconUndoRentMoney(V, b) {
+		var rk = b.key || "rentmoney";
+		var rv = b[rk] !== undefined ? b[rk] : b.rentmoney;
+		if (rv === undefined || rv === null) {
+			try { delete V[rk]; } catch (e0) {}
+		} else {
+			V[rk] = Number(rv) || 0;
+		}
+		return rv;
+	}
 	var MB_CE_ECON_UNDO = {
 		"rent-days": function (V, b, key) {
-			if (b.renttime === undefined) { try { delete V.renttime; } catch (e1) {} } else { V.renttime = b.renttime; }
+			var rk = b.key || "renttime";
+			var rv = b[rk];
+			if (b.had === false || rv === undefined) { try { delete V[rk]; } catch (e1) {} } else { V[rk] = rv; }
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: "已还原租期倒计时为 " + (b.renttime === undefined ? "未设置" : b.renttime + " 天") };
+			return { ok: true, message: "已还原租期倒计时为 " + (rv === undefined ? "未设置" : rv + " 天") };
 		},
 		"rent-debt": function (V, b, key) {
 			V.baileyRefusedToPayTotal = Number(b.debt) || 0;
@@ -15,23 +27,20 @@
 			return { ok: true, message: "已还原欠租为 " + mbCEVanillaEconFmt(Number(b.debt) || 0) };
 		},
 		"rent-money": function (V, b, key) {
-			if (b.rentmoney === undefined || b.rentmoney === null) {
-				try { delete V.rentmoney; } catch (e4) {}
-			} else {
-				V.rentmoney = Number(b.rentmoney) || 0;
-			}
+			var rv = mbCEVanillaEconUndoRentMoney(V, b);
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: "已还原每周租金为 " + (b.rentmoney === undefined || b.rentmoney === null ? "未设置" : mbCEVanillaEconFmt(b.rentmoney)) };
+			return { ok: true, message: "已还原每周租金为 " + (rv === undefined || rv === null ? "未设置" : mbCEVanillaEconFmt(rv)) };
 		},
 		"rent-lock": function (V, b, key) {
-			if (!b.lock || typeof b.lock !== "object") {
-				try { delete V.mbCE_rentLock; } catch (e5) {}
-			} else {
+			var hadLock = !!b.lock && typeof b.lock === "object";
+			if (hadLock) {
 				V.mbCE_rentLock = mbCEVanillaEconClone(b.lock);
+			} else {
+				try { delete V.mbCE_rentLock; } catch (e5) {}
 			}
-			if (b.rentmoney !== undefined && b.rentmoney !== null) { V.rentmoney = Number(b.rentmoney) || 0; }
+			mbCEVanillaEconUndoRentMoney(V, b);
 			delete V.mbCE_wrote[key];
-			return { ok: true, message: (b.lock && typeof b.lock === "object") ? "已还原租金锁（锁定 " + mbCEVanillaEconFmt(b.lock.money) + "）" : "已还原为未锁定状态" };
+			return { ok: true, message: hadLock ? "已还原租金锁（锁定 " + mbCEVanillaEconFmt(b.lock.money) + "）" : "已还原为未锁定状态" };
 		},
 		"school": function (V, b, key) {
 			if (V.daily && V.daily.school && b.attended) { V.daily.school.attended = mbCEVanillaEconClone(b.attended); }

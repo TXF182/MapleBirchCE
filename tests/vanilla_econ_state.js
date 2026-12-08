@@ -3,8 +3,8 @@
  * 覆盖对象：07m-vanilla-econ-data.js + 07m-vanilla-econ-view.js
  * 判据口径：每个写入用例同时断言「返回体」与「存档实际值」，并核对 vcore 留痕的 before 与回退还原；
  * 反向用例锁死空地块 / 无 plant / 宿主缺失 / 非数字输入四类拒绝，防作弊把原版状态机写坏。
- * 原版事实来源（DoL 0.5.12.13 源码实证）：
- *   - passRentTick(): V.renttime--；<0 && %7===0 才把 rentmoney+(babyRent||0) 累进 baileyRefusedToPayTotal
+ * 原版事实来源（DoL 0.5.12.13 源码实证；0.5.13.7 起 rent 组五个键改为驼峰）：
+ *   - passRentTick(): V.renttime--（0.5.13 为 V.rentTime--）；<0 && %7===0 才把 rentmoney/rentMoney+(babyRent||0) 累进 baileyRefusedToPayTotal
  *   - daily.school.attended.{science,maths,english,history,swimming,housekeeping} + schoolLessonsMissed 同名键
  *   - tendingDay(): plot.days+=1；days >= growth_days*(stage+1)/5 才 stage+=1；stage 5 = 可收获
  *   - $condoms 顶层键（侧栏 Total condoms）；V.skin[part].pen === "tattoo" 才是纹身
@@ -96,6 +96,55 @@ let u = api.vanillaEconUndo("rent-debt");
 assert(u.ok === true && V.baileyRefusedToPayTotal === 1080, "回退欠租还原 1080");
 u = api.vanillaEconUndo("rent-days");
 assert(u.ok === true && V.renttime === 3, "回退租期还原 3 天");
+
+/* 0.5.13.7 起 rent 组五个键改为驼峰：时间 / 金额 / 留痕 / 回退都必须认新名 */
+section("1b 0.5.13 租金键双名");
+const hadStartConfig = Object.prototype.hasOwnProperty.call(window, "StartConfig");
+const oldStartConfig = window.StartConfig;
+delete V.renttime;
+V.rentTime = 9;
+st = api.vanillaEconStats();
+assert(st.rent.has === true && st.rent.renttime === 9, "0.5.13 已有 $rentTime 时读取 9 天");
+r = api.vanillaEconRentDays(4);
+assert(r.ok === true && V.rentTime === 4 && V.renttime === undefined, "已有 $rentTime 时写新名，不建旧名");
+assert(V.mbCE_wrote["vcore:rent-days"].before.rentTime === 9, "留痕 before.rentTime = 9");
+u = api.vanillaEconUndo("rent-days");
+assert(u.ok === true && V.rentTime === 9 && V.renttime === undefined, "回退还原 $rentTime = 9");
+
+delete V.rentTime;
+V.renttime = 3;
+window.StartConfig = { version_numeric: 51307 };
+r = api.vanillaEconRentDays(5);
+assert(r.ok === true && V.rentTime === 5 && V.renttime === 3, "0.5.13 无新键时按版本写 $rentTime，不覆盖旧名");
+u = api.vanillaEconUndo("rent-days");
+assert(u.ok === true && V.rentTime === undefined && V.renttime === 3, "回退删除新建的 $rentTime，旧名保留");
+
+/* 0.5.13.7 同一轮迁移还改了 rentmoney → rentMoney；金额读取 / 直写 / 留痕 / 回退都要认新名 */
+V.rentMoney = 1234;
+delete V.rentmoney;
+st = api.vanillaEconStats();
+assert(st.rent.has === true && st.rent.rentmoney === 1234, "0.5.13 已有 $rentMoney 时读取 1234 便士");
+r = api.vanillaEconRentMoney("12.34");
+assert(r.ok === true && V.rentMoney === 1234 && V.rentmoney === undefined, "已有 $rentMoney 时写新名，不建旧名");
+assert(V.mbCE_wrote["vcore:rent-money"].before.rentMoney === 1234, "留痕 before.rentMoney = 1234");
+u = api.vanillaEconUndo("rent-money");
+assert(u.ok === true && V.rentMoney === 1234 && V.rentmoney === undefined, "回退还原 $rentMoney = 1234");
+
+delete V.rentmoney;
+delete V.rentMoney;
+r = api.vanillaEconRentMoney("5.00");
+assert(r.ok === true && V.rentMoney === 500 && V.rentmoney === undefined, "0.5.13 无新键时按版本写 $rentMoney");
+u = api.vanillaEconUndo("rent-money");
+assert(u.ok === true && V.rentMoney === undefined && V.rentmoney === undefined, "回退删除新建的 $rentMoney");
+
+delete V.renttime;
+delete V.rentTime;
+window.StartConfig = { version_numeric: 51213 };
+r = api.vanillaEconRentDays(6);
+assert(r.ok === true && V.renttime === 6 && V.rentTime === undefined, "0.5.12 无键时仍写旧名 $renttime");
+u = api.vanillaEconUndo("rent-days");
+assert(u.ok === true && V.renttime === undefined && V.rentTime === undefined, "回退删除新建的旧名键");
+if (hadStartConfig) { window.StartConfig = oldStartConfig; } else { delete window.StartConfig; }
 
 /* ================= 2. 学校出勤 ================= */
 section("2 学校出勤");
