@@ -213,6 +213,8 @@ const TESTS = [
   "tests/outfit_catalog.js",
   /* v2.4.6 服装库边界：状态归一化 / 缺模板 / 容量无限 / 颜色模式 / 特殊审计 / 回退分支 / UI 筛选。 */
   "tests/outfit_catalog_edges.js",
+  /* v2.5.1 类型工坊（07z3）：59 中文类型 / 三副本同步 / 读档重放 / 冲突 / 同名隔离 / 批量与回退 / UI。 */
+  "tests/outfit_type.js",
   /* v2.3.10 P0：剧情页残留 $replayScene 横幅、结束当前剧情后直达恢复、无残留不显示。 */
   "tests/replay_stale_banner.js",
   /* v2.3.10 P1：确认条重渲染重挂、sessionStorage 恢复 cheat 闭包并落档、

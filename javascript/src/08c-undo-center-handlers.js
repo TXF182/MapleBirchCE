@@ -273,7 +273,8 @@ var MCE_UNDO_HANDLERS = {
 	clear: mbCEUndoClear,
 	append: mbCEUndoAppend,
 	outfit: mbCEUndoOutfit,
-	outfitcat: mbCEUndoOutfitCat
+	outfitcat: mbCEUndoOutfitCat,
+	outfittype: mbCEUndoOutfitType
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */

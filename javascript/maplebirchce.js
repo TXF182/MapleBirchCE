@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.0";
+	var MCE_VERSION = "2.5.1";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -15340,7 +15340,9 @@ function mbCEOnPassageInitTicks(title) {
 	try { mbCEBaileySync(); } catch (e8) {}
 	/* v2.3.0 玩家的游戏：已开启能力逐段复写 + 财神金钱钩子幂等补装（纯增益，不依赖外部模组） */
 	try { mbCEPGTick(); } catch (e9) {}
-}
+	/* v2.5.1 类型工坊：原版 <<clothing_data>> 重建 setup.clothes 后，按用户覆盖重放 type；
+	   外部模组改过同一件则标记冲突，不硬覆盖。 */
+	mbCEOutfitTypeTickSafe();}
 function mbCEOnPassageInit(title) {
 	try {
 		/* v2.3.2 兼容修复：第三方模组可能把 setup.loveAlias 条目改成字符串，原版 <<social>>
@@ -27300,8 +27302,14 @@ function mbCEPGTentacleTick(V, st) {
 			mbCEOutfitRenderTabs(pane);
 			var s = mbCEOutfitSetup();
 			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); mbCEOutfitRestoreScroll(scroll); return; }
-			if (mbCEOutfitCatTab() === "catalog") {
+			var tab = mbCEOutfitCatTab();
+			if (tab === "catalog") {
 				mbCEOutfitCatRender(pane);
+				mbCEOutfitRestoreScroll(scroll);
+				return;
+			}
+			if (tab === "type") {
+				mbCEOutfitTypeRender(pane);
 				mbCEOutfitRestoreScroll(scroll);
 				return;
 			}
@@ -28249,12 +28257,13 @@ function mbCEOutfitCatStatus() {
 
 function mbCEOutfitCatTab() {
 	var st = mbCEOutfitState();
-	return st && st.tab === "catalog" ? "catalog" : "legacy";
+	var t = st && st.tab;
+	return t === "catalog" || t === "type" ? t : "legacy";
 }
 function mbCEOutfitSetTab(tab) {
 	var st = mbCEOutfitState();
 	if (!st) { return; }
-	st.tab = tab === "catalog" ? "catalog" : "legacy";
+	st.tab = tab === "catalog" || tab === "type" ? tab : "legacy";
 	renderOutfit();
 }
 function mbCEOutfitRenderTabs(pane) {
@@ -28272,6 +28281,11 @@ function mbCEOutfitRenderTabs(pane) {
 	b2.title = "全部实际可入柜服装：单件 / 分类 / 全部获取；特殊 135 可入柜+解锁+补故事";
 	b2.addEventListener("click", function () { mbCEOutfitSetTab("catalog"); });
 	row.appendChild(b2);
+	var b3 = el("button", "mce-btn " + (mbCEOutfitCatTab() === "type" ? "mce-gold" : ""), "类型工坊（" + cat.length + "）");
+	b3.type = "button";
+	b3.title = "逐件 / 批量改服装 type：模板 + 穿着 + 衣柜 + carried 同步；59 个中文类型，支持全目录搜索";
+	b3.addEventListener("click", function () { mbCEOutfitSetTab("type"); });
+	row.appendChild(b3);
 	block.appendChild(row);
 	pane.appendChild(block);
 }
@@ -28538,6 +28552,920 @@ function mbCEOutfitCatRender(pane) {
 	pane.appendChild(head);
 	mbCEOutfitCatRenderFilters(pane, cat, st, owned);
 	mbCEOutfitCatRenderList(pane, cat, st, owned);
+}
+/* 职责：服装类型工坊（07z3）只读数据层——全槽索引 / 类型选项 / 中文标签 / 覆盖状态 / 目录条目。
+   键统一 slot|variable|name，同槽同名不同 variable、跨槽同名都各自独立。
+   默认只读 972 件可入柜目录；includeAll 才展开 1002 条全定义（含 naked / 毛巾 / 未启用 over 层）。 */
+
+var MB_CE_OUTFIT_TYPE_GROUPS = [
+	{ id: "base", zh: "基础", keys: ["normal", "formal", "school", "costume", "sleep", "swim", "athletic", "dance", "maid", "serving", "holy", "dark", "cool", "glasses", "hat", "mask", "bookbag", "fishing_rod"] },
+	{ id: "func", zh: "功能", keys: ["waterproof", "rainproof", "shade", "stealthy", "unstealthy", "hidden", "heavy", "constricting", "chest_bind", "pushup", "torso_covering", "face_covering", "lower_covering", "overalls", "bellyHide", "bellyShow", "sticky", "sticky_fingers", "shrinking", "rugged", "heels", "riding", "diving", "asylum", "prison"] },
+	{ id: "special", zh: "特殊", keys: ["fetish", "bimbo", "pimp", "eerie", "enchanting", "esoteric", "curious", "chastity", "cage", "binding", "gag", "blindfold", "leash", "shackle", "strap-on", "naked"] }
+];
+var MB_CE_OUTFIT_TYPE_GROUP_MAP = {};
+MB_CE_OUTFIT_TYPE_GROUPS.forEach(function (g) { g.keys.forEach(function (k) { MB_CE_OUTFIT_TYPE_GROUP_MAP[k] = g; }); });
+
+var MB_CE_OUTFIT_TYPE_SLOT_ZH = {
+	upper: "上装", lower: "下装", under_upper: "内衣上", under_lower: "内衣下", head: "头部",
+	face: "面部", neck: "颈部", hands: "手部", handheld: "手持", legs: "腿部",
+	feet: "足部", genitals: "生殖器", over_upper: "外套上", over_lower: "外套下", over_head: "外套头"
+};
+
+function mbCEOutfitTypeNorm(types) {
+	var out = [], seen = {};
+	var arr = Array.isArray(types) ? types : (typeof types === "string" ? [types] : []);
+	arr.forEach(function (t) {
+		if (typeof t !== "string" || !t || seen[t]) { return; }
+		seen[t] = true;
+		out.push(t);
+	});
+	return out;
+}
+function mbCEOutfitTypeSame(a, b) {
+	var x = mbCEOutfitTypeNorm(a).slice().sort();
+	var y = mbCEOutfitTypeNorm(b).slice().sort();
+	if (x.length !== y.length) { return false; }
+	for (var i = 0; i < x.length; i++) { if (x[i] !== y[i]) { return false; } }
+	return true;
+}
+function mbCEOutfitTypeV() {
+	var V = getV();
+	if (!V || typeof V !== "object") { return null; }
+	if (typeof hasV === "function" && hasV()) { return V; }
+	return Object.keys(V).length ? V : null;
+}
+function mbCEOutfitTypeDict(v) {
+	return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+}
+function mbCEOutfitTypeUI(ui) {
+	ui.query = typeof ui.query === "string" ? ui.query : "";
+	ui.slot = typeof ui.slot === "string" ? ui.slot : "";
+	ui.cat = typeof ui.cat === "string" ? ui.cat : "all";
+	ui.onlyModified = ui.onlyModified === true;
+	ui.includeAll = ui.includeAll === true;
+	ui.openKey = typeof ui.openKey === "string" ? ui.openKey : "";
+	ui.typeQuery = typeof ui.typeQuery === "string" ? ui.typeQuery : "";
+	ui.page = Math.max(1, parseInt(ui.page, 10) || 1);
+	mbCEOutfitTypeUIPageSize(ui);
+}
+function mbCEOutfitTypeUIPageSize(ui) {
+	ui.pageSize = (ui.pageSize === 20 || ui.pageSize === 100) ? ui.pageSize : 50;
+}function mbCEOutfitTypeState() {
+	var V = mbCEOutfitTypeV();
+	if (!V) { return null; }
+	V.mbCE_outfittype = mbCEOutfitTypeDict(V.mbCE_outfittype);
+	var st = V.mbCE_outfittype;
+	st.overrides = mbCEOutfitTypeDict(st.overrides);
+	st.ui = mbCEOutfitTypeDict(st.ui);
+	mbCEOutfitTypeUI(st.ui);
+	return st;
+}
+function mbCEOutfitTypeRecord(key) {
+	var st = mbCEOutfitTypeState();
+	var rec = st && st.overrides ? st.overrides[key] : null;
+	if (!rec || typeof rec !== "object" || Array.isArray(rec)) { return null; }
+	if (!rec.slot || !rec.name || !Array.isArray(rec.types) || !Array.isArray(rec.base)) { return null; }
+	return rec;
+}
+function mbCEOutfitTypeItemMatch(item, entry) {
+	if (!item || !entry || item.name !== entry.name) { return false; }
+	if (entry.variable && item.variable && item.variable !== entry.variable) { return false; }
+	return true;
+}
+function mbCEOutfitTypeCopyStats(V, entry) {
+	var out = { worn: 0, wardrobe: 0, carried: 0 };
+	if (!V || !entry) { return out; }
+	if (mbCEOutfitTypeItemMatch(V.worn && V.worn[entry.slot], entry)) { out.worn = 1; }
+	var arr = V.wardrobe && V.wardrobe[entry.slot];
+	if (Array.isArray(arr)) { arr.forEach(function (it) { if (mbCEOutfitTypeItemMatch(it, entry)) { out.wardrobe += 1; } }); }
+	if (mbCEOutfitTypeItemMatch(V.carried && V.carried[entry.slot], entry)) { out.carried = 1; }
+	return out;
+}
+function mbCEOutfitTypeZh(key) {
+	if (MB_CE_CAT_TYPE_ZH[key]) { return MB_CE_CAT_TYPE_ZH[key]; }
+	var s = mbCEOutfitSetup();
+	var d = s && s.shopDetails ? s.shopDetails[key] : null;
+	return d && d.name ? d.name : key;
+}
+function mbCEOutfitTypeAllKeys(extra) {
+	var keys = [], seen = {};
+	function add(k) { if (typeof k === "string" && k && !seen[k]) { seen[k] = true; keys.push(k); } }
+	Object.keys(MB_CE_CAT_TYPE_ZH).forEach(add);
+	var s = mbCEOutfitSetup();
+	if (s && s.shopDetails) { Object.keys(s.shopDetails).forEach(add); }
+	if (s && Array.isArray(s.clothingTraits)) { s.clothingTraits.forEach(add); }
+	(Array.isArray(extra) ? extra : []).forEach(add);
+	return keys;
+}
+function mbCEOutfitTypeLabel(key, allKeys) {
+	var zh = mbCEOutfitTypeZh(key);
+	var n = 0;
+	(allKeys || mbCEOutfitTypeAllKeys()).forEach(function (k) { if (mbCEOutfitTypeZh(k) === zh) { n += 1; } });
+	return n > 1 ? zh + "（" + key + "）" : zh;
+}
+function mbCEOutfitTypeGroupOf(key) {
+	return MB_CE_OUTFIT_TYPE_GROUP_MAP[key] || MB_CE_OUTFIT_TYPE_GROUPS[2];
+}
+function mbCEOutfitTypeTypesZh(types) {
+	return mbCEOutfitTypeNorm(types).map(function (t) {
+		return MB_CE_CAT_TYPE_ZH[t] || t;
+	}).join(" / ");
+}
+function mbCEOutfitTypeOptionsFor(entry) {
+	var all = mbCEOutfitTypeAllKeys(entry ? entry.types.concat(entry.baseTypes || []) : []);
+	var selected = {};
+	if (entry) { entry.types.forEach(function (t) { selected[t] = true; }); }
+	var list = all.map(function (k) {
+		var g = mbCEOutfitTypeGroupOf(k);
+		return { key: k, zh: mbCEOutfitTypeLabel(k, all), group: g.id, groupZh: g.zh, selected: !!selected[k] };
+	});
+	list.sort(function (a, b) {
+		if (a.selected !== b.selected) { return a.selected ? -1 : 1; }
+		var ga = MB_CE_OUTFIT_TYPE_GROUPS.map(function (g) { return g.id; }).indexOf(a.group);
+		var gb = MB_CE_OUTFIT_TYPE_GROUPS.map(function (g) { return g.id; }).indexOf(b.group);
+		if (ga !== gb) { return ga - gb; }
+		return a.zh.localeCompare(b.zh);
+	});
+	return list;
+}
+function mbCEOutfitTypeOptionsGrouped(entry) {
+	var opts = mbCEOutfitTypeOptionsFor(entry);
+	var out = [];
+	MB_CE_OUTFIT_TYPE_GROUPS.forEach(function (g) {
+		var arr = opts.filter(function (o) { return o.group === g.id; });
+		if (arr.length) { out.push({ id: g.id, zh: g.zh, options: arr }); }
+	});
+	return out;
+}
+function mbCEOutfitTypeBuildEntry(slot, it, entry) {
+	if (!it || !it.name || !it.variable) { return null; }
+	var rec = entry ? mbCEOutfitTypeRecord(entry.key) : null;
+	var types = rec ? rec.types.slice() : mbCEOutfitTypeNorm(it.type);
+	var base = rec ? rec.base.slice() : mbCEOutfitTypeNorm(it.type);
+	var stats = mbCEOutfitTypeCopyStats(mbCEOutfitTypeV(), { slot: slot, variable: it.variable, name: it.name });
+	return {
+		key: slot + "|" + it.variable + "|" + it.name,
+		slot: slot,
+		slotZh: MB_CE_OUTFIT_TYPE_SLOT_ZH[slot] || slot,
+		name: it.name,
+		variable: it.variable,
+		en: it.name_cap || it.name,
+		zh: mbCEOutfitCatZhName(it),
+		types: types,
+		baseTypes: base,
+		overridden: !!rec,
+		conflict: !!(rec && rec.conflict),
+		worn: stats.worn,
+		wardrobe: stats.wardrobe,
+		carried: stats.carried,
+		cat: "",
+		catZh: "",
+		special: false,
+		cursed: false,
+		set: "",
+		setZh: ""
+	};
+}
+function mbCEOutfitTypeCatalog(opts) {
+	var includeAll = !!(opts && opts.includeAll);
+	var out = [], seen = {};
+	if (!includeAll) {
+		mbCEOutfitCatBuild().forEach(function (e) {
+			var it = mbCEOutfitFind(e);
+			var x = mbCEOutfitTypeBuildEntry(e.slot, it, e);
+			if (!x) { return; }
+			x.cat = e.cat;
+			x.catZh = e.catZh;
+			x.special = e.special;
+			x.cursed = e.cursed;
+			x.set = e.set;
+			x.setZh = e.setZh;
+			out.push(x); seen[x.key] = true;
+		});
+		return out;
+	}
+	var s = mbCEOutfitSetup();
+	if (!s || !s.clothes) { return out; }
+	var slots = Array.isArray(s.clothes_all_slots) ? s.clothes_all_slots : Object.keys(s.clothes);
+	slots.forEach(function (slot) {
+		if (slot === "all" || !Array.isArray(s.clothes[slot])) { return; }
+		s.clothes[slot].forEach(function (it) {
+			var x = mbCEOutfitTypeBuildEntry(slot, it, null);
+			if (!x || seen[x.key]) { return; }
+			x.cat = "all";
+			x.catZh = "全部定义";
+			x.special = false;
+			x.cursed = !!it.cursed;
+			x.set = it.set || "";
+			x.setZh = it.set || "";
+			out.push(x); seen[x.key] = true;
+		});
+	});
+	return out;
+}
+function mbCEOutfitTypeFind(key, opts) {
+	var list = mbCEOutfitTypeCatalog(opts);
+	for (var i = 0; i < list.length; i++) { if (list[i].key === key) { return list[i]; } }
+	return null;
+}
+/* 职责：服装类型工坊（07z3）写入层——模板 / 穿着 / 衣柜 / carried 同步，覆盖持久化，单件 / 批量留痕。
+   原则：只改自己记录的 key，不整表 reset；外部模组改过同一件时标记冲突，不硬覆盖。
+   回退处理器在 08c-undo-outfittype.js。 */
+
+function mbCEOutfitTypeWardrobeCopies(arr, entry) {
+	var out = [];
+	if (!Array.isArray(arr)) { return out; }
+	for (var i = 0; i < arr.length; i++) {
+		if (mbCEOutfitTypeItemMatch(arr[i], entry)) { out.push({ kind: "wardrobe", item: arr[i], index: i }); }
+	}
+	return out;
+}
+function mbCEOutfitTypeCopies(V, entry) {
+	if (!V || !entry) { return []; }
+	var out = [];
+	var worn = V.worn && V.worn[entry.slot];
+	if (mbCEOutfitTypeItemMatch(worn, entry)) { out.push({ kind: "worn", item: worn, index: -1 }); }
+	out = out.concat(mbCEOutfitTypeWardrobeCopies(V.wardrobe && V.wardrobe[entry.slot], entry));
+	var carried = V.carried && V.carried[entry.slot];
+	if (mbCEOutfitTypeItemMatch(carried, entry)) { out.push({ kind: "carried", item: carried, index: -1 }); }
+	return out;
+}
+function mbCEOutfitTypeSetCopies(copies, types) {
+	(copies || []).forEach(function (c) {
+		if (c && c.item && typeof c.item === "object") { c.item.type = types.slice(); }
+	});
+}
+function mbCEOutfitTypeSnapshot(V, entry, template, rec) {
+	var copies = mbCEOutfitTypeCopies(V, entry);
+	var wardrobe = [];
+	copies.forEach(function (c) {
+		if (c.kind === "wardrobe") { wardrobe.push({ index: c.index, types: mbCEOutfitTypeNorm(c.item.type) }); }
+	});
+	return {
+		template: mbCEOutfitTypeNorm(template.type),
+		override: rec ? mbCESnapClone(rec) : null,
+		worn: (function () { var x = copies.filter(function (c) { return c.kind === "worn"; })[0]; return x ? mbCEOutfitTypeNorm(x.item.type) : null; })(),
+		carried: (function () { var x = copies.filter(function (c) { return c.kind === "carried"; })[0]; return x ? mbCEOutfitTypeNorm(x.item.type) : null; })(),
+		wardrobe: wardrobe
+	};
+}
+function mbCEOutfitTypeRestoreTypes(c, before, wmap) {
+	if (c.kind === "worn" && Array.isArray(before.worn)) { return before.worn; }
+	if (c.kind === "carried" && Array.isArray(before.carried)) { return before.carried; }
+	if (c.kind === "wardrobe" && wmap[c.index]) { return wmap[c.index]; }
+	return before.template;
+}
+function mbCEOutfitTypeRestoreCopy(c, before, wmap) {
+	if (!c || !c.item || !before) { return; }
+	var t = mbCEOutfitTypeRestoreTypes(c, before, wmap);
+	if (Array.isArray(t)) { c.item.type = t.slice(); }
+}
+function mbCEOutfitTypeRestoreCopies(V, entry, before) {
+	var wmap = {};
+	(before && Array.isArray(before.wardrobe) ? before.wardrobe : []).forEach(function (w) { wmap[w.index] = w.types; });
+	mbCEOutfitTypeCopies(V, entry).forEach(function (c) { mbCEOutfitTypeRestoreCopy(c, before, wmap); });
+}
+function mbCEOutfitTypeTrace(V, key, before) {
+	if (!V || !before) { return; }
+	if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+	var path = "outfittype:" + key;
+	V.mbCE_wrote[path] = { type: "outfittype", modId: "vanilla", path: path, key: key, before: before, t: Date.now() };
+	if (typeof mbCEWroteTrim === "function") { mbCEWroteTrim(V); }
+}
+function mbCEOutfitTypeBatchTrace(V, items) {
+	if (!V || !items.length) { return null; }
+	if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+	var path = "outfittype-batch:" + Date.now().toString(36);
+	V.mbCE_wrote[path] = { type: "outfittype", modId: "vanilla", path: path, batch: true, items: items, t: Date.now() };
+	if (typeof mbCEWroteTrim === "function") { mbCEWroteTrim(V); }
+	return path;
+}
+function mbCEOutfitTypePutOverride(st, entry, types, base) {
+	if (!st) { return; }
+	if (mbCEOutfitTypeSame(types, base)) {
+		try { delete st.overrides[entry.key]; } catch (e) { st.overrides[entry.key] = undefined; }
+		return;
+	}
+	st.overrides[entry.key] = {
+		slot: entry.slot, variable: entry.variable, name: entry.name,
+		types: types.slice(), base: base.slice(), conflict: false, seen: null, t: Date.now()
+	};
+}
+function mbCEOutfitTypeApplyOne(entry, types, opts) {
+	var st = mbCEOutfitTypeState();
+	var V = mbCEOutfitTypeV();
+	if (!st || !V) { return { ok: false, message: "存档变量不可用（尚未读档）" }; }
+	var template = mbCEOutfitFind(entry);
+	if (!template) { return { ok: false, message: "找不到服装模板：" + entry.key }; }
+	var rec = mbCEOutfitTypeRecord(entry.key);
+	var base = rec ? rec.base.slice() : mbCEOutfitTypeNorm(template.type);
+	var next = mbCEOutfitTypeNorm(types);
+	var copies = mbCEOutfitTypeCopies(V, entry);
+	var stale = copies.some(function (c) { return !mbCEOutfitTypeSame(c.item.type, next); });
+	var changed = !mbCEOutfitTypeSame(template.type, next) || stale;
+	if (!changed) { return { ok: true, changed: false, same: true, key: entry.key, message: "类型未变化" }; }
+	var before = mbCEOutfitTypeSnapshot(V, entry, template, rec);
+	template.type = next.slice();
+	mbCEOutfitTypeSetCopies(copies, next);
+	mbCEOutfitTypePutOverride(st, entry, next, base);
+	if (!opts || opts.trace !== false) { mbCEOutfitTypeTrace(V, entry.key, before); }
+	return { ok: true, changed: true, same: false, key: entry.key, message: "已改写「" + entry.zh + "」类型（" + next.length + " 项）" };
+}
+function mbCEOutfitTypeEdit(key, types, opts) {
+	var guard = mbCEPureGuard("服装类型");
+	if (guard) { return guard; }
+	var entry = mbCEOutfitTypeFind(key, opts);
+	if (!entry) { return { ok: false, message: "找不到服装：" + key } };
+	return mbCEOutfitTypeApplyOne(entry, types, opts);
+}
+function mbCEOutfitTypeRestore(key, opts) {
+	var guard = mbCEPureGuard("服装类型");
+	if (guard) { return guard; }
+	var rec = mbCEOutfitTypeRecord(key);
+	if (!rec) { return { ok: true, changed: false, message: "该件没有类型覆盖" }; }
+	var entry = mbCEOutfitTypeFind(key, opts);
+	if (!entry) { return { ok: false, message: "找不到服装模板：" + key }; }
+	var r = mbCEOutfitTypeApplyOne(entry, rec.base, { includeAll: true, trace: false });
+	if (!r.ok) { return r; }
+	var st = mbCEOutfitTypeState();
+	if (st) { try { delete st.overrides[key]; } catch (e) { st.overrides[key] = undefined; } }
+	var V = mbCEOutfitTypeV();
+	if (V && V.mbCE_wrote) { try { delete V.mbCE_wrote["outfittype:" + key]; } catch (e2) { V.mbCE_wrote["outfittype:" + key] = undefined; } }
+	return { ok: true, changed: true, key: key, message: "已恢复「" + entry.zh + "」原始类型" };
+}
+function mbCEOutfitTypeRestoreAll() {
+	var guard = mbCEPureGuard("服装类型");
+	if (guard) { return guard; }
+	var st = mbCEOutfitTypeState();
+	if (!st) { return { ok: false, message: "存档变量不可用（尚未读档）" }; }
+	var keys = Object.keys(st.overrides);
+	if (!keys.length) { return { ok: true, changed: 0, message: "没有已修改的服装类型" }; }
+	var items = [], V = mbCEOutfitTypeV();
+	keys.forEach(function (key) {
+		var rec = mbCEOutfitTypeRecord(key);
+		var entry = mbCEOutfitTypeFind(key, { includeAll: true });
+		if (!rec || !entry) { return; }
+		var template = mbCEOutfitFind(entry);
+		if (!template) { return; }
+		items.push({ key: key, before: mbCEOutfitTypeSnapshot(V, entry, template, rec) });
+		template.type = rec.base.slice();
+		mbCEOutfitTypeSetCopies(mbCEOutfitTypeCopies(V, entry), rec.base);
+	});
+	keys.forEach(function (key) { try { delete st.overrides[key]; } catch (e) { st.overrides[key] = undefined; } });
+	if (V && V.mbCE_wrote) {
+		Object.keys(V.mbCE_wrote).forEach(function (k) {
+			var r = V.mbCE_wrote[k];
+			if (r && r.type === "outfittype") { try { delete V.mbCE_wrote[k]; } catch (e2) { V.mbCE_wrote[k] = undefined; } }
+		});
+	}
+	if (items.length) { mbCEOutfitTypeBatchTrace(V, items); }
+	return { ok: true, changed: items.length, count: items.length, message: "已还原全部服装类型（" + items.length + " 件）" };
+}
+function mbCEOutfitTypeUndoOne(V, it) {
+	if (!it || !it.before) { return false; }
+	var entry = mbCEOutfitTypeFind(it.key, { includeAll: true });
+	if (!entry) { return false; }
+	var template = mbCEOutfitFind(entry);
+	if (!template) { return false; }
+	if (Array.isArray(it.before.template)) { template.type = it.before.template.slice(); }
+	mbCEOutfitTypeRestoreCopies(V, entry, it.before);
+	var st = mbCEOutfitTypeState();
+	if (st) {
+		if (it.before.override) { st.overrides[it.key] = mbCESnapClone(it.before.override); }
+		else { try { delete st.overrides[it.key]; } catch (e) { st.overrides[it.key] = undefined; } }
+	}
+	return true;
+}
+function mbCEOutfitTypeUndoClearTrace(V, rec) {
+	if (V.mbCE_wrote && rec.path) { try { delete V.mbCE_wrote[rec.path]; } catch (e) { V.mbCE_wrote[rec.path] = undefined; } }
+}
+function mbCEOutfitTypeUndo(rec) {
+	try {
+		if (!rec || rec.type !== "outfittype") { return { ok: false, message: "不是服装类型留痕" } };
+		var V = mbCEOutfitTypeV();
+		if (!V) { return { ok: false, message: "存档变量不可用" }; }
+		var items = rec.batch ? (Array.isArray(rec.items) ? rec.items : []) : [{ key: rec.key, before: rec.before }];
+		var n = 0;
+		items.forEach(function (it) { if (mbCEOutfitTypeUndoOne(V, it)) { n += 1; } });
+		mbCEOutfitTypeUndoClearTrace(V, rec);
+		return { ok: n > 0, count: n, message: n > 0 ? ("已回退服装类型（" + n + " 件）") : "没有可回退内容" };
+	} catch (e) { return { ok: false, message: "服装类型回退异常：" + mbCEErr(e) }; }
+}
+function mbCEOutfitTypeBatch(keys, type, mode) {
+	var guard = mbCEPureGuard("服装类型");
+	if (guard) { return guard; }
+	if (!type || (mode !== "add" && mode !== "remove")) { return { ok: false, message: "批量类型参数不完整" }; }
+	var list = Array.isArray(keys) ? keys : [];
+	var V = mbCEOutfitTypeV();
+	if (!V) { return { ok: false, message: "存档变量不可用" }; }
+	var items = [], changed = 0, same = 0;
+	list.forEach(function (key) {
+		var entry = mbCEOutfitTypeFind(key, { includeAll: true });
+		if (!entry) { return; }
+		var template = mbCEOutfitFind(entry);
+		if (!template) { return; }
+		var next = mbCEOutfitTypeNorm(template.type);
+		if (mode === "add" && next.indexOf(type) === -1) { next.push(type); }
+		if (mode === "remove") { next = next.filter(function (t) { return t !== type; }); }
+		if (mbCEOutfitTypeSame(next, template.type)) { same += 1; return; }
+		var rec = mbCEOutfitTypeRecord(key);
+		var before = mbCEOutfitTypeSnapshot(V, entry, template, rec);
+		var base = rec ? rec.base.slice() : mbCEOutfitTypeNorm(template.type);
+		template.type = next.slice();
+		mbCEOutfitTypeSetCopies(mbCEOutfitTypeCopies(V, entry), next);
+		var st = mbCEOutfitTypeState();
+		if (st) { mbCEOutfitTypePutOverride(st, entry, next, base); }
+		items.push({ key: key, before: before });
+		changed += 1;
+	});
+	if (!items.length) { return { ok: true, changed: 0, same: same, message: "没有类型变化（未变化 " + same + " 件）" }; }
+	var path = mbCEOutfitTypeBatchTrace(V, items);
+	return { ok: true, changed: changed, same: same, path: path, message: "批量" + (mode === "add" ? "加" : "去") + "「" + type + "」：写入 " + changed + " 件，未变化 " + same + " 件" };
+}
+function mbCEOutfitTypeApplyTick() {
+	var st = mbCEOutfitTypeState();
+	var V = mbCEOutfitTypeV();
+	if (!st || !V) { return { ok: false, changed: 0 }; }
+	var keys = Object.keys(st.overrides), changed = 0;
+	keys.forEach(function (key) {
+		var rec = mbCEOutfitTypeRecord(key);
+		if (!rec) { return; }
+		var entry = mbCEOutfitTypeFind(key, { includeAll: true });
+		if (!entry) { rec.missing = true; return; }
+		var template = mbCEOutfitFind(entry);
+		if (!template) { rec.missing = true; return; }
+		rec.missing = false;
+		var current = mbCEOutfitTypeNorm(template.type);
+		if (mbCEOutfitTypeSame(current, rec.types)) {
+			rec.conflict = false; rec.seen = null;
+			mbCEOutfitTypeSetCopies(mbCEOutfitTypeCopies(V, entry), rec.types);
+			return;
+		}
+		if (mbCEOutfitTypeSame(current, rec.base)) {
+			template.type = rec.types.slice();
+			mbCEOutfitTypeSetCopies(mbCEOutfitTypeCopies(V, entry), rec.types);
+			rec.conflict = false; rec.seen = null; changed += 1;
+			return;
+		}
+		rec.conflict = true; rec.seen = current;
+	});
+	return { ok: true, changed: changed };
+}
+function mbCEOutfitTypeLastBatch() {
+	var V = mbCEOutfitTypeV(), best = null;
+	if (!V || !V.mbCE_wrote) { return null; }
+	Object.keys(V.mbCE_wrote).forEach(function (k) {
+		var r = V.mbCE_wrote[k];
+		if (r && r.type === "outfittype" && r.batch && (!best || (r.t || 0) > (best.t || 0))) { best = r; }
+	});
+	return best;
+}
+function mbCEOutfitTypeTickSafe() {
+	try { mbCEOutfitTypeApplyTick(); } catch (e) { void e; }
+}
+/* 职责：服装类型工坊（07z3）编辑器——展开单件的类型选择：已选 chips、类型搜索、分组复选框、原/现差异、套用/恢复/清空。
+   不一次性渲染 972 行 × 59 复选框；只有展开的那一行才建编辑器。 */
+
+function mbCEOutfitTypeDraft(e, st) {
+	if (!st.ui.draft || st.ui.draft.key !== e.key) {
+		st.ui.draft = { key: e.key, types: e.types.slice(), base: e.baseTypes.slice() };
+	}
+	return st.ui.draft;
+}
+function mbCEOutfitTypeDraftToggle(draft, key) {
+	var i = draft.types.indexOf(key);
+	if (i === -1) { draft.types.push(key); } else { draft.types.splice(i, 1); }
+}
+function mbCEOutfitTypeApplyWarn(e, draft) {
+	if (!draft.types.length) { return "这件服装将变成「无类型」，确定套用？"; }
+	var funcRemoved = e.types.some(function (t) {
+		return draft.types.indexOf(t) === -1 && mbCEOutfitTypeGroupOf(t).id === "func";
+	});
+	return funcRemoved ? "本次会移除功能型 type（如防水 / 遮阳 / 隐身），确定套用？" : "";
+}
+function mbCEOutfitTypeEditorChips(panel, e, draft, st) {
+	var wrap = el("div", MCE_CLS.row);
+	if (!draft.types.length) {
+		wrap.appendChild(el("span", MCE_CLS.err, "未选任何类型：套用后该件 type 为空。"));
+	} else {
+		draft.types.forEach(function (k) {
+			var chip = el("span", "mce-badge mce-src", MB_CE_CAT_TYPE_ZH[k] || k);
+			chip.style.cursor = "pointer";
+			chip.title = "点此从草稿移除";
+			chip.addEventListener("click", function () {
+				mbCEOutfitTypeDraftToggle(draft, k);
+				mbCEOutfitTypeRefreshEditor(panel, e, st);
+			});
+			wrap.appendChild(chip);
+		});
+	}
+	panel.appendChild(wrap);
+	var diff = el("div", MCE_CLS.hint, "原类型：" + mbCEOutfitTypePreview(e.baseTypes) + " · 当前：" + mbCEOutfitTypePreview(e.types) + " · 草稿：" + mbCEOutfitTypePreview(draft.types));
+	if (!mbCEOutfitTypeSame(draft.types, e.types)) { diff.appendChild(el("span", "mce-badge mce-on", "未套用")); }
+	panel.appendChild(diff);
+}
+function mbCEOutfitTypeEditorOptions(panel, e, draft, st) {
+	var q = String(st.ui.typeQuery || "").trim().toLowerCase();
+	var opts = mbCEOutfitTypeOptionsFor({ types: draft.types, baseTypes: e.baseTypes });
+	if (q) {
+		opts = opts.filter(function (o) { return (o.zh + " " + o.key).toLowerCase().indexOf(q) !== -1; });
+	}
+	if (!opts.length) {
+		panel.appendChild(el("div", MCE_CLS.hint, "没有匹配的类型。"));
+		return;
+	}
+	var byGroup = {};
+	opts.forEach(function (o) { if (!byGroup[o.group]) { byGroup[o.group] = []; } byGroup[o.group].push(o); });
+	MB_CE_OUTFIT_TYPE_GROUPS.forEach(function (g) {
+		var arr = byGroup[g.id];
+		if (!arr || !arr.length) { return; }
+		var head = el("div", "mce-sec-title", g.zh + "（" + arr.length + "）");
+		panel.appendChild(head);
+		var wrap = el("div", "mce-row mce-outfit-type-types");
+		arr.forEach(function (o) {
+			var lab = el("label", MCE_CLS.hint);
+			lab.style.marginRight = "8px";
+			var cb = el("input");
+			cb.type = "checkbox";
+			cb.value = o.key;
+			cb.checked = draft.types.indexOf(o.key) !== -1;
+			cb.setAttribute("data-outfit-type-option", o.key);
+			cb.addEventListener("change", function () {
+				mbCEOutfitTypeDraftToggle(draft, o.key);
+				mbCEOutfitTypeRefreshEditor(panel, e, st);
+			});
+			lab.appendChild(cb);
+			lab.appendChild(el("span", "", " " + o.zh));
+			wrap.appendChild(lab);
+		});
+		panel.appendChild(wrap);
+	});
+}
+function mbCEOutfitTypeEditorBuild(panel, e, st) {
+	var draft = mbCEOutfitTypeDraft(e, st);
+	panel.appendChild(el("div", "mce-sec-title", "类型编辑 · " + e.zh + (e.overridden ? "（当前覆盖）" : "")));
+	if (e.conflict) {
+		panel.appendChild(el("div", MCE_CLS.err, "检测到外部模组改过这件 type，覆盖已暂停。确认后套用会以你的选择为准；也可先还原原类型。"));
+	}
+	mbCEOutfitTypeEditorChips(panel, e, draft, st);
+	var searchRow = el("div", MCE_CLS.row);
+	var search = el("input", MCE_CLS.inp);
+	search.type = "search";
+	search.placeholder = "搜索类型（中英 / key）";
+	search.value = st.ui.typeQuery;
+	search.setAttribute("data-outfit-type-editor-search", "1");
+	search.addEventListener("input", function () {
+		st.ui.typeQuery = search.value;
+		mbCEOutfitTypeRefreshEditor(panel, e, st, true);
+	});
+	searchRow.appendChild(search);
+	var clearQ = el("button", MCE_CLS.btn, "清空搜索");
+	clearQ.type = "button";
+	clearQ.addEventListener("click", function () {
+		st.ui.typeQuery = "";
+		mbCEOutfitTypeRefreshEditor(panel, e, st, true);
+	});
+	searchRow.appendChild(clearQ);
+	panel.appendChild(searchRow);
+	mbCEOutfitTypeEditorOptions(panel, e, draft, st);
+
+	var actions = el("div", MCE_CLS.row);
+	var apply = el("button", MCE_CLS.btn + " mce-gold", "套用类型");
+	apply.type = "button";
+	apply.setAttribute("data-outfit-type-apply", e.key);
+	apply.addEventListener("click", function () {
+		var warn = mbCEOutfitTypeApplyWarn(e, draft);
+		if (warn && !window.confirm(warn)) { return; }
+		var r = mbCEOutfitTypeEdit(e.key, draft.types, { includeAll: st.ui.includeAll });
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		if (r.ok) {
+			st.ui.openKey = "";
+			st.ui.draft = null;
+			st.ui.typeQuery = "";
+		}
+		renderOutfit();
+	});
+	actions.appendChild(apply);
+	var restore = el("button", MCE_CLS.btn, "恢复原类型");
+	restore.type = "button";
+	restore.disabled = !e.overridden;
+	restore.addEventListener("click", function () {
+		var r = mbCEOutfitTypeRestore(e.key, { includeAll: true });
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		st.ui.openKey = "";
+		st.ui.draft = null;
+		st.ui.typeQuery = "";
+		renderOutfit();
+	});
+	actions.appendChild(restore);
+	var clear = el("button", MCE_CLS.btn, "清空草稿");
+	clear.type = "button";
+	clear.addEventListener("click", function () {
+		draft.types = [];
+		mbCEOutfitTypeRefreshEditor(panel, e, st);
+	});
+	actions.appendChild(clear);
+	var cancel = el("button", MCE_CLS.btn, "取消");
+	cancel.type = "button";
+	cancel.addEventListener("click", function () {
+		st.ui.openKey = "";
+		st.ui.draft = null;
+		st.ui.typeQuery = "";
+		renderOutfit();
+	});
+	actions.appendChild(cancel);
+	panel.appendChild(actions);
+	panel.appendChild(el("div", MCE_CLS.hint, "只改 type；不动 cursed / 耐久 / 颜色 / 暴露度 / 剧情解锁。套用会同步模板、穿着、衣柜副本和 carried。"));
+}
+function mbCEOutfitTypeRefreshEditor(panel, e, st, keepSearch) {
+	panel.textContent = "";
+	mbCEOutfitTypeEditorBuild(panel, e, st);
+	if (keepSearch) {
+		try {
+			var q = panel.querySelector("[data-outfit-type-editor-search]");
+			if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+		} catch (err) { void err; }
+	}
+}
+function mbCEOutfitTypeRenderEditor(parent, e, st) {
+	var panel = el("div", "mce-block mce-outfit-type-editor");
+	panel.setAttribute("data-outfit-type-editor", e.key);
+	mbCEOutfitTypeEditorBuild(panel, e, st);
+	parent.appendChild(panel);
+}
+/* 职责：服装类型工坊（07z3）页面——第三页签「类型工坊」，搜索 / 部位 / 分类 / 只看已修改 / 高级全定义；
+   行内「改类型」展开编辑器；页首批量只作用于当前筛选结果，不做全库一键改类型。 */
+
+function mbCEOutfitTypePageList(st) {
+	return mbCEOutfitTypeCatalog({ includeAll: !!(st && st.ui && st.ui.includeAll) });
+}
+function mbCEOutfitTypeMatchTerms(e, terms) {
+	if (!terms.length) { return true; }
+	var hay = [e.zh, e.en, e.name, e.variable, e.slotZh, e.catZh, mbCEOutfitTypeTypesZh(e.types), mbCEOutfitTypeTypesZh(e.baseTypes)].join(" ").toLowerCase();
+	return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+}
+function mbCEOutfitTypeFiltered(list, st) {
+	var ui = st.ui;
+	var terms = String(ui.query || "").trim().toLowerCase().split(/\s+/).filter(function (x) { return !!x; });
+	var out = list.filter(function (e) {
+		if (ui.slot && e.slot !== ui.slot) { return false; }
+		if (!ui.includeAll && ui.cat && ui.cat !== "all" && e.cat !== ui.cat) { return false; }
+		if (ui.onlyModified && !e.overridden) { return false; }
+		return mbCEOutfitTypeMatchTerms(e, terms);
+	});
+	return out;
+}
+function mbCEOutfitTypePreview(types) {
+	var arr = mbCEOutfitTypeNorm(types);
+	if (!arr.length) { return "（无类型）"; }
+	var shown = arr.slice(0, 8).map(function (t) { return MB_CE_CAT_TYPE_ZH[t] || t; });
+	if (arr.length > 8) { shown.push("…共 " + arr.length + " 项"); }
+	return shown.join(" / ");
+}
+function mbCEOutfitTypePageStats(st, list) {
+	var modified = 0;
+	Object.keys(st.overrides).forEach(function (k) { if (mbCEOutfitTypeRecord(k)) { modified += 1; } });
+	return { total: list.length, modified: modified };
+}
+function mbCEOutfitTypeSetFilter(st, key, value) {
+	st.ui[key] = value;
+	st.ui.page = 1;
+	renderOutfit();
+}
+function mbCEOutfitTypeRenderBatchBar(pane, filtered, st) {
+	var block = el("div", "mce-block");
+	block.appendChild(el("div", "mce-sec-title", "批量改类型（当前筛选 " + filtered.length + " 件）"));
+	var row = el("div", MCE_CLS.row);
+	var sel = el("select", MCE_CLS.inp);
+	sel.setAttribute("data-outfit-type-batch", "type");
+	var all = mbCEOutfitTypeAllKeys();
+	all.sort(function (a, b) { return mbCEOutfitTypeZh(a).localeCompare(mbCEOutfitTypeZh(b)); });
+	all.forEach(function (k) {
+		var o = el("option", "", mbCEOutfitTypeZh(k) + "（" + k + "）");
+		o.value = k;
+		if (k === "school") { o.selected = true; }
+		sel.appendChild(o);
+	});
+	row.appendChild(sel);
+	var add = el("button", MCE_CLS.btn, "批量加类型");
+	add.type = "button";
+	add.disabled = !filtered.length;
+	add.addEventListener("click", function () {
+		var type = sel.value;
+		if (!type) { return; }
+		if (!window.confirm("给当前筛选的 " + filtered.length + " 件服装加类型「" + mbCEOutfitTypeZh(type) + "」？\n只改 type，不动 cursed / 耐久 / 颜色。")) { return; }
+		var r = mbCEOutfitTypeBatch(filtered.map(function (e) { return e.key; }), type, "add");
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		renderOutfit();
+	});
+	row.appendChild(add);
+	var del = el("button", MCE_CLS.btn, "批量去类型");
+	del.type = "button";
+	del.disabled = !filtered.length;
+	del.addEventListener("click", function () {
+		var type = sel.value;
+		if (!type) { return; }
+		if (!window.confirm("从当前筛选的 " + filtered.length + " 件服装移除类型「" + mbCEOutfitTypeZh(type) + "」？\n只改 type，不动 cursed / 耐久 / 颜色。")) { return; }
+		var r = mbCEOutfitTypeBatch(filtered.map(function (e) { return e.key; }), type, "remove");
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		renderOutfit();
+	});
+	row.appendChild(del);
+	block.appendChild(row);
+	block.appendChild(el("div", MCE_CLS.hint, "批量只作用于当前筛选结果，不是全库；每批只留 1 条记录，可在「全局 → 统一回退」的「服装类型改写」撤销。"));
+	pane.appendChild(block);
+}
+function mbCEOutfitTypeRenderFilters(pane, list, st) {
+	var block = el("div", "mce-block");
+	var row1 = el("div", MCE_CLS.row);
+	var inp = el("input", MCE_CLS.inp);
+	inp.type = "search";
+	inp.placeholder = "搜索名称 / 变量 / 类型（中英）";
+	inp.value = st.ui.query;
+	inp.setAttribute("data-outfit-type-search", "1");
+	inp.addEventListener("keydown", function (ev) {
+		if (ev.key === "Enter") { mbCEOutfitTypeSetFilter(st, "query", inp.value); }
+	});
+	row1.appendChild(inp);
+	var search = el("button", MCE_CLS.btn, "搜索");
+	search.type = "button";
+	search.addEventListener("click", function () { mbCEOutfitTypeSetFilter(st, "query", inp.value); });
+	row1.appendChild(search);
+	var clear = el("button", MCE_CLS.btn, "清空");
+	clear.type = "button";
+	clear.addEventListener("click", function () { mbCEOutfitTypeSetFilter(st, "query", ""); });
+	row1.appendChild(clear);
+	block.appendChild(row1);
+
+	var row2 = el("div", MCE_CLS.row);
+	var slots = [];
+	list.forEach(function (e) { if (slots.indexOf(e.slot) === -1) { slots.push(e.slot); } });
+	var slotSel = el("select", MCE_CLS.inp);
+	var oAll = el("option", "", "全部部位");
+	oAll.value = "";
+	slotSel.appendChild(oAll);
+	slots.forEach(function (s) {
+		var o = el("option", "", (MB_CE_OUTFIT_TYPE_SLOT_ZH[s] || s) + "（" + list.filter(function (e) { return e.slot === s; }).length + "）");
+		o.value = s;
+		if (s === st.ui.slot) { o.selected = true; }
+		slotSel.appendChild(o);
+	});
+	slotSel.addEventListener("change", function () { mbCEOutfitTypeSetFilter(st, "slot", slotSel.value); });
+	row2.appendChild(slotSel);
+	if (!st.ui.includeAll) {
+		var catSel = el("select", MCE_CLS.inp);
+		var oc = el("option", "", "全部分类");
+		oc.value = "all";
+		catSel.appendChild(oc);
+		MB_CE_CAT_CATS.forEach(function (c) {
+			var o = el("option", "", c.zh);
+			o.value = c.id;
+			if (c.id === st.ui.cat) { o.selected = true; }
+			catSel.appendChild(o);
+		});
+		catSel.addEventListener("change", function () { mbCEOutfitTypeSetFilter(st, "cat", catSel.value); });
+		row2.appendChild(catSel);
+	}
+	var sizeSel = el("select", MCE_CLS.inp);
+	[20, 50, 100].forEach(function (n) {
+		var o = el("option", "", "每页 " + n);
+		o.value = String(n);
+		if (st.ui.pageSize === n) { o.selected = true; }
+		sizeSel.appendChild(o);
+	});
+	sizeSel.addEventListener("change", function () { mbCEOutfitTypeSetFilter(st, "pageSize", parseInt(sizeSel.value, 10) || 50); });
+	row2.appendChild(sizeSel);
+	block.appendChild(row2);
+
+	var row3 = el("div", MCE_CLS.row);
+	var only = el("label", MCE_CLS.hint);
+	var cb = el("input");
+	cb.type = "checkbox";
+	cb.checked = st.ui.onlyModified;
+	cb.addEventListener("change", function () { mbCEOutfitTypeSetFilter(st, "onlyModified", cb.checked); });
+	only.appendChild(cb);
+	only.appendChild(el("span", "", " 只看已修改"));
+	row3.appendChild(only);
+	var allChk = el("label", MCE_CLS.hint);
+	var ab = el("input");
+	ab.type = "checkbox";
+	ab.checked = st.ui.includeAll;
+	ab.addEventListener("change", function () { mbCEOutfitTypeSetFilter(st, "includeAll", ab.checked); });
+	allChk.appendChild(ab);
+	allChk.appendChild(el("span", "", " 高级：显示全部定义（含 naked / 毛巾 / 未启用外套层）"));
+	row3.appendChild(allChk);
+	block.appendChild(row3);
+	pane.appendChild(block);
+}
+function mbCEOutfitTypeRowBadges(top, e) {
+	if (e.en && e.en !== e.zh) { top.appendChild(el("span", "mce-badge mce-src", e.en)); }
+	if (e.overridden) { top.appendChild(el("span", "mce-badge mce-on", "已改")); }
+	if (e.conflict) { top.appendChild(el("span", "mce-badge mce-off", "冲突")); }
+	if (e.worn) { top.appendChild(el("span", "mce-badge mce-src", "穿着中")); }
+	if (e.wardrobe) { top.appendChild(el("span", "mce-badge mce-src", "衣柜 " + e.wardrobe)); }
+	if (e.carried) { top.appendChild(el("span", "mce-badge mce-src", "携带")); }
+}
+function mbCEOutfitTypeRenderRow(parent, e, st) {
+	var row = el("div", "mce-row mce-outfit-type-row");
+	row.setAttribute("data-outfit-type", e.key);
+	var info = el("div", "mce-row-lbl");
+	var top = el("div", "");
+	top.appendChild(el("span", "", e.zh));
+	mbCEOutfitTypeRowBadges(top, e);
+	info.appendChild(top);
+	info.appendChild(el("div", MCE_CLS.hint, "类型：" + mbCEOutfitTypePreview(e.types) + " · 原：" + mbCEOutfitTypePreview(e.baseTypes)));
+	row.appendChild(info);
+	var btn = el("button", MCE_CLS.btn + (e.conflict ? " mce-red" : ""), st.ui.openKey === e.key ? "收起" : "改类型");
+	btn.type = "button";
+	btn.setAttribute("data-outfit-type-edit", e.key);
+	btn.addEventListener("click", function () {
+		if (st.ui.openKey === e.key) {
+			st.ui.openKey = "";
+			st.ui.draft = null;
+		} else {
+			st.ui.openKey = e.key;
+			st.ui.draft = { key: e.key, types: e.types.slice(), base: e.baseTypes.slice() };
+			st.ui.typeQuery = "";
+		}
+		renderOutfit();
+	});
+	row.appendChild(btn);
+	parent.appendChild(row);
+	if (st.ui.openKey === e.key) { mbCEOutfitTypeRenderEditor(parent, e, st); }
+}
+function mbCEOutfitTypeRenderPager(pane, filtered, st) {
+	var pages = Math.max(1, Math.ceil(filtered.length / st.ui.pageSize));
+	var page = Math.min(Math.max(1, st.ui.page), pages);
+	st.ui.page = page;
+	var block = el("div", MCE_CLS.row);
+	var prev = el("button", MCE_CLS.btn, "上一页");
+	prev.type = "button";
+	prev.disabled = page <= 1;
+	prev.addEventListener("click", function () { st.ui.page = page - 1; renderOutfit(); });
+	block.appendChild(prev);
+	block.appendChild(el("span", MCE_CLS.hint, "第 " + page + " / " + pages + " 页 · 共 " + filtered.length + " 件"));
+	var next = el("button", MCE_CLS.btn, "下一页");
+	next.type = "button";
+	next.disabled = page >= pages;
+	next.addEventListener("click", function () { st.ui.page = page + 1; renderOutfit(); });
+	block.appendChild(next);
+	pane.appendChild(block);
+}
+function mbCEOutfitTypeRender(pane) {
+	var st = mbCEOutfitTypeState();
+	if (!st) {
+		pane.appendChild(el("div", MCE_CLS.err, "存档变量不可用（尚未读档），类型工坊只显示说明。"));
+		return;
+	}
+	try { mbCEOutfitTypeApplyTick(); } catch (e) { void e; }
+	var list = mbCEOutfitTypePageList(st);
+	var filtered = mbCEOutfitTypeFiltered(list, st);
+	var stats = mbCEOutfitTypePageStats(st, list);
+	var head = el("div", "mce-block");
+	head.appendChild(el("div", "mce-sec-title", "服装类型工坊 · " + list.length + " 件（已改 " + stats.modified + "）"));
+	head.appendChild(el("div", MCE_CLS.hint, "逐件或按当前筛选批量改 type：同一模型（slot + variable + name）的模板、穿着、衣柜、carried 一起同步；只改 type，不动 cursed / 耐久 / 颜色 / 剧情解锁。"));
+	var row = el("div", MCE_CLS.row);
+	var restore = el("button", MCE_CLS.btn + " mce-red", "还原全部已修改");
+	restore.type = "button";
+	restore.disabled = !stats.modified;
+	restore.addEventListener("click", function () {
+		if (!window.confirm("把全部 " + stats.modified + " 件已修改服装恢复原类型？\n会同时恢复模板与所有持有副本。")) { return; }
+		var r = mbCEOutfitTypeRestoreAll();
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		renderOutfit();
+	});
+	row.appendChild(restore);
+	var last = mbCEOutfitTypeLastBatch();
+	var undo = el("button", MCE_CLS.btn, "撤销最近一批");
+	undo.type = "button";
+	undo.disabled = !last;
+	undo.addEventListener("click", function () {
+		if (!last) { return; }
+		var r = mbCEOutfitTypeUndo(last);
+		if (typeof setStatus === "function") { setStatus(r.message, r.ok ? "ok" : "err"); }
+		renderOutfit();
+	});
+	row.appendChild(undo);
+	head.appendChild(row);
+	pane.appendChild(head);
+	mbCEOutfitTypeRenderFilters(pane, list, st);
+	mbCEOutfitTypeRenderBatchBar(pane, filtered, st);
+	var block = el("div", "mce-block");
+	block.appendChild(el("div", "mce-sec-title", "结果 " + filtered.length + " 件" + (st.ui.onlyModified ? "（只看已改）" : "")));
+	if (!filtered.length) {
+		block.appendChild(el("div", MCE_CLS.hint, "没有匹配的服装。清空搜索或切换部位 / 分类试试。"));
+		pane.appendChild(block);
+		return;
+	}
+	var pages = Math.max(1, Math.ceil(filtered.length / st.ui.pageSize));
+	var page = Math.min(Math.max(1, st.ui.page), pages);
+	st.ui.page = page;
+	filtered.slice((page - 1) * st.ui.pageSize, page * st.ui.pageSize).forEach(function (e) {
+		mbCEOutfitTypeRenderRow(block, e, st);
+	});
+	pane.appendChild(block);
+	mbCEOutfitTypeRenderPager(pane, filtered, st);
+	pane.appendChild(el("div", MCE_CLS.hint, "边界：只改玩家自己的模板与 worn / wardrobe / carried 副本，不改 NPC 实例、商店库存或剧情解锁；同一件衣服在衣柜里的副本也会同步。外部模组后来改了同一件 type 时标记「冲突」并暂停覆盖，可逐件改回或还原。"));
 }
 /* 职责：NPC 特质获取 + 誓言修复 + 时间推进（Now / Advance / Jump） */
 	/* ============ v1.5.0 誓言修复 + NPC 特质获取（对应游戏「特质」页 · 一般/NPC 特质分组） ============ */
@@ -29600,7 +30528,8 @@ var MCE_UNDO_HANDLERS = {
 	clear: mbCEUndoClear,
 	append: mbCEUndoAppend,
 	outfit: mbCEUndoOutfit,
-	outfitcat: mbCEUndoOutfitCat
+	outfitcat: mbCEUndoOutfitCat,
+	outfittype: mbCEUndoOutfitType
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */
@@ -29617,6 +30546,16 @@ function mbCEUndoOne(key) {
 		return h(key, rec, V);
 	} catch (e) {
 		return { ok: false, msg: "回退异常：" + mbCEErr(e) };
+	}
+}
+/* 职责：服装类型工坊（07z3）的统一回退处理器——单件 outfittype / 批量 outfittype-batch 都走这里。 */
+
+function mbCEUndoOutfitType(key, rec, V) {
+	try {
+		var r = mbCEOutfitTypeUndo(rec);
+		return { ok: !!r.ok, msg: r.message || (r.ok ? "已回退服装类型改写" : "服装类型回退失败") };
+	} catch (e) {
+		return { ok: false, msg: "服装类型回退异常：" + mbCEErr(e) };
 	}
 }
 /* 职责：统一回退中心（v2.0.3 P4-1）——把散落各处的回退入口收敛为「全局」页一个区块。
@@ -29647,7 +30586,8 @@ function mbCEUndoOne(key) {
 		"vcore-leighton": "原版礼顿把柄（学校）",
 		lock: "数值锁定写回",
 		outfit: "衣装操作",
-		outfitcat: "服装库获取"
+		outfitcat: "服装库获取",
+		outfittype: "服装类型改写"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }
@@ -31125,6 +32065,23 @@ function mbCEExportPlayerGame() {
 			a.outfitCatalogLastBatch = mbCEOutfitCatLastBatch;
 			a.outfitCatalogStatus = mbCEOutfitCatStatus;
 			a.outfitCatalogRender = mbCEOutfitCatRender;
+			a.MB_CE_OUTFIT_TYPE_GROUPS = MB_CE_OUTFIT_TYPE_GROUPS;
+			a.MB_CE_OUTFIT_TYPE_SLOT_ZH = MB_CE_OUTFIT_TYPE_SLOT_ZH;
+			a.outfitTypeCatalog = mbCEOutfitTypeCatalog;
+			a.outfitTypeFind = mbCEOutfitTypeFind;
+			a.outfitTypeState = mbCEOutfitTypeState;
+			a.outfitTypeEdit = mbCEOutfitTypeEdit;
+			a.outfitTypeRestore = mbCEOutfitTypeRestore;
+			a.outfitTypeRestoreAll = mbCEOutfitTypeRestoreAll;
+			a.outfitTypeBatch = mbCEOutfitTypeBatch;
+			a.outfitTypeUndo = mbCEOutfitTypeUndo;
+			a.outfitTypeLastBatch = mbCEOutfitTypeLastBatch;
+			a.outfitTypeApplyTick = mbCEOutfitTypeApplyTick;
+			a.outfitTypeOptions = mbCEOutfitTypeOptionsFor;
+			a.outfitTypeOptionsGrouped = mbCEOutfitTypeOptionsGrouped;
+			a.outfitTypeTypesZh = mbCEOutfitTypeTypesZh;
+			a.outfitTypeApplyWarn = mbCEOutfitTypeApplyWarn;
+			a.outfitTypeRender = mbCEOutfitTypeRender;
 		} catch (e) { /* 导出失败不阻断面板启动 */ }
 	}
 /* 职责：diff 预览持久化 3 键导出（P1 2026-11-30）——09-exports2.js 已 397 行，

@@ -37,7 +37,9 @@ function mbCEOnPassageInitTicks(title) {
 	try { mbCEBaileySync(); } catch (e8) {}
 	/* v2.3.0 玩家的游戏：已开启能力逐段复写 + 财神金钱钩子幂等补装（纯增益，不依赖外部模组） */
 	try { mbCEPGTick(); } catch (e9) {}
-}
+	/* v2.5.1 类型工坊：原版 <<clothing_data>> 重建 setup.clothes 后，按用户覆盖重放 type；
+	   外部模组改过同一件则标记冲突，不硬覆盖。 */
+	mbCEOutfitTypeTickSafe();}
 function mbCEOnPassageInit(title) {
 	try {
 		/* v2.3.2 兼容修复：第三方模组可能把 setup.loveAlias 条目改成字符串，原版 <<social>>
