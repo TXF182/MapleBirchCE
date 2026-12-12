@@ -16,5 +16,24 @@
 			a.outfitState = mbCEOutfitState;
 			a.outfitSetCleanSource = mbCEOutfitSetCleanSource;
 			a.renderOutfit = renderOutfit;
+			a.MB_CE_CAT_SLOTS = MB_CE_CAT_SLOTS;
+			a.MB_CE_CAT_CATS = MB_CE_CAT_CATS;
+			a.MB_CE_CAT_TYPE_ZH = MB_CE_CAT_TYPE_ZH;
+			a.MB_CE_CAT_SET_ZH = MB_CE_CAT_SET_ZH;
+			a.outfitCatalog = mbCEOutfitCatBuild;
+			a.outfitCatalogStats = mbCEOutfitCatStats;
+			a.outfitCatalogState = mbCEOutfitCatState;
+			a.outfitCatalogFiltered = mbCEOutfitCatFiltered;
+			a.outfitCatalogPlan = mbCEOutfitCatPlan;
+			a.outfitCatalogAdd = mbCEOutfitCatAdd;
+			a.outfitCatalogAddAll = mbCEOutfitCatAddAll;
+			a.outfitCatalogAddCategory = mbCEOutfitCatAddCategory;
+			a.outfitCatalogAddOne = mbCEOutfitCatAddOne;
+			a.outfitCatalogSpecial = mbCEOutfitCatSpecial;
+			a.outfitCatalogUndo = mbCEOutfitCatUndo;
+			a.outfitCatalogUndoLast = mbCEOutfitCatUndoLast;
+			a.outfitCatalogLastBatch = mbCEOutfitCatLastBatch;
+			a.outfitCatalogStatus = mbCEOutfitCatStatus;
+			a.outfitCatalogRender = mbCEOutfitCatRender;
 		} catch (e) { /* 导出失败不阻断面板启动 */ }
 	}

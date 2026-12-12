@@ -109,11 +109,17 @@
 			if (!pane) { return; }
 			var scroll = mbCEOutfitScrollPos(pane);
 			pane.textContent = "";
-			mbCEEOutfitRenderHeader(pane);
+			mbCEOutfitRenderTabs(pane);
 			var s = mbCEOutfitSetup();
-			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); return; }
+			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); mbCEOutfitRestoreScroll(scroll); return; }
+			if (mbCEOutfitCatTab() === "catalog") {
+				mbCEOutfitCatRender(pane);
+				mbCEOutfitRestoreScroll(scroll);
+				return;
+			}
+			mbCEEOutfitRenderHeader(pane);
 			MB_CE_OUTFIT_GROUPS.forEach(function (g) { mbCEOutfitRenderGroup(pane, g); });
-			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。"));
+			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。上方「服装库」可单件 / 分类 / 全部获取 972 件普通与特殊服装。"));
 			mbCEOutfitRestoreScroll(scroll);
 		} catch (e) { /* 渲染失败不抛到 UI 主链 */ }
 	}

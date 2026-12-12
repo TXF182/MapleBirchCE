@@ -250,6 +250,15 @@ function mbCEUndoOutfit(key, rec, V) {
 	}
 }
 
+function mbCEUndoOutfitCat(key, rec, V) {
+	try {
+		var r = mbCEOutfitCatUndo(rec);
+		return { ok: !!r.ok, msg: r.message || (r.ok ? "已回退服装库获取" : "服装库回退失败") };
+	} catch (e) {
+		return { ok: false, msg: "服装库回退异常：" + mbCEErr(e) };
+	}
+}
+
 /* 类型 → 处理器注册表（函数声明已提升，段内求值即可用） */
 var MCE_UNDO_HANDLERS = {
 	cheat: mbCEUndoCheat,
@@ -263,7 +272,8 @@ var MCE_UNDO_HANDLERS = {
 	set: mbCEUndoSet,
 	clear: mbCEUndoClear,
 	append: mbCEUndoAppend,
-	outfit: mbCEUndoOutfit
+	outfit: mbCEUndoOutfit,
+	outfitcat: mbCEUndoOutfitCat
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */
