@@ -209,6 +209,10 @@ const TESTS = [
   /* v2.3.10 衣装页（07z）：26 件定义 / 25 操作项、获得进衣柜、解锁只改实例、
      去除放回与必需解绑、来源状态开关、特殊件二次确认、批量与页面 91 按钮、防御拒绝。 */
   "tests/outfit_page_state.js",
+  /* v2.4.6 服装库（07z2）：运行时目录 972 / 套装配套 / 容量 / 特殊 135 组合 / 批次回退 / UI。 */
+  "tests/outfit_catalog.js",
+  /* v2.4.6 服装库边界：状态归一化 / 缺模板 / 容量无限 / 颜色模式 / 特殊审计 / 回退分支 / UI 筛选。 */
+  "tests/outfit_catalog_edges.js",
   /* v2.3.10 P0：剧情页残留 $replayScene 横幅、结束当前剧情后直达恢复、无残留不显示。 */
   "tests/replay_stale_banner.js",
   /* v2.3.10 P1：确认条重渲染重挂、sessionStorage 恢复 cheat 闭包并落档、

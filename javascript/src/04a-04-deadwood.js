@@ -1,4 +1,4 @@
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写。 */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）；3.1.2 为小型补丁（公园/公寓与惠特尼换号码、健身房按压力过滤、食堂/海风餐点结算），状态键契约不变；3.1.3-3.1.5 增加走私/政治/丑闻、农场账目、私人邮轮多恋人、海风共享餐饮等系统，状态键契约保持兼容。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写；3.1.2 复核 142 条声明：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH（featsBoosts 由框架维护），无新增声明；3.1.5 复核 142 条：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH，新增候选 1593 条，新增政治/地下/丑闻等对象系统，按需另轮适配，本轮不扩声明；3.1.6 为日程与神殿/渡鸦流程轮（罗宾上课/家教/神殿/店铺共用日程，调整外出委托、司祭晋升、混乱誓约与湖底仪式，修复自购住宅返回链接及 DoLX 互动），状态键契约保持兼容；3.1.6 复核 142 条：0 REMOVE / 129 KEEP / 7 REVIEW / 6 SOURCE_MISMATCH，新增候选 1586 条。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -8,7 +8,7 @@
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 3.1.1",
+			modName: "枯木逢春 · Deadwood Reblooms 3.1.6",
 			tasks: [],
 			stages: [
 				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",

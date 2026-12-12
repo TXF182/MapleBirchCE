@@ -25,7 +25,8 @@
 		"vcore-bird": "原版鹰塔（大鹰塔）",
 		"vcore-leighton": "原版礼顿把柄（学校）",
 		lock: "数值锁定写回",
-		outfit: "衣装操作"
+		outfit: "衣装操作",
+		outfitcat: "服装库获取"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }

@@ -1,5 +1,7 @@
-/* 职责：适配器：人物附加与生活质量提升 0.1.990 —— 阿电 NPC / 电脑 / 银行 / 转化 / 海上平台 */
-/* 适配器：人物附加与生活质量提升（DolMod-/MyFirstMod v0.1.990，doctor55555-55555/DolMod-）
+/* 职责：适配器：人物附加与生活质量提升 0.2.010 —— 阿电 NPC / 电脑 / 银行 / 转化 / 海上平台 */
+/* 适配器：人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010，doctor55555-55555/DolMod-）
+   0.2.010 复核（2026-12-11）：31 条声明 resolve 全部 KEEP（含 computerApps.game_indie 动态键），
+   0 REMOVE；新增 BDSM/种子基因/盲盒/快速一日等系统未纳入本轮声明，按需另轮适配。
    功能（boot.json TweeReplacer 注入规则 + script 源码实证）：原创恋爱 NPC 阿电（注册进本体
    恋爱 NPC 区，好感/信任/嫉妒/性欲四属性 + 告白/约会/周六打工/嫉妒暗线四阶段）＋生活质量系统：
    电脑（部件商店/组装/性能分/应用商店/接零活/网课学习，computer.js）、银行（活期+定期+理财，
@@ -8,7 +10,7 @@
    ★模组自带作弊菜单（boot.json 规则：本体 Cheats passage 注入阿电控件走 setup.cheatAdian；
    作弊器 Other 页签后注入 MyFirstMod 专属页）——CE 适配器与官方页同写同一键，无冲突。
    官方中文名核对：README 标题「MyFirstMod · 人物附加与生活质量提升」+ zip 文件名「人物附加与
-   生活质量提升_v0.1.990.zip」+ boot.json name「人物附加与生活质量提升」三处一致 → 显示名用官方中文。
+   生活质量提升_v0.2.010.zip」+ boot.json name「人物附加与生活质量提升」三处一致 → 显示名用官方中文。
    键集：阿电状态 8（abilities 6 + values 2）+ 电脑 12（满配组合 1 + 全应用 1 + 学习 10）+
    银行 1 + 转化 4 + 杂项 4（ability）+ NG+ 1 + 伊洛 1（values）= 31 键。
    ★0.1.880→0.1.990 升版核对（2026-11-02）：boot.json 59KB→109KB、目录模块化重组（moduel/script
@@ -36,7 +38,7 @@ CHEAT_ADAPTERS["dolmod"] = {
 	},
 	entry: {
 		modId: "dolmod",
-		modName: "人物附加与生活质量提升（DolMod-/MyFirstMod v0.1.990）",
+		modName: "人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010）",
 		tasks: [],
 		stages: [
 			/* 阿电表白状态机：四态字符串（adian-confession.twee:14 实证：未触发(空)/rejected 拒绝/friend 朋友/lovers 恋人；

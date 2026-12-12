@@ -450,6 +450,11 @@
       "note": "v2.1.15 礼顿把柄：解除把柄 / 彻底解除（连三条来源分支）+ vcore-leighton 留痕（全局页 ⑬）"
     },
     {
+      "file": "07p-vanilla-food-zh.js",
+      "layer": "ui",
+      "note": "2026-12-12 食物中文名对照：ModI18N foodstuff.js 165 条 singular 译名，仅面板显示回退"
+    },
+    {
       "file": "07p-vanilla-food.js",
       "layer": "ui",
       "note": "v2.2.1 食物库存 / 鱼获直写（12 鱼批量 + 单项设定，vcore 留痕，回退挂 MB_CE_ECON_UNDO.food）"
@@ -573,6 +578,26 @@
       "file": "07z-outfit-page.js",
       "layer": "ui",
       "note": "2026-11-30 衣装页渲染：四类分组 + 组内/页首三一键 + 逐项三按钮"
+    },
+    {
+      "file": "07z2-outfit-catalog-zh.js",
+      "layer": "ui",
+      "note": "2026-12-12 服装中文名对照：ModI18N clothing-* 957 条 name_cap 译名，仅服装库显示回退"
+    },
+    {
+      "file": "07z2-outfit-catalog-data.js",
+      "layer": "ui",
+      "note": "2026-12-12 服装库目录：setup.clothes 运行时生成 972 条（普通 837 含 26 束缚 + 特殊 135）/ 10 分类 / 风格标签 / 套装组 / 中文名 fallback"
+    },
+    {
+      "file": "07z2-outfit-catalog-actions.js",
+      "layer": "ui",
+      "note": "2026-12-12 服装库写操作：成套入柜 + outfitPrimary 配套 + 去重/容量预检 + 特殊入柜解锁补故事 + mbCE_cat 批次回退"
+    },
+    {
+      "file": "07z2-outfit-catalog-page.js",
+      "layer": "ui",
+      "note": "2026-12-12 服装库页：单件/分类/全部 972 + 特殊 135 独立按钮 + 搜索/风格/套装/拥有筛选 + 分页 + 撤销最近一批"
     },
     {
       "file": "08-npc-traits.js",

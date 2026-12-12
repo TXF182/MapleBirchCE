@@ -16,7 +16,7 @@
 | `global` | 全局 | 03a-c + 07j + 07l + 07m + 07n + 07o + 08b | 时间/时段/天气、世界硬软腐化、犯罪全清、古董收集+成就、雷米疤面头衔、转化隐藏、原版扩展（枝叶变装等）、原版经济（数值+撤销）、鸟/礼顿、态度锁定 |
 | `mods` | Mod作弊 | 04a-00..16 + 05a(+2/3) + 04b/04c | 12 个第三方模组键级适配（见第三节表）、类型显示（numeric 显示 number(0/1)）、留痕+预览门控+单键回退、命令式动作（fert） |
 | `yanling` | 言灵 | 07i-yanling-* | 言灵页 D 组（艾弗里办公室补/作弊模式）、E 组 4 页签 52 条（好友诉求等）、一键写入+撤销、作弊模式无副作用开启 |
-| `outfit` | 衣装 | 07z-outfit-* | 26 件束缚类服装（颈部/面部/贞操/肢体拘束）、获得进衣柜、解锁只改实例、去除放回衣柜、逐项/分组/全局一键、特殊件二次确认、统一回退 |
+| `outfit` | 衣装 | 07z-outfit-* / 07z2-outfit-catalog-* | 26 件束缚类服装专页（颈部/面部/贞操/肢体拘束）；服装库运行时目录 972（普通 837 含 26 束缚 + 特殊 135）、单件/分类/全部/当前筛选入柜、outfitPrimary 配套、去重与容量预检、特殊 135 入柜+解锁+补故事、搜索/风格/套装/拥有筛选与分页、mbCE_cat 批次回退；8 件 genitals 只入柜 |
 | `calendar` | 日历 | 07x-calendar | 14 天事件窗口（租金到期/扣押标签）、纯数据推演、跳日探测、租金锁定入口 |
 
 ## 二、作弊子系统（跨页签基础设施）
@@ -33,9 +33,9 @@
 | modId | 显示名 | 条目分布 | 关键键示例 |
 |---|---|---|---|
 | `cattery` | 猫舍 Cattery v1.1.9（猫咖/出租屋/养宠/飞行） | stages=9 / abilities=3 / values=35 | `rentingahouse`、`pchaveCat`、`pcGardenupgrade`、`birdFly` |
-| `deadwood-reblooms` | 枯木逢春 · Deadwood Reblooms 3.1.1 | stages=15 / abilities=64 / values=63 | `Romance.robin.shop_stage`、`Romance.robin.balloon`、`Romance.robin.asylum.status`、`Romance.robin.doctor.stage` |
+| `deadwood-reblooms` | 枯木逢春 · Deadwood Reblooms 3.1.6 | stages=15 / abilities=64 / values=63 | `Romance.robin.shop_stage`、`Romance.robin.balloon`、`Romance.robin.asylum.status`、`Romance.robin.doctor.stage` |
 | `dol-optimization` | 原版优化 Dol-Optimization v1.1.2.1 | stages=1 / abilities=4 / values=17 | `options.opt.UiBarToggle`、`options.opt.WornStacking`、`options.opt.WornStackingTraits`、`options.opt.WornStackingWarmth` |
-| `dolmod` | 人物附加与生活质量提升（DolMod-/MyFirstMod v0.1.990） | stages=1 / abilities=12 / values=18 | `adian_confession_state`、`adian_met`、`adian_romance`、`adian._inHospital` |
+| `dolmod` | 人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010） | stages=1 / abilities=12 / values=18 | `adian_confession_state`、`adian_met`、`adian_romance`、`adian._inHospital` |
 | `dolsims` | 图书馆扩展 · 兼容入口（0.8.1.7） | stages=2 / abilities=23 / values=21 | `Library_Trouble`、`clearModSimsFuncDec_phase`、`MirrorHypnoSims_0`、`MirrorHypnoSims_1` |
 | `dom_robin` | DomRobin 0.0.8（罗宾大型增强） | stages=1 / abilities=11 / values=2 | `liveStreamStage`、`robinFightTalked`、`robinFightTogether`、`robinPayBothTalked` |
 | `fertility-expansion` | FertilityExpansion 1.7.0（伊甸子女/生育扩展） | stages=1 / abilities=11 / values=2 | `eden.schemaVersion`、`eden.facility.owned`、`eden.facility.expanded`、`eden.facility.baileyIntroduced` |

@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.4.6";
+	var MCE_VERSION = "2.5.0";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -2382,7 +2382,7 @@ var CHEAT_ADAPTERS = {};
 	   V.VanillaPlus / V.CelestialAnomalies（各模块类 super 构造 name 逐一实证）。
 	   边界隔离：模组从不读写原版顶层 V.rebellion/V.victories/V.self_rent/V.both_rent/V.rent_separated
 	   （全量 grep 实证），适配器也不声明原版复用键；只暴露模组自建字段。 */
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写。 */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）；3.1.2 为小型补丁（公园/公寓与惠特尼换号码、健身房按压力过滤、食堂/海风餐点结算），状态键契约不变；3.1.3-3.1.5 增加走私/政治/丑闻、农场账目、私人邮轮多恋人、海风共享餐饮等系统，状态键契约保持兼容。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写；3.1.2 复核 142 条声明：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH（featsBoosts 由框架维护），无新增声明；3.1.5 复核 142 条：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH，新增候选 1593 条，新增政治/地下/丑闻等对象系统，按需另轮适配，本轮不扩声明；3.1.6 为日程与神殿/渡鸦流程轮（罗宾上课/家教/神殿/店铺共用日程，调整外出委托、司祭晋升、混乱誓约与湖底仪式，修复自购住宅返回链接及 DoLX 互动），状态键契约保持兼容；3.1.6 复核 142 条：0 REMOVE / 129 KEEP / 7 REVIEW / 6 SOURCE_MISMATCH，新增候选 1586 条。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -2392,7 +2392,7 @@ var CHEAT_ADAPTERS = {};
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 3.1.1",
+			modName: "枯木逢春 · Deadwood Reblooms 3.1.6",
 			tasks: [],
 			stages: [
 				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",
@@ -3248,8 +3248,10 @@ var CHEAT_ADAPTERS = {};
 			]
 		}
 	};
-/* 职责：适配器：人物附加与生活质量提升 0.1.990 —— 阿电 NPC / 电脑 / 银行 / 转化 / 海上平台 */
-/* 适配器：人物附加与生活质量提升（DolMod-/MyFirstMod v0.1.990，doctor55555-55555/DolMod-）
+/* 职责：适配器：人物附加与生活质量提升 0.2.010 —— 阿电 NPC / 电脑 / 银行 / 转化 / 海上平台 */
+/* 适配器：人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010，doctor55555-55555/DolMod-）
+   0.2.010 复核（2026-12-11）：31 条声明 resolve 全部 KEEP（含 computerApps.game_indie 动态键），
+   0 REMOVE；新增 BDSM/种子基因/盲盒/快速一日等系统未纳入本轮声明，按需另轮适配。
    功能（boot.json TweeReplacer 注入规则 + script 源码实证）：原创恋爱 NPC 阿电（注册进本体
    恋爱 NPC 区，好感/信任/嫉妒/性欲四属性 + 告白/约会/周六打工/嫉妒暗线四阶段）＋生活质量系统：
    电脑（部件商店/组装/性能分/应用商店/接零活/网课学习，computer.js）、银行（活期+定期+理财，
@@ -3258,7 +3260,7 @@ var CHEAT_ADAPTERS = {};
    ★模组自带作弊菜单（boot.json 规则：本体 Cheats passage 注入阿电控件走 setup.cheatAdian；
    作弊器 Other 页签后注入 MyFirstMod 专属页）——CE 适配器与官方页同写同一键，无冲突。
    官方中文名核对：README 标题「MyFirstMod · 人物附加与生活质量提升」+ zip 文件名「人物附加与
-   生活质量提升_v0.1.990.zip」+ boot.json name「人物附加与生活质量提升」三处一致 → 显示名用官方中文。
+   生活质量提升_v0.2.010.zip」+ boot.json name「人物附加与生活质量提升」三处一致 → 显示名用官方中文。
    键集：阿电状态 8（abilities 6 + values 2）+ 电脑 12（满配组合 1 + 全应用 1 + 学习 10）+
    银行 1 + 转化 4 + 杂项 4（ability）+ NG+ 1 + 伊洛 1（values）= 31 键。
    ★0.1.880→0.1.990 升版核对（2026-11-02）：boot.json 59KB→109KB、目录模块化重组（moduel/script
@@ -3286,7 +3288,7 @@ CHEAT_ADAPTERS["dolmod"] = {
 	},
 	entry: {
 		modId: "dolmod",
-		modName: "人物附加与生活质量提升（DolMod-/MyFirstMod v0.1.990）",
+		modName: "人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010）",
 		tasks: [],
 		stages: [
 			/* 阿电表白状态机：四态字符串（adian-confession.twee:14 实证：未触发(空)/rejected 拒绝/friend 朋友/lovers 恋人；
@@ -22335,27 +22337,102 @@ function renderNpcUndergroundSec(pane) {
 		var redraw = function () { mbCEVanillaLeightonSecBody(body, redraw); };
 		redraw();
 	}
+/* 职责：原版食物中文名对照（07p 辅助段）。
+   数据来源：ModI18N 0.5.12.13-chs-1.0.1a 的 foodstuff.js 译名，按英文名/键小写建表；
+   仅作 CE 面板显示回退，不写存档、不改 setup.foodstuff。覆盖原版 165 条食物、0 缺失（233 键）。 */
+
+var MB_CE_FOOD_ZH_BY_NAME = {
+	"apple": "苹果", "apple crumble": "苹果酥", "apple strudel": "苹果卷", "apple_crumble": "苹果酥",
+	"apple_strudel": "苹果卷", "arancini": "意式炸饭球", "baby bottle of breast milk": "小瓶装母乳", "baby_bottle_of_breast_milk": "小瓶装母乳",
+	"bacon": "培根薄片", "bait worm": "饵虫", "bait_worm": "饵虫", "baitfish": "饵鱼",
+	"bakewell tart": "杏仁果酱挞", "bakewell_tart": "杏仁果酱挞", "banana": "香蕉", "banana bread": "香蕉面包",
+	"banana_bread": "香蕉面包", "bangers and mash": "土豆泥和香肠", "bangers_and_mash": "土豆泥和香肠", "bass": "海鲈",
+	"beef": "牛肉", "beef wellington": "惠灵顿牛肉", "beef_wellington": "惠灵顿牛肉", "belgian bun": "比利时小圆面包",
+	"belgian_bun": "比利时小圆面包", "bird egg": "鸟蛋", "bird_egg": "鸟蛋", "blackberry": "黑莓",
+	"blood lemon": "血柠", "blood_lemon": "血柠", "bottle of breast milk": "瓶装母乳", "bottle of milk": "瓶装牛奶",
+	"bottle of semen": "瓶装精液", "bottle_of_breast_milk": "瓶装母乳", "bottle_of_milk": "瓶装牛奶", "bottle_of_semen": "瓶装精液",
+	"bread": "面包", "broccoli": "西兰花", "brownie": "布朗尼", "butter": "黄油",
+	"cabbage": "卷心菜", "carbonara": "奶油培根意大利面", "carnation": "康乃馨", "carrot cake": "胡萝卜蛋糕",
+	"carrot_cake": "胡萝卜蛋糕", "cauliflower": "花椰菜", "cauliflower cheese": "奶酪花椰菜", "cauliflower_cheese": "奶酪花椰菜",
+	"cheese": "芝士", "cheese and crackers": "芝士与饼干", "cheese topped trout": "芝士鳟鱼", "cheese_and_crackers": "芝士与饼干",
+	"cheese_topped_trout": "芝士鳟鱼", "cheeseburger": "芝士汉堡", "chelsea bun": "切尔西小圆面包", "chelsea_bun": "切尔西小圆面包",
+	"cherry": "樱桃", "chicken": "鸡肉", "chicken egg": "鸡蛋", "chicken tikka masala": "鸡肉提卡",
+	"chicken vindaloo": "温达卢辣鸡肉咖喱", "chicken_egg": "鸡蛋", "chicken_tikka_masala": "鸡肉提卡", "chicken_vindaloo": "温达卢辣鸡肉咖喱",
+	"chilli con carne": "墨西哥辣肉酱", "chilli pepper": "辣椒", "chilli_con_carne": "墨西哥辣肉酱", "chilli_pepper": "辣椒",
+	"chips": "薯条", "choc chip cookie": "巧克力曲奇", "choc_chip_cookie": "巧克力曲奇", "chocolate": "巧克力",
+	"chub": "雅罗鱼", "clam": "蛤蜊", "clam chowder": "蛤蜊浓汤", "clam_chowder": "蛤蜊浓汤",
+	"cocoa powder": "杯装可可粉", "cocoa_powder": "杯装可可粉", "cod": "鳕鱼", "cream": "奶油",
+	"crème brûlée": "焦糖布丁罐", "creme_brulee": "焦糖布丁罐", "crumpet": "松脆饼", "daisy": "雏菊",
+	"date": "椰枣", "eel": "鳗鱼", "fish and chips": "炸鱼薯条", "fish_and_chips": "炸鱼薯条",
+	"flapjack": "燕麦小方", "flounder": "比目鱼", "flour": "面粉", "full english breakfast": "英式早餐",
+	"full_english_breakfast": "英式早餐", "garlic bulb": "大蒜", "garlic_bulb": "大蒜", "ghostbrew": "幽灵菇酒",
+	"ghostshroom": "幽灵菇", "grayling": "茴鱼", "haddock": "黑线鳕鱼", "hamburger": "汉堡",
+	"herring": "鲱鱼", "honey": "蜂蜜", "honeyed pork": "蜜汁猪肉", "honeyed_pork": "蜜汁猪肉",
+	"jam": "杯装果酱", "jammie dodger": "果酱夹心饼干", "jammie_dodger": "果酱夹心饼干", "kedgeree": "鱼蛋烩饭",
+	"lasagne": "千层面", "lemon": "柠檬", "lemon meringue pie": "柠檬酥皮派", "lemon_meringue_pie": "柠檬酥皮派",
+	"lemonade": "杯装柠檬水", "lily": "百合", "lime": "酸橙", "linguine": "扁意面",
+	"lotus": "睡莲", "macaroni cheese": "奶酪通心粉", "macaroni_cheese": "奶酪通心粉", "mackerel": "鲭鱼",
+	"melting moment": "入口即化饼干", "melting_moment": "入口即化饼干", "mince pie": "百果馅饼", "mince_pie": "百果馅饼",
+	"mushroom": "蘑菇", "naan bread": "馕饼", "naan_bread": "馕饼", "oats": "杯装燕麦",
+	"omelette": "煎蛋卷", "onion": "洋葱", "onion bhaji": "洋葱巴哈吉", "onion_bhaji": "洋葱巴哈吉",
+	"orange": "橘子", "orange juice": "杯装橙汁", "orange_juice": "杯装橙汁", "orchid": "兰花",
+	"oyster pearl": "牡蛎珍珠", "oyster_pearl": "牡蛎珍珠", "pasta": "意大利面", "pastry": "酥皮",
+	"peach": "桃子", "peach panzanella": "意式蜜桃沙拉", "peach_panzanella": "意式蜜桃沙拉", "pear": "梨",
+	"pepper": "灯笼椒", "perch": "河鲈", "pike": "狗鱼", "pink rose": "粉玫瑰",
+	"pink_rose": "粉玫瑰", "pizza": "披萨", "plum": "李子", "plum pudding": "李子布丁",
+	"plum_pudding": "李子布丁", "plumeria": "鸡蛋花", "poached pear": "蜜梨", "poached_pear": "蜜梨",
+	"poppy": "罂粟", "pork": "猪肉", "porridge": "麦片粥", "potato": "土豆",
+	"potato pancake": "土豆煎饼", "potato_pancake": "土豆煎饼", "prawn": "大虾", "prawn bisque": "鲜虾浓汤",
+	"prawn_bisque": "鲜虾浓汤", "quiche": "法式咸派", "red rose": "红玫瑰", "red wine": "红酒",
+	"red_rose": "红玫瑰", "red_wine": "红酒", "rice": "杯装米", "rich biscuit": "富贵饼干",
+	"rich_biscuit": "富贵饼干", "roach": "拟鲤", "roast dinner": "晚餐烤肉", "roast_dinner": "晚餐烤肉",
+	"salad": "沙拉", "salmon": "鲑鱼", "salmon wellington": "惠灵顿鲑鱼", "salmon_wellington": "惠灵顿鲑鱼",
+	"salt": "盐", "samosa": "咖喱角", "sausage": "香肠", "sausage roll": "香肠卷",
+	"sausage_roll": "香肠卷", "scone": "司康饼", "shortbread": "黄油酥饼", "souffle": "舒芙蕾",
+	"soufflé": "舒芙蕾", "spaghetti bolognese": "肉酱意大利面", "spaghetti_bolognese": "肉酱意大利面", "spinach": "菠菜叶",
+	"sponge cake": "海绵蛋糕", "sponge_cake": "海绵蛋糕", "steak": "牛排", "sticky toffee pudding": "太妃布丁",
+	"sticky_toffee_pudding": "太妃布丁", "strange flower": "奇怪的花", "strange_flower": "奇怪的花", "strawberry": "草莓",
+	"stuffing": "馅料丸子", "sugar": "小勺糖", "sunflower": "向日葵", "sweet and sour chicken": "糖醋鸡肉",
+	"sweet_and_sour_chicken": "糖醋鸡肉", "swiss roll": "瑞士卷", "swiss_roll": "瑞士卷", "tart": "水果挞",
+	"tomato": "西红柿", "trout": "鳟鱼", "truffle": "松露", "tulip": "郁金香",
+	"turnip": "萝卜", "turnip soup": "萝卜浓汤", "turnip_soup": "萝卜浓汤", "valentines chocolate": "情人节巧克力",
+	"valentines_chocolate": "情人节巧克力", "vegetable oil": "植物油", "vegetable_oil": "植物油", "wheat": "杯装小麦",
+	"white rose": "白玫瑰", "white wine": "白葡萄酒", "white_rose": "白玫瑰", "white_wine": "白葡萄酒",
+	"whiting": "牙鳕", "wild carrot": "野胡萝卜", "wild honeycomb": "野生蜂巢", "wild_carrot": "野胡萝卜",
+	"wild_honeycomb": "野生蜂巢", "wolfbrew": "狼菇酒", "wolfshroom": "狼菇", "yorkshire pudding": "约克郡布丁",
+	"yorkshire_pudding": "约克郡布丁"
+};
+
+function mbCEFoodZh(key) {
+	if (MCE_FOOD_ZH[key]) { return MCE_FOOD_ZH[key]; }
+	var d = mbCEFoodDef(key);
+	if (d && d.cn_name_cap) { return String(d.cn_name_cap); }
+	var en = d && (d.name || d.singular);
+	if (en && MB_CE_FOOD_ZH_BY_NAME[String(en).toLowerCase()]) { return MB_CE_FOOD_ZH_BY_NAME[String(en).toLowerCase()]; }
+	return en ? String(en) : String(key);
+}
 /* 职责：原版「食物库存 / 鱼获」直写（全局页 ⑬，vcore 留痕；回退挂 07m 的 MB_CE_ECON_UNDO["food"]）。
 
    原版事实（DoL 0.5.12.13 单文件 HTML 实证，勿凭印象改口径）：
    - setup.foodstuff 每键 { index, name, singular, plural, icon, category, kitchen_item_type_icon, prop_folder, ... }；
-     category 实测含 seafood（12 种鱼）/ produce / mushroom / flower / dish 等。
+     category 实测含 seafood（19 条：12 种鱼 + 蛤蜊/虾/鳕鱼/狗鱼/鳗鱼/鱼饵等）/ produce / mushroom / flower / dish 等。
    - 钓上来的鱼直接进 V.foodstuff[<fishKey>].amount —— 原版判断 `$foodstuff[...]?.amount gte 1`，
      所以「食物」与「钓鱼获取」是同一个系统，没有第二个鱼获仓库。
    - 原版没有食材数量上限：全库 foodstuff 相关的 (cap|max|limit) 命中只有 CSS class "cap"，
      写入只有 `amount +=`（6 处局部变量写法）。因此社区要的「食物材料上限」正确落点是
      「直接设定数量」，不存在需要解除的 cap —— 本区块不提供无效的「解除上限」开关。
-   - V.foodstuff[key] 不存在时补 { amount: 0 }；带 recipe 的（料理）另补 knows_recipe:false，
-     原版对 dish 读该字段（食材类不读）。
+   - V.foodstuff[key] 不存在时补 { amount: 0 }；带 recipe 的（料理与可制作食材）另补 knows_recipe:false，
+     原版对 dish 读该字段（食材类通常不读）。
    - 不写 V.fishing.record：图鉴的 numCaught / largest 会触发原版成就（Wet Rod / Master Baiter），作弊不碰成就。
    - amount 归一为 0–999999 的整数；越界 / 非数一律拒绝，不静默截断。
 */
 
 	var MCE_FOOD_CAT_ZH = {
 		seafood: "鱼获 / 海鲜", produce: "农产", mushroom: "蘑菇", flower: "花卉",
-		dish: "料理", ingredient: "食材", sweet: "甜点", drink: "饮品", meat: "肉"
+		dish: "料理", ingredient: "食材", vegetable: "蔬菜", fruit: "水果",
+		sweet: "甜点", drink: "饮品", meat: "肉", other: "其他"
 	};
-	/* 只收录已实证的中文名（12 鱼 + 下面四项），其余回退 setup.foodstuff[key].name（原版英文名），不臆造译名 */
+	/* 12 鱼与四项常用名的短表；其余 149 条由 07p-vanilla-food-zh.js 的 165 条译名兜底。 */
 	var MCE_FOOD_ZH = {
 		haddock: "黑线鳕", salmon: "鲑鱼", trout: "鳟鱼", herring: "鲱鱼", whiting: "牙鳕", mackerel: "鲭鱼",
 		flounder: "比目鱼", bass: "鲈鱼", roach: "欧鳊", perch: "河鲈", chub: "白鲑", grayling: "茴鱼",
@@ -22363,6 +22440,14 @@ function renderNpcUndergroundSec(pane) {
 	};
 	var MCE_FOOD_FISH = ["haddock", "salmon", "trout", "herring", "whiting", "mackerel",
 		"flounder", "bass", "roach", "perch", "chub", "grayling"];
+	/* 用户口径：全部 165 条 foodstuff；「食材」不含料理与花卉，「料理」只含 dish，花卉单独一组。 */
+	var MCE_FOOD_GROUP_CATS = { ingredient: ["vegetable", "fruit", "ingredient", "produce", "meat", "mushroom", "seafood"], dish: ["dish"], flower: ["flower"] };
+	var MCE_FOOD_GROUP_ZH = { ingredient: "全部食材", dish: "全部料理", flower: "全部花卉", all: "全部食物" };
+	var MCE_FOOD_UNDO_ZH = {
+		"food-all": "全部食物加量", "food-fish": "鱼获加量", "food-all-set": "全部食物设为 999",
+		"food-group-ingredient": "全部食材设为 999", "food-group-dish": "全部料理设为 999",
+		"food-group-flower": "全部花卉设为 999", "food-recipes": "解锁全部料理配方"
+	};
 
 	/* ---------- 数据层 ---------- */
 	function mbCEFoodSetup() {
@@ -22377,11 +22462,6 @@ function renderNpcUndergroundSec(pane) {
 		var s = mbCEFoodSetup();
 		return (s && Object.prototype.hasOwnProperty.call(s, key)) ? s[key] : null;
 	}
-	function mbCEFoodZh(key) {
-		if (MCE_FOOD_ZH[key]) { return MCE_FOOD_ZH[key]; }
-		var d = mbCEFoodDef(key);
-		return (d && d.name) ? String(d.name) : String(key);
-	}
 	function mbCEFoodCatOf(key) {
 		var d = mbCEFoodDef(key);
 		return (d && d.category) ? String(d.category) : "";
@@ -22391,6 +22471,39 @@ function renderNpcUndergroundSec(pane) {
 		var out = [];
 		mbCEFoodKeys().forEach(function (k) { if (mbCEFoodIsFish(k)) { out.push(k); } });
 		return out;
+	}
+	function mbCEFoodKeysByCats(cats) {
+		var want = {}, out = [];
+		(cats || []).forEach(function (c) { want[String(c)] = true; });
+		mbCEFoodKeys().forEach(function (k) { if (want[mbCEFoodCatOf(k)]) { out.push(k); } });
+		return out;
+	}
+	function mbCEFoodGroupKeys(group) {
+		if (group === "all") { return mbCEFoodKeys(); }
+		var cats = MCE_FOOD_GROUP_CATS[group];
+		return cats ? mbCEFoodKeysByCats(cats) : [];
+	}
+	function mbCEFoodCategories() {
+		var map = {}, out = [], order = Object.keys(MCE_FOOD_CAT_ZH);
+		mbCEFoodKeys().forEach(function (k) {
+			var cat = mbCEFoodCatOf(k) || "other";
+			if (!map[cat]) {
+				map[cat] = { key: cat, zh: MCE_FOOD_CAT_ZH[cat] || ("其他（" + cat + "）"), count: 0 };
+				out.push(map[cat]);
+			}
+			map[cat].count += 1;
+		});
+		out.sort(function (a, b) {
+			var ai = order.indexOf(a.key), bi = order.indexOf(b.key);
+			return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
+		});
+		return out;
+	}
+	function mbCEFoodRecipeKeys() {
+		return mbCEFoodKeys().filter(function (k) {
+			var d = mbCEFoodDef(k);
+			return !!(d && d.recipe);
+		});
 	}
 	function mbCEFoodHas(key) {
 		var V = getV();
@@ -22460,11 +22573,54 @@ function renderNpcUndergroundSec(pane) {
 		return mbCEFoodAddList(ks, add, "food-fish", ks.length + " 种鱼获各 " + (add >= 0 ? "+" : "") + add);
 	}
 	function mbCEFoodAddAll(add) { return mbCEFoodAddList(mbCEFoodKeys(), add, "food-all", "全部食物各 " + (add >= 0 ? "+" : "") + add); }
+	function mbCEFoodSetList(keys, raw, id, text) {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
+		var n = mbCEFoodNum(raw, 0, 999999);
+		if (n === null) { return { ok: false, message: "数量必须是 0–999999 的整数" }; }
+		var list = (keys || []).filter(function (k) { return !!mbCEFoodDef(k); });
+		if (!list.length) { return { ok: false, message: "没有可写入的食物项（setup.foodstuff 不含这些键）" }; }
+		mbCEVanillaTrace(id, mbCEFoodSnap(list), "foodstuff.*.amount", text, "vcore");
+		list.forEach(function (k) { mbCEFoodEnsure(V, k).amount = n; });
+		return { ok: true, message: text + "（" + list.length + " 项）", id: id };
+	}
+	function mbCEFoodSetAll(raw) {
+		var n = mbCEFoodNum(raw, 0, 999999); if (n === null) { return { ok: false, message: "数量必须是 0–999999 的整数" }; }
+		return mbCEFoodSetList(mbCEFoodKeys(), n, "food-all-set", "全部食物设为 " + n);
+	}
+	function mbCEFoodSetGroup(group, raw) {
+		var label = MCE_FOOD_GROUP_ZH[group]; if (!label) { return { ok: false, message: "未知食物分组：" + String(group) }; }
+		var n = mbCEFoodNum(raw, 0, 999999); if (n === null) { return { ok: false, message: "数量必须是 0–999999 的整数" }; }
+		return mbCEFoodSetList(mbCEFoodGroupKeys(group), n, "food-group-" + group, label + "设为 " + n);
+	}
+	function mbCEFoodSetCategory(cat, raw) {
+		var label = MCE_FOOD_CAT_ZH[cat]; if (!label) { return { ok: false, message: "未知食物分类：" + String(cat) }; }
+		var n = mbCEFoodNum(raw, 0, 999999); if (n === null) { return { ok: false, message: "数量必须是 0–999999 的整数" }; }
+		return mbCEFoodSetList(mbCEFoodKeysByCats([cat]), n, "food-cat-" + cat, label + "设为 " + n);
+	}
+	function mbCEFoodRecipeSnap(keys) {
+		var V = getV(), before = { kind: "food", amounts: {}, exists: {}, recipes: {} };
+		keys.forEach(function (k) {
+			var it = (V && V.foodstuff && typeof V.foodstuff === "object") ? V.foodstuff[k] : null;
+			var has = !!(it && typeof it === "object");
+			before.recipes[k] = { exists: has, knows: !!(has && it.knows_recipe === true),
+				hasKnows: !!(has && Object.prototype.hasOwnProperty.call(it, "knows_recipe")) };
+		});
+		return before;
+	}
+	function mbCEFoodUnlockRecipes() {
+		var V = getV(); if (!V) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
+		var keys = mbCEFoodRecipeKeys();
+		if (!keys.length) { return { ok: false, message: "当前版本没有带 recipe 的食物条目" }; }
+		mbCEVanillaTrace("food-recipes", mbCEFoodRecipeSnap(keys), "foodstuff.*.knows_recipe", "解锁全部料理配方", "vcore");
+		keys.forEach(function (k) { mbCEFoodEnsure(V, k).knows_recipe = true; });
+		return { ok: true, message: "已解锁 " + keys.length + " 个料理配方", id: "food-recipes" };
+	}
 
 	/* 回退处理器：统一回退中心 → 08c vcore 分支 → mbCEVanillaExtUndo → mbCEVanillaEconUndo → 这里 */
 	function mbCEFoodUndoKind(V, b, key) {
 		if (!V.foodstuff || typeof V.foodstuff !== "object") { return { ok: false, message: "食物数据已不在，无法回退" }; }
-		var amounts = b.amounts || {}, exists = b.exists || {}, n = 0;
+		var amounts = b.amounts || {}, exists = b.exists || {}, recipes = b.recipes || {}, n = 0;
 		Object.keys(amounts).forEach(function (k) {
 			if (exists[k] === false) {
 				try { delete V.foodstuff[k]; } catch (eD) { void eD; }
@@ -22475,8 +22631,20 @@ function renderNpcUndergroundSec(pane) {
 			}
 			n += 1;
 		});
+		Object.keys(recipes).forEach(function (k) {
+			var r = recipes[k] || {};
+			if (r.exists === false) {
+				try { delete V.foodstuff[k]; } catch (eD) { void eD; }
+			} else {
+				var it = V.foodstuff[k];
+				if (!it || typeof it !== "object") { it = { amount: 0 }; V.foodstuff[k] = it; }
+				if (r.hasKnows) { it.knows_recipe = !!r.knows; }
+				else { try { delete it.knows_recipe; } catch (eD) { void eD; } }
+			}
+			n += 1;
+		});
 		delete V.mbCE_wrote[key];
-		return { ok: true, message: "已还原 " + n + " 项食物库存" };
+		return { ok: true, message: "已还原 " + n + " 项食物数据" };
 	}
 	/* 注册到 07m 的 kind 表（字面量对象的类型没有 food 键，用索引表断言避免 tsc 债务） */
 	var MCE_FOOD_UNDO_REG = /** @type {Object<string, any>} */ (MB_CE_ECON_UNDO);
@@ -22509,18 +22677,67 @@ function renderNpcUndergroundSec(pane) {
 			});
 			body.appendChild(kv);
 			var g = mceBtnGrid(body);
-			mbCEVanillaEconUiBtn(g, "鱼获 +10", "12 种鱼各 +10（等价钓到 10 条，直接进原版食物库存）", function () {
+			mbCEVanillaEconUiBtn(g, "全部食物设为 999（" + st.keys + " 项）",
+				"食材、料理、花卉、鱼饵全部设为 999；只写库存数量，不自动解锁配方", function () {
+					mbCEFoodRun(mbCEFoodSetAll(999), redraw);
+				});
+			mbCEVanillaEconUiBtn(g, "全部食材设为 999（" + mbCEFoodGroupKeys("ingredient").length + " 项）",
+				"蔬菜、水果、原料、农产、肉、蘑菇、海鲜设为 999，不含料理与花卉", function () {
+					mbCEFoodRun(mbCEFoodSetGroup("ingredient", 999), redraw);
+				});
+			mbCEVanillaEconUiBtn(g, "全部料理设为 999（" + mbCEFoodGroupKeys("dish").length + " 项）",
+				"只发成品料理，不改变 knows_recipe；配方在下方单独解锁", function () {
+					mbCEFoodRun(mbCEFoodSetGroup("dish", 999), redraw);
+				});
+			mbCEVanillaEconUiBtn(g, "全部花卉设为 999（" + mbCEFoodGroupKeys("flower").length + " 项）",
+				"全部花卉设为 999，包含可种植/可送人的品种", function () {
+					mbCEFoodRun(mbCEFoodSetGroup("flower", 999), redraw);
+				});
+			mbCEVanillaEconUiBtn(g, "鱼获 +10", mbCEFoodFishKeys().length + " 种鱼获/海鲜各 +10（等价钓到 10 条，直接进原版食物库存）", function () {
 				mbCEFoodRun(mbCEFoodAddFish(10), redraw);
 			});
-			mbCEVanillaEconUiBtn(g, "鱼获 +100", "12 种鱼各 +100", function () {
+			mbCEVanillaEconUiBtn(g, "鱼获 +100", mbCEFoodFishKeys().length + " 种鱼获/海鲜各 +100", function () {
 				mbCEFoodRun(mbCEFoodAddFish(100), redraw);
 			});
 			mbCEVanillaEconUiBtn(g, "全部食物 +50", "含鱼、农产、蘑菇、花卉、料理全部 +50", function () {
 				mbCEFoodRun(mbCEFoodAddAll(50), redraw);
 			});
-			body.appendChild(mceFoldHint("原版没有食物数量上限：源码里 foodstuff 相关的 cap / max / limit 命中只有 CSS 类名 \"cap\"，"
+			body.appendChild(mceFoldHint("一键设为 999 只写 V.foodstuff[*].amount；默认只给成品/食材，不会顺手把料理的 knows_recipe 打开。"
+				+ "要做菜时用下方「解锁全部料理配方」独立按钮。原版没有食物数量上限：源码里 foodstuff 相关的 cap / max / limit 命中只有 CSS 类名 \"cap\"，"
 				+ "所有写入都是 amount +=。所以社区问的「食物材料上限」不需要解除开关——直接在这里写数量就能超过任何获取节奏。"
 				+ "钓到的鱼正是写进同一个 $foodstuff，两类需求是同一处落点。"));
+		};
+		redraw();
+	}
+	function mbCEFoodSecCategories(sec) {
+		var cats = mbCEFoodCategories();
+		if (!cats.length) { return; }
+		var body = mceNewGroup(sec, "分类快捷", "按 setup.foodstuff 的 category 分组，一次把该分类全部条目设为 999");
+		var redraw = function () {
+			while (body.firstChild) { body.removeChild(body.firstChild); }
+			var g = mceBtnGrid(body);
+			mbCEFoodCategories().forEach(function (c) {
+				mbCEVanillaEconUiBtn(g, c.zh + " × " + c.count + " → 999", "该分类全部条目设为 999，保留原有配方解锁状态", function () {
+					mbCEFoodRun(mbCEFoodSetCategory(c.key, 999), redraw);
+				});
+			});
+			body.appendChild(el("div", MCE_CLS.hint, "分类计数来自当前 setup.foodstuff；鱼饵、珍珠等非直接食用材料也会按原版分类出现。"));
+		};
+		redraw();
+	}
+	function mbCEFoodSecRecipes(sec) {
+		var body = mceNewGroup(sec, "料理配方", "只解锁 knows_recipe；不写库存数量，也不碰鱼获图鉴与成就");
+		var redraw = function () {
+			while (body.firstChild) { body.removeChild(body.firstChild); }
+			var keys = mbCEFoodRecipeKeys();
+			if (!keys.length) { body.appendChild(el("div", MCE_CLS.hint, "当前版本没有带 recipe 的食物条目。")); return; }
+			body.appendChild(el("div", MCE_CLS.hint, "当前 setup.foodstuff 中带 recipe 的条目：" + keys.length + " 项（料理 + 可制作食材）。"));
+			var g = mceBtnGrid(body);
+			mbCEVanillaEconUiBtn(g, "解锁全部料理配方（" + keys.length + " 项）",
+				"把全部带 recipe 的条目 knows_recipe 置为 true；不给成品，也不改库存数量", function () {
+					mbCEFoodRun(mbCEFoodUnlockRecipes(), redraw);
+				});
+			body.appendChild(el("div", MCE_CLS.hint, "默认只给成品/食材，不自动解锁配方；需要做菜时再点这里。"));
 		};
 		redraw();
 	}
@@ -22531,13 +22748,14 @@ function renderNpcUndergroundSec(pane) {
 			if (!map[cat]) { map[cat] = { grp: MCE_FOOD_CAT_ZH[cat] || ("其他（" + cat + "）"), items: [] }; groups.push(map[cat]); }
 			map[cat].items.push([k, mbCEFoodZh(k)]);
 		});
+		groups.forEach(function (g) { g.grp = g.grp + "（" + g.items.length + "）"; });
 		return groups;
 	}
 	function mbCEFoodSecEdit(sec) {
 		var body = mceNewGroup(sec, "单项设定", "按原版分类分组；数量 0–999999 的整数");
 		var redraw = function () {
 			while (body.firstChild) { body.removeChild(body.firstChild); }
-			var sel = mbCEVanillaEconUiSelectGrouped(body, "选择食物", mbCEFoodGroups(), "按 setup.foodstuff 的 category 分组");
+			var sel = mbCEVanillaEconUiSelectGrouped(body, "选择食物（共 " + mbCEFoodKeys().length + " 项）", mbCEFoodGroups(), "按 setup.foodstuff 的 category 分组");
 			var inp = mbCEVanillaEconUiNumRow(body, "数量", "0–999999；原版无上限", mbCEFoodAmount(sel.value));
 			sel.addEventListener("change", function () { inp.value = String(mbCEFoodAmount(sel.value)); });
 			var g = mceBtnGrid(body);
@@ -22564,7 +22782,9 @@ function renderNpcUndergroundSec(pane) {
 				Object.keys(w).forEach(function (k) { if (k.indexOf("vcore:food-") === 0) { ids.push(k.slice(6)); } });
 			} catch (e) { void e; }
 			if (!ids.length) { body.appendChild(el("div", MCE_CLS.hint, "本区块还没有写入记录。")); return; }
-			var items = ids.slice(0, 8).map(function (id) { return [id, "回退 " + id.replace(/^food-/, "")]; });
+			var items = ids.slice(0, 8).map(function (id) {
+				return [id, "回退 " + (MCE_FOOD_UNDO_ZH[id] || id.replace(/^food-/, ""))];
+			});
 			mbCEVanillaEconUiUndoGrid(body, redraw, items);
 			if (ids.length > 8) { body.appendChild(el("div", MCE_CLS.hint, "另有 " + (ids.length - 8) + " 条较早的留痕，可在「统一回退中心」按条回退。")); }
 		};
@@ -22579,6 +22799,8 @@ function renderNpcUndergroundSec(pane) {
 			return;
 		}
 		mbCEFoodSecOverview(sec);
+		mbCEFoodSecRecipes(sec);
+		mbCEFoodSecCategories(sec);
 		mbCEFoodSecEdit(sec);
 		mbCEFoodSecUndo(sec);
 	}
@@ -27075,14 +27297,1248 @@ function mbCEPGTentacleTick(V, st) {
 			if (!pane) { return; }
 			var scroll = mbCEOutfitScrollPos(pane);
 			pane.textContent = "";
-			mbCEEOutfitRenderHeader(pane);
+			mbCEOutfitRenderTabs(pane);
 			var s = mbCEOutfitSetup();
-			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); return; }
+			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); mbCEOutfitRestoreScroll(scroll); return; }
+			if (mbCEOutfitCatTab() === "catalog") {
+				mbCEOutfitCatRender(pane);
+				mbCEOutfitRestoreScroll(scroll);
+				return;
+			}
+			mbCEEOutfitRenderHeader(pane);
 			MB_CE_OUTFIT_GROUPS.forEach(function (g) { mbCEOutfitRenderGroup(pane, g); });
-			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。"));
+			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。上方「服装库」可单件 / 分类 / 全部获取 972 件普通与特殊服装。"));
 			mbCEOutfitRestoreScroll(scroll);
 		} catch (e) { /* 渲染失败不抛到 UI 主链 */ }
 	}
+/* 职责：原版服装中文名对照（07z2 辅助段）。
+   数据来源：ModI18N 0.5.12.13-chs-1.0.1a 的 clothing-* 与 init.js 译名，按英文名小写建表；
+   仅作 CE 服装库显示回退，不写存档、不改 setup.clothes。覆盖原版 1002 件服装、0 缺失（1192 键）。 */
+
+var MB_CE_CAT_ZH_BY_NAME = {
+	"alexjorts": "法兰绒衬衫和裤子", "alexskirt": "法兰绒衬衫和裙子", "alice band": "发箍", "animal slippers": "动物拖鞋",
+	"ankle cuffs": "脚镣", "ankle socks": "及踝袜", "ankle strap sandals": "系带凉鞋", "ankle strap sneakers": "踝带运动鞋",
+	"ankle trainers": "及踝运动鞋", "ao dai": "奥黛长衫", "ao dai trousers": "奥黛长裤", "apple hairpin": "苹果发卡",
+	"argyle sweater vest": "格子毛背心", "arm sleeves": "袖套", "arm warmers": "保暖袖套", "assless chaps": "露臀马裤",
+	"asymmetrical garter stockings": "不对称吊带长筒袜", "asymmetrical loose socks": "不对称泡泡袜", "asymmetrical striped garters": "不对称条纹吊袜带", "aviator hat": "飞行员帽",
+	"aviators": "飞行员眼镜", "avowed nun's habit": "宣誓修女长袍", "avowed nun's habit skirt": "宣誓修女长袍下摆", "avowed nun's veil": "宣誓修女头纱",
+	"babydoll": "无袖短睡衣", "babydoll lingerie": "情趣无袖短睡衣", "babydoll top": "无袖短上衣", "backpack": "背包",
+	"backwards cap": "反戴帽", "badge hat": "徽章针织帽", "baggy pleated joggers": "宽松的褶皱束脚运动裤", "baggy shorts": "宽松短裤",
+	"ball and chain": "铁球和锁链", "ballet pumps": "芭蕾平底鞋", "ballet shoes": "芭蕾舞鞋", "ballgown": "舞会礼服",
+	"ballgown skirt": "长舞裙", "ballgown top": "长舞裙上装", "balloon": "气球", "band t-shirt": "乐队T恤衫",
+	"bandana hat": "头巾帽", "bandanna": "明艳大围巾", "barber chair": "理发椅", "baseball cap": "棒球帽",
+	"baseball shirt": "棒球衫", "baseball shorts": "棒球短裤", "basketball sneakers": "篮球鞋", "bat beanie": "蝙蝠毛线帽",
+	"bathrobe": "浴袍", "bathrobe bottom": "浴袍下摆", "beanie": "毛线帽", "bear hood": "熊兜帽",
+	"bear sou'wester": "熊防水帽", "beatnik hat": "披头帽", "beatnik shirt": "披头族上衣", "bedsheet": "床单",
+	"bedsheet skirt": "床单裙", "bell flower dress": "钟花裙", "belly dancer's bottoms": "肚皮舞下装", "belly dancer's shoes": "肚皮舞鞋",
+	"belly dancer's top": "肚皮舞者上衣", "belly dancer's veil": "肚皮舞面纱", "belted boots": "系带鞋", "belted gloves": "系带手套",
+	"belted shorts": "束腰短裤", "belted thighhighs": "束带大腿袜", "belted tunic": "束腰外衣", "belted tunic skirt": "束腰短裙",
+	"belted vest": "束腰马甲", "big bow": "大号蝴蝶结", "big bow skirt": "大蝴蝶结裙", "bikini bottoms": "比基尼裤",
+	"bikini top": "比基尼胸罩", "bit gag": "嚼子", "black robe top": "黑袍上装", "black robes": "黑袍",
+	"black trousers": "黑裤子", "blazer": "运动夹克", "blindfold": "眼罩", "bloomers": "灯笼裤",
+	"blossoming growths": "花衣服", "blouse": "女式衬衫", "board shorts": "沙滩裤", "bolo tie": "波洛领带",
+	"booty jorts": "露臀牛仔裤", "bow": "蝴蝶结", "bow brooch": "蝴蝶结胸针", "bow snow boots": "蝴蝶结雪地靴",
+	"bowler hat": "圆顶礼帽", "bowtie": "领结", "boxers": "四角裤", "boxy t-shirt": "宽松T恤",
+	"boy's gym socks": "男式运动袜", "boyshorts": "平角裤", "bra": "胸罩", "breeches": "马裤",
+	"briefs": "三角裤", "broomstick": "飞天扫帚", "brothelharness": "皮质项圈", "brotheltrench": "风衣",
+	"brothelvest": "皮背心", "bun covers": "包子头发网", "bunny collar": "兔兔项圈", "bunny earmuffs": "兔兔耳罩",
+	"bunny ears": "兔耳", "bunny hairpin": "兔兔发卡", "bunny headband": "兔耳发箍", "bunny leotard": "紧身兔女郎装",
+	"bunny leotard bottom": "紧身兔女郎装下部", "bunny sou'wester": "兔兔防水帽", "bunny-tie bikini top": "兔子领带比基尼上装", "business": "商务套装",
+	"business suit top": "商务服上装", "business trousers": "商务裤", "butterfly bow": "蝴蝶蝴蝶结", "butterfly dress": "蝴蝶连衣裙",
+	"butterfly dress skirt": "蝴蝶连衣裙", "butterfly eyepatch": "蝴蝶眼罩", "butterfly hairpin": "蝴蝶发卡", "butterfly heels": "蝴蝶高跟鞋",
+	"button-down": "领扣衬衫", "cable knit cardigan": "毛线针织开衫", "cable knit turtleneck": "线织高领毛衣", "cake hat": "糕点帽",
+	"camisole": "女式紧身衣", "camo bottoms": "迷彩裤", "camo cargo shorts": "迷彩工装短裤", "camo jacket": "迷彩服",
+	"camo shirt": "迷彩服", "candy cane": "糖果手杖", "cane": "藤杖", "canvas loafers": "帆布乐福鞋",
+	"cap": "鸭舌帽", "cardigan sailor uniform": "开衫水手服", "cargo pants": "工装裤", "cargo trousers": "工装裤",
+	"cashmere scarf": "羊绒围巾", "cat bell collar": "猫铃项圈", "cat eye shades": "猫眼墨镜", "cat hat": "猫耳帽",
+	"cat hoodie": "猫猫连帽衫", "cat hoodie hood": "猫猫连帽衫", "catgirl bra": "猫娘胸罩", "catgirl panties": "猫娘内裤",
+	"catsuit": "紧身连体衣", "catsuit bottoms": "紧身连体衣下装", "chain boots": "锁链靴", "chain leggings": "锁子护腿甲",
+	"chain tunic": "锁子甲外袍", "chain tunic skirt": "锁链束腰裙", "chain-belt skirt": "链条腰带裙", "chapette breeches": "马裤",
+	"chastity belt": "贞操带", "chastity cage": "贞操笼", "chastity parasite": "贞操锁寄生虫", "checkered lace skirt": "格子蕾丝裙",
+	"checkered shirt": "格子衬衫", "checkered skirt": "格子裙", "cheerleader gloves": "啦啦队手套", "cheerleading skirt": "啦啦队裙",
+	"cheerleading top": "啦啦队上衣", "chef hat": "大厨帽", "chef jacket": "厨师服", "cheongsam": "旗袍",
+	"cheongsam skirt": "旗袍裙", "chest binder": "弹力裹胸", "chest wrap": "裹胸", "chinos": "斜纹棉布裤",
+	"christmas boots": "圣诞靴", "christmas bottoms": "圣诞下装", "christmas dress": "圣诞裙", "christmas hat": "圣诞帽",
+	"christmas leg warmers": "圣诞暖腿套", "christmas shirt": "圣诞衫", "christmas skirt": "圣诞裙", "christmas top": "圣诞上衣",
+	"christmas trousers": "圣诞裤", "classic bikini bottoms": "经典款比基尼下装", "classic bikini top": "经典比基尼上装", "classic blouse": "经典款女式衬衫",
+	"classic briefs": "经典款三角裤", "classic gothic gown": "经典款哥特式长裙", "classic gothic skirt": "经典款哥特式裙", "classic lace choker": "经典蕾丝项圈",
+	"classic lace panties": "经典款蕾丝内裤", "classic lolita headband": "经典洛丽塔发带", "classic lolita skirt": "经典洛丽塔裙", "classic open shoulder lolita dress": "经典款露肩洛丽塔裙",
+	"classic plain panties": "经典款普通内裤", "classic school shorts": "经典款校服短裤", "classic school skirt": "经典款校服裙", "classic school swimsuit": "经典学校泳装",
+	"classic school swimsuit bottom": "经典款校服泳装下部", "classic serafuku": "经典水手服", "classic sundress": "经典款夏日连衣裙", "classic sundress skirt": "经典款夏日连衣裙",
+	"classy vampire jacket": "优雅吸血鬼夹克", "clear umbrella": "透明伞", "clock purse": "钟表钱包", "clogs": "木底鞋",
+	"cloth choker": "布质项圈", "cloth gag": "塞入嘴里的衣物", "cloud purse": "云朵手包", "coat": "外套",
+	"cocoon": "茧", "cocoon bottom": "茧的下部", "coldcoat": "外套", "coldhoodie": "连帽衫",
+	"coldpuffer": "羽绒外套", "coldsweater": "毛衣和运动裤", "coldtrench": "风衣", "collar": "项圈",
+	"collar dress": "翻领连衣裙", "collar with leash": "带链子的项圈", "collared shirt": "有领衬衫", "colour block crop top": "块状彩色露脐上衣",
+	"combat boots": "军靴", "compoundlab": "白大褂", "confessor's habit": "告解员长袍", "confessor's habit skirt": "告解员制服下摆",
+	"confessor's robe": "告解员长袍", "confessor's robe skirt": "告解员长袍下摆", "conical hat": "斗笠", "cool shades": "飒爽墨镜",
+	"cordovan loafers": "马皮乐福鞋", "corset": "束腰", "court heels": "宫廷高跟鞋", "coverall bottoms": "工作服下装",
+	"coverall top": "工作服上装", "coveralls": "工装连体服", "cow bell": "牛铃", "cow bra": "奶牛内衣",
+	"cow onesie": "奶牛套装", "cow onesie bottoms": "奶牛套装", "cow onesie hood": "奶牛套装兜帽", "cow panties": "奶牛内裤",
+	"cow print chaps": "奶牛花纹护腿", "cow sleeves": "奶牛袖套", "cow socks": "奶牛斑点袜", "cowboy boots": "牛仔靴",
+	"cowboy chaps": "牛仔护腿", "cowboy hat": "牛仔帽", "cream": "奶油", "crop top": "露腹上衣",
+	"cropped dress skirt": "七分裙", "cropped graphic tee": "短款印花T恤", "cropped hoodie": "短款连帽衫", "cropped leather jacket": "短款皮夹克",
+	"crotchless panties": "开裆内裤", "cut skirt": "开叉裙", "cut-out shoulder top": "挖肩露肩上衣", "cycle shorts": "骑行短裤",
+	"daisy": "雏菊", "dance": "舞蹈服", "dance shirt": "舞蹈杉", "dance shorts": "舞蹈短裤",
+	"dark pendant": "暗黑吊坠", "dark trousers": "深色裤", "deep frame glasses": "深框眼镜", "denim panties": "牛仔内裤",
+	"denim pinafore": "牛仔背带裙", "denim shirt": "牛仔衫", "denim shorts": "牛仔短裤", "denim skirt": "牛仔裙",
+	"denim thong": "牛仔丁字裤", "dirndl blouse": "德国传统衬衫", "dirndl skirt": "德国传统裙", "dirndl skirt with apron": "阿尔卑斯围裙",
+	"diving suit": "潜水服", "diving suit bottom": "潜水服下装", "diving suit bottoms": "潜水服下装", "divingsuit": "潜水服",
+	"docker1": "高亮夹克和工装裤", "docker2": "牛仔衬衫和牛仔裤", "docker3": "连帽衫和工装裤", "docker4": "背心和牛仔裤",
+	"doctor": "医生制服", "doctor's coat": "医生外套", "doggy muzzle": "犬用嘴套", "doggy sou'wester": "小狗防水帽",
+	"dolphin shorts": "海豚短裤", "double breasted jacket": "双排扣夹克", "double strap sandals": "双带凉鞋", "dress sandals": "高跟凉鞋",
+	"dress shirt": "衬衫", "drop arm tank top": "吊带背心", "durag": "海盗头巾", "eden": "狩猎服",
+	"elegant knee-high socks": "优雅及膝袜", "elegant socks": "雅致短袜", "esoteric spectacles": "行家眼镜", "evangelist's bloomers": "福音灯笼裤",
+	"evangelist's uniform": "福音传道服", "evening gown": "晚礼裙", "evening gown skirt": "晚礼服裙", "evening gown top": "晚礼服上装",
+	"evergreen dress": "常绿裙", "everyday": "便服", "exorcist's cassock": "驱魔师法袍", "exorcist's cassock trousers": "驱魔师法裤",
+	"exorcist's habit": "驱魔师法衣", "exorcist's habit skirt": "驱魔师法衣下摆", "eyepatch": "眼罩", "familiar collar": "眷属项圈",
+	"fancy swan lake dress": "华丽天鹅湖舞裙", "fancy swan lake skirt": "华丽天鹅湖短裙", "feather duster": "羽毛掸子", "feather necklace": "羽毛项链",
+	"feathered cap": "羽毛帽", "feathered hair clip": "羽毛发卡", "fedora": "软呢帽", "femalealexsleep": "T恤和男式短裤",
+	"femalebriar": "低领连衣裙", "femaledefault": "衬衫和裙子", "femaleformal1": "正式礼服", "femaleformal2": "长舞裙",
+	"femaleformalrare": "哥特长裙", "femalelandry": "灰色羊毛衫", "femaleplantspring": "一堆花", "femalepolice": "警察制服",
+	"femalerobe": "长袍", "femaleschool": "校服", "femaleschoolblazer": "校服", "femaleschooldress": "校服",
+	"femaleschoollong": "校服", "femaleschoolshort": "校服", "femaleschoolswim": "学校泳衣", "femaleswim1": "比基尼",
+	"femaleswim2": "暴露式比基尼", "femaletown1": "夏日连衣裙", "femaletown2": "衬衫和裙子", "femaleundies": "胸罩和内裤",
+	"femalewarm1": "夏日连衣裙", "femalewarm2": "衬衫和裙子", "femalewarmcrop": "露脐上衣和超短裙", "femalewarmtank": "背心和男士短裤",
+	"festive jumper": "节日主题针织衫", "fetish chastity belt": "情趣贞操带", "fetish chastity cage": "情趣贞操笼", "field boots": "马靴",
+	"fingerless gloves": "无指手套", "fish embroidery hat": "有鱼图样的刺绣帽", "fish hairpin": "鱼骨发卡", "fish hat": "鱼帽",
+	"fish want me hat": "印着“鱼想要”的帽子", "fishing rod": "钓竿", "fishnet ankle socks": "渔网及踝袜", "fishnet garter stockings": "渔网吊带长筒袜",
+	"fishnet kneehighs": "渔网过膝袜", "fishnet stockings": "渔网袜", "fishnet tights": "渔网连裤袜", "flannel": "法兰绒衬衫",
+	"flannel scarf": "法兰绒围巾", "flannel shirt": "法兰绒衬衫", "flat chastity cage": "扁平贞操笼", "flat sandals": "平底凉鞋",
+	"fleece jumper": "羊毛衣", "flippers": "蛙蹼", "floral parasol": "花阳伞", "floral rain boots": "碎花雨靴",
+	"floral ribbon trainers": "碎花丝带运动鞋", "floral socks": "碎花袜", "floral sundress": "碎花夏日连衣裙", "flower crown": "花环",
+	"flower hairpin": "花形发卡", "flowing robe": "花朵袍", "flowy sleeve top": "飘袖上衣", "football shirt": "橄榄球服",
+	"football shorts": "足球运动短裤", "forearm crutch": "拐棍", "foreign football helmet": "外国橄榄球头盔", "foreign football shirt": "外国橄榄球服",
+	"foreign football shorts": "外国橄榄球短裤", "foreign school swimsuit": "异域校泳装", "foreign school swimsuit bottom": "异域学校泳装下部", "forestcamo": "狩猎风套装",
+	"formal trousers": "正装裤", "fox mask": "狐狸面具", "fox scarf": "狐毛围巾", "free use collar": "公用性奴项圈",
+	"free use collar with leash": "带链子的公用性奴项圈", "frilled sundress": "荷叶边夏日连衣裙", "frilly rose wedding suit": "荷叶边玫瑰婚礼套装", "frilly rose wedding suit trousers": "荷叶边玫瑰婚礼西装裤",
+	"froggy coat": "青蛙服外套", "froggy hood": "青蛙服兜帽", "froggy skirt": "青蛙裙", "froggy sou'wester": "青蛙防水帽",
+	"fur beret": "毛绒贝雷帽", "fur beret with pompom": "带绒球的毛绒贝雷帽", "fur boa": "毛绒围巾", "fur boots": "兽皮靴",
+	"fur cap": "毛绒帽", "futuristic bodysuit": "科幻风紧身衣", "futuristic bodysuit pants": "科幻风紧身衣", "futuristic shades": "科幻风墨镜",
+	"fuzzy knee socks": "毛绒及膝袜", "fuzzy-bow boots": "毛绒蝴蝶结靴", "g-string": "系带丁字裤", "gag": "口球",
+	"gag and blindfold": "口球和眼罩", "gakuran": "诘襟", "garter stockings": "吊带长筒袜", "gas mask": "防毒面具",
+	"gemstone necklace": "宝石项链", "geta": "木屐", "ghost": "幽灵服装", "ghost jumper": "幽灵图案针织衫",
+	"ghost sheet": "幽灵床单", "gift wrap bottom": "礼物包装下装", "gift wrap bow": "礼物包装蝴蝶结", "gift wrap footwrap": "礼物包装脚布",
+	"gift wrap top": "礼物包装上装", "gift wrapping bottom": "礼物包装下装", "gift wrappings": "礼物包装", "girl's gym socks": "女式运动袜",
+	"girl's oversized sweater": "超大款女式毛衣", "girl's oversized sweater bottom": "超大款女式毛衣下摆", "girl's sweater": "女式毛衣", "glasses": "眼镜",
+	"gloomytunic": "束腰外衣", "glowstick": "荧光棒", "gold anklets": "金脚镯", "gold bracelets": "黄金手镯",
+	"gold chain": "金链子", "gold chastity belt": "黄金贞操带", "gold choker": "金项圈", "gold hairpin": "黄金发卡",
+	"gold shackles": "黄金镣铐", "gothic choker": "哥特式项圈", "gothic crown": "哥特式冠冕", "gothic gown": "哥特长裙",
+	"gothic gown top": "哥特长裙上装", "gothic jacket": "哥特式夹克", "gothic jacket and vest": "哥特式的夹克和背心", "gothic skirt": "哥特式裙",
+	"gothic trousers": "哥特裤", "gothic witch dress": "哥特女巫裙", "gothic witch hat": "哥特巫师帽", "gothic witch skirt": "哥特女巫裙",
+	"gown skirt": "礼服短裙", "graphic tee": "印花T恤", "green apple hairpin": "青苹果发卡", "grey cardigan": "灰羊毛衫",
+	"grey sweater": "灰毛衣", "gwylancold": "冬季外套和长裤", "gwylantown": "高领毛衣与休闲裤", "gym bag": "体操包",
+	"gym bloomers": "宽松体操短裤", "gym shirt": "体操服", "gym shorts": "体操短裤", "hair clips": "发夹",
+	"hairpin": "发卡", "half moon glasses": "半月形眼镜", "halter sundress": "露背夏日连衣裙", "halter sundress skirt": "露背夏日连衣裙",
+	"hanfu": "汉服", "hanfu skirt": "汉服下摆", "harem pants": "哈伦裤", "harem vest": "哈伦背心",
+	"harness garter stockings": "束带吊带袜", "harness panties": "束带内裤", "harnessbra": "束带胸衣", "hat with pompom": "带绒球的帽子",
+	"headband": "束发带", "heart balloon": "心形气球", "heart choker": "心型颈饰", "heart hairpin": "心形发卡",
+	"heart hand warmer": "暖心暖手宝", "heart jumper": "心型图案针织衫", "heart purse": "心形女式挎包", "heart sunglasses": "心形太阳镜",
+	"heeled boots": "高跟靴", "heeled trainers": "高跟运动鞋", "hi-vis jacket": "反光工作服", "high heel ankle boots": "高跟踝靴",
+	"high top trainers": "高帮运动鞋", "high-waisted skirt": "高腰裙", "highwaisted microkini bottom": "高腰暴露式比基尼下装", "holy pendant": "十字架",
+	"holy stole": "圣带", "hoodie": "卫衣", "hoodie hood": "连帽衫兜帽", "horsebit loafers": "马衔扣便鞋",
+	"hot pants": "热裤", "hunting coat": "狩猎外套", "ice skates": "溜冰鞋", "initiate's robe": "见习教徒长袍",
+	"initiate's robe skirt": "见习教徒长袍下摆", "iron chain": "铁链子", "islander mask": "岛民面具", "ivory necklace": "象牙项链",
+	"jacaranda vest": "蓝花楹背心", "jacket": "夹克", "janet dress": "珍妮特连衣裙", "janet dress skirt": "珍妮特连衣裙",
+	"jasper pendant": "碧玉吊坠", "jean miniskirt": "牛仔迷你裙", "jeans": "牛仔裤", "jersey shirt": "运动衫",
+	"jingle-bell dress": "圣诞礼裙", "jingle-bell skirt": "圣诞连衣裙", "jockstrap": "紧身护裆", "jorts": "牛仔短裤",
+	"jumper": "针织衫", "jumpsuit": "囚服", "jumpsuit bottoms": "连体裤下装", "jumpsuit shirt": "连体裤吊带",
+	"jumpsuit top": "连体裤上装", "jumpsuit trousers": "连体裤", "kaiju bottoms": "怪兽下装", "kaiju costume": "怪兽玩偶服",
+	"kaiju hood": "怪兽连帽衫", "karate jacket": "空手道服", "karate trousers": "空手道裤", "keyhole dress": "钥匙孔连衣裙",
+	"keyhole skirt": "钥匙孔短裙", "khakis": "卡其裤", "kilt": "苏格兰短裙", "kimono": "和服",
+	"kimono bottoms": "和服下装", "kimono skirt": "和服下摆", "kitten heels": "小巧高跟鞋", "kitty ears": "头戴式猫耳",
+	"kitty muzzle": "猫用嘴套", "kitty neck cushion": "猫猫颈枕", "kitty sou'wester": "猫猫防水帽", "kittycat hat": "毛猫帽",
+	"knee fur boots": "及膝毛绒靴", "knee plaster": "膝盖创可贴", "knee-high sports socks": "及膝运动袜", "knit cuff ankle boots": "针织翻边踝靴",
+	"lab coat": "实验服", "lab trousers": "实验裤", "lace arm warmers": "蕾丝袖套", "lace bra": "蕾丝胸罩",
+	"lace choker": "蕾丝项圈", "lace nightgown": "蕾丝睡袍", "lace nightgown skirt": "蕾丝睡袍裙", "lace over-the-knee socks": "蕾丝过膝袜",
+	"lace panties": "蕾丝内裤", "lace socks": "蕾丝短袜", "lace socks with bows": "蝴蝶结蕾丝袜", "lace socks with ribbons": "蕾丝缎带袜",
+	"lace tights": "蕾丝连裤袜", "lace up heels": "系带高跟鞋", "lace up mary janes": "系带绑带鞋", "laced-up heeled boots": "系带高跟鞋",
+	"lapelled waistcoat": "皮质背心", "large beret": "大号贝雷帽", "large bow beret": "大号蝴蝶结贝雷帽", "large lace bow": "大号蕾丝蝴蝶结",
+	"large ribbon tie": "大号蝶形领带", "large sailor's hat": "大号水手帽", "large towel": "大号浴巾", "large towel bottom": "大毛巾下摆",
+	"latex leotard": "乳胶紧身连衣服", "latex leotard bottom": "乳胶紧身连衣服下装", "layered shirt": "叠层衬衫", "layered skirt": "叠层裙",
+	"leaf corset": "叶胸衣", "leaf shirt": "叶子杉", "leaf skirt": "叶子裙", "leather collar": "皮质项圈",
+	"leather collar with leash": "带链子的皮质项圈", "leather crop top": "皮质露脐上衣", "leather dress": "皮制连衣裙", "leather harness": "马具拘束皮革衣",
+	"leather jacket": "皮夹克", "leather leggings": "皮紧身裤", "leather miniskirt": "皮质迷你裙", "leather pants": "皮裤",
+	"leather shorts": "短款皮裤", "leather skirt": "皮制短裙", "leather thighhighs": "皮质大腿袜", "leather top": "皮质上衣",
+	"leather trousers": "皮裤", "leather vest": "牛皮背心", "lederhosen": "皮背带裤", "lederhosen bottoms": "皮背带裤下装",
+	"legwarmers": "暖腿套", "leotard": "紧身衣", "leotard bottom": "紧身衣下部", "letterman jacket": "棒球夹克",
+	"life vest": "救生衣", "light-up trainers": "发光运动鞋", "loincloth": "兜裆布", "lolita bonnet": "洛丽塔软帽",
+	"lolita dress": "洛丽塔连衣裙", "lolita headband": "洛丽塔发带", "lolita lace nightgown": "洛丽塔蕾丝睡袍", "lolita maid": "洛丽塔女仆装",
+	"lolita maid headband": "洛丽塔女仆发带", "lolita night cap": "洛丽塔睡帽", "lolita nun's habit": "洛丽塔修女长袍", "lolita nun's habit skirt": "洛丽塔修女裙",
+	"lolita nun's veil": "洛丽塔修女头纱", "lolita skirt": "洛丽塔裙", "long boots": "长靴", "long cut skirt": "长开叉裙",
+	"long holy stole": "长圣带", "long johns": "秋裤", "long lapelled waistcoat": "长款翻领马甲", "long leather gloves": "长筒皮质手套",
+	"long nun's habit": "修女长袍", "long nun's habit skirt": "修女长袍下摆", "long nun's veil": "修女长头纱", "long puff boots": "长款泡泡靴",
+	"long rose wedding veil": "玫瑰长款婚礼头纱", "long school skirt": "长校服裙", "long sheer shirt": "长款透明衬衫", "long skirt": "长裙",
+	"long waistcoat": "长款背心", "long-sleeved shirt": "长袖衬衫", "loose beanie": "宽松毛线帽", "loose pyjama bottoms": "宽松睡裤",
+	"loose socks": "泡泡袜", "lotus skirt": "莲花裙", "love locket": "同心吊坠", "low frame glasses": "低框眼镜",
+	"low rise jeans": "低腰牛仔裤", "low-neck dress": "低领群", "luggage": "行李", "maid band": "女仆发箍",
+	"maid dress": "女仆装", "maid skirt": "女仆裙", "malealexsleep": "T恤和平角裤", "malebriar": "无袖套装",
+	"maledefault": "衬衫和裤子", "maleformal1": "燕尾服", "maleformalrare": "哥特式套装", "malelandry": "灰色毛衣",
+	"maleplantspring": "一堆树叶", "malepolice": "警察制服", "malerobe": "长袍", "maleschool": "校服",
+	"maleschoolblazer": "校服", "maleschooldress": "校服", "maleschoollong": "校服", "maleschoolswim": "学校泳衣",
+	"maleschoolswimshirt": "学校泳衣", "maleswim1": "泳衣", "maleswim2": "泳衣", "maletown1": "T恤和短裤",
+	"maletown2": "衬衫和裤子", "maleundies": "三角裤", "malewarm1": "T恤和短裤", "malewarm2": "背心和短裤",
+	"malewarmshirtless": "短裤", "mary jane heels": "绑带高跟鞋", "mary janes": "绑带鞋", "medical eyepatch": "医用眼罩",
+	"men's garter socks": "男士吊袜带", "mermaid dress": "美人鱼裙", "mesh shirt": "渔网衬衫", "messenger bag": "邮差包",
+	"micro pleated skirt": "微型百褶裙", "microkini bottom": "暴露式比基尼下装", "microkini bottoms": "暴露式比基尼裤", "microkini top": "暴露式比基尼胸罩",
+	"military beret": "军帽", "milkmaid dress": "挤奶女工裙", "mini kimono": "迷你和服", "mini kimono skirt": "迷你和服裙",
+	"mini pumpkin": "小南瓜", "mini rose wedding dress": "迷你玫瑰婚纱", "mini rose wedding dress skirt": "迷你玫瑰婚纱裙", "mini snowman": "小雪人",
+	"miniskirt": "迷你裙", "mischievous socks": "恶作剧袜子", "mismatched socks": "不配对袜子", "mismatched thighhighs": "非对称大腿袜",
+	"mittens": "保暖手套", "monk robe top": "修士袍上装", "monk robes": "修士袍", "monk's habit": "修士长袍",
+	"monk's habit skirt": "修士长袍下摆", "monk's sparring habit": "修士格斗服", "monk's sparring loincloth": "修士格斗腰布", "monocle": "单片眼镜",
+	"monster hood": "怪兽兜帽", "monster hoodie": "怪兽连帽衫", "monster skirt": "怪兽连帽衫下摆", "moon pyjama bottoms": "弯月睡裤",
+	"moon pyjama shirt": "月印睡衣", "moonrobe": "飘逸的长袍", "morgan": "破烂的衣服", "mummy facewrap": "木乃伊裹脸布",
+	"mummy skirt": "木乃伊裙", "mummy top": "木乃伊上衣", "muzzle": "嘴套", "naked": "赤裸",
+	"necktie": "领带", "neutralformal": "礼服衬衫和马裤", "neutralpolice": "警察制服", "neutralrobe": "长袍",
+	"neutralrobeblack": "黑色长袍", "neutralswim": "泳衣", "neutralwarmblazer": "运动夹克和短裤", "neutralwarmjersey": "运动衫和短裤",
+	"newsboy cap": "报童帽", "night cap": "睡帽", "nightgown": "睡袍", "nipple pasties": "乳贴",
+	"novice nun's habit": "见习修女长袍", "novice nun's habit skirt": "见习修女长袍下摆", "novice nun's veil": "见习修女头纱", "nun robe skirt": "修女长袍裙",
+	"nun robe top": "修女袍上装", "nun's habit": "修女袍", "nun's habit skirt": "修女长袍下摆", "nun's sparring habit": "修女格斗服",
+	"nun's sparring skirt": "修女训练裙", "nun's veil": "修女头巾", "nurse": "护士服", "nurse dress": "护士裙",
+	"nurse hat": "护士帽", "nurse skirt": "护士裙", "nurse socks": "护士长筒袜", "nurse's coat": "护士服",
+	"off-shoulder lace top": "一字肩蕾丝上衣", "off-shoulder puff sleeve top": "露肩泡泡袖上衣", "off-shoulder sweater dress": "一字肩毛衣连衣裙", "one-shoulder top": "单肩上衣",
+	"open shoulder lolita dress": "露肩洛丽塔裙", "open shoulder sweater": "露肩毛衣", "open shoulder sweater bottom": "露肩毛衣下摆", "open shoulders crop top": "开肩式露脐上衣",
+	"open-shoulders top": "开肩上衣", "open-side skort": "开衩运动裙裤", "over-the-knee boots": "过膝靴", "overall bottoms": "背带裤下装",
+	"overalls": "背带裤", "oversized button-down": "超大的领扣衬衫", "oversized button-down bottom": "超大的领扣衬衫下摆", "oversized graphic tee": "宽松的印花T恤",
+	"oversized hoodie": "超大款连帽衫", "oversized hoodie hood": "超大款连帽衫兜帽", "oversized sweater": "超大款毛衣", "oversized sweater bottom": "超大款毛衣下摆",
+	"oversized t-shirt": "超大款T恤", "paddock boots": "短马靴", "panties": "内裤", "panty gag": "塞嘴内裤",
+	"paper fan": "纸扇", "paper parasol": "油纸伞", "parasol": "阳伞", "patient": "病号服",
+	"patient gown": "病服", "patient gown skirt": "病号服", "patterned dress": "花纹连衣裙", "patterned dress socks": "花纹礼服袜",
+	"patterned leggings": "花纹紧身裤", "patterned skirt": "花纹裙子", "peacoat": "海军外套", "pencil miniskirt": "铅笔迷你裙",
+	"pencil skirt": "窄身直筒裙", "penis gag": "肉棒口球", "penny loafers": "便士乐福鞋", "pimp hat": "皮条客宽檐帽",
+	"pimp suit jacket": "皮条客夹克", "pimp suit trousers": "皮条客西装裤", "pine top": "松树上衣", "pinwheel": "玩具风车",
+	"placeholder": "占位符", "plaid school pinafore": "格纹校服连衣裙", "plaid school shorts": "格纹校服短裤", "plaid school skirt": "格纹校服裙",
+	"plaid school trousers": "格纹校服裤", "plain bra": "朴素胸罩", "plain over-the-knee socks": "素色过膝袜", "plain panties": "普通内裤",
+	"plain thighhighs": "素色大腿袜", "plant skirt": "植物裙", "plant top": "植物上衣", "plantautumn": "一堆树叶",
+	"plantgeneric": "植物编织的上衣和裙子", "plantsummer": "一堆树叶", "plantwinter": "树叶套装", "plaster": "创可贴",
+	"plastic nurse dress": "塑料护士裙", "plastic nurse hat": "塑料护士帽", "plastic nurse skirt": "塑料护士裙", "platform ankle boots": "厚底踝靴",
+	"platform clogs with fur": "带防水台的加绒木底鞋", "platform heels": "舞台高跟鞋", "platform loafers": "厚底乐福鞋", "platform mary janes": "高跟绑带鞋",
+	"pleated joggers": "褶皱束脚运动裤", "plunging neckline shirt": "深V衬衫", "police shirt": "警服杉", "police skirt": "警服裙",
+	"police trousers": "警服裤", "polka dot rain boots": "波点雨靴", "polka dot socks": "波点袜", "polo shirt": "Polo衫",
+	"pom poms": "啦啦队手花", "pompom scarf": "绒球围巾", "preppy shorts uniform": "学院风短裤制服", "preppy skirt uniform": "学院风制服裙",
+	"princess dress": "公主裙", "prison jumpsuit": "囚犯连身服", "prison jumpsuit trousers": "囚犯连身服裤", "prison shirt": "囚犯服",
+	"prison trousers": "囚裤", "prisonjumpsuit": "监狱连体裤", "puff boots": "泡泡靴", "puff sleeve a-line dress": "泡泡袖A字裙",
+	"puffer jacket": "羽绒服", "puffy shorts": "宽松大短裤", "pumpkin dress": "南瓜裙", "pumpkin hat": "南瓜帽",
+	"pumpkin skirt": "南瓜裙", "punk leather jacket": "朋克皮夹克", "punk shades": "朋克墨镜", "puppy neck cushion": "小狗颈枕",
+	"purse": "女式挎包", "push up bra": "胸托内衣", "pyjama bottoms": "睡裤", "pyjama shirt": "睡衣衬衫",
+	"pyjamas": "睡衣", "raccoon cap": "浣熊帽", "racing helmet": "赛道头盔", "racing silks": "骑行衣",
+	"rag skirt": "破布裙", "rag top": "破布上衣", "ragged dress": "破布连衣裙", "ragged dress skirt": "破布连衣裙",
+	"rain bottoms": "雨衣下装", "rain coat": "雨衣", "raincoat": "雨衣外套", "ramshackle hunting coat": "破旧的狩猎服",
+	"reading glasses": "阅读眼镜", "regal parasol": "华贵阳伞", "reindeer slippers": "驯鹿拖鞋", "retro shorts": "复古短裤",
+	"retro top": "复古上衣", "retro trousers": "复古裤", "rib-knit ankle socks": "搓纹及踝袜", "rib-knit socks": "搓纹袜",
+	"ribbon nightgown": "缎带睡袍", "ribbon platform heels": "系带厚底高跟鞋", "ribbon scarf": "缎带围巾", "ribbon stockings": "缎带长筒袜",
+	"ribbon tie": "蝶形领带", "ribbons": "缎带服", "riding": "骑马装", "riding helmet": "骑行头盔",
+	"riding top": "马术服上装", "riding trousers": "马术裤", "ridingformal": "正式的骑马装", "ringed collar": "有环项圈",
+	"ripped tights": "破洞连裤袜", "ritual robes": "仪式长袍", "ritual skirt": "仪式裙", "ritualrobes": "仪式长袍",
+	"robe top": "长袍上装", "robes": "袍子", "robingiftchristmas": "圣诞服装", "robingiftgown": "哥特长裙",
+	"robingiftkimono": "和服", "robingiftshirt": "衬衫和短裤", "robingiftsundress": "夏日连衣裙", "robingifttux": "燕尾服",
+	"robinlewdribbons": "丝带", "rococo midi dress": "洛可可中长裙", "ropes": "绳索", "rose": "玫瑰花",
+	"rose eyepatch": "玫瑰眼罩", "rose platform heels": "玫瑰厚底高跟鞋", "rose pumps": "玫瑰高跟鞋", "rose wedding dress": "玫瑰婚纱",
+	"rose wedding dress skirt": "玫瑰婚纱裙", "rose wedding suit": "玫瑰婚礼套装", "rose wedding suit trousers": "玫瑰婚礼西装裤", "rose wedding veil": "玫瑰婚纱头纱",
+	"round shades": "圆形墨镜", "ruffled blouse": "褶边衬衫", "ruffled kneehighs": "褶边过膝袜", "ruffled long skirt": "褶边长裙",
+	"ruffled nightgown": "褶边睡袍", "ruffled socks": "褶边短袜", "ruffled swimsuit": "褶边泳衣", "ruffled thighhighs": "褶边大腿袜",
+	"ruined suit": "破西装", "ruined trousers": "破裤子", "sage witch hat": "贤者巫师帽", "sailor": "水手服",
+	"sailor ribbon": "水手丝带", "sailor shirt": "水手衫", "sailor shorts": "水手短裤", "sailor trousers": "水手裤",
+	"sandals": "凉鞋", "sarong": "莎笼装", "satin ribbon heels": "缎带高跟鞋", "scarecrow hat": "稻草人帽",
+	"scarecrow shirt": "稻草人衬衫", "scarecrow skirt": "稻草人裙", "scarf": "围巾", "school": "校服",
+	"school blazer": "校服西装", "school blouse": "校服衬衫", "school cardigan": "学校开衫", "school pinafore": "校服连衣裙",
+	"school shirt": "校服衬衫", "school shoes": "校服鞋", "school shorts": "学校泳裤", "school skirt": "校服裙",
+	"school sweater vest": "学校毛衣背心", "school swim bottoms": "学校泳裤", "school swim shorts": "学校泳裤", "school swim top": "学校泳装上衣",
+	"school swimsuit": "学校泳装", "school swimsuit bottom": "学校泳装下部", "school swimsuit bottoms": "校服泳衣下装", "school swimsuit top": "校服泳衣上装",
+	"school trousers": "校服长裤", "scout shirt": "童子军衬衫", "scout shorts": "童子军短裤", "seaweed skirt": "海藻裙子",
+	"seaweed top": "海藻上衣", "security": "保安制服", "security trousers": "保安裤", "security vest": "保安服",
+	"see-through swim bottoms": "透明泳装", "see-through swimsuit": "透明泳装", "serafuku": "水手服", "serafuku dress": "水手服",
+	"serafuku dress skirt": "日式制服裙", "sexy butler shorts": "性感管家短裤", "sexy butler top": "性感管家上衣", "sexy nun's gloves": "性感修女手套",
+	"sexy nun's habit": "性感修女长袍", "sexy nun's habit skirt": "性感修女裙", "sexy nun's ornate veil": "性感修女的华丽头巾", "sexy nun's stockings": "性感修女长筒袜",
+	"sexy nun's veil": "性感修女头巾", "sexy priest's shorts": "性感司祭短裤", "sexy priest's vestments": "性感司祭法袍", "shadbelly coat": "马术外套",
+	"shark slippers": "鲨鱼拖鞋", "sheer lace pyjama": "透光蕾丝睡衣", "sheer leggings": "透光丝袜", "sheer puff sleeve cardigan": "薄纱泡泡袖开衫",
+	"sheer stockings": "半透明长袜", "shell bikini bottom": "贝壳比基尼下装", "shell bikini top": "贝壳比基尼上装", "shibari ropes": "捆绑绳索",
+	"shibari ropes bottom": "缚绳下装", "shield shades": "连体墨镜", "shirt": "衬衫", "shirt and blazer": "衬衫与夹克",
+	"shirtless suit": "无袖西装", "short ballgown": "短舞会礼服裙", "short ballgown skirt": "短舞会礼服裙", "short cheongsam": "短旗袍",
+	"short cheongsam skirt": "短旗袍裙", "short cut skirt": "短开衩裙", "short keyhole cheongsam": "短款镂空旗袍", "short keyhole cheongsam skirt": "短款镂空旗袍裙",
+	"short sailor shirt": "水手短衫", "short school skirt": "校服短裙", "short sleeve button up": "短袖系扣衫", "short tie": "短领带",
+	"shortalls": "短款背带裤", "shorts": "短裤", "shrine maiden robes": "巫女服", "shrine maiden skirt": "巫女裙",
+	"silky hair bow": "丝质发带蝴蝶结", "simple school skirt": "简约校服裙", "single breasted jacket": "单排扣夹克", "skeleton bottoms": "骷髅服下装",
+	"skeleton mask": "骷髅面具", "skeleton outfit": "骷髅上衣", "skimpy leotard": "轻薄紧身衣", "skimpy leotard bottom": "轻薄紧身衣下部",
+	"skimpy lolita dress": "轻薄洛丽塔裙", "skimpy lolita skirt": "轻薄洛丽塔裙", "skirt": "短裙", "skulduggery mask": "窃贼面具",
+	"skull jumper": "骷髅图案针织衫", "slacks": "宽松裤", "sleeping mask": "睡眠眼罩", "sleeveless jingle-bell dress": "无袖款圣诞礼裙",
+	"sleeveless jingle-bell skirt": "圣诞无袖连衣裙", "slim-fit cargo pants": "修身工装裤", "slut shirt": "浪货衬衫", "small bunny hairpin": "小兔发卡",
+	"small chastity cage": "小号贞操笼", "small heart hairpin": "小心形发卡", "small sailor's hat": "小号水手帽", "small tulip hairpin": "小郁金香发卡",
+	"snowball heels": "雪球高跟鞋", "soft slippers": "软拖鞋", "sou'wester": "防水帽", "spat shoes": "鞋罩短靴",
+	"speedo": "紧身泳裤", "spiked collar": "铆钉项圈", "spiked collar with leash": "带链子的铆钉项圈", "spirit mask": "狐灵面具",
+	"split dress": "开叉裙", "split dress skirt": "开叉裙", "sports bra": "运动内衣", "sports jersey": "运动衫",
+	"sports socks": "运动袜", "square shades": "方形墨镜", "star hairpin": "星星发卡", "star purse": "星辰手包",
+	"star pyjama shirt": "星印睡衣", "star pyjama shorts": "星印短睡裤", "starry witch hat": "星空巫师帽", "stockings": "长筒袜",
+	"stone pendant": "石制吊坠", "straight leg trousers": "直腿裤", "straightjacket": "拘束服", "straightjacket bottom": "拘束服下部",
+	"strap-on": "穿戴式假阳具", "strap-on dolphin cock": "穿戴式海豚假阳具", "strap-on horse cock": "穿戴式马阳具", "strap-on knotted cock": "有锁结的穿戴式假阳具",
+	"strap-on studded cock": "穿戴式带钉假阳具", "strap-on tentacle": "触手穿戴式假阳具", "strapless bra": "无肩带内衣", "straw flower hat": "繁花草帽",
+	"straw hat": "草帽", "strawberry slippers": "草莓拖鞋", "striped bra": "条纹内衣", "striped garter stockings": "条纹吊带袜",
+	"striped kneehighs": "条纹及膝袜", "striped leg warmers": "条纹暖腿套", "striped panties": "条纹内裤", "striped sweater": "条纹毛衣",
+	"striped thighhighs": "条纹大腿袜", "stripper heels": "脱衣舞娘高跟鞋", "succubus gloves": "魅魔手套", "succubus heels": "魅魔高跟鞋",
+	"succubus lower back wings": "魅魔腰翼", "succubus top": "魅魔上衣", "suede pumps": "绒面高跟鞋", "suit trousers": "西装裤",
+	"sun hat": "遮阳帽", "sundress": "夏日连衣裙", "sundress skirt": "夏日连衣裙", "sundress top": "夏日连衣裙上装",
+	"surgical mask": "医用外科口罩", "suspender long lace skirt": "吊带长蕾丝裙", "suspender skirt": "吊带裙", "suspenders": "吊带",
+	"swan feathers": "天鹅羽毛", "swan lake dress": "天鹅湖舞裙", "swan lake skirt": "天鹅湖短裙", "swan tiara": "天鹅头饰",
+	"sweater": "毛衣", "sweater vest": "毛线背心", "sweatpants": "毛衣裤", "sweet lolita parasol": "甜美洛丽塔阳伞",
+	"swim shirt": "游泳衫", "swim shirt_old": "旧款游泳上衣", "swim shorts": "短泳裤", "swimming goggles": "泳镜",
+	"swimsuit": "泳装", "swimsuit bottom": "泳装下部", "swimwear": "泳衣", "swirly glasses": "螺旋花纹眼镜",
+	"t-shirt": "T恤", "t-strap heels": "T型带高跟鞋", "tabi": "足袋", "tam o' shanter": "苏格兰圆扁帽",
+	"tank top": "背心", "tape": "胶带", "tape gag": "封口胶带", "teacher": "教师制服",
+	"teacher's slacks": "教师裤", "teacher's uniform": "教师制服", "teardrop glasses": "泪滴框眼镜", "teddy backpack": "泰迪熊背包",
+	"thigh-high heeled boots": "高筒靴", "thong": "丁字裤", "tie front dress": "前系带连衣裙", "tie side bikini bottoms": "系带比基尼下装",
+	"tie-front top": "前系带上衣", "tights": "连裤袜", "top hat": "高顶礼帽", "torn hunting trousers": "破旧的猎裤",
+	"torn jeans": "破洞牛仔裤", "tote bag": "托特包", "towel skirt": "毛巾裙", "towel top": "毛巾 (上身) ",
+	"townblazer": "西装和西装裤", "towncoat": "大衣和休闲裤", "towncollar": "衬衫领和卡其裤", "townjersey": "运动衫和长裤",
+	"townsweatervest": "毛衣背心和卡其裤", "towntrack": "运动服", "townturtleneck": "高领毛衣和牛仔裤", "townvneck": "v领衬衫和牛仔裤",
+	"tracksuit bottoms": "运动裤", "tracksuit jacket": "运动套装夹克", "tracksuit top": "运动服上装", "traditional maid band": "传统女仆缎带",
+	"traditional maid dress": "传统女仆装", "traditional maid skirt": "传统女仆裙", "trainers": "运动鞋", "transparent nurse dress": "透明护士裙",
+	"transparent nurse hat": "透明护士帽", "transparent nurse skirt": "透明护士裙", "trench coat": "风衣", "trenchcoat": "风衣",
+	"trousers": "裤子", "tube top": "抹胸", "tulip hairpin": "郁金香发卡", "turtleneck": "高领毛衣",
+	"turtleneck jumper": "高领毛衣", "turtleneck leotard": "高领紧身衣", "turtleneck leotard bottom": "高领紧身下衣", "tuxedo": "燕尾服",
+	"tuxedo jacket": "燕尾服夹克", "tuxedo shirt": "燕尾衬衫", "tuxedo shoes": "正装皮鞋", "tuxedo trousers": "燕尾服下装",
+	"twill joggers": "斜纹布慢跑裤", "umbrella": "伞", "umbrella hat": "伞帽", "unbound straightjacket": "未系带拘束服",
+	"unbound straightjacket bottom": "未系带拘束服下部", "unbuttoned shorts": "无扣短裤", "undershirt": "背心", "uniform shirt": "制服杉",
+	"uniform trousers": "制服裤", "unitard": "弹力紧身衣", "unitard bottom": "连体紧身衣下部", "utility vest": "多用马甲",
+	"utility vest with shirt": "带衬衫的多用马甲", "v neck": "V字领", "vampire": "吸血鬼服", "vampire jacket": "吸血鬼夹克",
+	"vampire trousers": "吸血鬼裤", "vest": "背心", "victorian maid cap": "维多利亚女仆帽", "victorian maid dress": "维多利亚式女仆装",
+	"victorian maid skirt": "维多利亚式女仆裙", "vines": "藤蔓", "vintage lace panties": "复古蕾丝内裤", "vintage pants": "复古长裤",
+	"vintage pantsuit": "复古裤装", "vintage skirt": "复古裙", "vintage skirtsuit": "复古裙套装", "vintage suitcase": "复古手提箱",
+	"vintagefemale": "复古裙套装", "vintagemale": "复古西装", "virgin killer": "童贞杀手", "virgin killer dress": "童贞杀手裙",
+	"virgin killer skirt": "童贞杀手裙", "visor": "遮阳帽", "waist apron": "腰围裙", "waistcoat": "背心",
+	"waiter's shirt": "侍者衬衫", "waiter's trousers": "侍者裤", "waitress skirt": "女侍者裙", "waitress uniform": "女侍者制服",
+	"wedge sandals": "坡跟凉鞋", "wellies": "长筒雨靴", "whistle": "哨子", "white skirt": "白短裙",
+	"white trousers": "白裤子", "whitney": "皮夹克", "wide brim sun hat": "宽檐遮阳帽", "wide leg trousers": "阔腿裤",
+	"wildsfjumper": "抓绒毛衣", "wildsflannel": "法兰绒衬衫和牛仔裤", "wildsjacket": "夹克和卡其裤", "wildswjumper": "羊毛毛衣",
+	"wingtips": "翼尖鞋", "winter jacket": "冬装夹克", "witch": "女巫服", "witch dress": "女巫裙",
+	"witch dress skirt": "女巫裙", "witch hat": "巫师帽", "witch shoes": "女巫鞋", "witch skirt": "女巫裙",
+	"wolf muzzle": "狼用嘴套", "wood muzzle": "木制嘴套", "wool scarf": "羊毛围巾", "woolen jumper": "套头毛衣",
+	"work boots": "工作靴", "work gloves": "工作手套", "wrinkled long boots": "褶皱长靴", "wrist cuffs": "袖扣",
+	"yoga pants": "瑜伽裤", "zipped leather crop top": "带拉链皮质露脐上衣", "zipped leather top": "带拉链皮质上衣", "zori": "草屐"
+};
+/* 职责：服装库目录（07z2）——从 setup.clothes 运行时生成可获取清单。
+   口径（0.5.12.13 实测）：15 槽原始 1003 条；排除 wardrobeSkip 与未启用的 over_* 外套层后
+   972 条 = 普通 837（含 26 件 cursed）+ 特殊 135。这里不硬编码 972，换版本后按实际目录重算。
+   本文件只做只读整理；写存档在 07z2-outfit-catalog-actions.js。 */
+
+var MB_CE_CAT_SLOTS = [
+	{ id: "upper", zh: "上装" },
+	{ id: "lower", zh: "下装" },
+	{ id: "under_upper", zh: "内衣上" },
+	{ id: "under_lower", zh: "内衣下" },
+	{ id: "head", zh: "头部" },
+	{ id: "face", zh: "面部" },
+	{ id: "neck", zh: "颈部" },
+	{ id: "hands", zh: "手部" },
+	{ id: "handheld", zh: "手持" },
+	{ id: "legs", zh: "腿部" },
+	{ id: "feet", zh: "足部" },
+	{ id: "genitals", zh: "生殖器" }
+];
+
+var MB_CE_CAT_CATS = [
+	{ id: "upper", zh: "上装", slots: ["upper"] },
+	{ id: "lower", zh: "下装", slots: ["lower"] },
+	{ id: "under", zh: "内衣", slots: ["under_upper", "under_lower"] },
+	{ id: "head", zh: "头部", slots: ["head"] },
+	{ id: "face", zh: "面部", slots: ["face"] },
+	{ id: "neck", zh: "颈部", slots: ["neck"] },
+	{ id: "hands", zh: "手部 / 手持", slots: ["hands", "handheld"] },
+	{ id: "legs", zh: "腿部", slots: ["legs"] },
+	{ id: "feet", zh: "足部", slots: ["feet"] },
+	{ id: "genitals", zh: "生殖器", slots: ["genitals"] }
+];
+
+var MB_CE_CAT_TYPE_ZH = {
+	normal: "日常", costume: "戏服", formal: "正装", school: "校服", fetish: "恋物",
+	hat: "帽子", bellyHide: "遮腹", serving: "服务", holy: "神圣", bellyShow: "露腹",
+	swim: "泳装", sleep: "睡衣", athletic: "运动", cool: "酷", dance: "舞蹈",
+	shade: "遮阳", waterproof: "防水", heels: "高跟", constricting: "紧身", naked: "裸露",
+	maid: "女仆", rainproof: "防雨", unstealthy: "显眼", gag: "口塞", bookbag: "书包",
+	torso_covering: "遮躯干", eerie: "诡异", chastity: "贞操", glasses: "眼镜", mask: "面具",
+	riding: "骑乘", face_covering: "遮面", dark: "暗色", "strap-on": "穿戴", rugged: "粗犷",
+	stealthy: "隐蔽", cage: "笼", asylum: "精神病院", diving: "潜水", prison: "监狱",
+	chest_bind: "束胸", overalls: "背带", sticky: "黏着", lower_covering: "遮下", leash: "牵引",
+	bimbo: "艳俗", binding: "束缚", blindfold: "眼罩", curious: "好奇", enchanting: "魅惑",
+	esoteric: "秘术", fishing_rod: "钓竿", heavy: "厚重", hidden: "隐藏", pimp: "皮条客风",
+	pushup: "聚拢", shackle: "镣铐", shrinking: "缩水", sticky_fingers: "黏手"
+};
+
+var MB_CE_CAT_SET_ZH = {
+	"ballgown": "舞会礼服", "bathrobe": "浴袍",
+	"bedsheet": "床单装", "butterfly dress": "蝴蝶连衣裙",
+	"cardigan sailor uniform": "开衫水手服", "catsuit": "紧身连体衣",
+	"chain tunic": "锁链束腰裙", "cheongsam": "旗袍",
+	"cheongsamshort": "短旗袍", "christmasdress": "圣诞裙",
+	"classic school swimsuit": "经典学校泳装", "classicopenshoulderlolita": "经典露肩洛丽塔",
+	"classicsundress": "经典款夏日连衣裙", "cocoon": "茧式装",
+	"confessorhabit": "告解员长袍", "confessorrobe": "告解员长袍",
+	"cowonesie": "奶牛套装", "denim pinafore": "牛仔背带裙",
+	"diving": "潜水服", "evangelist": "福音传道装",
+	"evening gown": "晚礼裙", "exorcistcassock": "驱魔师长袍",
+	"exorcisthabit": "驱魔师法衣", "face": "面部",
+	"feet": "足部", "foreign school swimsuit": "异域校泳装",
+	"froggy": "青蛙装", "futuresuit": "科幻风紧身衣",
+	"genitals": "生殖器", "giftwrap": "礼物包装",
+	"gingham": "格纹裙", "gothic": "哥特装",
+	"gothicold": "经典哥特装", "haltersundress": "露背夏日连衣裙",
+	"handheld": "手持", "hands": "手部",
+	"hanfu": "汉服", "head": "头部",
+	"hoodie": "卫衣", "initiate": "见习教徒长袍",
+	"janet dress": "珍妮特连衣裙", "jingledress": "圣诞礼裙",
+	"jingledresssleeveless": "圣诞无袖连衣裙", "jumpsuit": "连体囚服",
+	"jumpsuitstylish": "时尚连身服", "kaiju": "怪兽装",
+	"keyhole": "钥匙孔短裙", "kimono": "和服",
+	"kimonomini": "迷你和服", "lacegown": "蕾丝睡袍",
+	"latexleotard": "乳胶紧身连衣服", "leatherdress": "皮裙",
+	"leder": "皮背带裤", "legs": "腿部",
+	"leotard": "紧身衣", "leotardbunny": "紧身兔女郎装",
+	"lolita dress": "洛丽塔连衣裙", "lolita lace nightgown": "洛丽塔蕾丝睡袍",
+	"lolita maid": "洛丽塔女仆装", "lower": "下装",
+	"maid": "女仆裙", "mermaid dress": "美人鱼裙",
+	"milkmaid dress": "挤奶女工裙", "monk": "修士长袍",
+	"monklewd": "性感司祭装", "monkspar": "修士格斗服",
+	"monsterhoodie": "怪兽卫衣", "neck": "颈部",
+	"nightgown": "睡袍", "nun": "修女袍",
+	"nunavowed": "宣誓修女长袍", "nunlewd": "性感修女裙",
+	"nunlolita": "洛丽塔修女裙", "nunlong": "修女长袍",
+	"nunnovice": "见习修女长袍", "nunspar": "修女训练裙",
+	"off-shoulder sweater dress": "一字肩毛衣连衣裙", "openshoulderlolita": "露肩洛丽塔",
+	"openshouldersweater": "露肩毛衣", "over_lower": "外套下",
+	"over_upper": "外套上", "over-shoulder sweater dress": "一字肩毛衣连衣裙",
+	"overalls": "背带裤", "oversizedbuttondown": "超大的领扣衬衫",
+	"oversizedhoodie": "超大款连帽衫", "patient": "病服",
+	"pinafore": "背带裙", "pink nurse dress": "护士裙",
+	"pinksweaterlarge": "超大款女式毛衣", "plaid pinafore": "格纹校服连衣裙",
+	"plastic nurse dress": "塑料护士裙", "preppy shorts uniform": "学院风短裤制服",
+	"preppy skirt uniform": "学院风制服裙", "princess dress": "公主裙",
+	"puff sleeve a-line dress": "泡泡袖A字裙", "pumpkindress": "南瓜裙",
+	"ragged dress": "破布连衣裙", "ribbon nightgown": "缎带睡袍",
+	"rococo midi dress": "洛可可中长裙", "rose dress": "玫瑰婚纱",
+	"rose suit": "玫瑰婚礼套装", "rose suit frilly": "荷叶边玫瑰婚礼套装",
+	"ruffled nightgown": "褶边睡袍", "scarecrow": "稻草人装",
+	"school swimsuit": "学校泳装", "see-through swimsuit": "透明泳装",
+	"serafuku dress": "水手服", "sheer lace pyjama": "透光蕾丝睡衣",
+	"shibari": "缚绳下装", "shortballgown": "短舞会礼服裙",
+	"shrinemaiden": "巫女裙", "skele": "骷髅装",
+	"skimpy leotard": "轻薄紧身衣", "skimpylolita": "轻薄洛丽塔裙",
+	"split": "开叉裙", "straightjacket": "拘束服",
+	"straightjacket unbound": "未系带拘束服", "striped sweater": "条纹毛衣",
+	"sundress": "夏日连衣裙", "swan lake": "天鹅湖短裙",
+	"swan lake fancy": "华丽天鹅湖短裙", "sweaterlarge": "超大款毛衣",
+	"swimsuit": "泳装", "tie front dress": "前系带连衣裙",
+	"towellarge": "大浴巾", "traditional maid": "传统女仆裙",
+	"transparent nurse dress": "透明护士裙", "turtleneck leotard": "高领紧身衣",
+	"under_lower": "内衣下", "under_upper": "内衣上",
+	"unitard": "弹力紧身衣", "upper": "上装",
+	"victorian maid": "维多利亚式女仆裙", "vintage pantsuit": "复古长裤套装",
+	"vintage skirtsuit": "复古裙套装", "virginkillerdress": "童贞杀手裙",
+	"waitress": "女侍者裙", "witch": "女巫裙",
+	"witchgothic": "哥特女巫裙"
+};
+
+function mbCEOutfitCatCatOf(slot) {
+	for (var i = 0; i < MB_CE_CAT_CATS.length; i++) {
+		if (MB_CE_CAT_CATS[i].slots.indexOf(slot) !== -1) { return MB_CE_CAT_CATS[i]; }
+	}
+	return { id: "other", zh: "其他", slots: [slot] };
+}
+function mbCEOutfitCatTypeList(t) {
+	var arr = [];
+	if (Array.isArray(t)) { arr = t; } else if (typeof t === "string") { arr = t.split(/[\s,]+/); }
+	var out = [];
+	arr.forEach(function (x) {
+		if (!x) { return; }
+		var v = String(x).trim();
+		if (v && out.indexOf(v) === -1) { out.push(v); }
+	});
+	return out;
+}
+function mbCEOutfitCatTypeZh(t) { return MB_CE_CAT_TYPE_ZH[t] || t; }
+function mbCEOutfitCatTypesZh(types) {
+	return (types || []).map(mbCEOutfitCatTypeZh).join(" / ");
+}
+function mbCEOutfitCatSetZh(set) { return MB_CE_CAT_SET_ZH[set] || set || ""; }
+function mbCEOutfitCatSkip(name) {
+	if (!name) { return true; }
+	var s = mbCEOutfitSetup();
+	try {
+		if (s && Array.isArray(s.wardrobeSkip) && s.wardrobeSkip.indexOf(name) !== -1) { return true; }
+	} catch (e) { void e; }
+	return ["naked", "towel top", "large towel", "towel skirt", "large towel bottom", "plant skirt", "plant top"].indexOf(name) !== -1;
+}
+
+function mbCEOutfitCatSpecialMap() {
+	var s = mbCEOutfitSetup();
+	var map = {};
+	if (!s || !Array.isArray(s.specialClothes)) { return map; }
+	s.specialClothes.forEach(function (it) {
+		if (it && it.name && !map[it.name]) { map[it.name] = it; }
+	});
+	return map;
+}
+
+function mbCEOutfitCatZhName(it) {
+	if (it.cn_name_cap) { return it.cn_name_cap; }
+	var cap = it.name_cap ? String(it.name_cap).toLowerCase() : "";
+	if (cap && MB_CE_CAT_ZH_BY_NAME[cap]) { return MB_CE_CAT_ZH_BY_NAME[cap]; }
+	var name = it.name ? String(it.name).toLowerCase() : "";
+	if (name && MB_CE_CAT_ZH_BY_NAME[name]) { return MB_CE_CAT_ZH_BY_NAME[name]; }
+	return it.name_cap || it.name;
+}
+function mbCEOutfitCatSetFields(it) {
+	var set = it.set || "";
+	return { set: set, setZh: mbCEOutfitCatSetZh(set) };
+}
+function mbCEOutfitCatSpecialSets(spec) {
+	return spec && Array.isArray(spec.sets) ? spec.sets.slice() : [];
+}
+
+function mbCEOutfitCatEntry(slotDef, it, skip, sp) {
+	if (!it || !it.name || skip[it.name] || !it.variable) { return null; }
+	var cat = mbCEOutfitCatCatOf(slotDef.id);
+	var types = mbCEOutfitCatTypeList(it.type);
+	var spec = sp[it.name] || null;
+	var set = mbCEOutfitCatSetFields(it);
+	return {
+		key: slotDef.id + "|" + it.variable + "|" + it.name,
+		slot: slotDef.id,
+		slotZh: slotDef.zh,
+		cat: cat.id,
+		catZh: cat.zh,
+		name: it.name,
+		variable: it.variable,
+		en: it.name_cap || it.name,
+		zh: mbCEOutfitCatZhName(it),
+		types: types,
+		typesZh: mbCEOutfitCatTypesZh(types),
+		set: set.set,
+		setZh: set.setZh,
+		special: !!spec,
+		specialSets: mbCEOutfitCatSpecialSets(spec),
+		cursed: !!it.cursed,
+		modder: !!it.modder,
+		root: !!it.outfitPrimary,
+		companion: !!it.outfitSecondary
+	};
+}
+
+/* 运行时目录：同槽同名不同 variable（gag / gagfetish）各自保留，不做跨槽合并。 */
+function mbCEOutfitCatBuild() {
+	var s = mbCEOutfitSetup();
+	if (!s || !s.clothes) { return []; }
+	var skip = {};
+	var skipNames = (Array.isArray(s.wardrobeSkip) ? s.wardrobeSkip : []);
+	skipNames.forEach(function (n) { skip[n] = true; });
+	["naked", "towel top", "large towel", "towel skirt", "large towel bottom", "plant skirt", "plant top"].forEach(function (n) { skip[n] = true; });
+	var sp = mbCEOutfitCatSpecialMap();
+	var out = [];
+	MB_CE_CAT_SLOTS.forEach(function (slotDef) {
+		var arr = s.clothes[slotDef.id];
+		if (!Array.isArray(arr)) { return; }
+		arr.forEach(function (it) {
+			var e = mbCEOutfitCatEntry(slotDef, it, skip, sp);
+			if (e) { out.push(e); }
+		});
+	});
+	return out;
+}
+
+function mbCEOutfitCatStats(catalog) {
+	var list = catalog || mbCEOutfitCatBuild();
+	var st = {
+		total: list.length, special: 0, cursed: 0, genitals: 0, modder: 0,
+		bySlot: {}, byCat: {}, byType: {}, sets: {}
+	};
+	MB_CE_CAT_SLOTS.forEach(function (x) { st.bySlot[x.id] = 0; });
+	MB_CE_CAT_CATS.forEach(function (x) { st.byCat[x.id] = 0; });
+	list.forEach(function (e) {
+		if (st.bySlot[e.slot] !== undefined) { st.bySlot[e.slot] += 1; }
+		if (st.byCat[e.cat] !== undefined) { st.byCat[e.cat] += 1; }
+		if (e.special) { st.special += 1; }
+		if (e.cursed) { st.cursed += 1; }
+		if (e.slot === "genitals") { st.genitals += 1; }
+		if (e.modder) { st.modder += 1; }
+		(e.types || []).forEach(function (t) { st.byType[t] = (st.byType[t] || 0) + 1; });
+		if (e.set) { st.sets[e.set] = (st.sets[e.set] || 0) + 1; }
+	});
+	return st;
+}
+
+function mbCEOutfitCatTypeOptions(catalog) {
+	var st = mbCEOutfitCatStats(catalog);
+	var keys = Object.keys(st.byType).sort(function (a, b) {
+		if (st.byType[b] !== st.byType[a]) { return st.byType[b] - st.byType[a]; }
+		return a.localeCompare(b);
+	});
+	return keys.map(function (k) { return { id: k, zh: mbCEOutfitCatTypeZh(k), count: st.byType[k] }; });
+}
+function mbCEOutfitCatSetOptions(catalog) {
+	var st = mbCEOutfitCatStats(catalog);
+	var keys = Object.keys(st.sets).sort(function (a, b) {
+		if (st.sets[b] !== st.sets[a]) { return st.sets[b] - st.sets[a]; }
+		return a.localeCompare(b);
+	});
+	return keys.map(function (k) { return { id: k, zh: mbCEOutfitCatSetZh(k), count: st.sets[k] }; });
+}
+/* 职责：服装库写操作（07z2）——成套入柜 / 特殊 135 入柜+解锁+补故事 / 批量回退。
+   与 CE 的差异：先干跑预检（去重、已拥有、容量、配套件），再一次性写入；
+   每件加 mbCE_cat 批次标记，回退只移除本批仍在衣柜的件，不误删玩家原有同款。
+   不直接穿 genitals；26 件束缚仍保留原专页，这里按普通目录处理（可选解锁副本）。 */
+
+function mbCEOutfitCatText(v, d) {
+	return typeof v === "string" ? v : d;
+}
+function mbCEOutfitCatEnum(v, allowed, d) {
+	return allowed.indexOf(v) !== -1 ? v : d;
+}
+function mbCEOutfitCatPageSize(v) {
+	return v === 20 || v === 100 ? v : 50;
+}
+
+function mbCEOutfitCatState() {
+	var V = getV();
+	if (!V) { return null; }
+	if (!V.mbCE_outfitcat || typeof V.mbCE_outfitcat !== "object") { V.mbCE_outfitcat = {}; }
+	var st = V.mbCE_outfitcat;
+	st.autoExpand = st.autoExpand !== false;
+	st.unlockCursed = st.unlockCursed === true;
+	st.colorMode = mbCEOutfitCatEnum(st.colorMode, ["random", "custom"], "original");
+	st.colour = mbCEOutfitCatText(st.colour, "");
+	st.accColour = mbCEOutfitCatText(st.accColour, "");
+	st.pattern = mbCEOutfitCatText(st.pattern, "");
+	st.pageSize = mbCEOutfitCatPageSize(st.pageSize);
+	st.page = Math.max(1, parseInt(st.page, 10) || 1);
+	st.query = mbCEOutfitCatText(st.query, "");
+	st.cat = mbCEOutfitCatText(st.cat, "") || "all";
+	st.type = mbCEOutfitCatText(st.type, "");
+	st.set = mbCEOutfitCatText(st.set, "");
+	st.owned = mbCEOutfitCatEnum(st.owned, ["owned", "missing"], "all");
+	return st;
+}
+
+function mbCEOutfitCatColours() {
+	var s = mbCEOutfitSetup();
+	try {
+		if (s && s.colours && Array.isArray(s.colours.clothes) && s.colours.clothes.length) { return s.colours.clothes.slice(); }
+	} catch (e) { void e; }
+	return ["black", "blue", "brown", "green", "pink", "purple", "red", "tangerine", "teal"];
+}
+function mbCEOutfitCatColourZh(c) {
+	var map = { black: "黑", blue: "蓝", brown: "棕", green: "绿", pink: "粉", purple: "紫", red: "红", tangerine: "橘", teal: "青", white: "白", grey: "灰", gray: "灰", yellow: "黄", orange: "橙", gold: "金", silver: "银" };
+	return map[c] || c;
+}
+
+function mbCEOutfitCatOwnedMap(V, w) {
+	var map = {};
+	MB_CE_CAT_SLOTS.forEach(function (sd) {
+		var arr = w && Array.isArray(w[sd.id]) ? w[sd.id] : [];
+		arr.forEach(function (it) {
+			if (it && it.name) { map[sd.id + "|" + (it.variable || "") + "|" + it.name] = true; }
+		});
+	});
+	return map;
+}
+function mbCEOutfitCatIsOwned(entry, owned) {
+	if (!entry) { return false; }
+	var key = entry.slot + "|" + entry.variable + "|" + entry.name;
+	if (owned[key]) { return true; }
+	/* 模组可能改写 variable；按槽 + 名兜底，避免已拥有误判为缺失。 */
+	return !!owned[entry.slot + "||" + entry.name];
+}
+
+function mbCEOutfitCatFindCompanion(slot, name) {
+	var s = mbCEOutfitSetup();
+	if (!s || !s.clothes || !name) { return null; }
+	var arr = s.clothes[slot];
+	if (!Array.isArray(arr)) { return null; }
+	var fallback = null;
+	for (var i = 0; i < arr.length; i++) {
+		var it = arr[i];
+		if (!it || it.name !== name) { continue; }
+		if (!it.modder) { return it; }
+		if (!fallback) { fallback = it; }
+	}
+	return fallback;
+}
+
+function mbCEOutfitCatPick(list, mode, wanted) {
+	if (!Array.isArray(list) || !list.length) { return undefined; }
+	if (mode === "random") { return list[Math.floor(Math.random() * list.length)]; }
+	if (mode === "custom" && wanted && list.indexOf(wanted) !== -1) { return wanted; }
+	return list[0];
+}
+
+function mbCEOutfitCatOptionsOf(template, key) {
+	return Array.isArray(template[key]) && template[key].length ? template[key] : null;
+}
+function mbCEOutfitCatSpec(template, opts) {
+	var o = opts || {};
+	var mode = o.colorMode || "original";
+	var spec = { colour: undefined, accessory_colour: undefined, pattern: undefined };
+	var colours = mbCEOutfitCatOptionsOf(template, "colour_options");
+	var accessories = mbCEOutfitCatOptionsOf(template, "accessory_colour_options");
+	var patterns = mbCEOutfitCatOptionsOf(template, "pattern_options");
+	if (colours) { spec.colour = mbCEOutfitCatPick(colours, mode, o.colour); }
+	if (accessories) { spec.accessory_colour = mbCEOutfitCatPick(accessories, mode, o.accColour); }
+	if (patterns) { spec.pattern = mbCEOutfitCatPick(patterns, mode, o.pattern); }
+	return spec;
+}
+
+/** @returns {any} 计划对象字段随失败分支不同，调用方按 ok 收窄 */
+function mbCEOutfitCatPlan(entries, opts) {
+	var s = mbCEOutfitSetup(), V = getV();
+	var w = mbCEOutfitWardrobe(V);
+	if (!s || !s.clothes || !V || !w) { return { ok: false, message: "存档或服装表不可用（尚未读档）" }; }
+	var owned = mbCEOutfitCatOwnedMap(V, w);
+	var wanted = {}, order = [], missing = [];
+	function addItem(slot, template, rootKey, depth) {
+		if (!template || !template.name || !template.variable) { return; }
+		if (mbCEOutfitCatSkip(template.name)) { return; }
+		var key = slot + "|" + template.variable + "|" + template.name;
+		if (wanted[key]) { return; }
+		wanted[key] = { slot: slot, template: template, rootKey: rootKey, depth: depth };
+		order.push(wanted[key]);
+		if (depth < 3 && template.outfitPrimary && typeof template.outfitPrimary === "object") {
+			Object.keys(template.outfitPrimary).forEach(function (cslot) {
+				var cname = template.outfitPrimary[cslot];
+				var comp = mbCEOutfitCatFindCompanion(cslot, cname);
+				if (comp) { addItem(cslot, comp, rootKey, depth + 1); }
+				else { missing.push(cslot + ":" + cname); }
+			});
+		}
+	}
+	(entries || []).forEach(function (e) {
+		var t = mbCEOutfitFind(e);
+		if (!t) { missing.push(e.slot + ":" + e.name); return; }
+		addItem(e.slot, t, e.key, 0);
+	});
+	var add = [], skippedOwned = 0, roots = 0;
+	order.forEach(function (p) {
+		if (mbCEOutfitCatIsOwned({ slot: p.slot, variable: p.template.variable, name: p.template.name }, owned)) {
+			skippedOwned += 1;
+			return;
+		}
+		if (p.depth === 0) { roots += 1; }
+		p.spec = mbCEOutfitCatSpec(p.template, opts || {});
+		add.push(p);
+	});
+	var need = {}, counts = {};
+	MB_CE_CAT_SLOTS.forEach(function (sd) { counts[sd.id] = Array.isArray(w[sd.id]) ? w[sd.id].length : 0; need[sd.id] = 0; });
+	add.forEach(function (p) { if (need[p.slot] !== undefined) { need[p.slot] += 1; } });
+	var expanded = [], capacityFail = [];
+	MB_CE_CAT_SLOTS.forEach(function (sd) {
+		var cap = Number(w.space);
+		if (!isFinite(cap) || cap <= 0) { return; }
+		if (counts[sd.id] + need[sd.id] <= cap) { return; }
+		if (opts && opts.autoExpand !== false) {
+			w.space = Math.max(1000, counts[sd.id] + need[sd.id] + 10, cap);
+			expanded.push(sd.zh + "→" + w.space);
+		} else {
+			capacityFail.push(sd.zh + " 需 " + (counts[sd.id] + need[sd.id]) + " / 容量 " + cap);
+		}
+	});
+	if (capacityFail.length) {
+		return { ok: false, message: "衣柜容量不足：" + capacityFail.join("；") + "。可在上方开启自动扩容，或先扩大衣柜。" };
+	}
+	return {
+		ok: true, add: add, order: order, owned: owned, skippedOwned: skippedOwned,
+		roots: roots, companions: add.length - roots, missing: missing, expanded: expanded,
+		slots: need, stats: { total: (entries || []).length, toAdd: add.length }
+	};
+}
+
+function mbCEOutfitCatTrim(item) {
+	try {
+		if (typeof window !== "undefined" && typeof window.clothesDataTrimmer === "function") { window.clothesDataTrimmer(item); return; }
+	} catch (e) { void e; }
+	["name_cap", "iconFile", "colour_options", "accessory_colour_options", "pattern_colour_options", "pattern_options", "cost", "description", "outfitPrimary", "outfitSecondary"].forEach(function (k) { delete item[k]; });
+}
+function mbCEOutfitCatHasColour(list, value) {
+	return value !== undefined && Array.isArray(list) && list.indexOf(value) !== -1;
+}
+function mbCEOutfitCatApplyColours(item, spec) {
+	if (!spec) { return; }
+	if (mbCEOutfitCatHasColour(item.colour_options, spec.colour)) { item.colour = spec.colour; }
+	if (mbCEOutfitCatHasColour(item.accessory_colour_options, spec.accessory_colour)) { item.accessory_colour = spec.accessory_colour; }
+	if (mbCEOutfitCatHasColour(item.pattern_options, spec.pattern)) { item.pattern = spec.pattern; }
+}
+function mbCEOutfitCatApplyOne(V, w, p, batch, unlockCursed) {
+	var arr = mbCEYanlingWardrobeSlot(w, p.slot);
+	if (!arr) { return false; }
+	var item = mbCEOutfitDeep(p.template);
+	if (!item) { return false; }
+	item.mbCE_cat = batch;
+	mbCEOutfitCatApplyColours(item, p.spec);
+	if (unlockCursed && item.cursed) { item.cursed = 0; }
+	mbCEOutfitCatTrim(item);
+	arr.push(item);
+	return true;
+}
+function mbCEOutfitCatRecord(V, plan, batch, op, added, extra) {
+	if (!V) { return; }
+	if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+	/** @type {any} */
+	var rec = {
+		type: "outfitcat", op: op, path: "outfitcat:" + op + ":" + batch, batch: batch,
+		count: added.length, roots: plan ? plan.roots : 0, companions: plan ? plan.companions : 0,
+		slots: plan ? plan.slots : {}, t: Date.now()
+	};
+	if (added.length <= 120) { rec.keys = added.map(function (p) { return p.slot + "|" + p.template.variable + "|" + p.template.name; }); }
+	if (extra) { Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; }); }
+	V.mbCE_wrote[rec.path] = rec;
+	if (typeof mbCEWroteTrim === "function") { mbCEWroteTrim(V); }
+}
+
+function mbCEOutfitCatAddEmpty(label, plan) {
+	var msg = (label || "服装获取") + "：没有需要新增的件（已拥有 " + plan.skippedOwned + " 件）";
+	if (plan.missing.length) { msg += "；缺模板 " + plan.missing.length + " 条"; }
+	return { ok: true, count: 0, message: msg };
+}
+function mbCEOutfitCatAddMsg(label, added, plan) {
+	var msg = (label || "服装获取") + "：新增 " + added.length + " 件（主件 " + plan.roots + " / 配套 " + plan.companions + "）";
+	if (plan.skippedOwned) { msg += "；已拥有跳过 " + plan.skippedOwned; }
+	if (plan.expanded.length) { msg += "；扩容 " + plan.expanded.join("、"); }
+	if (plan.missing.length) { msg += "；缺模板 " + plan.missing.slice(0, 3).join("、") + (plan.missing.length > 3 ? " 等 " + plan.missing.length + " 条" : ""); }
+	return msg;
+}
+function mbCEOutfitCatAdd(entries, opts, label) {
+	var guard = mbCEPureGuard("服装获取");
+	if (guard) { return guard; }
+	var V = getV(), w = mbCEOutfitWardrobe(V);
+	if (!V || !w) { return { ok: false, message: "存档或衣柜不可用（尚未读档）" }; }
+	var plan = mbCEOutfitCatPlan(entries, opts || {});
+	if (!plan.ok) { return plan; }
+	if (!plan.add.length) { return mbCEOutfitCatAddEmpty(label, plan); }
+	var batch = "cat-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36);
+	var added = [];
+	plan.add.forEach(function (p) { if (mbCEOutfitCatApplyOne(V, w, p, batch, !!(opts && opts.unlockCursed))) { added.push(p); } });
+	mbCEOutfitCatRecord(V, plan, batch, "add", added);
+	return { ok: true, count: added.length, batch: batch, roots: plan.roots, companions: plan.companions, message: mbCEOutfitCatAddMsg(label, added, plan) };
+}
+function mbCEOutfitCatAddAll(opts) {
+	return mbCEOutfitCatAdd(mbCEOutfitCatBuild(), opts, "全部服装");
+}
+function mbCEOutfitCatAddCategory(catId, opts) {
+	var list = mbCEOutfitCatBuild().filter(function (e) { return e.cat === catId; });
+	return mbCEOutfitCatAdd(list, opts || {}, "本类服装");
+}
+function mbCEOutfitCatAddOne(entry, opts) {
+	return mbCEOutfitCatAdd([entry], opts || {}, "单件获取");
+}
+
+function mbCEOutfitCatClone(v) {
+	if (v && typeof v === "object") { return mbCEOutfitDeep(v); }
+	return v;
+}
+function mbCEOutfitCatStoryKeyMap() {
+	var keys = {};
+	function collect(map) {
+		Object.keys(map).forEach(function (k) {
+			map[k].forEach(function (c) { if (c && c.key) { keys[c.key] = true; } });
+		});
+	}
+	collect(SPECIAL_CLOTHES_SET_COND);
+	collect(SPECIAL_CLOTHES_ITEM_COND);
+	return keys;
+}
+function mbCEOutfitCatSnapshotStories(V, keys) {
+	var out = {};
+	Object.keys(keys).forEach(function (k) {
+		out[k] = { had: Object.prototype.hasOwnProperty.call(V, k), value: mbCEOutfitCatClone(V[k]) };
+	});
+	return out;
+}
+function mbCEOutfitCatAuditBefore(V, key) {
+	if (!V.mbCE_wrote || !V.mbCE_wrote[key]) { return null; }
+	return { value: mbCEOutfitDeep(V.mbCE_wrote[key]) };
+}
+function mbCEOutfitCatRestoreAudit(V, audit) {
+	if (!V.mbCE_wrote) { return; }
+	if (audit) { V.mbCE_wrote["cheat:global:unlockClothes"] = audit.value; return; }
+	try { delete V.mbCE_wrote["cheat:global:unlockClothes"]; } catch (e) { V.mbCE_wrote["cheat:global:unlockClothes"] = undefined; }
+}
+function mbCEOutfitCatAutoExpand(state) {
+	return !state || state.autoExpand !== false;
+}
+function mbCEOutfitCatSpecialMsg(added, plan, unlocked, stories) {
+	var msg = "特殊服装：入柜 " + added.length + " 件（主件 " + plan.roots + " / 配套 " + plan.companions + "）+ 解锁 " + unlocked + " 款 + 补故事 " + stories + " 项";
+	if (plan.skippedOwned) { msg += "；已有跳过 " + plan.skippedOwned; }
+	if (plan.missing.length) { msg += "；缺模板 " + plan.missing.length + " 条"; }
+	return msg;
+}
+function mbCEOutfitCatSpecial() {
+	var guard = mbCEPureGuard("特殊服装");
+	if (guard) { return guard; }
+	var V = getV(), w = mbCEOutfitWardrobe(V);
+	if (!V || !w) { return { ok: false, message: "存档或衣柜不可用（尚未读档）" }; }
+	var list = mbCEOutfitCatBuild().filter(function (e) { return e.special; });
+	var plan = mbCEOutfitCatPlan(list, { autoExpand: mbCEOutfitCatAutoExpand(mbCEOutfitCatState()), colorMode: "original" });
+	if (!plan.ok) { return plan; }
+	var beforeSpecial = mbCEOutfitCatClone(V.specialClothes) || [];
+	var beforeStories = mbCEOutfitCatSnapshotStories(V, mbCEOutfitCatStoryKeyMap());
+	var audit = mbCEOutfitCatAuditBefore(V, "cheat:global:unlockClothes");
+	var unlocked = 0, stories = 0;
+	try {
+		var r = globalUnlockClothes();
+		unlocked = r.unlocked || 0;
+		stories = r.stories || 0;
+	} catch (e) { /* 解锁异常仍继续入柜，回退记录能还原已写入部分 */ }
+	/* globalUnlockClothes 的 batch 审计由本组合的 outfitcat 留痕替代，避免回退后残留孤儿记录。 */
+	mbCEOutfitCatRestoreAudit(V, audit);
+	var batch = "cat-special-" + Date.now().toString(36);
+	var added = [];
+	plan.add.forEach(function (p) { if (mbCEOutfitCatApplyOne(V, w, p, batch, false)) { added.push(p); } });
+	mbCEOutfitCatRecord(V, plan, batch, "special", added, { beforeSpecial: beforeSpecial, beforeStories: beforeStories });
+	return { ok: true, count: added.length, unlocked: unlocked, stories: stories, batch: batch, message: mbCEOutfitCatSpecialMsg(added, plan, unlocked, stories) };
+}
+
+function mbCEOutfitCatRestoreSpecial(V, rec) {
+	if (Array.isArray(rec.beforeSpecial)) { V.specialClothes = mbCEOutfitDeep(rec.beforeSpecial) || []; }
+	var stories = rec.beforeStories || {};
+	Object.keys(stories).forEach(function (k) {
+		var b = stories[k];
+		if (b && b.had) { V[k] = mbCEOutfitCatClone(b.value); }
+		else { try { delete V[k]; } catch (e) { V[k] = undefined; } }
+	});
+}
+function mbCEOutfitCatUndo(rec) {
+	var V = getV(), w = mbCEOutfitWardrobe(V);
+	if (!V || !w || !rec || !rec.batch) { return { ok: false, message: "回退记录不可用" }; }
+	var removed = 0;
+	MB_CE_CAT_SLOTS.forEach(function (sd) {
+		var arr = w[sd.id];
+		if (!Array.isArray(arr)) { return; }
+		for (var i = arr.length - 1; i >= 0; i--) {
+			if (arr[i] && arr[i].mbCE_cat === rec.batch) { arr.splice(i, 1); removed += 1; }
+		}
+	});
+	if (rec.op === "special") { mbCEOutfitCatRestoreSpecial(V, rec); }
+	if (V.mbCE_wrote && rec.path) { delete V.mbCE_wrote[rec.path]; }
+	return { ok: true, removed: removed, restoredStories: rec.op === "special", message: "已回退服装库批次：移除 " + removed + " 件" + (rec.op === "special" ? "，特殊解锁与故事条件已还原" : "") };
+}
+function mbCEOutfitCatLastBatch() {
+	var V = getV();
+	if (!V || !V.mbCE_wrote) { return null; }
+	var best = null;
+	Object.keys(V.mbCE_wrote).forEach(function (k) {
+		var r = V.mbCE_wrote[k];
+		if (r && r.type === "outfitcat" && (!best || (r.t || 0) > (best.t || 0))) { best = r; }
+	});
+	return best;
+}
+function mbCEOutfitCatUndoLast() {
+	var rec = mbCEOutfitCatLastBatch();
+	if (!rec) { return { ok: false, message: "没有可回退的服装库批次" }; }
+	return mbCEOutfitCatUndo(rec);
+}
+function mbCEOutfitCatStatus() {
+	var V = getV(), w = mbCEOutfitWardrobe(V);
+	var cat = mbCEOutfitCatBuild();
+	var st = /** @type {any} */ (mbCEOutfitCatStats(cat));
+	var owned = mbCEOutfitCatOwnedMap(V, w);
+	var ownedCount = 0;
+	cat.forEach(function (e) { if (mbCEOutfitCatIsOwned(e, owned)) { ownedCount += 1; } });
+	st.owned = ownedCount;
+	st.missing = cat.length - ownedCount;
+	st.last = mbCEOutfitCatLastBatch();
+	return st;
+}
+/* 职责：服装库页（07z2）——搜索 / 分类 / 风格 / 套装 / 拥有筛选 + 分页；
+   页首一键 972、特殊 135（入柜+解锁+补故事）、当前筛选、本类全部、撤销最近一批。
+   条目只读目录，写入全部走 07z2-outfit-catalog-actions.js。 */
+
+function mbCEOutfitCatTab() {
+	var st = mbCEOutfitState();
+	return st && st.tab === "catalog" ? "catalog" : "legacy";
+}
+function mbCEOutfitSetTab(tab) {
+	var st = mbCEOutfitState();
+	if (!st) { return; }
+	st.tab = tab === "catalog" ? "catalog" : "legacy";
+	renderOutfit();
+}
+function mbCEOutfitRenderTabs(pane) {
+	var cat = mbCEOutfitCatBuild();
+	var block = el("div", "mce-block");
+	block.appendChild(el("div", "mce-sec-title", "衣装"));
+	var row = el("div", MCE_CLS.row);
+	var b1 = el("button", "mce-btn " + (mbCEOutfitCatTab() === "legacy" ? "mce-gold" : ""), "束缚衣装（26）");
+	b1.type = "button";
+	b1.title = "金贞操带 / 寄生笼 / 拘束衣 / free use 项圈 / 球链 / 藤蔓等 26 件，逐项获得/解锁/去除";
+	b1.addEventListener("click", function () { mbCEOutfitSetTab("legacy"); });
+	row.appendChild(b1);
+	var b2 = el("button", "mce-btn " + (mbCEOutfitCatTab() === "catalog" ? "mce-gold" : ""), "服装库（" + cat.length + "）");
+	b2.type = "button";
+	b2.title = "全部实际可入柜服装：单件 / 分类 / 全部获取；特殊 135 可入柜+解锁+补故事";
+	b2.addEventListener("click", function () { mbCEOutfitSetTab("catalog"); });
+	row.appendChild(b2);
+	block.appendChild(row);
+	pane.appendChild(block);
+}
+
+function mbCEOutfitCatMatchCat(e, cat) {
+	if (!cat || cat === "all") { return true; }
+	if (cat === "special") { return !!e.special; }
+	if (cat === "cursed") { return !!e.cursed; }
+	return e.cat === cat;
+}
+function mbCEOutfitCatMatchType(e, type) {
+	if (!type) { return true; }
+	return (e.types || []).indexOf(type) !== -1;
+}
+function mbCEOutfitCatMatchSet(e, set) {
+	return !set || e.set === set;
+}
+function mbCEOutfitCatMatchOwned(e, owned, mode) {
+	var has = mbCEOutfitCatIsOwned(e, owned);
+	if (mode === "owned") { return has; }
+	if (mode === "missing") { return !has; }
+	return true;
+}
+function mbCEOutfitCatMatchTerms(e, terms) {
+	if (!terms.length) { return true; }
+	var hay = (e.zh + " " + e.en + " " + e.name + " " + e.variable + " " + e.catZh + " " + e.slotZh + " " + (e.types || []).join(" ") + " " + e.typesZh + " " + e.set + " " + e.setZh).toLowerCase();
+	for (var i = 0; i < terms.length; i++) { if (hay.indexOf(terms[i]) === -1) { return false; } }
+	return true;
+}
+function mbCEOutfitCatMatch(e, st, owned, terms) {
+	return mbCEOutfitCatMatchCat(e, st.cat) && mbCEOutfitCatMatchType(e, st.type) && mbCEOutfitCatMatchSet(e, st.set)
+		&& mbCEOutfitCatMatchOwned(e, owned, st.owned) && mbCEOutfitCatMatchTerms(e, terms);
+}
+
+function mbCEOutfitCatFiltered(cat, st, owned) {
+	var q = String(st.query || "").toLowerCase().trim();
+	var terms = q ? q.split(/\s+/) : [];
+	return cat.filter(function (e) { return mbCEOutfitCatMatch(e, st, owned, terms); });
+}
+
+function mbCEOutfitCatOptions(sel, items, value, blankText) {
+	if (blankText !== null) {
+		var op0 = el("option");
+		op0.value = "";
+		op0.textContent = blankText || "全部";
+		sel.appendChild(op0);
+	}
+	items.forEach(function (it) {
+		var op = el("option");
+		op.value = it.id;
+		op.textContent = it.zh + (it.count !== undefined ? "（" + it.count + "）" : "");
+		if (String(value) === String(it.id)) { op.selected = true; }
+		sel.appendChild(op);
+	});
+}
+
+function mbCEOutfitCatRenderFilters(pane, cat, st, owned) {
+	var block = el("div", "mce-block");
+	var row1 = el("div", MCE_CLS.row);
+	var inp = el("input", MCE_CLS.inp);
+	inp.type = "search";
+	inp.placeholder = "搜索中文名 / 英文名 / 变量 / 风格";
+	inp.value = st.query;
+	inp.setAttribute("aria-label", "搜索服装");
+	row1.appendChild(inp);
+	var search = el("button", MCE_CLS.btn, "搜索");
+	search.type = "button";
+	search.addEventListener("click", function () { st.query = inp.value || ""; st.page = 1; renderOutfit(); });
+	inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { st.query = inp.value || ""; st.page = 1; renderOutfit(); } });
+	row1.appendChild(search);
+	var clear = el("button", MCE_CLS.btn, "清空");
+	clear.type = "button";
+	clear.addEventListener("click", function () { st.query = ""; st.page = 1; renderOutfit(); });
+	row1.appendChild(clear);
+	block.appendChild(row1);
+
+	var row2 = el("div", MCE_CLS.row);
+	var catSel = el("select", "mce-sel");
+	var catItems = [{ id: "all", zh: "全部分类" }, { id: "special", zh: "特殊服装" }, { id: "cursed", zh: "束缚件" }].concat(MB_CE_CAT_CATS.map(function (c) {
+		var n = cat.filter(function (e) { return e.cat === c.id; }).length;
+		return { id: c.id, zh: c.zh, count: n };
+	}));
+	mbCEOutfitCatOptions(catSel, catItems, st.cat, null);
+	catSel.addEventListener("change", function () { st.cat = catSel.value || "all"; st.page = 1; renderOutfit(); });
+	row2.appendChild(catSel);
+	var typeSel = el("select", "mce-sel");
+	mbCEOutfitCatOptions(typeSel, mbCEOutfitCatTypeOptions(cat), st.type, "全部风格");
+	typeSel.addEventListener("change", function () { st.type = typeSel.value || ""; st.page = 1; renderOutfit(); });
+	row2.appendChild(typeSel);
+	var setSel = el("select", "mce-sel");
+	mbCEOutfitCatOptions(setSel, mbCEOutfitCatSetOptions(cat), st.set, "全部套装");
+	setSel.addEventListener("change", function () { st.set = setSel.value || ""; st.page = 1; renderOutfit(); });
+	row2.appendChild(setSel);
+	var ownSel = el("select", "mce-sel");
+	[
+		{ id: "all", zh: "全部状态" }, { id: "missing", zh: "只看未拥有" }, { id: "owned", zh: "只看已拥有" }
+	].forEach(function (o) {
+		var op = el("option"); op.value = o.id; op.textContent = o.zh;
+		if (st.owned === o.id) { op.selected = true; }
+		ownSel.appendChild(op);
+	});
+	ownSel.addEventListener("change", function () { st.owned = ownSel.value || "all"; st.page = 1; renderOutfit(); });
+	row2.appendChild(ownSel);
+	block.appendChild(row2);
+
+	var row3 = el("div", MCE_CLS.row);
+	var auto = el("input");
+	auto.type = "checkbox";
+	auto.checked = st.autoExpand !== false;
+	auto.addEventListener("change", function () { st.autoExpand = !!auto.checked; });
+	var autoLbl = el("label", "mce-note", "批量前自动扩容");
+	autoLbl.prepend(auto);
+	row3.appendChild(autoLbl);
+	var unl = el("input");
+	unl.type = "checkbox";
+	unl.checked = st.unlockCursed === true;
+	unl.addEventListener("change", function () { st.unlockCursed = !!unl.checked; });
+	var unlLbl = el("label", "mce-note", "束缚件入柜时解锁副本");
+	unlLbl.prepend(unl);
+	row3.appendChild(unlLbl);
+	var colSel = el("select", "mce-sel");
+	[
+		{ id: "original", zh: "默认原色" }, { id: "random", zh: "随机颜色" }, { id: "custom", zh: "指定颜色" }
+	].forEach(function (o) {
+		var op = el("option"); op.value = o.id; op.textContent = o.zh;
+		if (st.colorMode === o.id) { op.selected = true; }
+		colSel.appendChild(op);
+	});
+	colSel.addEventListener("change", function () { st.colorMode = colSel.value || "original"; renderOutfit(); });
+	row3.appendChild(colSel);
+	if (st.colorMode === "custom") {
+		var c1 = el("select", "mce-sel");
+		mbCEOutfitCatOptions(c1, mbCEOutfitCatColours().map(function (c) { return { id: c, zh: mbCEOutfitCatColourZh(c) }; }), st.colour, "主色：默认");
+		c1.addEventListener("change", function () { st.colour = c1.value || ""; });
+		row3.appendChild(c1);
+		var c2 = el("select", "mce-sel");
+		mbCEOutfitCatOptions(c2, mbCEOutfitCatColours().map(function (c) { return { id: c, zh: mbCEOutfitCatColourZh(c) }; }), st.accColour, "副色：默认");
+		c2.addEventListener("change", function () { st.accColour = c2.value || ""; });
+		row3.appendChild(c2);
+	}
+	block.appendChild(row3);
+	pane.appendChild(block);
+}
+
+function mbCEOutfitCatBadges(info, e, has) {
+	var badges = [
+		[e.special, "mce-badge mce-src", "特殊"],
+		[e.cursed, "mce-badge mce-src", "束缚"],
+		[e.root, "mce-badge mce-on", "套装主件"],
+		[e.companion, "mce-badge", "配套"],
+		[e.modder, "mce-badge", "Mod"],
+		[has, "mce-badge mce-on", "已有"]
+	];
+	badges.forEach(function (b) { if (b[0]) { info.appendChild(el("span", b[1], b[2])); } });
+}
+
+function mbCEOutfitCatRenderRow(parent, e, st, owned) {
+	var has = mbCEOutfitCatIsOwned(e, owned);
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-outfit-cat", e.key);
+	var info = el("div", "mce-outfit-info");
+	var name = el("span", MCE_CLS.rowLbl, e.zh);
+	name.title = e.en + " · " + e.variable + " · " + e.slotZh + (e.set ? " · 套装 " + e.setZh : "");
+	info.appendChild(name);
+	if (e.zh !== e.en) { info.appendChild(el("span", "mce-hint", e.en)); }
+	mbCEOutfitCatBadges(info, e, has);
+	info.appendChild(el("span", "mce-hint", e.slotZh + " · " + (e.typesZh || "无风格标签")));
+	row.appendChild(info);
+	var acts = el("div", "mce-outfit-actions");
+	var btn = el("button", MCE_CLS.btn, has && e.root ? "补配套" : "获取");
+	btn.type = "button";
+	btn.title = has && e.root ? "补入缺失的 outfitPrimary 配套件" : "把模板副本放进衣柜（不直接穿）";
+	btn.disabled = has && !e.root;
+	btn.addEventListener("click", function () {
+		var opts = {
+			autoExpand: st.autoExpand !== false, unlockCursed: st.unlockCursed === true,
+			colorMode: st.colorMode, colour: st.colour, accColour: st.accColour, pattern: st.pattern
+		};
+		mbCEOutfitRun(function () { return mbCEOutfitCatAddOne(e, opts); });
+	});
+	acts.appendChild(btn);
+	row.appendChild(acts);
+	parent.appendChild(row);
+}
+
+function mbCEOutfitCatRenderList(pane, cat, st, owned) {
+	var filtered = mbCEOutfitCatFiltered(cat, st, owned);
+	var pageCount = Math.max(1, Math.ceil(filtered.length / st.pageSize));
+	if (st.page > pageCount) { st.page = pageCount; }
+	var start = (st.page - 1) * st.pageSize;
+	var pageItems = filtered.slice(start, start + st.pageSize);
+	var body = mceNewGroup(pane, "服装目录", "共 " + filtered.length + " 条（当前筛选）· 第 " + st.page + " / " + pageCount + " 页", false);
+	var tools = el("div", "mce-row");
+	var prev = el("button", MCE_CLS.btn, "上一页");
+	prev.type = "button"; prev.disabled = st.page <= 1;
+	prev.addEventListener("click", function () { st.page = Math.max(1, st.page - 1); renderOutfit(); });
+	tools.appendChild(prev);
+	var next = el("button", MCE_CLS.btn, "下一页");
+	next.type = "button"; next.disabled = st.page >= pageCount;
+	next.addEventListener("click", function () { st.page = Math.min(pageCount, st.page + 1); renderOutfit(); });
+	tools.appendChild(next);
+	var sizeSel = el("select", "mce-sel");
+	[20, 50, 100].forEach(function (n) {
+		var op = el("option"); op.value = String(n); op.textContent = n + " 条/页";
+		if (st.pageSize === n) { op.selected = true; }
+		sizeSel.appendChild(op);
+	});
+	sizeSel.addEventListener("change", function () { st.pageSize = parseInt(sizeSel.value, 10) || 50; st.page = 1; renderOutfit(); });
+	tools.appendChild(sizeSel);
+	tools.appendChild(el("span", "mce-note", "已拥有 " + cat.filter(function (e) { return mbCEOutfitCatIsOwned(e, owned); }).length + " / " + cat.length));
+	body.appendChild(tools);
+	if (!pageItems.length) { body.appendChild(el("div", MCE_CLS.hint, "当前筛选没有条目。")); return; }
+	pageItems.forEach(function (e) { mbCEOutfitCatRenderRow(body, e, st, owned); });
+	var foot = el("div", "mce-row");
+	var prev2 = el("button", MCE_CLS.btn, "上一页"); prev2.type = "button"; prev2.disabled = st.page <= 1;
+	prev2.addEventListener("click", function () { st.page = Math.max(1, st.page - 1); renderOutfit(); });
+	foot.appendChild(prev2);
+	foot.appendChild(el("span", "mce-note", "第 " + st.page + " / " + pageCount + " 页"));
+	var next2 = el("button", MCE_CLS.btn, "下一页"); next2.type = "button"; next2.disabled = st.page >= pageCount;
+	next2.addEventListener("click", function () { st.page = Math.min(pageCount, st.page + 1); renderOutfit(); });
+	foot.appendChild(next2);
+	body.appendChild(foot);
+}
+
+function mbCEOutfitCatRender(pane) {
+	var st = mbCEOutfitCatState();
+	var cat = mbCEOutfitCatBuild();
+	if (!st) { pane.appendChild(el("div", MCE_CLS.err, "存档变量不可用（尚未读档）。")); return; }
+	if (!cat.length) { mbCEOutfitRenderUnavailable(pane); return; }
+	var V = getV(), w = mbCEOutfitWardrobe(V);
+	var owned = mbCEOutfitCatOwnedMap(V, w);
+	var stats = mbCEOutfitCatStats(cat);
+	var hasOwned = cat.filter(function (e) { return mbCEOutfitCatIsOwned(e, owned); }).length;
+	var last = mbCEOutfitCatLastBatch();
+	var opts = {
+		autoExpand: st.autoExpand !== false, unlockCursed: st.unlockCursed === true,
+		colorMode: st.colorMode, colour: st.colour, accColour: st.accColour, pattern: st.pattern
+	};
+	/** @type {any} */
+	var catNow = null;
+	MB_CE_CAT_CATS.forEach(function (c) { if (c.id === st.cat) { catNow = c; } });
+	var head = el("div", "mce-block");
+	head.appendChild(el("div", "mce-sec-title", "服装库 · " + cat.length + " 件（运行时目录）"));
+	head.appendChild(el("div", MCE_CLS.hint, "目录按 setup.clothes + wardrobeSkip 实时生成：普通 837（含 26 件束缚）+ 特殊 135 = 972（0.5.12.13 口径）。获取 = 入衣柜，不直接穿；套装主件会自动带 outfitPrimary 配套件，并预检去重 / 已拥有 / 容量。特殊 135 用单独按钮，入柜 + 解锁 + 补故事，可整批回退。"));
+	head.appendChild(el("div", "mce-note", "目录 " + stats.total + " · 已拥有 " + hasOwned + " · 未拥有 " + (stats.total - hasOwned) + " · 特殊 " + stats.special + " · 束缚 " + stats.cursed + " · 生殖器 " + stats.genitals + "（只入柜）"));
+	var grid = mceBtnGrid(head);
+	mbCEOutfitBtn(grid, "全部 " + cat.length + " 一键", "全部目录入柜；已拥有自动跳过；特殊件只入柜、不自动解锁", function () {
+		mbCEOutfitRun(function () { return mbCEOutfitCatAddAll(opts); });
+	});
+	mbCEOutfitBtn(grid, catNow ? "本类 " + catNow.zh + " 全部" : "本类全部（先选分类）", "把当前分类的全部条目入柜；特殊解锁仍用上方独立按钮", function () {
+		mbCEOutfitRun(function () { return mbCEOutfitCatAddCategory(st.cat, opts); });
+	}, !catNow);
+	mbCEOutfitBtn(grid, "特殊 " + stats.special + "：入柜 + 解锁 + 补故事", "特殊服装单独处理：入柜 + V.specialClothes.unlocked=3 + 补对应故事条件；可整批回退", function () {
+		mbCEOutfitRun(function () { return mbCEOutfitCatSpecial(); });
+	});
+	mbCEOutfitBtn(grid, "获取当前筛选", "按当前搜索/分类/风格/套装/拥有筛选批量入柜", function () {
+		var list = mbCEOutfitCatFiltered(cat, st, owned);
+		mbCEOutfitRun(function () { return mbCEOutfitCatAdd(list, opts, "当前筛选"); });
+	});
+	mbCEOutfitBtn(grid, "撤销最近一批", last ? "移除最近一批 mbCE_cat 标记的件；特殊批同时还原解锁/故事" : "暂无可回退批次", function () {
+		mbCEOutfitRun(function () { return mbCEOutfitCatUndoLast(); });
+	}, !last);
+	head.appendChild(el("div", "mce-hint", "26 件束缚仍有独立专页（上方「束缚衣装（26）」），服装库里的 972 包含它们；8 件 genitals 只入柜、不自动穿。与 Cheat Extended 共存：CE 的衣柜容量/大容量开关不冲突，本页批量前只按需扩 w.space。"));
+	pane.appendChild(head);
+	mbCEOutfitCatRenderFilters(pane, cat, st, owned);
+	mbCEOutfitCatRenderList(pane, cat, st, owned);
+}
 /* 职责：NPC 特质获取 + 誓言修复 + 时间推进（Now / Advance / Jump） */
 	/* ============ v1.5.0 誓言修复 + NPC 特质获取（对应游戏「特质」页 · 一般/NPC 特质分组） ============ */
 	// NPC 特质：原版 0.5.12.13 Traits widget「NPC Traits」分组逐项照抄 has 条件与文案（汉化名）
@@ -28121,6 +29577,15 @@ function mbCEUndoOutfit(key, rec, V) {
 	}
 }
 
+function mbCEUndoOutfitCat(key, rec, V) {
+	try {
+		var r = mbCEOutfitCatUndo(rec);
+		return { ok: !!r.ok, msg: r.message || (r.ok ? "已回退服装库获取" : "服装库回退失败") };
+	} catch (e) {
+		return { ok: false, msg: "服装库回退异常：" + mbCEErr(e) };
+	}
+}
+
 /* 类型 → 处理器注册表（函数声明已提升，段内求值即可用） */
 var MCE_UNDO_HANDLERS = {
 	cheat: mbCEUndoCheat,
@@ -28134,7 +29599,8 @@ var MCE_UNDO_HANDLERS = {
 	set: mbCEUndoSet,
 	clear: mbCEUndoClear,
 	append: mbCEUndoAppend,
-	outfit: mbCEUndoOutfit
+	outfit: mbCEUndoOutfit,
+	outfitcat: mbCEUndoOutfitCat
 };
 
 /* 单条回退：key 形如 <ns>:<...>，按 rec.type 分发到既有实现 */
@@ -28180,7 +29646,8 @@ function mbCEUndoOne(key) {
 		"vcore-bird": "原版鹰塔（大鹰塔）",
 		"vcore-leighton": "原版礼顿把柄（学校）",
 		lock: "数值锁定写回",
-		outfit: "衣装操作"
+		outfit: "衣装操作",
+		outfitcat: "服装库获取"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }
@@ -29406,13 +30873,12 @@ function mbCEUndoOne(key) {
 			a.vanillaLeightonUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
 			a.renderVanillaLeighton = mbCERenderVanillaLeighton;
 			/* v2.2.1 食物库存 / 鱼获（07p-vanilla-food.js）：12 鱼批量 + 单项设定，回退走 vcore 链 */
-			a.vanillaFoodKeys = mbCEFoodKeys;
-			a.vanillaFoodFishKeys = mbCEFoodFishKeys;
-			a.vanillaFoodStats = mbCEFoodStats;
-			a.vanillaFoodSet = mbCEFoodSet;
-			a.vanillaFoodAddFish = mbCEFoodAddFish;
-			a.vanillaFoodAddAll = mbCEFoodAddAll;
-			a.vanillaFoodUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
+			a.vanillaFoodKeys = mbCEFoodKeys; a.vanillaFoodFishKeys = mbCEFoodFishKeys; a.vanillaFoodCategories = mbCEFoodCategories;
+			a.vanillaFoodGroupKeys = mbCEFoodGroupKeys; a.vanillaFoodStats = mbCEFoodStats; a.vanillaFoodSet = mbCEFoodSet;
+			a.vanillaFoodSetAll = mbCEFoodSetAll; a.vanillaFoodSetGroup = mbCEFoodSetGroup;
+			a.vanillaFoodSetCategory = mbCEFoodSetCategory; a.vanillaFoodRecipeKeys = mbCEFoodRecipeKeys;
+			a.vanillaFoodUnlockRecipes = mbCEFoodUnlockRecipes; a.vanillaFoodAddFish = mbCEFoodAddFish;
+			a.vanillaFoodAddAll = mbCEFoodAddAll; a.vanillaFoodUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
 			a.renderVanillaFood = mbCERenderVanillaFood;
 			/* v2.2.0 艾弗里线放逐后保留房子（07q-avery-mansion-keep.js）：恢复 fate + NPC 状态复位 + 缺壳补建 */
 			a.vanillaAveryState = mbCEAveryKeepState;
@@ -29640,6 +31106,25 @@ function mbCEExportPlayerGame() {
 			a.outfitState = mbCEOutfitState;
 			a.outfitSetCleanSource = mbCEOutfitSetCleanSource;
 			a.renderOutfit = renderOutfit;
+			a.MB_CE_CAT_SLOTS = MB_CE_CAT_SLOTS;
+			a.MB_CE_CAT_CATS = MB_CE_CAT_CATS;
+			a.MB_CE_CAT_TYPE_ZH = MB_CE_CAT_TYPE_ZH;
+			a.MB_CE_CAT_SET_ZH = MB_CE_CAT_SET_ZH;
+			a.outfitCatalog = mbCEOutfitCatBuild;
+			a.outfitCatalogStats = mbCEOutfitCatStats;
+			a.outfitCatalogState = mbCEOutfitCatState;
+			a.outfitCatalogFiltered = mbCEOutfitCatFiltered;
+			a.outfitCatalogPlan = mbCEOutfitCatPlan;
+			a.outfitCatalogAdd = mbCEOutfitCatAdd;
+			a.outfitCatalogAddAll = mbCEOutfitCatAddAll;
+			a.outfitCatalogAddCategory = mbCEOutfitCatAddCategory;
+			a.outfitCatalogAddOne = mbCEOutfitCatAddOne;
+			a.outfitCatalogSpecial = mbCEOutfitCatSpecial;
+			a.outfitCatalogUndo = mbCEOutfitCatUndo;
+			a.outfitCatalogUndoLast = mbCEOutfitCatUndoLast;
+			a.outfitCatalogLastBatch = mbCEOutfitCatLastBatch;
+			a.outfitCatalogStatus = mbCEOutfitCatStatus;
+			a.outfitCatalogRender = mbCEOutfitCatRender;
 		} catch (e) { /* 导出失败不阻断面板启动 */ }
 	}
 /* 职责：diff 预览持久化 3 键导出（P1 2026-11-30）——09-exports2.js 已 397 行，

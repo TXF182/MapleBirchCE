@@ -41,13 +41,12 @@
 			a.vanillaLeightonUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
 			a.renderVanillaLeighton = mbCERenderVanillaLeighton;
 			/* v2.2.1 食物库存 / 鱼获（07p-vanilla-food.js）：12 鱼批量 + 单项设定，回退走 vcore 链 */
-			a.vanillaFoodKeys = mbCEFoodKeys;
-			a.vanillaFoodFishKeys = mbCEFoodFishKeys;
-			a.vanillaFoodStats = mbCEFoodStats;
-			a.vanillaFoodSet = mbCEFoodSet;
-			a.vanillaFoodAddFish = mbCEFoodAddFish;
-			a.vanillaFoodAddAll = mbCEFoodAddAll;
-			a.vanillaFoodUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
+			a.vanillaFoodKeys = mbCEFoodKeys; a.vanillaFoodFishKeys = mbCEFoodFishKeys; a.vanillaFoodCategories = mbCEFoodCategories;
+			a.vanillaFoodGroupKeys = mbCEFoodGroupKeys; a.vanillaFoodStats = mbCEFoodStats; a.vanillaFoodSet = mbCEFoodSet;
+			a.vanillaFoodSetAll = mbCEFoodSetAll; a.vanillaFoodSetGroup = mbCEFoodSetGroup;
+			a.vanillaFoodSetCategory = mbCEFoodSetCategory; a.vanillaFoodRecipeKeys = mbCEFoodRecipeKeys;
+			a.vanillaFoodUnlockRecipes = mbCEFoodUnlockRecipes; a.vanillaFoodAddFish = mbCEFoodAddFish;
+			a.vanillaFoodAddAll = mbCEFoodAddAll; a.vanillaFoodUndo = function (id) { return mbCEVanillaExtUndo(String(id)); };
 			a.renderVanillaFood = mbCERenderVanillaFood;
 			/* v2.2.0 艾弗里线放逐后保留房子（07q-avery-mansion-keep.js）：恢复 fate + NPC 状态复位 + 缺壳补建 */
 			a.vanillaAveryState = mbCEAveryKeepState;
