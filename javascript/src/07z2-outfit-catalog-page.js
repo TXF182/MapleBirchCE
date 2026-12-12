@@ -4,12 +4,13 @@
 
 function mbCEOutfitCatTab() {
 	var st = mbCEOutfitState();
-	return st && st.tab === "catalog" ? "catalog" : "legacy";
+	var t = st && st.tab;
+	return t === "catalog" || t === "type" ? t : "legacy";
 }
 function mbCEOutfitSetTab(tab) {
 	var st = mbCEOutfitState();
 	if (!st) { return; }
-	st.tab = tab === "catalog" ? "catalog" : "legacy";
+	st.tab = tab === "catalog" || tab === "type" ? tab : "legacy";
 	renderOutfit();
 }
 function mbCEOutfitRenderTabs(pane) {
@@ -27,6 +28,11 @@ function mbCEOutfitRenderTabs(pane) {
 	b2.title = "全部实际可入柜服装：单件 / 分类 / 全部获取；特殊 135 可入柜+解锁+补故事";
 	b2.addEventListener("click", function () { mbCEOutfitSetTab("catalog"); });
 	row.appendChild(b2);
+	var b3 = el("button", "mce-btn " + (mbCEOutfitCatTab() === "type" ? "mce-gold" : ""), "类型工坊（" + cat.length + "）");
+	b3.type = "button";
+	b3.title = "逐件 / 批量改服装 type：模板 + 穿着 + 衣柜 + carried 同步；59 个中文类型，支持全目录搜索";
+	b3.addEventListener("click", function () { mbCEOutfitSetTab("type"); });
+	row.appendChild(b3);
 	block.appendChild(row);
 	pane.appendChild(block);
 }

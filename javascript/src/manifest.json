@@ -600,6 +600,26 @@
       "note": "2026-12-12 服装库页：单件/分类/全部 972 + 特殊 135 独立按钮 + 搜索/风格/套装/拥有筛选 + 分页 + 撤销最近一批"
     },
     {
+      "file": "07z3-outfit-type-data.js",
+      "layer": "ui",
+      "note": "2026-12-12 类型工坊数据层：slot|variable|name 全槽索引、59 类型中文选项/分组、覆盖状态、默认 972 / 高级 1002 目录"
+    },
+    {
+      "file": "07z3-outfit-type-actions.js",
+      "layer": "ui",
+      "note": "2026-12-12 类型工坊写入层：模板+穿着+衣柜+carried 同步、自身覆盖落盘、外部冲突检测、单件/批量留痕、重放与回退"
+    },
+    {
+      "file": "07z3-outfit-type-editor.js",
+      "layer": "ui",
+      "note": "2026-12-12 类型工坊编辑器：已选 chips、类型搜索、分组复选框、原/现差异、套用/恢复/清空"
+    },
+    {
+      "file": "07z3-outfit-type-page.js",
+      "layer": "ui",
+      "note": "2026-12-12 类型工坊页：第三页签、搜索/部位/分类/只看已改/高级全定义、批量只作用当前筛选、还原全部/撤销最近一批"
+    },
+    {
       "file": "08-npc-traits.js",
       "layer": "ui"
     },
@@ -620,6 +640,11 @@
       "file": "08c-undo-center-handlers.js",
       "layer": "ui",
       "note": "单条回退分发器（v2.2.4 拆自 08c-undo-center.js 的 mbCEUndoOne：102 复杂度 / 130 行 → 按 type 独立处理器 + 注册表）"
+    },
+    {
+      "file": "08c-undo-outfittype.js",
+      "layer": "ui",
+      "note": "2026-12-12 服装类型回退处理器：单件 outfittype / 批量 outfittype-batch 统一走 mbCEOutfitTypeUndo"
     },
     {
       "file": "08c-undo-center.js",

@@ -112,8 +112,14 @@
 			mbCEOutfitRenderTabs(pane);
 			var s = mbCEOutfitSetup();
 			if (!s || !s.clothes) { mbCEOutfitRenderUnavailable(pane); mbCEOutfitRestoreScroll(scroll); return; }
-			if (mbCEOutfitCatTab() === "catalog") {
+			var tab = mbCEOutfitCatTab();
+			if (tab === "catalog") {
 				mbCEOutfitCatRender(pane);
+				mbCEOutfitRestoreScroll(scroll);
+				return;
+			}
+			if (tab === "type") {
+				mbCEOutfitTypeRender(pane);
 				mbCEOutfitRestoreScroll(scroll);
 				return;
 			}

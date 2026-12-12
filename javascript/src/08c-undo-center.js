@@ -26,7 +26,8 @@
 		"vcore-leighton": "原版礼顿把柄（学校）",
 		lock: "数值锁定写回",
 		outfit: "衣装操作",
-		outfitcat: "服装库获取"
+		outfitcat: "服装库获取",
+		outfittype: "服装类型改写"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }

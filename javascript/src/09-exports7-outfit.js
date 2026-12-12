@@ -35,5 +35,22 @@
 			a.outfitCatalogLastBatch = mbCEOutfitCatLastBatch;
 			a.outfitCatalogStatus = mbCEOutfitCatStatus;
 			a.outfitCatalogRender = mbCEOutfitCatRender;
+			a.MB_CE_OUTFIT_TYPE_GROUPS = MB_CE_OUTFIT_TYPE_GROUPS;
+			a.MB_CE_OUTFIT_TYPE_SLOT_ZH = MB_CE_OUTFIT_TYPE_SLOT_ZH;
+			a.outfitTypeCatalog = mbCEOutfitTypeCatalog;
+			a.outfitTypeFind = mbCEOutfitTypeFind;
+			a.outfitTypeState = mbCEOutfitTypeState;
+			a.outfitTypeEdit = mbCEOutfitTypeEdit;
+			a.outfitTypeRestore = mbCEOutfitTypeRestore;
+			a.outfitTypeRestoreAll = mbCEOutfitTypeRestoreAll;
+			a.outfitTypeBatch = mbCEOutfitTypeBatch;
+			a.outfitTypeUndo = mbCEOutfitTypeUndo;
+			a.outfitTypeLastBatch = mbCEOutfitTypeLastBatch;
+			a.outfitTypeApplyTick = mbCEOutfitTypeApplyTick;
+			a.outfitTypeOptions = mbCEOutfitTypeOptionsFor;
+			a.outfitTypeOptionsGrouped = mbCEOutfitTypeOptionsGrouped;
+			a.outfitTypeTypesZh = mbCEOutfitTypeTypesZh;
+			a.outfitTypeApplyWarn = mbCEOutfitTypeApplyWarn;
+			a.outfitTypeRender = mbCEOutfitTypeRender;
 		} catch (e) { /* 导出失败不阻断面板启动 */ }
 	}
