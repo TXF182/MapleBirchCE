@@ -1338,6 +1338,14 @@ const copyB = [].slice.call(errBox.querySelectorAll("button")).filter(function (
 assert(!!copyB, "错误列表「复制全部」按钮存在");
 const clearB = [].slice.call(errBox.querySelectorAll("button")).filter(function (b) { return b.textContent === "清空"; })[0];
 assert(!!clearB, "错误列表「清空」按钮存在");
+/* v2.5.2 内部错误池：A/B 类 catch 的落点必须在面板内可见，不能只靠 window.__mceErrPool */
+api.mbCECatch("test:pool", new Error("pool-boom"));
+assert(api.mbCEErrPoolDump().length === 1, "内部错误池记录 1 条，实际 " + api.mbCEErrPoolDump().length);
+assert(errBox.textContent.indexOf("test:pool") !== -1 && errBox.textContent.indexOf("pool-boom") !== -1, "错误箱展示内部池 where+msg，实际 " + errBox.textContent.slice(-160));
+const clearPoolB = [].slice.call(errBox.querySelectorAll("button")).filter(function (b) { return b.textContent === "清空内部池"; })[0];
+assert(!!clearPoolB, "错误列表「清空内部池」按钮存在");
+clearPoolB.click();
+assert(api.mbCEErrPoolDump().length === 0 && !/test:pool/.test(errBox.textContent), "清空内部池后列表归零");
 clearB.click();
 assert(api.mbCEErrors().length === 0 && !errBtn0.classList.contains("mce-on"), "清空后错误数与红点归零");
 /* 持久化：切页签 → localStorage 记录；搜索词写入记录 */

@@ -962,5 +962,158 @@ assert(window.fishingCatchEventWeight("fishingBeach", 10) === 7, "钓鱼必中�
 window.fishingCatchEventWeight = prevFishWeight;
 window.fishTriggersMinigame = prevFishMinigame;
 
+/* ================= M 全项逐项边界（分支覆盖补测） =================
+   目的：63 项不是每项都在前面单独走过「开→tick→关→tick」，子开关也只覆盖了少数。
+   这里用注册表驱动逐项/逐子开关跑完整生命周期，专打 07y 各 handler 的 else 侧、
+   快照还原、缺失容器/空集合等低覆盖分支；断言只锁「不抛、状态回零」，不依赖文案。 */
+section("M 全项逐项边界");
+V.crime = { vandalism: { current: 3, history: 2, daily: 1, count: 4, countHistory: 5 }, theft: { current: 1 } };
+V.map = { arrayList: ["Room", "Other"], available: { Room: ["Room"], Other: ["Other"] }, hideLinks: true };
+V.struggle = { enemy: { A: { health: 100 }, B: { health: 50 } } };
+V.tentacles = { 0: { type: "tentacle", fullDesc: "slimy tentacle", traits: [] }, 1: null, max: 1, active: 1 };
+V.enemytype = "tentacles"; V.abomination = 0;
+V.combat = 1; V.enemyanger = 100; V.pain = 50; V.willpower = 1; V.energy = 100;
+V.condoms = 0; V.lubeBought = 0; V.spraymax = 0; V.spray = 0;
+V.physiquesize = 12000; V.physique = 100; V.passage = "Library";
+V.science_exam = 0; V.maths_exam = 0; V.english_exam = 0; V.history_exam = 0;
+
+const pgReg = api.mbCEPlayerGameRegistry();
+let toggled = 0, toggleErr = null;
+for (let i = 0; i < pgReg.length; i++) {
+  try {
+    api.mbCEPlayerGameReset();
+    api.mbCEPlayerGameSet(pgReg[i].id, true);
+    api.mbCEPlayerGameTick();
+    api.mbCEPlayerGameSet(pgReg[i].id, false);
+    api.mbCEPlayerGameTick();
+    toggled++;
+  } catch (err) {
+    toggleErr = pgReg[i].id + "：" + (err && err.message ? err.message : String(err));
+    break;
+  }
+}
+assert(!toggleErr && toggled === pgReg.length, "63 项逐项开→tick→关→tick 全部不抛（" + toggled + "/" + pgReg.length + "）" + (toggleErr ? "，失败：" + toggleErr : ""));
+
+let subToggled = 0, subErr = null;
+for (let i = 0; i < pgReg.length; i++) {
+  const subs = pgReg[i].subs || [];
+  for (let j = 0; j < subs.length; j++) {
+    try {
+      api.mbCEPlayerGameReset();
+      api.mbCEPlayerGameSetSub(pgReg[i].id, subs[j].id, false);
+      api.mbCEPlayerGameTick();
+      api.mbCEPlayerGameSetSub(pgReg[i].id, subs[j].id, true);
+      api.mbCEPlayerGameTick();
+      subToggled++;
+    } catch (err2) {
+      subErr = pgReg[i].id + "/" + subs[j].id + "：" + (err2 && err2.message ? err2.message : String(err2));
+      break;
+    }
+  }
+  if (subErr) { break; }
+}
+assert(!subErr && subToggled > 0, "全部子开关关闭→tick→开启→tick 不抛（" + subToggled + " 项）" + (subErr ? "，失败：" + subErr : ""));
+
+api.mbCEPlayerGameReset();
+api.mbCEPlayerGameSetPassive(false);
+const cfgOff = api.mbCEPlayerGameTraitConfig();
+assert(/特质被动已关闭/.test(cfgOff.text()), "特质文案覆盖被动关闭分支");
+api.mbCEPlayerGameSetPassive(true);
+api.mbCEPlayerGameFav("fate_driver");
+api.mbCEPlayerGameFav("fate_driver");
+assert(api.mbCEPlayerGameState().fav.fate_driver !== 1, "收藏连续点击回到未收藏");
+
+/* ================= N 钩子矩阵（07y advanced 分支补测） =================
+   前面按注册表逐项开关，主要走 apply/restore；这里直接压 currentSkillValue /
+   combatSkillCheck / statChange.skill / enemyhealth 四个宿主钩子，覆盖倍率优先级、
+   强制成功来源、命运重试与技能增益的边界组合。 */
+section("N 钩子矩阵");
+api.mbCEPlayerGameReset();
+V.handskill = 10; V.pain = 0; V.passage = "Library";
+assert(window.currentSkillValue("handskill", 1) === 10, "currentSkillValue disableModifiers=1 走原值");
+api.mbCEPlayerGameSet("all_skills_max", true);
+V.handskill = 10;
+assert(window.currentSkillValue("handskill", 0) === 20, "全技能拉满倍率 ×2");
+api.mbCEPlayerGameSet("quantum_cram", true);
+V.handskill = 10;
+assert(window.currentSkillValue("handskill", 0) === 20, "全技能拉满优先于量子速读（仍 ×2）");
+api.mbCEPlayerGameSet("all_skills_max", false);
+assert(window.currentSkillValue("handskill", 0) === 15, "量子速读 ×1.5");
+api.mbCEPlayerGameReset(); V.handskill = 0;
+api.mbCEPlayerGameSet("quantum_cram", true);
+assert(window.currentSkillValue("handskill", 0) === 0, "原值为 0 时不乘倍率");
+
+api.mbCEPlayerGameReset();
+window.__mbCheckQueue = null; window.__mbCheckResult = false;
+assert(window.combatSkillCheck("hand", 0) === false, "无强制来源时保留失败");
+api.mbCEPlayerGameSet("one_hit", true);
+assert(window.combatSkillCheck("maths", 0) === true, "一击必中强制成功（非社交也生效）");
+api.mbCEPlayerGameSet("one_hit", false);
+api.mbCEPlayerGameSet("quantum_cram", true);
+assert(window.combatSkillCheck("maths", 0) === true, "量子速读强制成功");
+api.mbCEPlayerGameSet("quantum_cram", false);
+api.mbCEPlayerGameSet("arsenal_open", true);
+assert(window.combatSkillCheck("maths", 0) === true, "武器类强制成功");
+api.mbCEPlayerGameSet("arsenal_open", false);
+api.mbCEPlayerGameSet("charmer", true);
+api.mbCEPlayerGameSetSub("charmer", "social", true);
+assert(window.combatSkillCheck("hand", 0) === true, "万人迷·社交 对社交检定强制成功");
+assert(window.combatSkillCheck("maths", 0) === false, "万人迷 对非社交检定不生效");
+api.mbCEPlayerGameSetSub("charmer", "social", false);
+assert(window.combatSkillCheck("hand", 0) === false, "万人迷·社交关闭后不生效");
+api.mbCEPlayerGameSet("charmer", false);
+api.mbCEPlayerGameSet("stealth", true);
+assert(window.combatSkillCheck("skulduggery", 0) === true, "潜行对 skulduggery 强制成功");
+assert(window.combatSkillCheck("hand", 0) === false, "潜行对非 skulduggery 不生效");
+api.mbCEPlayerGameSet("stealth", false);
+
+api.mbCEPlayerGameReset(); V.mbCE_pg_chips = 0;
+api.mbCEPlayerGameSet("fate_chips", true);
+V.mbCE_pg_chips = 0;
+assert(window.combatSkillCheck("hand", 0) === false, "命运筹码为 0 时不能改判");
+V.mbCE_pg_chips = 1;
+assert(window.combatSkillCheck("hand", 0) === true && V.mbCE_pg_chips === 0, "命运筹码 1 枚改判成功并扣减");
+api.mbCEPlayerGameSet("fate_chips", false);
+
+api.mbCEPlayerGameReset(); V.mbCE_pg_chips = 0; window.__mbCheckQueue = [false, false];
+api.mbCEPlayerGameSet("fate_driver", true);
+assert(window.combatSkillCheck("hand", 0) === true, "命运之子首次重试失败 → 当日重掷成功");
+window.__mbCheckQueue = [false, false]; V.mbCE_pg_chips = 0;
+api.mbCEPlayerGameState().meta.fateRerollUsed = 3;
+assert(window.combatSkillCheck("hand", 0) === false, "当日 3 次重掷用尽后失败");
+api.mbCEPlayerGameSet("fate_driver", false);
+
+api.mbCEPlayerGameReset(); window.__mbCheckQueue = [false, true];
+api.mbCEPlayerGameSet("omniscient", true);
+assert(window.combatSkillCheck("hand", 0) === true, "全知重试一次成功");
+window.__mbCheckQueue = [false, false];
+assert(window.combatSkillCheck("hand", 0) === false, "全知重试仍失败时保留失败");
+api.mbCEPlayerGameSet("omniscient", false);
+
+api.mbCEPlayerGameReset(); V.passage = "Library";
+api.mbCEPlayerGameSet("omniscient", true);
+V.handskill = 10;
+window.statChange.skill("handskill", 10);
+assert(V.handskill === 40, "全知读书技能 +100% 且额外 +10（实际 " + V.handskill + "）");
+api.mbCEPlayerGameSet("quantum_cram", true);
+api.mbCEPlayerGameSet("library_unlock", true);
+api.mbCEPlayerGameSetSub("library_unlock", "double", true);
+var beforeGain = V.handskill;
+window.statChange.skill("handskill", 10);
+assert(V.handskill - beforeGain >= 50, "量子速读 + 图书馆双倍叠乘（实际增量 " + (V.handskill - beforeGain) + "）");
+api.mbCEPlayerGameReset(); V.handskill = 10;
+window.statChange.skill("handskill", 0);
+window.statChange.skill("handskill", -5);
+assert(V.handskill === 5, "0/负数技能增量不乘倍率（实际 " + V.handskill + "）");
+
+api.mbCEPlayerGameReset(); V.pain = 0;
+api.mbCEPlayerGameSet("blood_rage", true);
+api.mbCEPlayerGameSet("arsenal_open", true);
+T.enemyhealth = 100; T.enemyhealth = 90;
+assert(T.enemyhealth === 80, "血怒+武器在 0 疼痛时伤害 ×2（实际 " + T.enemyhealth + "）");
+V.pain = 6000; T.enemyhealth = 100; T.enemyhealth = 90;
+assert(T.enemyhealth === 30, "血怒疼痛加成封顶 5 层（实际 " + T.enemyhealth + "）");
+api.mbCEPlayerGameSet("blood_rage", false); api.mbCEPlayerGameSet("arsenal_open", false);
+
 console.log("\n" + (failures ? "FAIL" : "PASS") + "：" + passes + " 通过 / " + failures + " 失败");
 process.exit(failures ? 1 : 0);

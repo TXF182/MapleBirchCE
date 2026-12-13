@@ -104,7 +104,7 @@ api.mbCELockTick();
 assert(!("willpowerMissingProbe" in V), "目标字段不存在时 tick 跳过，不造脏键");
 
 /* 同类缺陷：其它「按需 1s/500ms 定时器」也必须靠翻页恢复（不打开对应页也生效） */
-const exp2 = fs.readFileSync(path.join(__dirname, "..", "javascript", "src", "09-exports2.js"), "utf8");
+const exp2 = fs.readFileSync(path.join(__dirname, "..", "javascript", "src", "09a-init.js"), "utf8");
 assert(exp2.indexOf("mbCEResumeTimers()") > 0, "hookRefresh 的 :passagedisplay 走统一恢复入口（源码级防回归）");
 
 /* 同源缺陷另三处：转化隐藏 / 说话态度维持 / 言灵守卫，同样只在「点开关或打开对应页」时起表 */

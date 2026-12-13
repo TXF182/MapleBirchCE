@@ -33,7 +33,7 @@
 | modId | 显示名 | 条目分布 | 关键键示例 |
 |---|---|---|---|
 | `cattery` | 猫舍 Cattery v1.1.9（猫咖/出租屋/养宠/飞行） | stages=9 / abilities=3 / values=35 | `rentingahouse`、`pchaveCat`、`pcGardenupgrade`、`birdFly` |
-| `deadwood-reblooms` | 枯木逢春 · Deadwood Reblooms 3.1.6 | stages=15 / abilities=64 / values=63 | `Romance.robin.shop_stage`、`Romance.robin.balloon`、`Romance.robin.asylum.status`、`Romance.robin.doctor.stage` |
+| `deadwood-reblooms` | 枯木逢春 · Deadwood Reblooms 3.1.7 | stages=15 / abilities=64 / values=63 | `Romance.robin.shop_stage`、`Romance.robin.balloon`、`Romance.robin.asylum.status`、`Romance.robin.doctor.stage` |
 | `dol-optimization` | 原版优化 Dol-Optimization v1.1.2.1 | stages=1 / abilities=4 / values=17 | `options.opt.UiBarToggle`、`options.opt.WornStacking`、`options.opt.WornStackingTraits`、`options.opt.WornStackingWarmth` |
 | `dolmod` | 人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010） | stages=1 / abilities=12 / values=18 | `adian_confession_state`、`adian_met`、`adian_romance`、`adian._inHospital` |
 | `dolsims` | 图书馆扩展 · 兼容入口（0.8.1.7） | stages=2 / abilities=23 / values=21 | `Library_Trouble`、`clearModSimsFuncDec_phase`、`MirrorHypnoSims_0`、`MirrorHypnoSims_1` |

@@ -231,7 +231,7 @@
 			else { renderModCheats(); }
 			/* P1：pane 重渲染会把旧确认条连同旧 DOM 一起删掉；这里按新 DOM 重新挂回队列队首。 */
 			if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); }
-		} catch (e) {}
+		} catch (e) { if (typeof mbCECatch === "function") { mbCECatch("pane:refresh:" + name, e); } }
 		return name;
 	}
 	/* 面板底部确认条（sticky 贴底，挂在当前活动 pane 内）：确认队首 / 全部确认 / 取消全部 */

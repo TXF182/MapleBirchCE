@@ -1,7 +1,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.1";
+	var MCE_VERSION = "2.5.2";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -21,9 +21,11 @@
 			if (mbCEErrPool.length >= 48) { mbCEErrPool.shift(); }
 			mbCEErrPool.push({ where: String(where), msg: String(mbCEErr(e)), t: Date.now() });
 			if (typeof window !== "undefined" && window) { window.__mceErrPool = mbCEErrPool; }
+			try { mbCEErrPoolChanged(); } catch (eUi) { /* 壳层未加载时忽略 */ }
 		} catch (eIgnored) { /* 记录器自身失败必须静默，否则级联成二次错误 */ }
 	}
 	function mbCEErrPoolDump() { return mbCEErrPool.slice(); }
+	function mbCEErrPoolClear() { mbCEErrPool.length = 0; if (typeof window !== "undefined" && window) { window.__mceErrPool = mbCEErrPool; } }
 	function getV() {
 		try { if (typeof V !== "undefined" && V && typeof V === "object") { return V; } } catch (e) {}
 		try { if (typeof State !== "undefined" && State.variables) { return State.variables; } } catch (e) {}

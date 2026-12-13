@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.1";
+	var MCE_VERSION = "2.5.2";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -136,9 +136,11 @@
 			if (mbCEErrPool.length >= 48) { mbCEErrPool.shift(); }
 			mbCEErrPool.push({ where: String(where), msg: String(mbCEErr(e)), t: Date.now() });
 			if (typeof window !== "undefined" && window) { window.__mceErrPool = mbCEErrPool; }
+			try { mbCEErrPoolChanged(); } catch (eUi) { /* 壳层未加载时忽略 */ }
 		} catch (eIgnored) { /* 记录器自身失败必须静默，否则级联成二次错误 */ }
 	}
 	function mbCEErrPoolDump() { return mbCEErrPool.slice(); }
+	function mbCEErrPoolClear() { mbCEErrPool.length = 0; if (typeof window !== "undefined" && window) { window.__mceErrPool = mbCEErrPool; } }
 	function getV() {
 		try { if (typeof V !== "undefined" && V && typeof V === "object") { return V; } } catch (e) {}
 		try { if (typeof State !== "undefined" && State.variables) { return State.variables; } } catch (e) {}
@@ -2382,7 +2384,7 @@ var CHEAT_ADAPTERS = {};
 	   V.VanillaPlus / V.CelestialAnomalies（各模块类 super 构造 name 逐一实证）。
 	   边界隔离：模组从不读写原版顶层 V.rebellion/V.victories/V.self_rent/V.both_rent/V.rent_separated
 	   （全量 grep 实证），适配器也不声明原版复用键；只暴露模组自建字段。 */
-/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）；3.1.2 为小型补丁（公园/公寓与惠特尼换号码、健身房按压力过滤、食堂/海风餐点结算），状态键契约不变；3.1.3-3.1.5 增加走私/政治/丑闻、农场账目、私人邮轮多恋人、海风共享餐饮等系统，状态键契约保持兼容。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写；3.1.2 复核 142 条声明：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH（featsBoosts 由框架维护），无新增声明；3.1.5 复核 142 条：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH，新增候选 1593 条，新增政治/地下/丑闻等对象系统，按需另轮适配，本轮不扩声明；3.1.6 为日程与神殿/渡鸦流程轮（罗宾上课/家教/神殿/店铺共用日程，调整外出委托、司祭晋升、混乱誓约与湖底仪式，修复自购住宅返回链接及 DoLX 互动），状态键契约保持兼容；3.1.6 复核 142 条：0 REMOVE / 129 KEEP / 7 REVIEW / 6 SOURCE_MISMATCH，新增候选 1586 条。 */
+/* 职责：枯木逢春（deadwood-reblooms）适配器声明：大量 varPath（阶段 / 能力 / 剧情 / 财务 / Robin 清算线等）。3.0.1 起状态根迁移：RobinExpansion→Romance.robin、Psyche→Resolve、Orchard→Countryside.orchard、VanillaPlus→Breakthroughs（camelCase→snake_case）；rent_separated 已废弃。3.0.2 为 bug 修复轮，状态键契约不变。3.0.3 新增 Countryside.berries / Countryside.mushrooms 状态根（浆果图鉴 + 菌床发现/学会），补 3 条声明。3.1.0 新增手机打车/自有住宅、公司多厂供货与董事会分红、健身房熟人、梅森/伦恩委托、神殿档案；3.1.1 为小型补丁（自有住宅舒适床/泡澡后的自慰、书桌解束缚、卧室温度计、浴后湿衣提示）；3.1.2 为小型补丁（公园/公寓与惠特尼换号码、健身房按压力过滤、食堂/海风餐点结算），状态键契约不变；3.1.3-3.1.5 增加走私/政治/丑闻、农场账目、私人邮轮多恋人、海风共享餐饮等系统，状态键契约保持兼容。3.1.x 要求 DoL 0.5.13.8 + 框架 5.6.5+；状态面复核 3.0.3→3.1.1 新增候选 1459→1492 条，无新增简单状态根（avery_mansion 为 compat 兼容别名），补梅森/伦恩两条剧情进度声明，其余新增为对象/瞬态结构，不直写；3.1.2 复核 142 条声明：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH（featsBoosts 由框架维护），无新增声明；3.1.5 复核 142 条：0 REMOVE / 128 KEEP / 8 REVIEW / 6 SOURCE_MISMATCH，新增候选 1593 条，新增政治/地下/丑闻等对象系统，按需另轮适配，本轮不扩声明；3.1.6 为日程与神殿/渡鸦流程轮（罗宾上课/家教/神殿/店铺共用日程，调整外出委托、司祭晋升、混乱誓约与湖底仪式，修复自购住宅返回链接及 DoLX 互动），状态键契约保持兼容；3.1.6 复核 142 条：0 REMOVE / 129 KEEP / 7 REVIEW / 6 SOURCE_MISMATCH，新增候选 1586 条。3.1.7 为罗宾店铺/神殿与日程线重构轮（新增店铺会面、神殿试炼、辅导周程等分支，修复状态刷新与文案），状态键契约保持兼容；字面覆盖与 3.1.6 同为 106/142（MISSING=30、SOURCE_MISMATCH=6，均为审计盲区/框架维护），复核 142 条：0 REMOVE / 129 KEEP / 7 REVIEW / 6 SOURCE_MISMATCH；新增候选 1586→1587（净 +1，均为既有根下字段，不扩声明）。 */
 	CHEAT_ADAPTERS["deadwood-reblooms"] = {
 		detect: function () {
 			try {
@@ -2392,7 +2394,7 @@ var CHEAT_ADAPTERS = {};
 		},
 		entry: {
 			modId: "deadwood-reblooms",
-			modName: "枯木逢春 · Deadwood Reblooms 3.1.6",
+			modName: "枯木逢春 · Deadwood Reblooms 3.1.7",
 			tasks: [],
 			stages: [
 				{ key: "r_shop_stage", name: "罗宾 · 店铺开办阶段", varPath: "Romance.robin.shop_stage",
@@ -8287,9 +8289,13 @@ function renderPlayerEdit() {
 			calendar: renderCalendar /* v2.2.8 事件日历页（07x-calendar.js） */
 		};
 		var fn = renders[name];
-		if (typeof fn === "function") { fn(); }
+		if (typeof fn === "function") { mbCESafeRender(name, fn); }
 		/* P1：切换页签后按新活动 pane 重新挂确认条，避免旧 DOM 被清后条目“消失”。 */
 		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
+	}
+	function mbCESafeRender(name, fn) {
+		try { fn(); }
+		catch (eRender) { if (typeof mbCECatch === "function") { mbCECatch("tab:" + name, eRender); } }
 	}
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */
@@ -8454,6 +8460,7 @@ function renderPlayerEdit() {
 	var mbCEErrBtn = null;
 	var mbCEErrBox = null;
 	var mbCEErrRows = null;
+	var mbCEErrPoolRows = null;
 	/* v1.8.12 三巡优化：风暴熔断状态——同源 60 秒窗口合并计数，单源 ≥20 熔断 60 秒，全局 ≥200/分钟 全熔断 30 秒。
 	   切断「第三方特效层每帧 console.error → 收集器高频 DOM 写」的放大循环（DoLGameUI 等每帧刷 spotlight/glow 报错时不再卡顿）。
 	   四巡优化：byKey 有界（>500 丢弃最旧一半）+ 速率桶化（每分钟两桶 O(1)，替代时间戳数组）+ 面板关闭不写 badge DOM。 */
@@ -8552,26 +8559,8 @@ function renderPlayerEdit() {
 			mbCEUpdateErrBadge();
 		} catch (e) {}
 	}
-	function mbCERenderErrBox() {
-		if (!mbCEErrRows) { return; }
-		mbCEErrRows.textContent = "";
-		/* v1.8.12 三巡优化：熔断提示（高频第三方错误被忽略时告知用户） */
-		if (mbCEInFuseAll()) {
-			mbCEErrRows.appendChild(el("div", "mce-errrow mce-err-fuse", "⚠ 高频错误风暴已熔断（30 秒）：期间同类错误不再记录，避免刷屏卡顿。点击「清空」可复位。"));
-		}
-		if (!mbCEErrors.length) {
-			mbCEErrRows.appendChild(el("div", "mce-errrow", "（无记录的错误）"));
-		}
-		var i;
-		for (i = mbCEErrors.length - 1; i >= 0; i--) {
-			var e = mbCEErrors[i];
-			var row = el("div", "mce-errrow");
-			row.appendChild(el("div", "mce-err-msg", "[" + mbCEFmtTime(e.t) + "] #" + (mbCEErrors.length - i) + " " + e.msg + (e.n > 1 ? " ×" + e.n : "")));
-			if (e.src) { row.appendChild(el("div", "mce-err-src", e.src)); }
-			if (e.stack) { row.appendChild(el("div", "mce-err-src", String(e.stack).split("\n").slice(0, 3).join(" ↲ "))); }
-			mbCEErrRows.appendChild(row);
-		}
-	}
+	/* 错误箱渲染已拆至 07a-shell2b-errpool.js（结构门禁 S1：本段加入内部池后 411 行超 400）。
+	   函数声明在同一 IIFE 内提升，mbCEToggleErrBox / mbCEErrPoolChanged 调用不受影响。 */
 	function mbCEToggleErrBox() {
 		if (!mbCEErrBox) { return; }
 		var on = mbCEErrBox.classList.toggle("mce-on");
@@ -8629,6 +8618,42 @@ function renderPlayerEdit() {
 		} catch (e) { /* 钩子安装失败不阻断面板加载（退化为无全局错误采集） */ }
 	}
 
+/* 职责：面板错误箱渲染 —— 运行时错误（mbCEErrors）与内部静默错误池（mbCEErrPool）分开显示。
+   结构门禁拆段：07a-shell2.js 加入内部池后 411 行超 400，按 01b-wrote-trim.js 先例拆出；
+   函数声明仍在同一 IIFE 内，mbCEToggleErrBox / mbCEErrPoolChanged 调用顺序不受影响。 */
+	function mbCERenderErrBox() {
+		if (!mbCEErrRows) { return; }
+		mbCEErrRows.textContent = "";
+		/* v1.8.12 三巡优化：熔断提示（高频第三方错误被忽略时告知用户） */
+		if (mbCEInFuseAll()) {
+			mbCEErrRows.appendChild(el("div", "mce-errrow mce-err-fuse", "⚠ 高频错误风暴已熔断（30 秒）：期间同类错误不再记录，避免刷屏卡顿。点击「清空」可复位。"));
+		}
+		if (!mbCEErrors.length) {
+			mbCEErrRows.appendChild(el("div", "mce-errrow", "（无记录的错误）"));
+		}
+		var i;
+		for (i = mbCEErrors.length - 1; i >= 0; i--) {
+			var e = mbCEErrors[i];
+			var row = el("div", "mce-errrow");
+			row.appendChild(el("div", "mce-err-msg", "[" + mbCEFmtTime(e.t) + "] #" + (mbCEErrors.length - i) + " " + e.msg + (e.n > 1 ? " ×" + e.n : "")));
+			if (e.src) { row.appendChild(el("div", "mce-err-src", e.src)); }
+			if (e.stack) { row.appendChild(el("div", "mce-err-src", String(e.stack).split("\n").slice(0, 3).join(" ↲ "))); }
+			mbCEErrRows.appendChild(row);
+		}
+		/* v2.5.2 内部错误池：A/B 类静默 catch 的落点。与运行时错误分开显示，
+		   避免「面板红点只有 window.onerror」的旧口径把写入/渲染失败藏起来。 */
+		if (mbCEErrPoolRows) {
+			var pool = mbCEErrPoolDump();
+			mbCEErrPoolRows.textContent = "内部静默错误池（" + pool.length + "/48）\n" +
+				(pool.length ? pool.slice().reverse().map(function (pe) {
+					return "[" + mbCEFmtTime(pe && pe.t) + "] " + ((pe && pe.where) || "?") + "：" + ((pe && pe.msg) || "");
+				}).join("\n") : "（无内部错误记录）");
+		}
+	}
+	function mbCEErrPoolChanged() {
+		mbCEUpdateErrBadge();
+		if (openFlag) { mbCERenderErrBox(); }
+	}
 /* 职责：灯台视觉层 —— 按压涟漪 / 动效开关 / 主题选择器 */
 /* 07a-shell3-fx：v2.0.21 灯台视觉层（设计参考 MapleLantern v1.1.7 src/style.css 原文）。
    为什么独立成段，而不是补进 07a-shell.js：
@@ -31002,7 +31027,7 @@ function mbCEUndoOutfitType(key, rec, V) {
 			else { renderModCheats(); }
 			/* P1：pane 重渲染会把旧确认条连同旧 DOM 一起删掉；这里按新 DOM 重新挂回队列队首。 */
 			if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); }
-		} catch (e) {}
+		} catch (e) { if (typeof mbCECatch === "function") { mbCECatch("pane:refresh:" + name, e); } }
 		return name;
 	}
 	/* 面板底部确认条（sticky 贴底，挂在当前活动 pane 内）：确认队首 / 全部确认 / 取消全部 */
@@ -31728,16 +31753,22 @@ function mbCEUndoOutfitType(key, rec, V) {
 		copyBtn.addEventListener("click", mbCECopyErrors);
 		var clearBtn = el("button", "", "清空"); clearBtn.type = "button";
 		clearBtn.addEventListener("click", function () { mbCEErrors = []; mbCEUpdateErrBadge(true); mbCERenderErrBox(); });
+		var clearPoolBtn = el("button", "", "清空内部池"); clearPoolBtn.type = "button";
+		clearPoolBtn.addEventListener("click", function () { if (typeof mbCEErrPoolClear === "function") { mbCEErrPoolClear(); } mbCEUpdateErrBadge(true); mbCERenderErrBox(); });
 		errTools.appendChild(copyBtn);
 		errTools.appendChild(clearBtn);
+		errTools.appendChild(clearPoolBtn);
 		var errRows = el("div", "mce-errrows");
+		var errPoolRows = el("div", "mce-errrows mce-errpoolrows");
 		errBox.appendChild(errTools);
 		errBox.appendChild(errRows);
+		errBox.appendChild(errPoolRows);
 		if (body.insertBefore) { body.insertBefore(errBox, body.firstChild); }
 		else { body.appendChild(errBox); }
 		mbCEErrBtn = errBtn;
 		mbCEErrBox = errBox;
 		mbCEErrRows = errRows;
+		mbCEErrPoolRows = errPoolRows;
 		mbCEUpdateErrBadge();
 
 		/* v1.9.29 主题恢复：mbCEUiLoad 已把持久化主题读入 state，ensureDom 后应用类（silent 不重复写） */
@@ -31766,7 +31797,7 @@ function mbCEUndoOutfitType(key, rec, V) {
 			if (typeof guard === "function") {
 				try { if (!guard()) { return; } } catch (eG) { return; }
 			}
-			try { fn(); } catch (e) {}
+			try { fn(); } catch (e) { if (typeof mbCECatch === "function") { mbCECatch("render:schedule", e); } }
 		}, ms || 60);
 		if (bucket === "search") { mceSearchTimer = t; } else { mceRenderTimer = t; }
 	}
@@ -32122,7 +32153,8 @@ function mbCEExportPlayerGame() {
 			api.MB_CE_MINE_LEGACY_FLAGS = MB_CE_MINE_LEGACY_FLAGS;
 		} catch (e) {}
 	}
-/* 职责：初始化与刷新钩子 —— hookRefresh（:passagedisplay）、init()、mountApi() 导出 */
+/* 职责：初始化与 passage 刷新钩子（从 09-exports2.js 拆出，结构门禁 S1：API 导出表增长后 403 行）。
+   函数声明仍在同一 IIFE 内；09-exports2.js 末尾的 init() 调用不受段序影响。 */
 	function hookRefresh() {
 		var mb = resolveMB();
 		if (mb && typeof mb.on === "function") {
@@ -32170,6 +32202,8 @@ function mbCEExportPlayerGame() {
 			});
 		}
 	}
+
+/* 职责：初始化与刷新钩子已拆至 09a-init.js（结构门禁 S1：本段 API 导出表增长后 403 行）。 */
 
 	/* 注册到游戏菜单（框架 Cheats 区域；widget 段落编译成功才注册），失败不影响悬浮按钮 */
 	try {
@@ -32505,6 +32539,9 @@ function mbCEExportPlayerGame() {
 				/* v1.8.12 错误收集器 + 面板状态持久化 */
 				mbCEPushError: mbCEPushError,
 				mbCEErrors: function () { return mbCEErrors.slice(); },
+				mbCECatch: mbCECatch,
+				mbCEErrPoolDump: mbCEErrPoolDump,
+				mbCEErrPoolClear: mbCEErrPoolClear,
 				/* v1.8.15 九巡：留痕有界化（测试与诊断用） */
 				mbCEWroteTrim: mbCEWroteTrim,
 				mbCEUiState: function () { return JSON.parse(JSON.stringify(mbCEUiState)); },

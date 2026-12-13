@@ -42,9 +42,13 @@
 			calendar: renderCalendar /* v2.2.8 事件日历页（07x-calendar.js） */
 		};
 		var fn = renders[name];
-		if (typeof fn === "function") { fn(); }
+		if (typeof fn === "function") { mbCESafeRender(name, fn); }
 		/* P1：切换页签后按新活动 pane 重新挂确认条，避免旧 DOM 被清后条目“消失”。 */
 		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
+	}
+	function mbCESafeRender(name, fn) {
+		try { fn(); }
+		catch (eRender) { if (typeof mbCECatch === "function") { mbCECatch("tab:" + name, eRender); } }
 	}
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */
@@ -209,6 +213,7 @@
 	var mbCEErrBtn = null;
 	var mbCEErrBox = null;
 	var mbCEErrRows = null;
+	var mbCEErrPoolRows = null;
 	/* v1.8.12 三巡优化：风暴熔断状态——同源 60 秒窗口合并计数，单源 ≥20 熔断 60 秒，全局 ≥200/分钟 全熔断 30 秒。
 	   切断「第三方特效层每帧 console.error → 收集器高频 DOM 写」的放大循环（DoLGameUI 等每帧刷 spotlight/glow 报错时不再卡顿）。
 	   四巡优化：byKey 有界（>500 丢弃最旧一半）+ 速率桶化（每分钟两桶 O(1)，替代时间戳数组）+ 面板关闭不写 badge DOM。 */
@@ -307,26 +312,8 @@
 			mbCEUpdateErrBadge();
 		} catch (e) {}
 	}
-	function mbCERenderErrBox() {
-		if (!mbCEErrRows) { return; }
-		mbCEErrRows.textContent = "";
-		/* v1.8.12 三巡优化：熔断提示（高频第三方错误被忽略时告知用户） */
-		if (mbCEInFuseAll()) {
-			mbCEErrRows.appendChild(el("div", "mce-errrow mce-err-fuse", "⚠ 高频错误风暴已熔断（30 秒）：期间同类错误不再记录，避免刷屏卡顿。点击「清空」可复位。"));
-		}
-		if (!mbCEErrors.length) {
-			mbCEErrRows.appendChild(el("div", "mce-errrow", "（无记录的错误）"));
-		}
-		var i;
-		for (i = mbCEErrors.length - 1; i >= 0; i--) {
-			var e = mbCEErrors[i];
-			var row = el("div", "mce-errrow");
-			row.appendChild(el("div", "mce-err-msg", "[" + mbCEFmtTime(e.t) + "] #" + (mbCEErrors.length - i) + " " + e.msg + (e.n > 1 ? " ×" + e.n : "")));
-			if (e.src) { row.appendChild(el("div", "mce-err-src", e.src)); }
-			if (e.stack) { row.appendChild(el("div", "mce-err-src", String(e.stack).split("\n").slice(0, 3).join(" ↲ "))); }
-			mbCEErrRows.appendChild(row);
-		}
-	}
+	/* 错误箱渲染已拆至 07a-shell2b-errpool.js（结构门禁 S1：本段加入内部池后 411 行超 400）。
+	   函数声明在同一 IIFE 内提升，mbCEToggleErrBox / mbCEErrPoolChanged 调用不受影响。 */
 	function mbCEToggleErrBox() {
 		if (!mbCEErrBox) { return; }
 		var on = mbCEErrBox.classList.toggle("mce-on");

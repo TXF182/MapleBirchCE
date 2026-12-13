@@ -1,8 +1,8 @@
-# 空 catch 处置口径（v2.0.12）
+# 空 catch 处置口径（v2.5.2）
 
 ## 背景
 
-全仓 `javascript/src` 共 **206 处**行内空 catch（`catch (e) {}` / `catch (e2) {}` 形态，2026-11-09 全量统计）。
+全仓 `javascript/src` 共 **205 处**行内空 catch（`catch (e) {}` / `catch (e2) {}` 形态，2026-12-13 全量统计）。
 
 它们不是同一种东西：一部分是**能力嗅探降级**（失败即走降级分支，属设计意图），另一部分是**状态写入失败**（失败会让玩家看到的面板状态与实际存档不一致）。把它们一律"加日志"，等于在一个本来就靠静默降级跑通的系统里灌噪声——缺框架、缺模组、未读档这些**正常场景**都会触发嗅探失败，错误池会被挤满，真正的写入失败反而被埋掉。
 
@@ -40,6 +40,8 @@ mbCEErrPoolDump()          // 返回副本，不暴露内部数组
 | `03c-global-combat.js` 森林商店批量解锁 | `combat:forestClothesUnlock` | 批量写 `$specialClothes` 失败 → 面板显示已解锁、存档里没写进去（典型"显示成功、实机无效"） |
 | `07d-places2.js` 地点行渲染 | `places2:rowRender` | 单行渲染异常被吞后仍执行 `block.appendChild(row)` → 地点页少一行，玩家误以为该地点无作弊项 |
 
+**v2.5.2 追加（B 类渲染边界）**：`switchOuterTab` 的页签分发统一走 `mbCESafeRender`（`tab:<name>`）；`mbCEPaneRefresh` 的整页重渲染接 `pane:refresh:<name>`；`mceSchedule` 的延迟渲染接 `render:schedule`。错误箱新增「内部静默错误池（n/48）」列表与「清空内部池」按钮，与运行时错误分开显示；`mbCEErrPoolDump()` / `mbCEErrPoolClear()` 已导出，`window.__mceErrPool` 仍保留给实机探针。
+
 ## 未接入与理由
 
 - **探测类（C）**：`getV()` / `getSetup()` / 各种 `typeof` 嗅探。缺引擎、缺框架、缺模组时它们必然失败且属正常，接入会刷满错误池。
@@ -59,6 +61,6 @@ Select-String -Path javascript\src\*.js -Pattern 'mbCECatch\('
 
 ## 未完成项（明确记录，不掩盖）
 
-1. 206 处 → 逐处 A/B/C 定级（当前仅 3 处 A 类接入）。
-2. B 类（UI 渲染层）系统性接池。
-3. 错误池的面板可视入口（当前只有 `window.__mceErrPool` 与函数出口，面板内无展示）。
+1. 205 处 → 逐处 A/B/C 定级（当前 A 类 3 处 + B 类 3 个渲染边界接入；其余仍待逐处评估）。
+2. B 类（UI 渲染层）已接顶层边界，**局部行级 catch 尚未全量接入**；后续按「该行缺失会不会让玩家误以为成功」逐处判断，不批量加日志。
+3. 错误池的面板入口已落地（错误箱内列表 + 清空），不再只依赖 `window.__mceErrPool`。

@@ -2,6 +2,14 @@
 
 版本线记录（v1.8.4 起；更早版本历史见会话存档）。版本双源：`javascript/src/01-core.js` 的 `MCE_VERSION` 与 `boot.json` 的 `version` 字段。
 
+## v2.5.2（2026-12-13，错误池面板 / 分片与测试补强）
+
+- 增：错误箱新增「内部静默错误池（n/48）」可视列表与「清空内部池」按钮；`mbCEErrPoolDump()` / `mbCEErrPoolClear()` 导出，`window.__mceErrPool` 保留给实机探针。
+- 增：页签分发 `mbCESafeRender`、整页刷新 `pane:refresh`、延迟渲染 `render:schedule` 三个 B 类渲染边界接 `mbCECatch`，不再静默吞掉 UI 渲染失败。
+- 拆：`07a-shell2b-errpool.js`（错误箱渲染）与 `09a-init.js`（init/hookRefresh）两段，`07a-shell2` 411→373 行、`09-exports2` 403→356 行，结构门禁回到 400 行内。
+- 测：玩家的游戏 63 项逐项开→tick→关→tick、72 个子开关生命周期、07y 钩子矩阵（倍率/强制成功/命运重试/技能增益/血怒伤害）、格威岚缺容器与未知阶段边界；全链 13 步复验。
+- 修：`lock_resume` 源码级防回归断言跟随 `hookRefresh` 拆段改读 `09a-init.js`。
+
 ## v2.5.1（2026-12-12，类型工坊）
 
 - 增：衣装页新增「类型工坊」第三页签，59 个中文类型；默认 972 件可入柜目录，高级开关展开 1002 条全定义；逐件编辑器 + 当前筛选批量加/去类型。

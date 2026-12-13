@@ -149,7 +149,7 @@ function loadWrite(opts) {
     if (m) { varPaths += m.length; }
   });
   assert(files.length >= 12, "适配器分块文件数 >=12（实际 " + files.length + "；12 个适配器拆成多分块文件）");
-  assert(varPaths >= 420, "varPath 声明总条数 >=420（实际 " + varPaths + "；口径：与 adapter_matrix 的 425 条同为 stages+abilities+values，validate_adapters 的 426 另含 1 条 scenes 无写入探针；2026-11-12 撤下 Dolonline 后由 470 降至 425，下界随基线校准并留 5 条余量）");
+  assert(varPaths >= 420, "varPath 声明总条数 >=420（实际 " + varPaths + "；口径：与 adapter_matrix 的 432 条同为 stages+abilities+values，validate_adapters 的 433 另含 1 条 scenes 无写入探针；2026-11-12 撤下 Dolonline 后由 470 降至 425，2026-12-13 枯木/归途/框架校准后为 432，下界保留 5 条余量）");
 }
 
 /* ---------- 6. 联动写入（applyCheatSync）留痕：undo 必须连带还原联动目标 ---------- */

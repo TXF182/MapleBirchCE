@@ -188,6 +188,11 @@
       "layer": "ui"
     },
     {
+      "file": "07a-shell2b-errpool.js",
+      "layer": "ui",
+      "note": "v2.5.2 错误箱渲染拆段：07a-shell2 加入内部静默错误池后 411 行超 400；运行时错误 + mbCEErrPool 双列表在此渲染"
+    },
+    {
       "file": "07a-shell3-fx.js",
       "layer": "ui"
     },
@@ -702,6 +707,11 @@
       "file": "09-exports9-mine.js",
       "layer": "export",
       "note": "v2.4.6 矿场接口导出（独立段，避免导出段超 400 行；赋值后调用，幂等）"
+    },
+    {
+      "file": "09a-init.js",
+      "layer": "export",
+      "note": "v2.5.2 init/hookRefresh 拆段：09-exports2 加入错误池 API 后 403 行超 400；函数声明同 IIFE，末尾 init() 调用不受影响"
     },
     {
       "file": "09-exports2.js",

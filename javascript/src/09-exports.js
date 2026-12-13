@@ -309,16 +309,22 @@
 		copyBtn.addEventListener("click", mbCECopyErrors);
 		var clearBtn = el("button", "", "清空"); clearBtn.type = "button";
 		clearBtn.addEventListener("click", function () { mbCEErrors = []; mbCEUpdateErrBadge(true); mbCERenderErrBox(); });
+		var clearPoolBtn = el("button", "", "清空内部池"); clearPoolBtn.type = "button";
+		clearPoolBtn.addEventListener("click", function () { if (typeof mbCEErrPoolClear === "function") { mbCEErrPoolClear(); } mbCEUpdateErrBadge(true); mbCERenderErrBox(); });
 		errTools.appendChild(copyBtn);
 		errTools.appendChild(clearBtn);
+		errTools.appendChild(clearPoolBtn);
 		var errRows = el("div", "mce-errrows");
+		var errPoolRows = el("div", "mce-errrows mce-errpoolrows");
 		errBox.appendChild(errTools);
 		errBox.appendChild(errRows);
+		errBox.appendChild(errPoolRows);
 		if (body.insertBefore) { body.insertBefore(errBox, body.firstChild); }
 		else { body.appendChild(errBox); }
 		mbCEErrBtn = errBtn;
 		mbCEErrBox = errBox;
 		mbCEErrRows = errRows;
+		mbCEErrPoolRows = errPoolRows;
 		mbCEUpdateErrBadge();
 
 		/* v1.9.29 主题恢复：mbCEUiLoad 已把持久化主题读入 state，ensureDom 后应用类（silent 不重复写） */
@@ -347,7 +353,7 @@
 			if (typeof guard === "function") {
 				try { if (!guard()) { return; } } catch (eG) { return; }
 			}
-			try { fn(); } catch (e) {}
+			try { fn(); } catch (e) { if (typeof mbCECatch === "function") { mbCECatch("render:schedule", e); } }
 		}, ms || 60);
 		if (bucket === "search") { mceSearchTimer = t; } else { mceRenderTimer = t; }
 	}

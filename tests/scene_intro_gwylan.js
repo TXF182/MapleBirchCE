@@ -350,5 +350,34 @@ assert(ts.ok === true && V.daily.gwylan.clothesTalk === -1000 && V.daily.gwylan.
   "讲故事限制：clothesTalk → -1000、enoughTalk → false（原版 gwylanOptionsClothing 两道判据）");
 assert(/跨日自动恢复/.test(ts.message), "文案说明只当日有效");
 
+/* ================= G 缺容器 / 未知阶段边界（07u 分支补测） ================= */
+section("G 缺容器 / 未知阶段边界");
+const savedSets = setupObj.specialClothesSets;
+delete setupObj.specialClothesSets;
+delete V.gwylan; delete V.characters; delete V.gwylanTalked; delete V.specialClothes; delete V.gwylanSeen;
+let gEdge = api.gwylanLoveInfo();
+assert(!!gEdge && gEdge.total === 0 && gEdge.love === 0, "缺 specialClothesSets/存档容器 → 爱意信息归零不抛");
+assert(!!api.gwylanLoveMax(), "缺特装表时爱意拉满安全返回（不抛）");
+assert(api.gwylanSetLove(2).ok === false, "缺特装表时爱意写入拒绝");
+assert(api.gwylanStagePrepare(99).ok === false, "未知阶段 99 拒绝");
+assert(api.gwylanStagePrepare(1).ok === false, "缺特装表时阶段准备拒绝");
+assert(api.gwylanStagePlay(1).ok === false, "缺特装表时阶段播放拒绝（不调 Engine）");
+let ritualEdge = null, ritualThrew = null;
+try { ritualEdge = api.gwylanRitualSkip(); } catch (eRitual) { ritualThrew = eRitual; }
+assert(!ritualThrew && !!ritualEdge, "缺 $gwylan 时仪式跳过安全返回" + (ritualThrew ? "（抛错 " + ritualThrew.message + "）" : ""));
+let restoreThrew = null;
+try { api.gwylanStageRestoreTick("Forest Shop Entrance"); } catch (eRestore) { restoreThrew = eRestore; }
+assert(!restoreThrew, "无还原标记时离开商店 tick 安全空跑");
+setupObj.specialClothesSets = savedSets;
+V.gwylan = { stage: 0, wary: 0, progress: 3 };
+V.gwylanTalked = []; V.specialClothes = []; V.gwylanSeen = [];
+const noEngine = window.Engine;
+window.Engine = null;
+let playNoEngine = api.gwylanStagePrepare(1);
+assert(playNoEngine.ok === true, "恢复特装表后阶段 1 可准备（引擎缺失不影响准备）");
+playNoEngine = api.gwylanStagePlay(1);
+assert(playNoEngine.ok === false && /引擎/.test(playNoEngine.message), "引擎缺失时播放拒绝并说明");
+window.Engine = noEngine;
+
 console.log("\n" + (failures ? "FAILURES=" + failures : "ALL PASS") + " passes=" + passes);
 process.exit(failures ? 1 : 0);
