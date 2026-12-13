@@ -1,7 +1,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.2";
+	var MCE_VERSION = "2.5.3";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -31,34 +31,19 @@
 		try { if (typeof State !== "undefined" && State.variables) { return State.variables; } } catch (e) {}
 		return {};
 	}
-	/* v2.0.10：存档变量是否**真实**就绪。getV() 在未读档时返回 {} 兜底，truthy 但不可写；
-	   适配器若用 `!v` 判空会永远不成立（分支不可达），写进 {} 也只落在临时对象上。 */
-	/* hasV：存档是否真的可写。getV() 未读档时返回 {}（truthy），不能靠 !v 判；这里看引擎挂在
-	   window 上的两处来源（V 与 State.variables），既不会误判空对象，也不会被同名作用域变量遮蔽。 */
-	function hasV() {
-		return !!(typeof window !== "undefined" && (window.V && typeof window.V === "object" || window.State && window.State.variables));
-	}
+	/* hasV：存档是否真的可写（未读档时 getV() 返回 {}，truthy 不能靠 !v 判）；看 window.V / State.variables，避免空对象误判与同名遮蔽。 */
+	function hasV() { return !!(typeof window !== "undefined" && (window.V && typeof window.V === "object" || window.State && window.State.variables)); }
 	function getSetup() {
 		try { if (typeof setup !== "undefined" && setup) { return setup; } } catch (e) {}
+		var c = [];
+		try { c.push(window.SugarCube); } catch (e2) {}
+		try { c.push(typeof SugarCube !== "undefined" ? SugarCube : null); } catch (e3) {}
+		for (var i = 0; i < c.length; i++) { if (c[i] && c[i].setup) { return c[i].setup; } }
 		return {};
 	}
 
-	/* ============ 框架解析（window.maplebirch 优先，setup.MapleBirch 回退） ============ */
-	var MB = null;
-	function resolveMB() {
-		if (MB) { return MB; }
-		try {
-			if (typeof window !== "undefined" && window.maplebirch) { MB = window.maplebirch; }
-			else if (getSetup().MapleBirch) { MB = getSetup().MapleBirch; }
-		} catch (e) { MB = null; }
-		return MB;
-	}
-	function frameworkReady() {
-		var mb = resolveMB();
-		return !!(mb && mb.npc);
-	}
-
-	/* 框架版本闸门已拆到 01c-fwgate.js（v2.1.2，结构门禁 S1）：mbCEFrameworkGate / mbCECompareVersion / mbCEFrameworkGateOnce */
+	/* 框架解析（MB / resolveMB / frameworkReady）与版本闸门统一在 01c-fwgate.js；
+	   同一 IIFE 内函数声明提升，段序不影响调用。 */
 
 	/* ============ 数值定义（通用标准，非角色硬编码） ============ */
 	/** @type {Array<{key: string, label: string, fill: number, max: number, min?: number, custom?: boolean}>} */

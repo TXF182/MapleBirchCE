@@ -2,6 +2,16 @@
 
 版本线记录（v1.8.4 起；更早版本历史见会话存档）。版本双源：`javascript/src/01-core.js` 的 `MCE_VERSION` 与 `boot.json` 的 `version` 字段。
 
+## v2.5.3（2026-12-13，绝望轮回面板 / 0.5.13.8 兼容收口）
+
+- 修：0.5.13.8 独立构建下 `getSetup()` 回退 `SugarCube.setup`；首个 passage 补挂时同步补齐衣装 / 类型工坊 / 言灵 / 预览 / 矿场等枝叶导出，不再只挂 `toggle` 等核心键。
+- 修：CE 悬浮球自动避让 Neo 管理器圆球（延时复查 + MutationObserver，用户拖过则尊重持久化坐标）；Chromium 视口模拟 390×844 与 50–200% 缩放均不重叠。
+- 改：`resolveMB` / `frameworkReady` 从 `01-core.js` 迁入 `01c-fwgate.js`，`01-core` 回落 385 行；`unit_core` 按构建顺序同时加载两段。
+- 增：全局页新增「绝望轮回」折叠组（原版 Hopeless Cycle，博物馆蛇女画像入口）：46 字段 / 26 项挑战 / 7 结局全量编辑；一键进线只建骨架（不调原版 `hopelessCycleStart`、不 morph / 不冻结属性），数值按原版钳制（health 4–30、suspicion 0–100、love 0–100），挑战完成表按「最高结局字母」记账，结局补齐同步写 `Trials of Faith`，结局 A–F 段落跳转，跨存档 `localStorage` 结局记录合并；每项写入留痕可回退。
+- 测：新增 `tests/hopeless_cycle_state.js` 67 条断言（数据表 / 无 `$hc` 拒绝 / 钳制与回退 / 挑战 / 结局 / 进线 / 跳转 / 渲染）；`smoke_dom` 顶层组断言改为标题集合 + 相对收起数，新增组不再误报。
+- 复：绝望轮回上下限逐条对照原版 `Math.clamp` 复核——修正 torchTime 上限 11、love 下限 -20、cleanBody / cleanBandages 上限 4、harmedRecently 上限 24；`hc.handLocation` 由数字纠正为字符串枚举（祈祷室 / 修道院 / 神殿 / 卫兵室），新增 `hc.dungeonTorchState` 枚举（燃着 / 熄灭 / 烧尽）；`hc.dogs` / `hc.dogsTimer` 是数组，改为只读 + 复位；每日重置改为原版 `$hc.daily = {}` 整块清空；枚举值与回退按钮全部中文化；测试补到 85 条断言。
+- 测：0.5.13.8 + 框架 5.6.7 + 枯木 3.1.7 回归——特殊服装 146 件全解锁、类型工坊 1003 件目录改写 / 恢复、配方 91 条、枯木阶段与能力写入回读；框架 `get` / `npc.data` / `customStats` / `Transformation` 全部在岗，`traitLists` 缺失时降级为空表。
+
 ## v2.5.2（2026-12-13，错误池面板 / 分片与测试补强）
 
 - 增：错误箱新增「内部静默错误池（n/48）」可视列表与「清空内部池」按钮；`mbCEErrPoolDump()` / `mbCEErrPoolClear()` 导出，`window.__mceErrPool` 保留给实机探针。

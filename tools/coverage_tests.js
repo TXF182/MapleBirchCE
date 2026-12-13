@@ -225,7 +225,14 @@ const TESTS = [
   "tests/player_game_state.js",
   /* v2.3.4 写入留痕：剧情解锁整表快照、阶段页 ±10/一键补齐、特质获取条件、武器失败文案、
      原版恋爱回退快照（含不回收服装的语义）。 */
-  "tests/ledger_write_state.js"
+  "tests/ledger_write_state.js",
+  /* 0.5.13.8 独立构建：无全局 setup 时回退 SugarCube.setup、mountApi 契约成立；
+     Neo 管理器圆球延迟插入时 CE 悬浮球仍上移避让（MutationObserver）。 */
+  "tests/setup_fallback.js",
+  /* 2026-12-13 绝望轮回（原版 Hopeless Cycle）：$hc / $prisoner 数值写入与钳制、留痕与回退、
+     挑战 26 开关 / 23 完成键、结局 7 值 + Trials of Faith、一键进线骨架、Ending 跳转、
+     localStorage 合并、全局页四组渲染。取证字段见 tests 文件头。 */
+  "tests/hopeless_cycle_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

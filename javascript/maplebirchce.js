@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.2";
+	var MCE_VERSION = "2.5.3";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -146,34 +146,19 @@
 		try { if (typeof State !== "undefined" && State.variables) { return State.variables; } } catch (e) {}
 		return {};
 	}
-	/* v2.0.10：存档变量是否**真实**就绪。getV() 在未读档时返回 {} 兜底，truthy 但不可写；
-	   适配器若用 `!v` 判空会永远不成立（分支不可达），写进 {} 也只落在临时对象上。 */
-	/* hasV：存档是否真的可写。getV() 未读档时返回 {}（truthy），不能靠 !v 判；这里看引擎挂在
-	   window 上的两处来源（V 与 State.variables），既不会误判空对象，也不会被同名作用域变量遮蔽。 */
-	function hasV() {
-		return !!(typeof window !== "undefined" && (window.V && typeof window.V === "object" || window.State && window.State.variables));
-	}
+	/* hasV：存档是否真的可写（未读档时 getV() 返回 {}，truthy 不能靠 !v 判）；看 window.V / State.variables，避免空对象误判与同名遮蔽。 */
+	function hasV() { return !!(typeof window !== "undefined" && (window.V && typeof window.V === "object" || window.State && window.State.variables)); }
 	function getSetup() {
 		try { if (typeof setup !== "undefined" && setup) { return setup; } } catch (e) {}
+		var c = [];
+		try { c.push(window.SugarCube); } catch (e2) {}
+		try { c.push(typeof SugarCube !== "undefined" ? SugarCube : null); } catch (e3) {}
+		for (var i = 0; i < c.length; i++) { if (c[i] && c[i].setup) { return c[i].setup; } }
 		return {};
 	}
 
-	/* ============ 框架解析（window.maplebirch 优先，setup.MapleBirch 回退） ============ */
-	var MB = null;
-	function resolveMB() {
-		if (MB) { return MB; }
-		try {
-			if (typeof window !== "undefined" && window.maplebirch) { MB = window.maplebirch; }
-			else if (getSetup().MapleBirch) { MB = getSetup().MapleBirch; }
-		} catch (e) { MB = null; }
-		return MB;
-	}
-	function frameworkReady() {
-		var mb = resolveMB();
-		return !!(mb && mb.npc);
-	}
-
-	/* 框架版本闸门已拆到 01c-fwgate.js（v2.1.2，结构门禁 S1）：mbCEFrameworkGate / mbCECompareVersion / mbCEFrameworkGateOnce */
+	/* 框架解析（MB / resolveMB / frameworkReady）与版本闸门统一在 01c-fwgate.js；
+	   同一 IIFE 内函数声明提升，段序不影响调用。 */
 
 	/* ============ 数值定义（通用标准，非角色硬编码） ============ */
 	/** @type {Array<{key: string, label: string, fill: number, max: number, min?: number, custom?: boolean}>} */
@@ -538,10 +523,26 @@
 			}
 		} catch (e) { mbCECatch("mbCEWroteTrim", e); }
 	}
-/* 职责：框架版本闸门 —— 版本号分段比较 + 低于实测版只提示不阻断（不硬锁还能用的功能） */
+/* 职责：框架解析与版本闸门 —— resolveMB / frameworkReady + 版本号分段比较 + 低于实测版只提示不阻断（不硬锁还能用的功能） */
+	/* ============ 框架解析（window.maplebirch 优先，setup 挂载回退） ============ */
+	var MB = null;
+	function resolveMB() {
+		if (MB) { return MB; }
+		try {
+			if (typeof window !== "undefined" && window.maplebirch) { MB = window.maplebirch; }
+			else if (getSetup().maplebirch) { MB = getSetup().maplebirch; }
+			else if (getSetup().MapleBirch) { MB = getSetup().MapleBirch; }
+		} catch (e) { MB = null; }
+		return MB;
+	}
+	function frameworkReady() {
+		var mb = resolveMB();
+		return !!(mb && mb.npc);
+	}
+
 	/* ============ 框架版本闸门（v2.1.2，对标 CE 1.20.4 的 scriptEarly/framework_detector.js） ============ */
-	/* 结构门禁拆段（S1：01-core.js 加错误池后 452 行超 400 上限，同 01b-wrote-trim.js 先例）。
-	   本段只放框架版本判定与闸门结论，不碰其他核心逻辑；依赖 01-core.js 的 resolveMB。 */
+	/* 结构门禁拆段（S1）：框架解析从 01-core.js 迁入；本段放框架解析、版本判定与闸门结论。
+	   与 01-core.js 同处一个 IIFE，函数声明提升，段序不影响调用。 */
 	/* 本项目实测通过的框架版本（tools/_modcache/fw562 对照）。低于它只提示不阻断 ——
 	   本模组每个功能自身都做了「取不到就返回失败」的降级，硬闸门只会把还能用的功能一起锁死。 */
 	var MCE_FRAMEWORK_TESTED = "5.6.2";
@@ -20723,6 +20724,888 @@ function renderNpcUndergroundSec(pane) {
 		};
 		redrawFeats();
 	}
+/* 职责：绝望轮回（原版 Hopeless Cycle，DoL 0.5.13.8）数据层。
+   取证（game-05138\Degrees of Lewdity.html，182 个 Hopeless Cycle 段落）：
+   - $hc 初始化 11 键（intro/hour/day/daysPassed/daily/suspicion/suspicionRevealed/
+     dungeonTorchTime/dungeonTorchState/disposals/vanishedItems），全库 46 个 $hc.* 字段；
+   - $prisoner 14 键（love/health/cleanBody/cleanBandages/bandagesOn/talked/harmed/harmedRecently/
+     punishmentsMissed/state/name/awakeTimer/hasEaten/loveRevealed）；
+   - $hc.daily 22 键，每日整块清空（widget 里 `<<set $hc.daily to {}>>`），不是逐项置 false；
+   - $hcChallenge 26 开关（Museum Hopeless Cycle Story Challenge 原生 checkbox 矩阵）；
+   - $hcChallengesCompleted 23 键，值为最高结局字母 ""/F/E/D/C/B/A/S；
+   - $hcEndings 7 值 S/A/B/C/D/E/F，pushUnique + localStorage["hopelessCycle"]；
+   - 真结局：$hcEndings.includesAll("F","E","D","C","B","A") → $hc.trueEndAvailable。
+
+   ★ 上下限全部取自原版 Math.clamp（不是估的）：
+     suspicion 0..100；dungeonTorchTime 0..11；prisoner.love -20..100；prisoner.health 4..30（另有 0..30 的死亡路径）；
+     cleanBody 0..4；cleanBandages 0..4；harmedRecently 原版置 16/24 后每日 -1（面板上限取 24）。
+   ★ 类型纠正：handLocation 是字符串枚举（prayerroom/cloister/temple/guardhouse）；
+     dogs / dogsTimer 是数组（每只狗一项），不能当数字写；vanishedItems 也是数组。
+   本段只放常量、中文映射与只读快照，写入在 07hb、视图在 07hc。 */
+
+	var MCE_HC_NUM_FIELDS = [
+		{ path: "hc.suspicion", label: "嫌疑值", min: 0, max: 100, init: 3, step: 1, note: "原版 Math.clamp(suspicion, 0, 100)；≥80 触发 confessor 审判，80 也是「第二次机会」值" },
+		{ path: "hc.day", label: "日期（月内日）", min: 1, max: 31, init: 1, step: 1, note: "原版每次刷新同步 Time.monthDay；跨月由 Time 驱动" },
+		{ path: "hc.hour", label: "小时", min: 0, max: 23, init: 9, step: 1, note: "原版同步 Time.hour，用于跨时判定与 $_hoursPassed" },
+		{ path: "hc.daysPassed", label: "已过天数", min: 0, max: 9999, init: 0, step: 1, note: "每日 ++，原版无 clamp；≥4 且 face 事件后进入下一段" },
+		{ path: "hc.dungeonTorchTime", label: "火把剩余时间", min: 0, max: 11, init: 6, step: 1, note: "原版 Math.clamp(torchTime, 0, 11)；换新火把直接设 11" },
+		{ path: "hc.disposals", label: "处置次数", min: 0, max: 9999, init: 0, step: 1, note: "累计无 clamp；阈值 5 / 15 / 20 / 30 推进 disposalState" },
+		{ path: "hc.shortcutCount", label: "森林捷径剩余次数", min: 0, max: 99, init: 0, step: 1, note: "用一次 -1，拾取 +1/+2；无 clamp，可缺省 undefined" },
+		{ path: "hc.endingETimer", label: "结局 E 倒计时", min: 0, max: 9, init: 0, step: 1, note: "原版设 3 后逐日 -1，≤0 进 Ending E；写 0 等于立即到期" },
+		{ path: "prisoner.love", label: "囚犯好感", min: -20, max: 100, init: 0, step: 1, note: "原版 Math.clamp(love, -20, 100)；门槛 30 / 45 / 60" },
+		{ path: "prisoner.health", label: "囚犯健康", min: 4, max: 30, init: 8, step: 1, note: "原版 clamp 4..30，另有 clamp 0..30 的死亡路径；面板下限锁 4，避免误触 Ending F" },
+		{ path: "prisoner.cleanBody", label: "身体清洁度", min: 0, max: 4, init: 2, step: 1, note: "原版 Math.clamp(cleanBody, 0, 4)；≥4 时洗澡描写变化" },
+		{ path: "prisoner.cleanBandages", label: "干净绷带数", min: 0, max: 4, init: 1, step: 1, note: "原版 Math.clamp(cleanBandages, 0, 4)；health ≤10 时每日多扣" },
+		{ path: "prisoner.talked", label: "交谈次数", min: 0, max: 99, init: 0, step: 1, note: "原版 talked++，按 switch 分档；≤4 时对话内容不同" },
+		{ path: "prisoner.harmed", label: "伤害次数", min: 0, max: 999, init: 0, step: 1, note: "累计，原版可 --；与 love 的比值决定对话与鞭打分支" },
+		{ path: "prisoner.harmedRecently", label: "近期伤害", min: 0, max: 24, init: 0, step: 1, note: "原版置 16 / 24，每日 -1；≥4 触发鞭打分支，≤0 视为旧伤" },
+		{ path: "prisoner.punishmentsMissed", label: "缺席惩罚数", min: 0, max: 10, init: 0, step: 1, note: "≥2 → suspicion=100 且 endingETimer=3（Ending E 倒计时）" }
+	];
+
+	var MCE_HC_BOOL_FIELDS = [
+		{ path: "hc.suspicionRevealed", label: "嫌疑已暴露", init: false, note: "true 后 confessor 提示改用 hopelessCycleSus" },
+		{ path: "hc.secondChance", label: "已用第二次机会", init: false, note: "health≤0 时有此标记则不死，改走 Caught Second Chance：suspicion=80、health=8" },
+		{ path: "hc.forcedMove", label: "强制移动标记", init: false, note: "Blood Carry 段落置 true，并删除 endingETimer" },
+		{ path: "hc.neverLeftDungeon", label: "从未离开地牢", init: false, note: "若干挑战与结局分支读取" },
+		{ path: "hc.snuckInDungeon", label: "溜进地牢", init: false, note: "nightBreakIn 路线标记" },
+		{ path: "hc.gameOver", label: "死亡结算", init: false, note: "true = 已触发 Ending F 判定" },
+		{ path: "hc.trueEndAvailable", label: "真结局可用", init: false, note: "A-F 六结局齐全后由原版置 true" },
+		{ path: "hc.daily.washed", label: "当日已清洗", init: false, note: "每日标记；整块清空后当日可再做一次" },
+		{ path: "hc.daily.fed", label: "当日已投喂", init: false, note: "每日标记" },
+		{ path: "hc.daily.nightmare", label: "当日噩梦", init: false, note: "love≥30 的夜袭中断标记" },
+		{ path: "hc.daily.cellSleep", label: "当日牢房睡眠", init: false, note: "每日标记" },
+		{ path: "prisoner.bandagesOn", label: "已缠绷带", init: true, note: "原版初始 true" },
+		{ path: "prisoner.loveRevealed", label: "好感已揭示", init: false, note: "面板显示用" }
+	];
+
+	/* 枚举值的中文只用于显示，写回存档的仍是原版英文键（valueZh 与 values 一一对应） */
+	var MCE_HC_ENUM_FIELDS = [
+		{
+			path: "prisoner.state", label: "囚犯状态", init: "catatonic",
+			values: ["catatonic", "awake", "asleep", "lucid", "dogs"],
+			valueZh: { catatonic: "僵直", awake: "清醒", asleep: "睡着", lucid: "神志清明", dogs: "猎犬姿态" },
+			note: "health≥8 时 catatonic→awake；lucid 为清醒对话态；dogs 为猎犬事件态"
+		},
+		{
+			path: "hc.handLocation", label: "巡守位置", init: "prayerroom",
+			values: ["prayerroom", "cloister", "temple", "guardhouse"],
+			valueZh: { prayerroom: "祈祷室", cloister: "修道院", temple: "神殿", guardhouse: "卫兵室" },
+			note: "原版按 Time.hour 轮转（handLongPatrol 会改时段表）；在卫兵室时多数互动会加嫌疑"
+		},
+		{
+			path: "hc.dungeonTorchState", label: "地牢火把状态", init: "lit",
+			values: ["lit", "snuffed", "burnt"],
+			valueZh: { lit: "燃着", snuffed: "熄灭", burnt: "烧尽" },
+			note: "换火把 → lit；主动吹灭 → snuffed；烧完 → burnt（需带新火把才能再点）"
+		}
+	];
+
+	var MCE_HC_CHALLENGES = [
+		{ key: "handLongPatrol", zh: "长巡守" }, { key: "handStrict", zh: "严苛之手" }, { key: "handCruel", zh: "残酷之手" },
+		{ key: "torchFaster", zh: "火把速耗" }, { key: "torchSnuffer", zh: "火把易灭" }, { key: "torchDarker", zh: "火光更暗" },
+		{ key: "faithBanish", zh: "信仰放逐" }, { key: "faithBurden", zh: "信仰重担" }, { key: "faithBlooms", zh: "信仰绽放" },
+		{ key: "forestFurther", zh: "森林更远" }, { key: "forestNoShortcut", zh: "无捷径" }, { key: "forestItem", zh: "林中失物" },
+		{ key: "waterLeaky", zh: "水桶漏水" }, { key: "waterDirty", zh: "脏水" }, { key: "waterEarly", zh: "提早断水" },
+		{ key: "itemDirty", zh: "物品易脏" }, { key: "itemFind", zh: "搜身更严" }, { key: "itemNoHide", zh: "无处藏物" },
+		{ key: "suspicionIncrease", zh: "嫌疑增长加快" }, { key: "suspicionDecrease", zh: "嫌疑下降变慢" },
+		{ key: "suspicionSermon", zh: "布道加嫌疑" }, { key: "prisonerFood", zh: "囚犯断粮" }, { key: "prisonerHealth", zh: "囚犯虚弱" },
+		{ key: "prisonerClean", zh: "囚犯邋遢" }, { key: "timeLonger", zh: "耗时更长" }, { key: "timePrayer", zh: "祈祷耗时" }
+	];
+
+	/* 完成表只登记原版 $hcChallengesCompleted 初始化里的 23 键；
+	   prisonerClean / timeLonger / timePrayer 只是开关，不进「最高结局」记录。 */
+	var MCE_HC_DONE_KEYS = [
+		"handLongPatrol", "handStrict", "handCruel", "torchFaster", "torchSnuffer", "torchDarker",
+		"faithBanish", "faithBurden", "faithBlooms", "forestFurther", "forestNoShortcut", "forestItem",
+		"waterLeaky", "waterDirty", "waterEarly", "itemDirty", "itemFind", "itemNoHide",
+		"suspicionIncrease", "suspicionDecrease", "suspicionSermon", "prisonerFood", "prisonerHealth"
+	];
+
+	var MCE_HC_ENDINGS = [
+		{ key: "S", zh: "真结局", note: "A-F 齐全后由真结局线授予；无独立 passage" },
+		{ key: "A", zh: "结局 A", note: "" }, { key: "B", zh: "结局 B", note: "" },
+		{ key: "C", zh: "结局 C", note: "" }, { key: "D", zh: "结局 D", note: "" },
+		{ key: "E", zh: "结局 E（偏执）", note: "缺席惩罚 ≥2 触发倒计时后进入" },
+		{ key: "F", zh: "结局 F（死亡）", note: "健康 ≤0 且无 secondChance" }
+	];
+
+	/* 原版 $hc 初始 11 键（时间字段取当前游戏时间，拿不到时用兜底值） */
+	function mbCEHcInitHc() {
+		var hour = 9, day = 1;
+		try { if (typeof Time !== "undefined" && Time) { hour = Number(Time.hour); day = Number(Time.monthDay); } } catch (eT) {}
+		if (!isFinite(hour)) { hour = 9; }
+		if (!isFinite(day)) { day = 1; }
+		return {
+			intro: false, hour: hour, day: day, daysPassed: 0, daily: {}, suspicion: 3, suspicionRevealed: false,
+			dungeonTorchTime: 6, dungeonTorchState: "lit", disposals: 0, vanishedItems: []
+		};
+	}
+
+	function mbCEHcInitPrisoner() {
+		return {
+			love: 0, loveRevealed: false, health: 8, cleanBody: 2, cleanBandages: 1, bandagesOn: true,
+			talked: 0, harmed: 0, harmedRecently: 0, punishmentsMissed: 0, state: "catatonic", name: "the witch"
+		};
+	}
+
+	function mbCEHcInitChallenge() {
+		var o = {};
+		MCE_HC_CHALLENGES.forEach(function (c) { o[c.key] = false; });
+		return o;
+	}
+
+	function mbCEHcInitDone() {
+		var o = {};
+		MCE_HC_DONE_KEYS.forEach(function (k) { o[k] = ""; });
+		return o;
+	}
+
+	function mbCEHcFields() {
+		return { nums: MCE_HC_NUM_FIELDS.slice(), bools: MCE_HC_BOOL_FIELDS.slice(), enums: MCE_HC_ENUM_FIELDS.slice() };
+	}
+
+	function mbCEHcChallengeKeys() { return MCE_HC_CHALLENGES.map(function (c) { return c.key; }); }
+	function mbCEHcChallengeZh(key) {
+		/** @type {any} */
+		var hit = null;
+		MCE_HC_CHALLENGES.forEach(function (c) { if (c.key === key) { hit = c; } });
+		return hit ? hit.zh : String(key);
+	}
+	function mbCEHcEndingKeys() { return MCE_HC_ENDINGS.map(function (e) { return e.key; }); }
+	function mbCEHcEndingZh(key) {
+		/** @type {any} */
+		var hit = null;
+		MCE_HC_ENDINGS.forEach(function (e) { if (e.key === key) { hit = e; } });
+		return hit ? hit.zh : String(key);
+	}
+
+	function mbCEHcFindField(list, path) {
+		var hit = null;
+		for (var i = 0; i < list.length; i++) { if (list[i].path === path) { hit = list[i]; break; } }
+		return hit;
+	}
+	function mbCEHcFindNum(path) { return mbCEHcFindField(MCE_HC_NUM_FIELDS, path); }
+	function mbCEHcFindBool(path) { return mbCEHcFindField(MCE_HC_BOOL_FIELDS, path); }
+	function mbCEHcFindEnum(path) { return mbCEHcFindField(MCE_HC_ENUM_FIELDS, path); }
+
+	/* 枚举值 → 中文标签（只影响显示；写回存档的仍是英文键） */
+	function mbCEHcEnumZh(path, value) {
+		var def = mbCEHcFindEnum(path);
+		if (!def || !def.valueZh) { return String(value); }
+		return def.valueZh[String(value)] || String(value);
+	}
+
+	/* 留痕 id → 面板可读中文（回退按钮不再直接显示英文键） */
+	function mbCEHcTraceLabel(id) {
+		var s = String(id);
+		if (s === "hc-daily") { return "每日状态（整块清空）"; }
+		if (s === "hc-dogs") { return "猎犬与计时"; }
+		if (s === "hc-endings") { return "结局补齐"; }
+		if (s === "hc-enter") { return "进线骨架"; }
+		if (s === "hc-challenge-all") { return "挑战全选 / 全不选"; }
+		if (s.indexOf("hc-challenge-") === 0) { return "挑战：" + mbCEHcChallengeZh(s.slice("hc-challenge-".length)); }
+		if (s.indexOf("hc-done-") === 0) { return "完成记录：" + mbCEHcChallengeZh(s.slice("hc-done-".length)); }
+		/** @type {any[]} */
+		var all = [];
+		MCE_HC_NUM_FIELDS.forEach(function (f) { all.push(f); });
+		MCE_HC_BOOL_FIELDS.forEach(function (f) { all.push(f); });
+		MCE_HC_ENUM_FIELDS.forEach(function (f) { all.push(f); });
+		for (var i = 0; i < all.length; i++) {
+			if (all[i].path.replace(/\./g, "-") === s) { return all[i].label; }
+		}
+		return s;
+	}
+
+	/* 点分路径 → 父容器 + 末键（父容器不存在时返回 null，调用方不得硬造） */
+	function mbCEHcParent(V, path) {
+		var parts = String(path).split(".");
+		var o = V, i = 0;
+		for (; i < parts.length - 1; i++) {
+			o = o ? o[parts[i]] : null;
+			if (!o || typeof o !== "object") { return null; }
+		}
+		return { owner: o, key: parts[parts.length - 1] };
+	}
+
+	function mbCEHcExists(V) {
+		return !!(V && V.hc && typeof V.hc === "object");
+	}
+
+	function mbCEHcDoneCount(done) {
+		if (!done) { return 0; }
+		var n = 0;
+		MCE_HC_DONE_KEYS.forEach(function (k) { if (done[k] !== "" && done[k] !== undefined) { n++; } });
+		return n;
+	}
+
+	function mbCEHcChallengeOnCount(ch) {
+		if (!ch) { return 0; }
+		var n = 0;
+		MCE_HC_CHALLENGES.forEach(function (c) { if (ch[c.key] === true) { n++; } });
+		return n;
+	}
+
+	/* 猎犬只读快照：dogs 是 "loud"/"quiet" 字符串数组，dogsTimer 是同长度数字数组 */
+	function mbCEHcDogsInfo() {
+		var V = getV();
+		var hc = (V && V.hc && typeof V.hc === "object") ? V.hc : null;
+		var dogs = (hc && Array.isArray(hc.dogs)) ? hc.dogs : null;
+		var timer = (hc && Array.isArray(hc.dogsTimer)) ? hc.dogsTimer : null;
+		if (!dogs) { return { exists: false, count: 0, loud: 0, timer: [] }; }
+		var loud = 0;
+		dogs.forEach(function (d) { if (d === "loud") { loud++; } });
+		return { exists: true, count: dogs.length, loud: loud, timer: timer ? timer.slice() : [] };
+	}
+
+	function mbCEHcState() {
+		var V = getV();
+		/** @type {any} */
+		var out = {
+			exists: mbCEHcExists(V), hc: null, prisoner: null,
+			endings: [], done: null, challenge: null, doneCount: 0, endingCount: 0, challengeOn: 0
+		};
+		if (!out.exists) { return out; }
+		out.hc = V.hc;
+		out.prisoner = (V.prisoner && typeof V.prisoner === "object") ? V.prisoner : null;
+		out.endings = Array.isArray(V.hcEndings) ? V.hcEndings.slice() : [];
+		out.endingCount = out.endings.length;
+		out.done = (V.hcChallengesCompleted && typeof V.hcChallengesCompleted === "object") ? V.hcChallengesCompleted : null;
+		out.challenge = (V.hcChallenge && typeof V.hcChallenge === "object") ? V.hcChallenge : null;
+		out.doneCount = mbCEHcDoneCount(out.done);
+		out.challengeOn = mbCEHcChallengeOnCount(out.challenge);
+		return out;
+	}
+/* 职责：绝望轮回（原版 Hopeless Cycle）写入层。
+   原则：
+   ① 只在 $hc 已存在的档上写（未进线明确拒绝，不硬造存档垃圾键）；「一键进线」是唯一建壳入口，且带整块快照；
+   ② 数值按原版语义钳制（health 4..30，避免把玩家写进 Ending F；suspicion 0..100，80 = 原版二次机会值）；
+   ③ 每条写入都落 vcore 留痕（key = vcore:hc-<path 点转横线>），rec.before 存「首次写入前的原始值」，
+      rec.kind 决定回退分派；回退后删除该条；
+   ④ 挑战完成表的值域是「最高结局字母」而不是布尔（"" / F / E / D / C / B / A / S）。 */
+
+	/* 留痕：结构与 07l 的 vcore 一致（type/id/path/before/t/note），额外带 kind 与少量上下文 */
+	function mbCEHcTraceRec(id, kind, before, path, note, extra) {
+		var rec = { type: "vcore", id: id, path: path || "", kind: kind, before: before, t: Date.now(), note: note || "" };
+		if (extra && typeof extra === "object") {
+			Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; });
+		}
+		return rec;
+	}
+
+	function mbCEHcTrace(id, kind, before, path, note, extra) {
+		try {
+			var V = getV();
+			if (!V) { return; }
+			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+			var key = "vcore:" + id;
+			var prev = V.mbCE_wrote[key];
+			if (prev && ("before" in prev)) {
+				prev.t = Date.now();
+			} else {
+				V.mbCE_wrote[key] = mbCEHcTraceRec(id, kind, before, path, note, extra);
+			}
+			if (typeof mbCEWroteTrim === "function") { mbCEWroteTrim(V); }
+		} catch (eT) { /* 留痕失败不影响写入结果（仅少一条回退线索） */ }
+	}
+
+	function mbCEHcNoHc() {
+		return { ok: false, message: "未进线（$hc 不存在）：请先点「一键进线」建骨架，或读一个已进入绝望轮回的存档" };
+	}
+
+	/* 数值写入：白名单 + 钳制 + 首写前留痕 */
+	function mbCEHcSetNum(path, value) {
+		var def = mbCEHcFindNum(path);
+		if (!def) { return { ok: false, message: "未知字段：" + String(path) + "（只接受面板列出的 " + MCE_HC_NUM_FIELDS.length + " 个数值键）" }; }
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		var n = Number(value);
+		if (!isFinite(n)) { return { ok: false, message: "需要数字：" + String(value) }; }
+		var loc = mbCEHcParent(V, path);
+		if (!loc) { return { ok: false, message: "字段父容器不存在（" + path + "），拒绝硬建" }; }
+		var had = Object.prototype.hasOwnProperty.call(loc.owner, loc.key);
+		var before = loc.owner[loc.key];
+		var v = Math.round(n);
+		if (v < def.min) { v = def.min; }
+		if (v > def.max) { v = def.max; }
+		loc.owner[loc.key] = v;
+		mbCEHcTrace(path.replace(/\./g, "-"), "hc", before, path, "绝望轮回数值写入：" + def.label, { had: had });
+		return { ok: true, value: v, clamped: (v !== Math.round(n)), message: def.label + " → " + v + "（范围 " + def.min + "–" + def.max + "）" };
+	}
+
+	function mbCEHcSetBool(path, value) {
+		var def = mbCEHcFindBool(path);
+		if (!def) { return { ok: false, message: "未知开关：" + String(path) }; }
+		if (value !== true && value !== false) { return { ok: false, message: "布尔值只接受 true / false，收到：" + String(value) }; }
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		var loc = mbCEHcParent(V, path);
+		if (!loc) { return { ok: false, message: "字段父容器不存在（" + path + "），拒绝硬建" }; }
+		var had = Object.prototype.hasOwnProperty.call(loc.owner, loc.key);
+		var before = loc.owner[loc.key];
+		loc.owner[loc.key] = value;
+		mbCEHcTrace(path.replace(/\./g, "-"), "hc", before, path, "绝望轮回开关：" + def.label, { had: had });
+		return { ok: true, value: value, message: def.label + " → " + (value ? "开" : "关") };
+	}
+
+	function mbCEHcSetEnum(path, value) {
+		var def = mbCEHcFindEnum(path);
+		if (!def) { return { ok: false, message: "未知枚举：" + String(path) }; }
+		var s = String(value);
+		if (def.values.indexOf(s) < 0) { return { ok: false, message: "未知枚举值：" + s + "（允许 " + def.values.join(" / ") + "）" }; }
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		var loc = mbCEHcParent(V, path);
+		if (!loc) { return { ok: false, message: "字段父容器不存在（" + path + "），拒绝硬建" }; }
+		var had = Object.prototype.hasOwnProperty.call(loc.owner, loc.key);
+		var before = loc.owner[loc.key];
+		loc.owner[loc.key] = s;
+		mbCEHcTrace(path.replace(/\./g, "-"), "hc", before, path, "绝望轮回枚举：" + def.label, { had: had });
+		return { ok: true, value: s, message: def.label + " → " + mbCEHcEnumZh(path, s) + "（" + s + "）" };
+	}
+
+	/* 每日状态：按原版语义整块清空（widget 里就是 <<set $hc.daily to {}>>，不逐项置 false） */
+	function mbCEHcCloneObj(o) {
+		try { return JSON.parse(JSON.stringify(o && typeof o === "object" ? o : {})); } catch (eC) { return {}; }
+	}
+
+	function mbCEHcDailyReset() {
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		var before = mbCEHcCloneObj(V.hc.daily);
+		var n = Object.keys(before).length;
+		V.hc.daily = {};
+		mbCEHcTrace("hc-daily", "hc-daily", before, "hc.daily", "绝望轮回每日状态整块清空");
+		return { ok: true, message: "已按原版整块清空 $hc.daily（原清 " + n + " 项）。原版每天就是 <<set $hc.daily to {}>>；secondChance 存在 $hc.secondChance，不受影响" };
+	}
+
+	/* 猎犬复位：dogs / dogsTimer 是数组，不能按数字写；复位成原版初始化形态 */
+	function mbCEHcResetDogs() {
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		var before = {
+			dogs: V.hc.dogs, timer: V.hc.dogsTimer,
+			had: Object.prototype.hasOwnProperty.call(V.hc, "dogs"),
+			hadTimer: Object.prototype.hasOwnProperty.call(V.hc, "dogsTimer")
+		};
+		V.hc.dogs = [];
+		V.hc.dogsTimer = [0];
+		mbCEHcTrace("hc-dogs", "hc-dogs", before, "hc.dogs", "猎犬复位：dogs=[]、dogsTimer=[0]");
+		return { ok: true, message: "猎犬已复位：dogs = []、dogsTimer = [0]（原版初始化形态；下次猎犬事件会按挑战重建）" };
+	}
+
+	function mbCEHcSetChallenge(key, value) {
+		if (MCE_HC_CHALLENGES.every(function (c) { return c.key !== key; })) {
+			return { ok: false, message: "未知挑战：" + String(key) + "（共 " + MCE_HC_CHALLENGES.length + " 项）" };
+		}
+		if (value !== true && value !== false) { return { ok: false, message: "挑战开关只接受 true / false" }; }
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		if (!V.hcChallenge || typeof V.hcChallenge !== "object") { return { ok: false, message: "$hcChallenge 不存在：该档不是从「挑战选择」入口进的" }; }
+		var before = V.hcChallenge[key];
+		V.hcChallenge[key] = value;
+		mbCEHcTrace("hc-challenge-" + key, "hc-challenge", before, "hcChallenge." + key, "挑战开关：" + mbCEHcChallengeZh(key), { key: key });
+		return { ok: true, value: value, message: "挑战「" + mbCEHcChallengeZh(key) + "」→ " + (value ? "开" : "关") };
+	}
+
+	function mbCEHcAllChallenges(value) {
+		if (value !== true && value !== false) { return { ok: false, message: "挑战开关只接受 true / false" }; }
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		if (!V.hcChallenge || typeof V.hcChallenge !== "object") { return { ok: false, message: "$hcChallenge 不存在：该档不是从「挑战选择」入口进的" }; }
+		var before = {};
+		MCE_HC_CHALLENGES.forEach(function (c) { before[c.key] = V.hcChallenge[c.key]; V.hcChallenge[c.key] = value; });
+		mbCEHcTrace("hc-challenge-all", "hc-challenge-all", before, "hcChallenge", "挑战开关全选/全不选");
+		return { ok: true, count: MCE_HC_CHALLENGES.length, message: MCE_HC_CHALLENGES.length + " 项挑战已全部" + (value ? "开启" : "关闭") };
+	}
+
+	function mbCEHcSetChallengeDone(key, letter) {
+		if (MCE_HC_DONE_KEYS.indexOf(key) < 0) {
+			return { ok: false, message: "未知完成键：" + String(key) + "（完成表只登记原版 " + MCE_HC_DONE_KEYS.length + " 键）" };
+		}
+		var s = (letter === undefined || letter === null) ? "" : String(letter);
+		if (s !== "" && MCE_HC_ENDINGS.every(function (e) { return e.key !== s; })) {
+			return { ok: false, message: "字母必须是空串或结局字母 S/F/E/D/C/B/A，收到：" + s };
+		}
+		var V = getV();
+		if (!mbCEHcExists(V)) { return mbCEHcNoHc(); }
+		if (!V.hcChallengesCompleted || typeof V.hcChallengesCompleted !== "object") {
+			return { ok: false, message: "$hcChallengesCompleted 不存在（该档未从挑战入口进入）" };
+		}
+		var before = V.hcChallengesCompleted[key];
+		V.hcChallengesCompleted[key] = s;
+		mbCEHcTrace("hc-done-" + key, "hc-done", before, "hcChallengesCompleted." + key, "挑战完成记录：" + mbCEHcChallengeZh(key), { key: key });
+		return { ok: true, value: s, message: "「" + mbCEHcChallengeZh(key) + "」完成记录 → " + (s === "" ? "未完成" : "最高结局 " + s) };
+	}
+
+	/* 结局补齐：只补缺失键，不覆盖已有；Trials of Faith 按 07l 同口径直写（作弊模式下 earnFeat 被门控） */
+	function mbCEHcFillEndingKeys(arr) {
+		var added = [];
+		MCE_HC_ENDINGS.forEach(function (e) { if (arr.indexOf(e.key) < 0) { arr.push(e.key); added.push(e.key); } });
+		return added;
+	}
+
+	function mbCEHcFillFeat(V) {
+		try {
+			if (!V.feats || typeof V.feats !== "object") { V.feats = {}; }
+			if (!V.feats.currentSave || typeof V.feats.currentSave !== "object") { V.feats.currentSave = {}; }
+			if (V.feats.currentSave["Trials of Faith"] !== undefined) { return true; }
+			V.feats.currentSave["Trials of Faith"] = new Date();
+		} catch (eF) { /* 成就表缺失：结局仍写入，成就留待原版结算 */ }
+		return false;
+	}
+
+	function mbCEHcFillEndings() {
+		var V = getV();
+		var had = Array.isArray(V.hcEndings) ? V.hcEndings.slice() : V.hcEndings;
+		var arr = Array.isArray(V.hcEndings) ? V.hcEndings : (V.hcEndings = []);
+		var added = mbCEHcFillEndingKeys(arr);
+		var featHad = mbCEHcFillFeat(V);
+		mbCEHcTrace("hc-endings", "hc-endings", had, "hcEndings", "绝望轮回结局补齐 + Trials of Faith", { featHad: featHad });
+		return { ok: true, added: added, feat: !featHad, message: "结局 " + arr.length + "/7" + (added.length ? "（新增 " + added.join("") + "）" : "（已齐）") + (featHad ? "；Trials of Faith 原有（保留原时间）" : "；Trials of Faith 已写入") };
+	}
+
+	/* 一键进线：建 $hc / $prisoner / $hcChallenge / $hcChallengesCompleted 骨架（不跳段、不 morph、不 freeze 玩家属性） */
+	function mbCEHcEnter() {
+		var V = getV();
+		if (mbCEHcExists(V)) {
+			return { ok: true, idempotent: true, message: "已存在 $hc（绝望轮回已开启），进线幂等：不改任何现有进度。要改数值请用「进度数值」组" };
+		}
+		var before = {
+			hc: V.hc, prisoner: V.prisoner, challenge: V.hcChallenge, done: V.hcChallengesCompleted,
+			hadHc: Object.prototype.hasOwnProperty.call(V, "hc"),
+			hadPr: Object.prototype.hasOwnProperty.call(V, "prisoner"),
+			hadCh: Object.prototype.hasOwnProperty.call(V, "hcChallenge"),
+			hadDone: Object.prototype.hasOwnProperty.call(V, "hcChallengesCompleted")
+		};
+		V.hc = mbCEHcInitHc();
+		if (!before.hadPr) { V.prisoner = mbCEHcInitPrisoner(); }
+		if (!before.hadCh) { V.hcChallenge = mbCEHcInitChallenge(); }
+		if (!before.hadDone) { V.hcChallengesCompleted = mbCEHcInitDone(); }
+		mbCEHcTrace("hc-enter", "hc-enter", before, "hc", "一键进线：建绝望轮回骨架");
+		return {
+			ok: true,
+			message: "已建骨架：$hc（11 键）+ $prisoner（12 键）+ $hcChallenge（26 项全关）+ $hcChallengesCompleted（23 键空串）。"
+				+ " 注意：这不是原版 <<hopelessCycleStart>>，不会 morph 成男狱卒、不会冻结玩家属性、不会清妊娠/催眠——"
+				+ " 只是让面板与后续段落读到合法状态。要从剧情入口真正开始，请走博物馆交付蛇女画像。"
+		};
+	}
+
+	/* 跳结局段落：只提供 A-F（S 是真结局判定，没有独立 passage） */
+	function mbCEHcJumpEnding(key) {
+		var k = String(key);
+		var okKey = ["A", "B", "C", "D", "E", "F"].indexOf(k) >= 0;
+		if (!okKey) { return { ok: false, message: "不可跳转的结局：" + k + "（只支持 A-F；S 是真结局判定，没有独立段落）" }; }
+		var play = null;
+		try { if (typeof SugarCube !== "undefined" && SugarCube && SugarCube.Engine && typeof SugarCube.Engine.play === "function") { play = SugarCube.Engine.play; } } catch (eE) {}
+		if (!play) { return { ok: false, message: "SugarCube.Engine.play 不可用（游戏引擎未就绪）" }; }
+		play.call(SugarCube.Engine, "Hopeless Cycle Ending " + k);
+		return { ok: true, message: "已跳转「Hopeless Cycle Ending " + k + "」——该段落会改编排与装备，建议先存档" };
+	}
+
+	/* 跨存档写 localStorage["hopelessCycle"]：与已有值合并，不覆盖 */
+	function mbCEHcWriteLegacy() {
+		var V = getV();
+		var arr = Array.isArray(V.hcEndings) ? V.hcEndings : [];
+		var raw = "";
+		try { raw = window.localStorage ? (window.localStorage.getItem("hopelessCycle") || "") : ""; } catch (eL) { raw = ""; }
+		var cur = raw ? String(raw).split(",").filter(function (x) { return x !== ""; }) : [];
+		var added = 0;
+		arr.forEach(function (k) { if (cur.indexOf(k) < 0) { cur.push(k); added++; } });
+		try {
+			if (window.localStorage) { window.localStorage.setItem("hopelessCycle", cur.join(",")); }
+		} catch (eW) { return { ok: false, message: "localStorage 写入失败：" + String(eW) }; }
+		return { ok: true, added: added, total: cur.length, message: "跨存档结局记录已合并写入：本次新增 " + added + "，当前共 " + cur.length + "（localStorage 跨存档，所有档都能看到）" };
+	}
+
+	/* 回退分派表：每个 kind 一个小函数，单函数复杂度压在 10 以内 */
+	function mbCEHcUndoHc(V, rec) {
+		var loc = mbCEHcParent(V, rec.path);
+		if (!loc) { return { ok: false, message: "字段父容器已不在，无法回退" }; }
+		if (rec.had) { loc.owner[loc.key] = rec.before; } else { delete loc.owner[loc.key]; }
+		return { ok: true, message: "已还原 " + rec.path + (rec.had ? " → " + String(rec.before) : "（原字段不存在，已删除）") };
+	}
+
+	function mbCEHcUndoDaily(V, rec) {
+		if (!V.hc || typeof V.hc !== "object") { return { ok: false, message: "$hc 已不在，无法回退" }; }
+		V.hc.daily = (rec.before && typeof rec.before === "object") ? rec.before : {};
+		return { ok: true, message: "已还原每日状态（" + Object.keys(V.hc.daily).length + " 项）" };
+	}
+
+	function mbCEHcUndoDogs(V, rec) {
+		if (!V.hc || typeof V.hc !== "object") { return { ok: false, message: "$hc 已不在，无法回退" }; }
+		var b = rec.before || {};
+		if (b.had) { V.hc.dogs = b.dogs; } else { try { delete V.hc.dogs; } catch (eD) {} }
+		if (b.hadTimer) { V.hc.dogsTimer = b.timer; } else { try { delete V.hc.dogsTimer; } catch (eD2) {} }
+		return { ok: true, message: "已还原猎犬与计时数组" };
+	}
+
+	function mbCEHcUndoChallenge(V, rec) {
+		if (!V.hcChallenge) { return { ok: false, message: "$hcChallenge 已不在，无法回退" }; }
+		V.hcChallenge[rec.key] = rec.before;
+		return { ok: true, message: "已还原挑战「" + mbCEHcChallengeZh(rec.key) + "」" };
+	}
+
+	function mbCEHcUndoChallengeAll(V, rec) {
+		if (!V.hcChallenge) { return { ok: false, message: "$hcChallenge 已不在，无法回退" }; }
+		Object.keys(rec.before || {}).forEach(function (k) { V.hcChallenge[k] = rec.before[k]; });
+		return { ok: true, message: "已还原全选前的挑战矩阵" };
+	}
+
+	function mbCEHcUndoDone(V, rec) {
+		if (!V.hcChallengesCompleted) { return { ok: false, message: "$hcChallengesCompleted 已不在，无法回退" }; }
+		V.hcChallengesCompleted[rec.key] = rec.before;
+		return { ok: true, message: "已还原完成记录「" + mbCEHcChallengeZh(rec.key) + "」" };
+	}
+
+	function mbCEHcUndoEndings(V, rec) {
+		if (rec.before === undefined) { try { delete V.hcEndings; } catch (eDel) {} } else { V.hcEndings = Array.isArray(rec.before) ? rec.before.slice() : rec.before; }
+		if (!rec.featHad && V.feats && V.feats.currentSave) { try { delete V.feats.currentSave["Trials of Faith"]; } catch (eFeat) {} }
+		return { ok: true, message: "已还原结局记录" + (rec.featHad ? "（Trials of Faith 原本就有，保留）" : "，并删除本次新增的 Trials of Faith") };
+	}
+
+	function mbCEHcUndoEnter(V, rec) {
+		var b = rec.before || {};
+		if (b.hadHc) { V.hc = b.hc; } else { try { delete V.hc; } catch (eHc) {} }
+		if (b.hadPr) { V.prisoner = b.prisoner; } else { try { delete V.prisoner; } catch (ePr) {} }
+		if (b.hadCh) { V.hcChallenge = b.challenge; } else { try { delete V.hcChallenge; } catch (eCh) {} }
+		if (b.hadDone) { V.hcChallengesCompleted = b.done; } else { try { delete V.hcChallengesCompleted; } catch (eDone) {} }
+		return { ok: true, message: "已回退进线骨架（回到原本没有 $hc 的状态）" };
+	}
+
+	var MCE_HC_UNDOERS = {
+		"hc": mbCEHcUndoHc,
+		"hc-daily": mbCEHcUndoDaily,
+		"hc-dogs": mbCEHcUndoDogs,
+		"hc-challenge": mbCEHcUndoChallenge,
+		"hc-challenge-all": mbCEHcUndoChallengeAll,
+		"hc-done": mbCEHcUndoDone,
+		"hc-endings": mbCEHcUndoEndings,
+		"hc-enter": mbCEHcUndoEnter
+	};
+
+	function mbCEHcUndoApply(V, rec, fn, id) {
+		try {
+			/** @type {any} */
+			var r = fn(V, rec);
+			if (r && r.ok) { try { delete V.mbCE_wrote["vcore:" + id]; } catch (eDel2) {} }
+			return r;
+		} catch (eUndo) { return { ok: false, message: "回退异常：" + String(eUndo) }; }
+	}
+
+	/* 回退入口：查留痕 → 按 kind 分派 → 成功后删留痕（id 与留痕 key 同名 vcore:<id>） */
+	function mbCEHcUndo(id) {
+		var V = getV();
+		var rec = V && V.mbCE_wrote ? V.mbCE_wrote["vcore:" + id] : null;
+		if (!rec || !("before" in rec)) { return { ok: false, message: "该留痕已不存在（可能已回退或超出保留窗口）" }; }
+		var fn = MCE_HC_UNDOERS[rec.kind];
+		if (typeof fn !== "function") { return { ok: false, message: "未知的留痕类型：" + String(rec.kind) }; }
+		return mbCEHcUndoApply(V, rec, fn, id);
+	}
+/* 职责：绝望轮回（原版 Hopeless Cycle）全局页视图。
+   布局：一个顶层「绝望轮回」折叠组（全局页单开），内含 4 个二级折叠组：
+   ① 进度数值（$hc 10 项） ② 囚犯状态（$prisoner 8 项 + state 枚举 + 2 开关）
+   ③ 挑战与结局（26 开关 / 23 完成键 / 7 结局） ④ 高危操作（一键进线 / 跳结局 / 跨档记录 / 留痕回退）
+   未进线时四组仍在，只显示说明与进线入口——面板结构稳定，不因存档状态变来变去。 */
+
+	function mbCEHcReadPath(V, path, fallback) {
+		try {
+			var parts = String(path).split(".");
+			var o = V;
+			for (var i = 0; i < parts.length; i++) { o = o ? o[parts[i]] : null; }
+			return (o === undefined || o === null) ? fallback : o;
+		} catch (eRd) { return fallback; }
+	}
+
+	/* 下拉项：用 createElement 而非 new Option（后者在 jsdom / 非浏览器环境不是全局构造器） */
+	function mbCEHcOpt(sel, text, value, selected) {
+		var o = document.createElement("option");
+		o.textContent = String(text);
+		o.value = String(value);
+		if (selected) { o.selected = true; }
+		sel.appendChild(o);
+		return o;
+	}
+
+	/* 二次确认按钮：首次点击进入待确认（3 秒），再点才执行 */
+	function mbCEHcConfirmBtn(parent, label, title, run) {
+		var b = el("button", "mce-btn mce-red", label);
+		b.type = "button";
+		b.title = title || "二次确认后执行";
+		var armed = false, timer = null;
+		b.addEventListener("click", function () {
+			if (!armed) {
+				armed = true;
+				b.textContent = "再点一次确认：" + label;
+				timer = setTimeout(function () { armed = false; b.textContent = label; }, 3000);
+				return;
+			}
+			clearTimeout(timer);
+			armed = false;
+			b.textContent = label;
+			run();
+		});
+		parent.appendChild(b);
+		return b;
+	}
+
+	function mbCEHcNumRow(body, def) {
+		var row = el("div", MCE_CLS.row);
+		row.appendChild(el("label", MCE_CLS.rowLbl, def.label + "（" + def.min + "–" + def.max + "）"));
+		var inp = el("input");
+		inp.type = "number";
+		inp.min = String(def.min); inp.max = String(def.max); inp.step = String(def.step || 1);
+		inp.value = String(mbCEHcReadPath(getV(), def.path, def.init));
+		inp.title = def.note || def.path;
+		inp.style.width = "84px";
+		var b = el("button", "mce-btn", "写入");
+		b.type = "button";
+		b.title = def.note || "";
+		b.addEventListener("click", function () {
+			/** @type {any} */
+			var r = mbCEHcSetNum(def.path, inp.value);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			if (r.ok) { inp.value = String(r.value); }
+		});
+		row.appendChild(inp);
+		row.appendChild(b);
+		body.appendChild(row);
+	}
+
+	function mbCEHcBoolRow(body, def) {
+		var row = el("div", MCE_CLS.row);
+		var lab = el("label", MCE_CLS.rowLbl, def.label);
+		lab.title = def.note || "";
+		row.appendChild(lab);
+		var cb = el("input");
+		cb.type = "checkbox";
+		cb.checked = mbCEHcReadPath(getV(), def.path, def.init) === true;
+		cb.addEventListener("change", function () {
+			var r = mbCEHcSetBool(def.path, cb.checked === true);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			if (!r.ok) { cb.checked = !cb.checked; }
+		});
+		row.appendChild(cb);
+		body.appendChild(row);
+	}
+
+	function mbCEHcEnumRow(body, def) {
+		var row = el("div", MCE_CLS.row);
+		row.appendChild(el("label", MCE_CLS.rowLbl, def.label));
+		var sel = el("select", "mce-sel");
+		def.values.forEach(function (v) {
+			mbCEHcOpt(sel, mbCEHcEnumZh(def.path, v), v, mbCEHcReadPath(getV(), def.path, def.init) === v);
+		});
+		sel.addEventListener("change", function () {
+			var r = mbCEHcSetEnum(def.path, sel.value);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		row.appendChild(sel);
+		body.appendChild(row);
+	}
+
+	function mbCEHcSecNums(g) {
+		var hcNums = MCE_HC_NUM_FIELDS.filter(function (f) { return f.path.indexOf("hc.") === 0; });
+		var body = mceNewGroup(g, "进度数值", "$hc " + hcNums.length + " 项：嫌疑 / 时间 / 火把 / 处置 / 捷径 / 结局倒计时");
+		var V = getV();
+		if (!mbCEHcExists(V)) {
+			body.appendChild(el("div", MCE_CLS.hint, "未进线（$hc 不存在）：数值组不可写。先到「高危操作」点「一键进线」，或读一个已进入绝望轮回的存档。"));
+			return;
+		}
+		hcNums.forEach(function (def) { mbCEHcNumRow(body, def); });
+		MCE_HC_ENUM_FIELDS.filter(function (f) { return f.path.indexOf("hc.") === 0; }).forEach(function (def) { mbCEHcEnumRow(body, def); });
+		var dg = mceBtnGrid(body);
+		var dr = el("button", "mce-btn", "每日状态整块清空");
+		dr.type = "button";
+		dr.title = "原版语义：$hc.daily = {}（跨日整块清空），不是逐项置 false；留痕可回退";
+		dr.addEventListener("click", function () {
+			var r = mbCEHcDailyReset();
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			if (r.ok && typeof renderGlobal === "function") { renderGlobal(); }
+		});
+		dg.appendChild(dr);
+		body.appendChild(mceFoldHint("范围全部取自原版 Math.clamp：suspicion 0–100、torchTime 0–11、love -20–100、health 4–30、cleanBody / cleanBandages 0–4、harmedRecently 0–24。嫌疑 ≥80 触发 confessor 审判；换新火把设 11；巡守位置 / 火把状态是枚举，写回存档的仍是原版英文键。"));
+	}
+
+	function mbCEHcSecPrisoner(g) {
+		var body = mceNewGroup(g, "囚犯状态", "$prisoner：好感 / 健康 / 清洁 / 交谈 / 伤害 / 缺席惩罚 + 5 态枚举");
+		var V = getV();
+		if (!mbCEHcExists(V) || !V.prisoner) {
+			body.appendChild(el("div", MCE_CLS.hint, "未进线（$prisoner 不存在）：囚犯组不可写。"));
+			return;
+		}
+		MCE_HC_NUM_FIELDS.filter(function (f) { return f.path.indexOf("prisoner.") === 0; }).forEach(function (def) { mbCEHcNumRow(body, def); });
+		MCE_HC_ENUM_FIELDS.filter(function (f) { return f.path.indexOf("prisoner.") === 0; }).forEach(function (def) { mbCEHcEnumRow(body, def); });
+		MCE_HC_BOOL_FIELDS.filter(function (f) { return f.path.indexOf("prisoner.") === 0; }).forEach(function (def) { mbCEHcBoolRow(body, def); });
+
+		/* 猎犬：dogs / dogsTimer 是「每只狗一项」的数组，不做数字编辑，只显示 + 复位 */
+		var dinfo = mbCEHcDogsInfo();
+		var drow = el("div", MCE_CLS.row);
+		drow.appendChild(el("label", MCE_CLS.rowLbl, "猎犬（数组）"));
+		drow.appendChild(el("span", MCE_CLS.hint, dinfo.exists
+			? (dinfo.count + " 只，吵闹 " + dinfo.loud + "；计时 " + (dinfo.timer.length ? dinfo.timer.join(" / ") : "—"))
+			: "未生成（dogs 不是数组）"));
+		var db = el("button", "mce-btn", "猎犬复位");
+		db.type = "button";
+		db.title = "dogs = []、dogsTimer = [0]（原版初始化形态），留痕可回退";
+		db.addEventListener("click", function () {
+			var r = mbCEHcResetDogs();
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+			if (r.ok && typeof renderGlobal === "function") { renderGlobal(); }
+		});
+		drow.appendChild(db);
+		body.appendChild(drow);
+
+		body.appendChild(mceFoldHint("好感门槛：30 夜间事件 / 一起吃饭；45 鞭打与洗澡有反应；60 过夜与交谈。健康 ≥8 时 catatonic→awake，≥26 主教夸「你对她很好」。缺席惩罚 ≥2 会让 suspicion=100 并设 endingETimer=3（Ending E 倒计时）。"));
+	}
+
+	function mbCEHcSecChallenges(g) {
+		var body = mceNewGroup(g, "挑战与结局", "26 挑战开关 / 23 完成键（值=最高结局字母） / 7 结局图鉴");
+		var V = getV();
+		var st = mbCEHcState();
+		var grid = mceBtnGrid(body);
+		var allOn = el("button", "mce-btn mce-gold", "全选 26 项");
+		allOn.type = "button";
+		allOn.addEventListener("click", function () { var r = mbCEHcAllChallenges(true); setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err); });
+		var allOff = el("button", "mce-btn", "全不选");
+		allOff.type = "button";
+		allOff.addEventListener("click", function () { var r = mbCEHcAllChallenges(false); setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err); });
+		grid.appendChild(allOn);
+		grid.appendChild(allOff);
+
+		if (st.challenge) {
+			var box = el("div", "mce-chk-grid");
+			MCE_HC_CHALLENGES.forEach(function (c) {
+				var lab = el("label", "mce-chk");
+				var cb = el("input");
+				cb.type = "checkbox";
+				cb.checked = st.challenge[c.key] === true;
+				cb.title = c.key;
+				cb.addEventListener("change", function () {
+					var r = mbCEHcSetChallenge(c.key, cb.checked === true);
+					setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+					if (!r.ok) { cb.checked = !cb.checked; }
+				});
+				lab.appendChild(cb);
+				lab.appendChild(el("span", "", c.zh));
+				box.appendChild(lab);
+			});
+			body.appendChild(box);
+		} else {
+			body.appendChild(el("div", MCE_CLS.hint, "本档没有 $hcChallenge（不是从「挑战选择」入口进的），开关组不可写。"));
+		}
+
+		/* 完成表：key + 字母 两个下拉，避免 23 行铺满 */
+		var doneRow = el("div", MCE_CLS.row);
+		doneRow.appendChild(el("label", MCE_CLS.rowLbl, "完成记录（" + st.doneCount + "/23）"));
+		var selK = el("select", "mce-sel");
+		MCE_HC_DONE_KEYS.forEach(function (k) { mbCEHcOpt(selK, mbCEHcChallengeZh(k), k, false); });
+		var selV = el("select", "mce-sel");
+		["", "S", "F", "E", "D", "C", "B", "A"].forEach(function (v) { mbCEHcOpt(selV, v === "" ? "未完成" : "最高 " + v, v, false); });
+		var btnD = el("button", "mce-btn", "写入");
+		btnD.type = "button";
+		btnD.addEventListener("click", function () {
+			var r = mbCEHcSetChallengeDone(selK.value, selV.value);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+		doneRow.appendChild(selK);
+		doneRow.appendChild(selV);
+		doneRow.appendChild(btnD);
+		body.appendChild(doneRow);
+
+		/* 结局图鉴：7 格状态 + 一键补齐 + 回退 */
+		var endLine = el("div", MCE_CLS.hint, "结局图鉴：" + (st.endingCount ? st.endings.join(" / ") + "（" + st.endingCount + "/7）" : "0/7（S/A/B/C/D/E/F 全未达成）"));
+		body.appendChild(endLine);
+		var eg = mceBtnGrid(body);
+		var bf = el("button", "mce-btn mce-gold", "补齐七结局 + Trials of Faith");
+		bf.type = "button";
+		bf.title = "只补缺失键；已有结局不改写；成就在作弊模式下由原版 earnFeat 门控，这里按 07l 先例直写";
+		bf.addEventListener("click", function () { var r = mbCEHcFillEndings(); setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err); });
+		eg.appendChild(bf);
+		if (V.mbCE_wrote && V.mbCE_wrote["vcore:hc-endings"]) {
+			var bu = el("button", "mce-btn mce-red", "回退结局补齐");
+			bu.type = "button";
+			bu.addEventListener("click", function () { var r = mbCEHcUndo("hc-endings"); setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err); });
+			eg.appendChild(bu);
+		}
+		body.appendChild(mceFoldHint("真结局 S 不是独立段落：原版在 $hcEndings 含齐 F/E/D/C/B/A 后置 $hc.trueEndAvailable=true，再由真结局线授予 S。挑战完成表的值是「该挑战下达到的最高结局字母」，空串才是未完成。"));
+	}
+
+	function mbCEHcSecDanger(g) {
+		var body = mceNewGroup(g, "高危操作", "进线建骨架 / 跳结局段落 / 跨存档记录 / 留痕回退（带二次确认）");
+		var V = getV();
+		var grid = mceBtnGrid(body);
+
+		if (!mbCEHcExists(V)) {
+			mbCEHcConfirmBtn(grid, "一键进线（建骨架）",
+				"建 $hc / $prisoner / $hcChallenge / $hcChallengesCompleted，不跳段、不 morph、不冻结属性",
+				function () {
+					var r = mbCEHcEnter();
+					setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+					if (r.ok && typeof renderGlobal === "function") { renderGlobal(); }
+				});
+		} else {
+			body.appendChild(el("div", MCE_CLS.hint, "$hc 已存在：进线幂等，不提供重复建壳；要清理请用下方留痕回退。"));
+		}
+
+		var jr = el("div", MCE_CLS.row);
+		jr.appendChild(el("label", MCE_CLS.rowLbl, "跳结局段落"));
+		var selE = el("select", "mce-sel");
+		["A", "B", "C", "D", "E", "F"].forEach(function (k) { mbCEHcOpt(selE, mbCEHcEndingZh(k), k, false); });
+		jr.appendChild(selE);
+		body.appendChild(jr);
+		var jg = mceBtnGrid(body);
+		mbCEHcConfirmBtn(jg, "跳转", "会离开当前场景并执行该结局段落，建议先存档", function () {
+			var r = mbCEHcJumpEnding(selE.value);
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+
+		var lg = mceBtnGrid(body);
+		mbCEHcConfirmBtn(lg, "写跨存档结局记录", "写 localStorage[\"hopelessCycle\"]：跨存档生效，所有档都会看到已达成结局", function () {
+			var r = mbCEHcWriteLegacy();
+			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		});
+
+		/* 留痕回退：逐条列出 vcore:hc-* */
+		var ids = [];
+		if (V.mbCE_wrote && typeof V.mbCE_wrote === "object") {
+			Object.keys(V.mbCE_wrote).forEach(function (k) {
+				if (k.indexOf("vcore:hc-") === 0) { ids.push(k.slice("vcore:hc-".length)); }
+			});
+		}
+		if (ids.length) {
+			body.appendChild(el("div", MCE_CLS.hint, "本档的绝望轮回留痕共 " + ids.length + " 条（逐条回退；回退后该条消失）"));
+			var ug = mceBtnGrid(body);
+			ids.forEach(function (id) {
+				var ub = el("button", "mce-btn mce-red", "回退 " + mbCEHcTraceLabel(id));
+				ub.type = "button";
+				ub.title = "留痕 id：" + id;
+				ub.addEventListener("click", function () {
+					var r = mbCEHcUndo(id);
+					setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+					if (r.ok && typeof renderGlobal === "function") { renderGlobal(); }
+				});
+				ug.appendChild(ub);
+			});
+		}
+		body.appendChild(mceFoldHint("「一键进线」只建字段骨架，不会执行原版 <<hopelessCycleStart>> 的 freezePlayerStats / morph 男狱卒 / 清妊娠催眠——所以不会改玩家身体。要从剧情入口真正开始，仍走博物馆交付蛇女画像。"));
+	}
+
+	function mbCERenderHopelessCycle(parent) {
+		var g = mceNewGroup(parent, "绝望轮回", "原版 Hopeless Cycle · 数值 / 囚犯 / 挑战 / 结局（0.5.13.8 字段直写）", true);
+		var st = mbCEHcState();
+		if (st.exists) {
+			g.appendChild(el("div", MCE_CLS.hint,
+				"当前：嫌疑 " + String(mbCEHcReadPath(getV(), "hc.suspicion", 0)) + " · 已过 " + String(mbCEHcReadPath(getV(), "hc.daysPassed", 0)) + " 天"
+				+ " · 囚犯好感 " + String(mbCEHcReadPath(getV(), "prisoner.love", 0)) + " / 健康 " + String(mbCEHcReadPath(getV(), "prisoner.health", 0))
+				+ " · 挑战开 " + st.challengeOn + "/26 · 完成 " + st.doneCount + "/23 · 结局 " + st.endingCount + "/7"));
+		} else {
+			g.appendChild(el("div", MCE_CLS.hint, "本档尚未进入绝望轮回：$hc 不存在。下方「进度数值 / 囚犯状态」暂不可写；结局图鉴与跨存档记录仍可使用。"));
+		}
+		mbCEHcSecNums(g);
+		mbCEHcSecPrisoner(g);
+		mbCEHcSecChallenges(g);
+		mbCEHcSecDanger(g);
+	}
 /* 职责：原版「房租/欠租 · 学校出勤 · 农场地块 · 避孕套」四项直写通道（全局页 ⑪ 数据层）；
    身体涂鸦（206 条 + 9 类菜单 + 特殊分组 + 悉尼十六字真言）见 07m-vanilla-econ-bw-data.js。
    写入全部走 07l 的 vcore 留痕（mbCEVanillaTrace 保留首次 before），回退由本段 mbCEVanillaEconUndo
@@ -29687,6 +30570,8 @@ function mbCEOutfitTypeRender(pane) {
 
 		var gAudit = mceNewGroup(pane, "态度与回退", "原版态度 · 统一回退中心", true);
 		[renderAttitudesGroup, mbCEUndoCenterRender].forEach(function (f) { f(gAudit); });
+		/* 2026-12-13 绝望轮回：原版 Hopeless Cycle 单开顶层折叠组（与模组适配器无关） */
+		mbCERenderHopelessCycle(pane);
 		mceRestoreScroll(bodyEl, keepTop);
 	}
 	/* 以下为 renderGlobal 的分组渲染器：v2.1.6 按区块拆出（区块间无共享局部变量，作用域不变） */
@@ -31535,6 +32420,37 @@ function mbCEUndoOutfitType(key, rec, V) {
 		var n = parseFloat(v);
 		return (isFinite(n) ? n : d);
 	}
+	/* 0.5.13.8 Neo v1.0.7 自带右下角 Mod 管理器圆球（right:14/bottom:14），会与 CE 悬浮球完全重叠。
+	   未拖动过（无持久化坐标）时把 CE 球上移一格；用户拖过则尊重用户位置。 */
+	function mbCEToggleAvoidNeoOrb() {
+		try {
+			if (!toggleBtn || !document.getElementById || !document.getElementById("neo-manager-orb")) { return; }
+			if (typeof localStorage !== "undefined" && localStorage && localStorage.getItem("mbCE_toggle_pos_v1")) { return; }
+			if (!toggleBtn.style.left && !toggleBtn.style.top) { toggleBtn.style.bottom = "70px"; }
+		} catch (e) {}
+	}
+	/* 定时器不阻塞 Node 测试进程退出（浏览器里 unref 不存在，正常执行） */
+	function mbCEToggleAvoidNeoOrbLater() {
+		try {
+			setTimeout(mbCEToggleAvoidNeoOrb, 600);
+			setTimeout(mbCEToggleAvoidNeoOrb, 1500);
+			setTimeout(mbCEToggleAvoidNeoOrb, 3000);
+		} catch (e) {}
+	}
+	/* 管理器圆球插入时机不定（冷启动可能超过 3s）：监听 body，出现即避让并断开，避免长期观察开销 */
+	function mbCEToggleWatchNeoOrb() {
+		try {
+			if (typeof window.MutationObserver !== "function") { return; }
+			var ob = new window.MutationObserver(function () {
+				try {
+					if (!document.getElementById("neo-manager-orb")) { return; }
+					mbCEToggleAvoidNeoOrb();
+					ob.disconnect();
+				} catch (e) {}
+			});
+			ob.observe(document.body, { childList: true, subtree: true });
+		} catch (e) {}
+	}
 	/* 纯函数（供单测直接喂数值）：布局基准位 + 视口位移 → 布局 left/top，并钳进视口
 	   入参全部是「布局坐标/布局尺寸」：baseLeft/baseTop 为已换算的布局起点，bw/bh 为布局宽高；
 	   zs 为 body zoom（视口宽高与位移在这里归一） */
@@ -31583,6 +32499,11 @@ function mbCEUndoOutfitType(key, rec, V) {
 		toggleBtn.type = "button";
 		toggleBtn.title = "Maplebirch CE 剧情条件解锁面板（可拖动：按住移到任意位置，位置自动记忆）";
 		if (!toggleBtn.isConnected && document.body) { document.body.appendChild(toggleBtn); }
+		mbCEToggleAvoidNeoOrb();
+		/* Neo 管理器圆球在 CE 之后异步插入（实测 1–3s），ensureDom 当下看不到它；
+		   延时复查几次，保证标题页也不重叠（用户拖过则 avoid 内部尊重持久化坐标）。 */
+		mbCEToggleAvoidNeoOrbLater();
+		mbCEToggleWatchNeoOrb();
 		/* v1.9.11+：悬浮球可拖动（pointer 拖拽，rAF 节流，位置持久化 localStorage）+ 拖动锁；
 		   拖动后吞掉本次 click（区分「点击开关」与「拖动挪位」）。
 		   悬浮球是面板唯一入口，废除「隐藏」功能（隐藏即死锁）——清旧键并强制恢复显示。 */
@@ -31961,6 +32882,29 @@ function mbCEUndoOutfitType(key, rec, V) {
 			a.mbCEFrameworkGate = mbCEFrameworkGate;
 			a.mbCECompareVersion = mbCECompareVersion;
 			a.mceSchedule = mceSchedule;
+			/* 2026-12-13 绝望轮回（原版 Hopeless Cycle）15 键 */
+			a.mbCEHcFields = mbCEHcFields;
+			a.mbCEHcChallengeKeys = mbCEHcChallengeKeys;
+			a.mbCEHcEndingKeys = mbCEHcEndingKeys;
+			a.MCE_HC_DONE_KEYS = MCE_HC_DONE_KEYS;
+			a.mbCEHcState = mbCEHcState;
+			a.mbCEHcSetNum = mbCEHcSetNum;
+			a.mbCEHcSetBool = mbCEHcSetBool;
+			a.mbCEHcSetEnum = mbCEHcSetEnum;
+			a.mbCEHcUndo = mbCEHcUndo;
+			a.mbCEHcDailyReset = mbCEHcDailyReset;
+			a.mbCEHcSetChallenge = mbCEHcSetChallenge;
+			a.mbCEHcAllChallenges = mbCEHcAllChallenges;
+			a.mbCEHcSetChallengeDone = mbCEHcSetChallengeDone;
+			a.mbCEHcFillEndings = mbCEHcFillEndings;
+			a.mbCEHcEnter = mbCEHcEnter;
+			a.mbCEHcJumpEnding = mbCEHcJumpEnding;
+			a.mbCEHcWriteLegacy = mbCEHcWriteLegacy;
+			a.mbCEHcResetDogs = mbCEHcResetDogs;
+			a.mbCEHcDogsInfo = mbCEHcDogsInfo;
+			a.mbCEHcEnumZh = mbCEHcEnumZh;
+			a.mbCEHcTraceLabel = mbCEHcTraceLabel;
+			a.mbCERenderHopelessCycle = mbCERenderHopelessCycle;
 		} catch (e) {}
 	}
 /* 职责：言灵补丁（原帖 52 条）导出 —— 数据表 / 执行 / 逐条撤销 / 整页撤销 / 选项卡状态。
@@ -32163,6 +33107,10 @@ function mbCEExportPlayerGame() {
 					/* v2.0.0.006：言灵守卫按需起表——只有存档里开关真的开着才起 1s 定时器，
 					   翻页即补齐（读档时机晚于模块加载，靠这里保证「不打开面板也生效」） */
 					try { mbCEResumeTimers(); mbCEYanlingCheatBoot(); } catch (eY) {}
+					/* 0.5.13.8 独立构建：注入阶段 SugarCube.setup 尚未建立，init 的 mountApi 会落到临时对象；
+					   首个 passage 显示后补挂，保证 setup.mbStageCE 契约成立（幂等）。 */
+					try { mbCEExportAllApi(); } catch (eM) {}
+					mbCEToggleAvoidNeoOrb();
 					/* v1.8.12 功能13：节流合并同一帧内的多次触发，避免面板打开时每 passage 全量重建。
 					   四巡：Mod作弊 页数据只由用户点击改变——passage 自动刷新跳过该页，长时间停在该页不再被每 passage 重建拖累（第三方特效层 DOM 扫描是卡顿/闪退主因之一） */
 					if (openFlag && root && document.body.contains(root)) {
@@ -32175,11 +33123,19 @@ function mbCEExportPlayerGame() {
 		}
 	}
 
+	function mbCEExportAllApi() {
+		/* mountApi 与枝叶导出必须成对执行：0.5.13.8 注入阶段 SugarCube.setup 尚未建立，
+		   首次挂到临时对象；后续补挂正式 setup 时若只 mountApi，衣装/类型工坊等枝叶键会永久缺失。 */
+		mountApi();
+		mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts();
+		mbCEExportOutfit(); mbCEExportPreview(); mbCEExportMine();
+	}
+
 	function init() {
 		if (initialized) { return; }
 		initialized = true;
 		if (typeof document === "undefined") { return; }
-		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); mbCEExportMine(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出 + v2.4.6 矿场 API 导出，均与 mountApi 同步补齐 */
+		mbCEExportAllApi(); /* vcore + 枝叶 + 言灵 + 贴吧 + 衣装/类型工坊 + 预览 + 矿场：与 mountApi 成对，0.5.13.8 晚挂同补 */
 		hookPassageOverride();
 		hookPassageInit();
 		hookPassageEnd(); /* v1.9.23：锚定触发判定（走到锚定地点交互时弹确认条） */

@@ -3,7 +3,7 @@
 > 目的：填平 `docs/` 长期缺架构文档的缺口。回答四个问题——**代码怎么拼起来的、运行期从哪一步进入、写入一笔作弊值经过哪些关卡、改一处会波及谁**。
 > 生成方式：全部结论来自仓库内源码与本轮实测（命令写在每节末尾，可复跑）。口径冲突时以源码为准，不以本文为准。
 
-## 1. 构建形态：156 段片段拼接成单文件
+## 1. 构建形态：159 段片段拼接成单文件
 
 - 源码在 `javascript/src/*.js`，共 **156 段**（`javascript/src/manifest.json` 定序，6 层：preamble 1 / core 9 / adapter 17 / write 2 / ui 116 / export 11），产物是单文件 `javascript/maplebirchce.js`（v2.5.2：约 2.23 MB，最终值以 `node tools/build_js.js` 输出为准）。
 - 段不是独立模块：`00-preamble.js` 只开括号/建命名空间，`09-exports.js` 收尾闭括号。**因此任何单段文件单独解析必然语法错误**——这是 ESLint 只 lint 产物、不 lint src 的原因。

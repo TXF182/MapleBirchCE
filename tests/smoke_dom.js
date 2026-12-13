@@ -674,10 +674,17 @@ const gbtn = function (label, exact) {
     return exact ? (b.textContent === label) : (b.textContent.indexOf(label) !== -1);
   })[0];
 };
-/* 排版优化：全局页按语义收进 6 个顶层可折叠组（外观与面板、玩家的游戏默认展开，其余 4 组默认收起） */
+/* 排版优化：全局页按语义收进顶层可折叠组（外观与面板、玩家的游戏默认展开，其余默认收起）
+   断言按「标题集合 + 相对收起数」写，新增顶层组时只需补标题，不因组数变化误报 */
 const gTopGroups = [].slice.call(gpane().children).filter(function (g) { return g.classList.contains("mce-group"); });
-assert(gTopGroups.length === 6, "全局页 6 个顶层语义组（外观 / 玩家的游戏 / 批量速成 / 防护 / 原版扩展 / 态度与回退），实际 " + gTopGroups.length);
-assert(gTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length === 4, "全局页 4 个业务顶层组默认收起（仅外观与面板默认展开），实际收起 " + gTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length);
+const gTopTitles = gTopGroups.map(function (g) {
+  const h = g.querySelector(".mce-group-h"), s = h ? h.querySelector("span") : null;
+  return s ? s.textContent.trim() : "";
+});
+const gExpectTitles = ["外观与面板", "玩家的游戏", "批量与速成", "防护", "原版扩展", "态度与回退", "绝望轮回"];
+assert(gTopTitles.length === gExpectTitles.length && gExpectTitles.every(function (t) { return gTopTitles.indexOf(t) >= 0; }), "全局页顶层语义组齐全（" + gExpectTitles.join(" / ") + "），实际 " + gTopTitles.join(" / "));
+const gCollapsedCount = gTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length;
+assert(gCollapsedCount === gTopGroups.length - 2, "全局页除「外观与面板」「玩家的游戏」外其余顶层组默认收起（应收起 " + (gTopGroups.length - 2) + "），实际收起 " + gCollapsedCount + " / " + gTopGroups.length);
 /* 原版态度区（08b-attitude）：单项开关 → 全部解除 → 全部恢复 → 回退 */
 assert(gpane().textContent.indexOf("你对什么感到不安") !== -1, "全局页渲染原版态度区（$uncomfortable）");
 const attToggle = gbtn("解除不安", true);

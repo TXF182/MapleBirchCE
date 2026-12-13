@@ -21,13 +21,15 @@ const path = require("path");
 const vm = require("vm");
 
 const CORE = path.join(__dirname, "..", "javascript", "src", "01-core.js");
+const CORE_FW = path.join(__dirname, "..", "javascript", "src", "01c-fwgate.js");
 let failures = 0;
 function assert(cond, msg) {
   if (cond) { console.log("PASS: " + msg); }
   else { failures++; console.error("FAIL: " + msg); }
 }
 
-/* 每个用例组用独立的沙箱：01-core 里 `var MB` 会被 resolveMB 缓存，跨用例复用会串味 */
+/* 每个用例组用独立的沙箱：01-core 里 `var MB` 会被 resolveMB 缓存，跨用例复用会串味。
+   v2.5.2 起 resolveMB / frameworkReady 迁到 01c-fwgate.js，两个片段按构建顺序一起跑。 */
 function loadCore(vars) {
   const V = vars || {};
   const sandbox = {
@@ -39,6 +41,7 @@ function loadCore(vars) {
   };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(CORE, "utf8"), sandbox, { filename: CORE });
+  vm.runInContext(fs.readFileSync(CORE_FW, "utf8"), sandbox, { filename: CORE_FW });
   return sandbox;
 }
 

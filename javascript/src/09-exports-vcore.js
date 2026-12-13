@@ -21,5 +21,28 @@
 			a.mbCEFrameworkGate = mbCEFrameworkGate;
 			a.mbCECompareVersion = mbCECompareVersion;
 			a.mceSchedule = mceSchedule;
+			/* 2026-12-13 绝望轮回（原版 Hopeless Cycle）15 键 */
+			a.mbCEHcFields = mbCEHcFields;
+			a.mbCEHcChallengeKeys = mbCEHcChallengeKeys;
+			a.mbCEHcEndingKeys = mbCEHcEndingKeys;
+			a.MCE_HC_DONE_KEYS = MCE_HC_DONE_KEYS;
+			a.mbCEHcState = mbCEHcState;
+			a.mbCEHcSetNum = mbCEHcSetNum;
+			a.mbCEHcSetBool = mbCEHcSetBool;
+			a.mbCEHcSetEnum = mbCEHcSetEnum;
+			a.mbCEHcUndo = mbCEHcUndo;
+			a.mbCEHcDailyReset = mbCEHcDailyReset;
+			a.mbCEHcSetChallenge = mbCEHcSetChallenge;
+			a.mbCEHcAllChallenges = mbCEHcAllChallenges;
+			a.mbCEHcSetChallengeDone = mbCEHcSetChallengeDone;
+			a.mbCEHcFillEndings = mbCEHcFillEndings;
+			a.mbCEHcEnter = mbCEHcEnter;
+			a.mbCEHcJumpEnding = mbCEHcJumpEnding;
+			a.mbCEHcWriteLegacy = mbCEHcWriteLegacy;
+			a.mbCEHcResetDogs = mbCEHcResetDogs;
+			a.mbCEHcDogsInfo = mbCEHcDogsInfo;
+			a.mbCEHcEnumZh = mbCEHcEnumZh;
+			a.mbCEHcTraceLabel = mbCEHcTraceLabel;
+			a.mbCERenderHopelessCycle = mbCERenderHopelessCycle;
 		} catch (e) {}
 	}

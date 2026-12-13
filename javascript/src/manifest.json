@@ -26,7 +26,7 @@
     {
       "file": "01c-fwgate.js",
       "layer": "core",
-      "note": "v2.1.2 框架版本闸门 mbCEFrameworkGate / mbCECompareVersion / mbCEFrameworkGateOnce（结构门禁拆段：01-core 加闸门后 452 行超 400 上限；对标 CE 1.20.4 scriptEarly/framework_detector.js）"
+      "note": "v2.1.2 框架版本闸门 mbCEFrameworkGate / mbCECompareVersion / mbCEFrameworkGateOnce；工作区未发布（待定版本）框架解析 resolveMB / frameworkReady 从 01-core 迁入（01-core 回落到 385 行；对标 CE 1.20.4 scriptEarly/framework_detector.js）"
     },
     {
       "file": "02-romance.js",
@@ -413,6 +413,21 @@
       "file": "07l-vanilla-ext-view.js",
       "layer": "ui",
       "note": "全局页 ⑧ 统计与区块渲染（07l 视图层，结构门禁拆段）"
+    },
+    {
+      "file": "07ha-hopeless-data.js",
+      "layer": "ui",
+      "note": "2026-12-13 绝望轮回（原版 Hopeless Cycle）：$hc 18 数值 / 11 布尔 / 1 枚举、26 挑战、23 完成键、7 结局常量与只读快照"
+    },
+    {
+      "file": "07hb-hopeless-actions.js",
+      "layer": "ui",
+      "note": "2026-12-13 绝望轮回写入层：钳制写入 / 挑战 / 完成表 / 结局 + Trials of Faith / 一键进线骨架 / 跳结局 / localStorage，全部 vcore:hc-* 留痕可回退"
+    },
+    {
+      "file": "07hc-hopeless-view.js",
+      "layer": "ui",
+      "note": "2026-12-13 绝望轮回视图：全局页单开顶层折叠组，内嵌进度数值 / 囚犯状态 / 挑战与结局 / 高危操作四组"
     },
     {
       "file": "07m-vanilla-econ-data.js",

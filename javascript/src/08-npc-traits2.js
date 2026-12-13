@@ -36,6 +36,8 @@
 
 		var gAudit = mceNewGroup(pane, "态度与回退", "原版态度 · 统一回退中心", true);
 		[renderAttitudesGroup, mbCEUndoCenterRender].forEach(function (f) { f(gAudit); });
+		/* 2026-12-13 绝望轮回：原版 Hopeless Cycle 单开顶层折叠组（与模组适配器无关） */
+		mbCERenderHopelessCycle(pane);
 		mceRestoreScroll(bodyEl, keepTop);
 	}
 	/* 以下为 renderGlobal 的分组渲染器：v2.1.6 按区块拆出（区块间无共享局部变量，作用域不变） */

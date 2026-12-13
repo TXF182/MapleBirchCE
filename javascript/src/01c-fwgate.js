@@ -1,7 +1,23 @@
-/* 职责：框架版本闸门 —— 版本号分段比较 + 低于实测版只提示不阻断（不硬锁还能用的功能） */
+/* 职责：框架解析与版本闸门 —— resolveMB / frameworkReady + 版本号分段比较 + 低于实测版只提示不阻断（不硬锁还能用的功能） */
+	/* ============ 框架解析（window.maplebirch 优先，setup 挂载回退） ============ */
+	var MB = null;
+	function resolveMB() {
+		if (MB) { return MB; }
+		try {
+			if (typeof window !== "undefined" && window.maplebirch) { MB = window.maplebirch; }
+			else if (getSetup().maplebirch) { MB = getSetup().maplebirch; }
+			else if (getSetup().MapleBirch) { MB = getSetup().MapleBirch; }
+		} catch (e) { MB = null; }
+		return MB;
+	}
+	function frameworkReady() {
+		var mb = resolveMB();
+		return !!(mb && mb.npc);
+	}
+
 	/* ============ 框架版本闸门（v2.1.2，对标 CE 1.20.4 的 scriptEarly/framework_detector.js） ============ */
-	/* 结构门禁拆段（S1：01-core.js 加错误池后 452 行超 400 上限，同 01b-wrote-trim.js 先例）。
-	   本段只放框架版本判定与闸门结论，不碰其他核心逻辑；依赖 01-core.js 的 resolveMB。 */
+	/* 结构门禁拆段（S1）：框架解析从 01-core.js 迁入；本段放框架解析、版本判定与闸门结论。
+	   与 01-core.js 同处一个 IIFE，函数声明提升，段序不影响调用。 */
 	/* 本项目实测通过的框架版本（tools/_modcache/fw562 对照）。低于它只提示不阻断 ——
 	   本模组每个功能自身都做了「取不到就返回失败」的降级，硬闸门只会把还能用的功能一起锁死。 */
 	var MCE_FRAMEWORK_TESTED = "5.6.2";

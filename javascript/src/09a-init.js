@@ -8,6 +8,10 @@
 					/* v2.0.0.006：言灵守卫按需起表——只有存档里开关真的开着才起 1s 定时器，
 					   翻页即补齐（读档时机晚于模块加载，靠这里保证「不打开面板也生效」） */
 					try { mbCEResumeTimers(); mbCEYanlingCheatBoot(); } catch (eY) {}
+					/* 0.5.13.8 独立构建：注入阶段 SugarCube.setup 尚未建立，init 的 mountApi 会落到临时对象；
+					   首个 passage 显示后补挂，保证 setup.mbStageCE 契约成立（幂等）。 */
+					try { mbCEExportAllApi(); } catch (eM) {}
+					mbCEToggleAvoidNeoOrb();
 					/* v1.8.12 功能13：节流合并同一帧内的多次触发，避免面板打开时每 passage 全量重建。
 					   四巡：Mod作弊 页数据只由用户点击改变——passage 自动刷新跳过该页，长时间停在该页不再被每 passage 重建拖累（第三方特效层 DOM 扫描是卡顿/闪退主因之一） */
 					if (openFlag && root && document.body.contains(root)) {
@@ -20,11 +24,19 @@
 		}
 	}
 
+	function mbCEExportAllApi() {
+		/* mountApi 与枝叶导出必须成对执行：0.5.13.8 注入阶段 SugarCube.setup 尚未建立，
+		   首次挂到临时对象；后续补挂正式 setup 时若只 mountApi，衣装/类型工坊等枝叶键会永久缺失。 */
+		mountApi();
+		mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts();
+		mbCEExportOutfit(); mbCEExportPreview(); mbCEExportMine();
+	}
+
 	function init() {
 		if (initialized) { return; }
 		initialized = true;
 		if (typeof document === "undefined") { return; }
-		mountApi(); mbCEExportVcore(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); mbCEExportMine(); /* v2.0.9 vcore 导出（原版档案/收藏/头衔）+ v2.1.8 枝叶变装导出 + v2.1.17 言灵补丁导出 + 2026-11-23 贴吧三键导出 + 2026-11-30 衣装页 / diff 预览持久化导出 + v2.4.6 矿场 API 导出，均与 mountApi 同步补齐 */
+		mbCEExportAllApi(); /* vcore + 枝叶 + 言灵 + 贴吧 + 衣装/类型工坊 + 预览 + 矿场：与 mountApi 成对，0.5.13.8 晚挂同补 */
 		hookPassageOverride();
 		hookPassageInit();
 		hookPassageEnd(); /* v1.9.23：锚定触发判定（走到锚定地点交互时弹确认条） */

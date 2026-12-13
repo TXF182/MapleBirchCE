@@ -91,6 +91,37 @@
 		var n = parseFloat(v);
 		return (isFinite(n) ? n : d);
 	}
+	/* 0.5.13.8 Neo v1.0.7 自带右下角 Mod 管理器圆球（right:14/bottom:14），会与 CE 悬浮球完全重叠。
+	   未拖动过（无持久化坐标）时把 CE 球上移一格；用户拖过则尊重用户位置。 */
+	function mbCEToggleAvoidNeoOrb() {
+		try {
+			if (!toggleBtn || !document.getElementById || !document.getElementById("neo-manager-orb")) { return; }
+			if (typeof localStorage !== "undefined" && localStorage && localStorage.getItem("mbCE_toggle_pos_v1")) { return; }
+			if (!toggleBtn.style.left && !toggleBtn.style.top) { toggleBtn.style.bottom = "70px"; }
+		} catch (e) {}
+	}
+	/* 定时器不阻塞 Node 测试进程退出（浏览器里 unref 不存在，正常执行） */
+	function mbCEToggleAvoidNeoOrbLater() {
+		try {
+			setTimeout(mbCEToggleAvoidNeoOrb, 600);
+			setTimeout(mbCEToggleAvoidNeoOrb, 1500);
+			setTimeout(mbCEToggleAvoidNeoOrb, 3000);
+		} catch (e) {}
+	}
+	/* 管理器圆球插入时机不定（冷启动可能超过 3s）：监听 body，出现即避让并断开，避免长期观察开销 */
+	function mbCEToggleWatchNeoOrb() {
+		try {
+			if (typeof window.MutationObserver !== "function") { return; }
+			var ob = new window.MutationObserver(function () {
+				try {
+					if (!document.getElementById("neo-manager-orb")) { return; }
+					mbCEToggleAvoidNeoOrb();
+					ob.disconnect();
+				} catch (e) {}
+			});
+			ob.observe(document.body, { childList: true, subtree: true });
+		} catch (e) {}
+	}
 	/* 纯函数（供单测直接喂数值）：布局基准位 + 视口位移 → 布局 left/top，并钳进视口
 	   入参全部是「布局坐标/布局尺寸」：baseLeft/baseTop 为已换算的布局起点，bw/bh 为布局宽高；
 	   zs 为 body zoom（视口宽高与位移在这里归一） */
@@ -139,6 +170,11 @@
 		toggleBtn.type = "button";
 		toggleBtn.title = "Maplebirch CE 剧情条件解锁面板（可拖动：按住移到任意位置，位置自动记忆）";
 		if (!toggleBtn.isConnected && document.body) { document.body.appendChild(toggleBtn); }
+		mbCEToggleAvoidNeoOrb();
+		/* Neo 管理器圆球在 CE 之后异步插入（实测 1–3s），ensureDom 当下看不到它；
+		   延时复查几次，保证标题页也不重叠（用户拖过则 avoid 内部尊重持久化坐标）。 */
+		mbCEToggleAvoidNeoOrbLater();
+		mbCEToggleWatchNeoOrb();
 		/* v1.9.11+：悬浮球可拖动（pointer 拖拽，rAF 节流，位置持久化 localStorage）+ 拖动锁；
 		   拖动后吞掉本次 click（区分「点击开关」与「拖动挪位」）。
 		   悬浮球是面板唯一入口，废除「隐藏」功能（隐藏即死锁）——清旧键并强制恢复显示。 */
