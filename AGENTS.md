@@ -7,10 +7,10 @@
 - **本目录（生产端）**：源码 `javascript\src\*.js`、测试 `tests\`、工具 `tools\`（pack/release/push/audit/resolve/snap/核查）、对照源码 `tools\_modcache\`、版本双源（`01-core.js:3` MCE_VERSION + `boot.json:7` version）、git、CHANGELOG/README。
 - **消费端（物理位置不变）**：`C:\Users\27352\Doubao\chats\2026-10-19\new-chat\DoL-Project` —— `game\` 游戏本体、`real_smoke.ps1`（moli 实机冒烟）、旧桥接 `dev.ps1`。
 - 完整闭环入口（本目录即可跑完，消费端仅作脚本外部目标）：
-  - `.\tools\run_all.ps1`：全链 13 步（build + 结构门禁 / `node --check` / ESLint 十规则 / DOM 冒烟 / 全量回归 + 声明矩阵 / E2E / 性别集成 / **适配器声明 schema 校验 + 矩阵幂等 + 声明一致性** / **原版数字档位形态** / **覆盖率门禁** / **tsc 类型检查** / **键注册表一致性** / **复杂度·遮蔽·未使用变量棘轮**）→ 末尾自动 `codegraph sync`。第 1 步 = `build_js.js`（段序唯一真源是 `javascript\src\manifest.json`，不一致即 fail；`--write-manifest` 登记新段）紧跟 `check_structure.js`（单段预算 400 行 / 续号命名 / 注册表容器重复声明 WARN，豁免写 `tools\structure-baseline.json` 的**预算值**）。第 5 步 = `test_mce.js` + `test_adapter_matrix.js`（声明驱动 5,806 断言）。第 8 步 = `validate_adapters.js`（`schemas\adapter.schema.json`）+ `gen_adapter_matrix.js --check`（漂移即 fail，须重跑生成器）+ `check_claims.js`（结构自洽）+ `check_key_types.js`（类型形态，仅在 `tools\_modcache\STATE.json` 存在时跑，缺失则 WARN 跳过）。第 9 步 = `check_vanilla_types.js`（07d-places PLACE_GROUPS 的数字档位声明 vs 原版 0.5.12.13 赋值形态：有 `is "…"` 字符串判定即 CONFLICT；原版 HTML 缺失时 SKIP）。第 11 步 = `tsc -p tsconfig.json`（allowJs+checkJs 查拼接产物，引擎全局声明在 `types\sugarcube-ambient.d.ts`，缺声明就补声明、不要删源码引用）。第 12 步 = `gen_key_registry.js`（`keys.registry.json` 430 条 varPath vs `04a-*.js`，键改名报 `RENAMED` 并 fail；改完适配器先 `npm run keys:write`）；第 13 步 = `check_lint_ratchet.js`（复杂度 / 遮蔽 / 未使用变量棘轮，存量固定、新代码超基线即 fail）。
+  - `.\tools\run_all.ps1`：全链 13 步（build + 结构门禁 / `node --check` / ESLint 十规则 / DOM 冒烟 / 全量回归 + 声明矩阵 / E2E / 性别集成 / **适配器声明 schema 校验 + 矩阵幂等 + 声明一致性** / **原版数字档位形态** / **覆盖率门禁** / **tsc 类型检查** / **键注册表一致性** / **复杂度·遮蔽·未使用变量棘轮**）→ 末尾自动 `codegraph sync`。第 1 步 = `build_js.js`（段序唯一真源是 `javascript\src\manifest.json`，不一致即 fail；`--write-manifest` 登记新段）紧跟 `check_structure.js`（单段预算 400 行 / 续号命名 / 注册表容器重复声明 WARN，豁免写 `tools\structure-baseline.json` 的**预算值**）。第 5 步 = `test_mce.js` + `test_adapter_matrix.js`（矩阵 6,118 断言）。第 8 步 = `validate_adapters.js`（`schemas\adapter.schema.json`）+ `gen_adapter_matrix.js --check`（漂移即 fail，须重跑生成器）+ `check_claims.js`（结构自洽）+ `check_key_types.js`（类型形态，仅在 `tools\_modcache\STATE.json` 存在时跑，缺失则 WARN 跳过）。第 9 步 = `check_vanilla_types.js`（07d-places PLACE_GROUPS 的数字档位声明 vs 原版 0.5.12.13 赋值形态：有 `is "…"` 字符串判定即 CONFLICT；原版 HTML 缺失时 SKIP）。第 11 步 = `tsc -p tsconfig.json`（allowJs+checkJs 查拼接产物，引擎全局声明在 `types\sugarcube-ambient.d.ts`，缺声明就补声明、不要删源码引用）。第 12 步 = `gen_key_registry.js`（`keys.registry.json` 432 条 varPath vs `04a-*.js`，键改名报 `RENAMED` 并 fail；改完适配器先 `npm run keys:write`）；第 13 步 = `check_lint_ratchet.js`（复杂度 / 遮蔽 / 未使用变量棘轮，存量固定、新代码超基线即 fail）。
   - `.\dev.ps1`：单元测试 → 全链（内含上述 13 步）→ 打包 verifier 校验（verifier-hub `zip-check-entries` 优先；本机无该包时自动走内置等价核对 = 条目集合精确匹配 + CRC 全量，判据相同，输出 `VERIFIER-FALLBACK` 明示）+ SHA256 → 复制 zip 装进消费端 game\（`$env:MCE_DOL_PROJECT` 可覆盖消费端路径）。
   - `.\real_smoke.ps1`：包装调消费端 real_smoke.ps1。
-  - 远端 CI：`.github/workflows/ci.yml`（push main / PR / 手动）在 ubuntu-latest + node 22 上跑 `npm ci` + 同口径 **10 步**验证（build + 结构门禁 / syntax / ESLint 十规则 / 适配器声明门禁（schema + 矩阵幂等）/ 声明结构自洽（check_claims）/ 声明类型形态（check_key_types）/ 原版数字档位形态 / tsc 类型检查 / 键注册表一致性 / 覆盖率门禁 90/80/95），无 moli / 打包 / codegraph / 原版 HTML。
+  - 远端 CI：`.github/workflows/ci.yml`（push main / PR / 手动）在 ubuntu-latest + node 22 上跑 `npm ci` + 同口径 **10 步**验证（build + 结构门禁 / syntax / ESLint 十规则 / 适配器声明门禁（schema + 矩阵幂等）/ 声明结构自洽（check_claims）/ 声明类型形态（check_key_types）/ 原版数字档位形态 / tsc 类型检查 / 键注册表一致性 / 覆盖率门禁 90/78/95），无 moli / 打包 / codegraph / 原版 HTML。
 - **本地 AI 入口**：`docs\ai-workflow.md` 说明怎么接进开发闭环；`tools\ai_search.ps1` 查 XERJ 索引（`mbce-*` / `dol-*`），`tools\web_research.ps1` 抓网页/PDF 一手资料；流程路由技能 `dol-ai-workflow`。两者不是门禁，不改变 `run_all.ps1` 阈值。
 
 ## 硬约束
@@ -54,8 +54,8 @@
 4. **同一文件的写后立即读**：写完立刻读回校验（含 build 产物）。
 5. **依赖判定不确定**：按串行处理，先证明无依赖再并行。
 
-**并行不得降低验证强度**：断言条数、门槛（`--lines 90 --branches 78 --functions 95`）、31 项序列、fail-closed 语义一字不改；覆盖率并行必须逐 branch 证明零差异（`%TEMP%\cov_diff.js`），不能只比总数（c8 合并同机 ±2、跨机器也会抖）；每一路独立留日志（`%TEMP%\mce_cov_par_<组>.log`），失败可定位到具体哪一路。
+**并行不得降低验证强度**：断言条数、门槛（`--lines 90 --branches 78 --functions 95`）、全量测试序列（以 `tools/coverage_tests.js` 为准）、fail-closed 语义一字不改；覆盖率并行必须逐 branch 证明零差异（`%TEMP%\cov_diff.js`），不能只比总数（c8 合并同机 ±2、跨机器也会抖）；每一路独立留日志（`%TEMP%\mce_cov_par_<组>.log`），失败可定位到具体哪一路。
 
-**已实测**：31 项测试 4 组并行（`run_coverage_par.js --groups auto`）使全链 116.5 s → 45.35 s（省 60.9%），覆盖率与串行逐位一致（5487/6842）；CI 上 2 组 38.9 s / 1.48x，10/10 步全绿。
+**已实测**：全量测试按 `run_coverage_par.js --groups auto` 分组并行可显著缩短墙钟（具体秒数每机不同，以当次输出为准），覆盖率与串行逐位一致（用 `%TEMP%\cov_diff.js` 或同口径逐 branch 校验）；CI 上按核数自适应，10/10 步全绿。
 
 Source: `DoL-Project\.learnings\LEARNINGS.md#LRN-20261109-005`；平台偏好 `p1_AQrrWCJ6rDY`。

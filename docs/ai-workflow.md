@@ -97,3 +97,10 @@
 - 本文和两个 wrapper **不是** `run_all.ps1` 的一部分，不改变任何门禁阈值、断言条数或 fail-closed 语义。
 - 发布、升版、清理用户文件仍按 `dol-mce-dev` 的硬约束执行；本工作流只增加“查得到、抓得到、留得下”的能力。
 - 技能文件不在 git 仓库；改 `dol-*` 技能前按 `DoL-Project\AGENTS.md` §2 备份到 `%TEMP%` 并留 diff。
+
+## 8. 跨环境同步（Windows 开发机 ↔ 云主机）
+
+- Git 真源是 GitHub `main`；云主机同步先 `git fetch origin main`，用 `git diff HEAD` / `git show origin/main:<file>` 核对未提交改动是否已被远端包含，确认后再 `git reset --hard origin/main`，不要对未核对的工作区直接硬重置。
+- 仓库内代码与文档走 git；`.codegraph/arch-data.json`（以及旧 `.codegraph/codegraph.db`）被 `.gitignore` 忽略，属于各机器本地文件，同步后各机各自跑 `node tools/gen_arch_data.js` 重建图谱。
+- Windows `C:\Users\27352\Doubao\skills` 是技能源目录，不随仓库同步；`gen_arch_data.js` 默认读取该目录，也可用 `MCE_SKILLS_DIR` 覆盖。云主机没有该目录时，按云主机实际技能根生成或保留本地图谱，不回写仓库。
+- 若 Windows 上 `api.github.com` 被 hosts 指到旧 IP，API 会返回 301/404；先核对公共 DNS，再用临时解析（curl `--resolve` 或本地 fetch 预加载）完成 push/release，不改系统 hosts；发布仍按 `dol-mce-dev` 第 7 节回读资产 SHA。

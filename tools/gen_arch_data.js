@@ -62,8 +62,8 @@ const TOOL_GROUP = {
   gate: ["run_all.ps1","pack.ps1","verify_cache.ps1","snap.ps1","install-hooks.ps1"],
   verify: ["validate_adapters.js","check_claims.js","check_key_types.js","check_src_types.js","check_vanilla_types.js","check_lint_ratchet.js","check_coverage.js","check_framework_api.js","check_dolonline_guard.js"],
   matrix: ["gen_adapter_matrix.js","gen_cheat_matrix.js","gen_key_registry.js","gen_direct_exit_matrix.py"],
-  adapt: ["check_mod_updates.js","audit_adapters.js","resolve_missing.js","_check_keys_mod.js","_check_char_names.py","scan_mod_vars.js","modcache_state.js","new_adapter.js"],
-  release: ["push_api.js","release.js","_check_release_1912.js"],
+  adapt: ["check_mod_updates.js","audit_adapters.js","resolve_missing.js","adapter_pipeline.js","_check_keys_mod.js","_check_char_names.py","scan_mod_vars.js","modcache_state.js","new_adapter.js"],
+  release: ["push_api.js","publish.ps1","release.js","_check_release_1912.js"],
   ai: ["ai_search.ps1","web_research.ps1"],
   debug: ["find_def.js","bench_places.js","bench_split.js","perf_probe.js","theme_preview.js","report_branch_gaps.js","gen_test_fixture.js","_seg_bounds.js","coverage_tests.js","run_coverage.js","run_coverage_par.js","codegraph_sync_light.py","gen_arch_data.js","gen_arch_html.js"]
 };

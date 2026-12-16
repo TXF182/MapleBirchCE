@@ -27,14 +27,14 @@
 - [ ] 全量回归（test_mce，断言数 ____/____ 通过，FAIL 条目逐一说明）：____
 - [ ] 功能级 E2E（____ 区块）：____
 - [ ] 性别集成（passed/failed）：____
-- [ ] codegraph sync：____
+- [ ] 图谱同步（codegraph CLI 不可用时跑 `gen_arch_data.js` + `gen_arch_html.js`）：____
 - [ ] 适配器声明一致性（check_claims + check_key_types）：____
 - [ ] 原版数字档位形态（check_vanilla_types，CONFLICT 0）：____
 - [ ] 打包 verifier 校验（verifier-hub 或 VERIFIER-FALLBACK 等价核对，4 条目全命中 + CRC）：____
 - [ ] zip 正斜杠 4/4：____
 - [ ] SHA256（本地 / game / Release 回读一致）：____
 - [ ] 远端 CI 等价（本机 Node ≥22.22.2 / CI 同为 22；`$env:MCE_DOL_HTML` 指向不存在路径跑 `npm ci` + smoke，SKIP 数 ____，并在 GitHub Actions 上确认一次 success）：____
-- [ ] 产物确定性（`git config core.autocrlf` = false；`node tools/build_js.js` 的 SHA256 与 CI `[1/10] 构建拼接产物` 日志输出逐字节一致，v2.4.1 基准 1,988,655 B / b2f4371e…）：____
+- [ ] 产物确定性（`git config core.autocrlf` = false；`node tools/build_js.js` 的段数 / 字节 / SHA256 与当次 CI `[1/10] 构建拼接产物` 日志逐字节一致，基准以最近一次 build 输出为准）：____
 
 ## 3. 玩家路径走查（本次改动所有用户入口，逐条实机/模拟）
 | # | 用户入口（怎么进/怎么点/触发什么） | 走查方式 | 结果 |
