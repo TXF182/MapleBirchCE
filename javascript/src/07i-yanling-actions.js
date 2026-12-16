@@ -8,15 +8,11 @@
 	     · 施虐/受虐 $sadism/$masochism 初始化 182086-182088，钳制 0-1000（290866）
 	     · 奶量 $milk_volume/$milk_max 初始化 182101-182102（30/3000），每日钳制 [24, milk_max]（290800）
 	     · 成就 $feats.locked 原版为布尔 true=锁定（182929 / 191755 判定 isnot true）
-	     · 天气 0.5 起迁到 $weatherObj：旧 $weather 是兼容旧档的一次性变量（190009-190032 读完即 unset），
-	       本页改写 window.setWeather(type, true)（定义 87136-87167，类型表 85185-85407 共 7 档）
-	     · 农场 $farm.clearing（0=已清完，305858；清场写 0 见 305874）、堆肥 $fertiliser.current（105354 ++）
-	     · 种子 window.unlockAllSeeds()（定义 76431）、罗宾存款 $robinmoney（初始 300）、
+	     · 天气 0.5 起迁到 $weatherObj，本页改写 window.setWeather(type, true)（类型表共 7 档）
+	     · 农场 $farm.clearing（清场写 0）、堆肥 $fertiliser.current、种子 window.unlockAllSeeds()、
 	       艾弗里约会 $averydate（59740 约会日置 1）、校长办公室密码 $headpasswordknown（674077）
-	     · 角色状态 C.npc.X.state 实为 V.NPCName[V.NPCNameList.indexOf("X")] 的别名（initCNPC 55579-55595），
-	       故本页统一走 V.NPCName[index]，不依赖全局 C。
-	   键存活结论（原版实测）：上述键全部命中；另有两个 CheatExtend 条目在本版是死键，**不实现**——
-	     $NPCName[28].lust（全库 0 命中，CE 原文写 += 0 等于空转）、世扩转化 6 条（$ghost/$slime/$transformationParts.* 全库 0 命中，属第三方世扩模组键）。 */
+	     · 角色状态 C.npc.X.state 实为 V.NPCName[V.NPCNameList.indexOf("X")] 的别名（initCNPC），本页统一走 V.NPCName[index]。
+	   键存活结论：上述键全部命中；$NPCName[28].lust 与世扩转化 6 条在 0.5.12 是死键，**不实现**。 */
 
 	function mbCEYanlingErr(e) { return (e && e.message) ? e.message : String(e); }
 
@@ -145,11 +141,11 @@
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			if (typeof V.robinmoney !== "number") { return { ok: false, msg: "本存档无 $robinmoney 键" }; }
-			var before = V.robinmoney;
-			V.robinmoney = 0;
-			mbCEYanlingTrace("robin_money", before, 0);
-			return { ok: true, msg: "罗宾存款已清零（原 " + before + "）" };
+			var cur = mbCEVanillaGet(V, "robinmoney");
+			if (typeof cur !== "number") { return { ok: false, msg: "本存档无 $robinmoney 键" }; }
+			mbCEVanillaSet(V, "robinmoney", 0);
+			mbCEYanlingTrace("robin_money", cur, 0);
+			return { ok: true, msg: "罗宾存款已清零（原 " + cur + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
@@ -170,6 +166,12 @@
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (mbCEIs514()) {
+				var hadP = typeof Memories !== "undefined" && Memories.Leighton && Memories.Leighton.has("pcFoundComputerPassword");
+				if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcFoundComputerPassword"); }
+				mbCEYanlingTrace("head_password", hadP, true);
+				return { ok: true, msg: "已获知校长办公室密码（原 " + String(hadP) + "）" };
+			}
 			var before = V.headpasswordknown;
 			V.headpasswordknown = 1;
 			mbCEYanlingTrace("head_password", before, 1);
@@ -196,14 +198,14 @@
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var farm = V.farm, before = { clearing: farm ? farm.clearing : undefined, fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
-			if (farm && typeof farm === "object" && typeof farm.clearing === "number") {
-				if (farm.clearing !== 0) { farm.clearing = 0; n++; }
+			var farm = mbCEFarmRoot(V), before = { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
+			if (farm && typeof mbCEVanillaGet(V, "farm.clearing") === "number") {
+				if (mbCEVanillaGet(V, "farm.clearing") !== 0) { mbCEVanillaSet(V, "farm.clearing", 0); n++; }
 			}
 			if (V.fertiliser && typeof V.fertiliser === "object" && typeof V.fertiliser.current === "number") {
 				V.fertiliser.current = V.fertiliser.current + 5; n++;
 			}
-			mbCEYanlingTrace("farm", before, { clearing: farm ? farm.clearing : null, fertiliser: V.fertiliser ? V.fertiliser.current : null });
+			mbCEYanlingTrace("farm", before, { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: V.fertiliser ? V.fertiliser.current : null });
 			return { ok: true, msg: "农田已清理并补 5 袋堆肥（改动 " + n + " 项；无农场进度时为空转）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}

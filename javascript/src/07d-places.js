@@ -209,6 +209,20 @@ function ensureSceneStateFor(name) {
 		   wolfcavestate 分支判定失真）。按原版初始化值补 10；$wolfstate 补 "cave"、$wolfevent 补 0、
 		   $wolfcavedig 补 0（等价「还没开挖」，仍走 Examine 分支）。全部「缺失才补」。 */
 		if (nm === "Wolf Cave" || nm.indexOf("Wolf Cave") === 0) {
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+				if (!V2.wolfPack || typeof V2.wolfPack !== "object") { V2.wolfPack = { standing: {}, mood: {}, sleep: {}, hunt: {} }; }
+				var wp = V2.wolfPack;
+				if (!wp.standing || typeof wp.standing !== "object") { wp.standing = {}; }
+				if (!wp.mood || typeof wp.mood !== "object") { wp.mood = {}; }
+				if (!wp.sleep || typeof wp.sleep !== "object") { wp.sleep = {}; }
+				if (!wp.hunt || typeof wp.hunt !== "object") { wp.hunt = {}; }
+				if (typeof wp.mood.harmony !== "number" || !isFinite(wp.mood.harmony)) { wp.mood.harmony = 10; }
+				if (typeof wp.mood.ferocity !== "number" || !isFinite(wp.mood.ferocity)) { wp.mood.ferocity = 10; }
+				if (typeof wp.hunt.packLocation !== "string" || !wp.hunt.packLocation) { wp.hunt.packLocation = "cave"; }
+				if (typeof wp.eventDue !== "boolean") { wp.eventDue = false; }
+				if (typeof wp.digProgress !== "number" || !isFinite(wp.digProgress)) { wp.digProgress = 0; }
+				return;
+			}
 			if (typeof V2.wolfpackharmony !== "number" || !isFinite(V2.wolfpackharmony)) { V2.wolfpackharmony = 10; }
 			if (typeof V2.wolfpackferocity !== "number" || !isFinite(V2.wolfpackferocity)) { V2.wolfpackferocity = 10; }
 			if (typeof V2.wolfstate !== "string" || !V2.wolfstate) { V2.wolfstate = "cave"; }

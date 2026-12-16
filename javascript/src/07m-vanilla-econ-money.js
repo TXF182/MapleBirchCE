@@ -33,12 +33,14 @@
 		var pence = mbCEVanillaEconPoundsToPence(raw);
 		if (pence === null) { return { ok: false, message: "每周租金需为 £0 – £999,999.99 的金额（可带两位小数）" }; }
 		var key = mbCEVanillaEconRentKey(V, "money");
+		var prevM = mbCEVanillaGet(V, key);
 		var before = {
-			kind: "rent-money", key: key, had: V[key] !== undefined,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			kind: "rent-money", key: key, had: prevM !== undefined,
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
-		V[key] = pence;
+		before[key] = prevM;
+		mbCEVanillaSet(V, key, pence);
 		if (V.mbCE_rentLock && typeof V.mbCE_rentLock === "object") { V.mbCE_rentLock.money = pence; }
 		mbCEVanillaTrace("rent-money", before, key, "每周租金直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "每周租金已设为 " + mbCEVanillaEconFmt(pence) };
@@ -58,7 +60,8 @@
 			var mod = V && V.settings ? Number(V.settings.rentCostModifier) : 1;
 			if (isFinite(mod) && mod !== 1) { warn += "；当前租金倍率 " + mod + "，结算时会按倍率重算一次"; }
 		} catch (eM) { /* 设置缺失时按默认 1 处理 */ }
-		if (V && V.robinpaid === 1) { warn += "；你正替 Robin 付租（×2），锁值在交租时会翻倍，建议先解除代付"; }
+		var rp = mbCEVanillaGet(V, "robinpaid");
+		if (rp === 1 || rp === true) { warn += "；你正替 Robin 付租（×2），锁值在交租时会翻倍，建议先解除代付"; }
 		return warn;
 	}
 	function mbCEVanillaEconRentLockOn() {
@@ -71,9 +74,10 @@
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
 			key: key,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
+		before[key] = mbCEVanillaGet(V, key);
 		V.mbCE_rentLock = { money: Math.round(cur.value), at: Date.now() };
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "锁定每周租金（每次进入段落检查并写回）", "vcore-econ");
 		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur.value) + mbCEVanillaEconRentLockWarn(V) };
@@ -87,9 +91,10 @@
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
 			key: key,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
+		before[key] = mbCEVanillaGet(V, key);
 		delete V.mbCE_rentLock;
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "解除每周租金锁定", "vcore-econ");
 		return { ok: true, message: "已解除每周租金锁定（原版重算将恢复正常）" };
@@ -100,5 +105,5 @@
 		var lock = mbCEVanillaEconRentLockRaw();
 		if (!V || !lock) { return; }
 		var cur = mbCEVanillaEconRentRead(V, "money");
-		if (cur.value !== lock.money) { V[cur.key] = lock.money; }
+		if (cur.value !== lock.money) { mbCEVanillaSet(V, cur.key, lock.money); }
 	}

@@ -1,5 +1,7 @@
 # plain 分支剩余欠账（2026-11-09 第三轮补测收口）
 
+> **2026-12-16**：本文对应的 plain / 负向补测（`coverage_negative*` / `coverage_plain_*` / `plain_branches` / `adapters_negative_state`）已随防御性测试清理删除，本文件仅作历史记录。
+
 > **2026-12-13 当前口径**：Branches 80.32%（11396/14188），plain 432、catch 708、shortcircuit 747、ternary 389、env-guard 384、dead-guard 150。本文下方表格是 2026-11-09 快照，当前 plain 数量以 `node tools/report_branch_gaps.js --top 15` 为准。
 >
 > **2026-11-12 变更**：`04a-17-dolonline.js` 随 Dolonline 适配整体撤下（上游含联机交易 / 跨世界市场，作弊破坏其他玩家公平），本文下方表格中涉及该文件的两处条目（L65 / L320）为**历史快照**，现状已无此段。

@@ -26,7 +26,8 @@
 	function readVanillaStageData() {
 		refreshVanillaStatus();
 		var V = getV();
-		var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
+		var seenRaw = mbCEVanillaGet(V, "gwylanSeen");
+		var seen = Array.isArray(seenRaw) ? seenRaw : [];
 		var status = [];
 		try {
 			var t = State.temporary || {};
@@ -34,7 +35,7 @@
 		} catch (e) {}
 		var okMap = {};
 		VANILLA_STAGES.forEach(function (s) {
-			okMap[s.key] = s.seen ? seen.indexOf(s.key) !== -1 : status.indexOf(s.key) !== -1;
+			okMap[s.key] = s.seen ? mbCEGwylanSeenHas(V, s.key) : status.indexOf(s.key) !== -1;
 		});
 		return { seen: seen, status: status, okMap: okMap };
 	}
@@ -70,9 +71,13 @@
 	function mbCESnapVanillaStage(name) {
 		var V = getV(), out = {};
 		if (!V) { return out; }
-		try { mbCESnapGrab(out, "gwylanSeen", V.gwylanSeen); mbCESnapGrab(out, "gwylanTalked", V.gwylanTalked); mbCESnapGrab(out, "gwylan", V.gwylan); } catch (e) {}
 		try {
-			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", V.weekly.gwylanNoHeat); }
+			mbCESnapGrab(out, "gwylanSeen", mbCEVanillaGet(V, "gwylanSeen"));
+			mbCESnapGrab(out, "gwylanTalked", mbCEGwylanTalkedArr(V, false));
+			mbCESnapGrab(out, "gwylan", V.gwylan);
+		} catch (e) {}
+		try {
+			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", mbCEVanillaGet(V, "weekly.gwylanNoHeat")); }
 		} catch (e) {}
 		mbCESnapNpc(out, name, V);
 		return out;
@@ -113,7 +118,7 @@
 				gwylanSeenAdd("ritual_sex");
 				gwylanSeenAdd("yearning");
 				gwylanSeenAdd("partners");
-				if (V.weekly && typeof V.weekly === "object") { V.weekly.gwylanNoHeat = false; }
+				if (V.weekly && typeof V.weekly === "object") { mbCEVanillaSet(V, "weekly.gwylanNoHeat", false); }
 				refreshVanillaStatus();
 			} else if (key === "wantsPregnancy") {
 				fillGwylanLoveMax();
@@ -123,7 +128,7 @@
 				gwylanSeenAdd("ritual_sex");
 				gwylanSeenAdd("yearning");
 				gwylanSeenAdd("partners");
-				if (V.weekly && typeof V.weekly === "object") { V.weekly.gwylanNoHeat = false; }
+				if (V.weekly && typeof V.weekly === "object") { mbCEVanillaSet(V, "weekly.gwylanNoHeat", false); }
 				refreshVanillaStatus();
 			} else {
 				return { ok: false, message: "未知阶段：" + key };
@@ -216,18 +221,10 @@
 			if (!V.mbCE_wrote || !V.mbCE_wrote["vanilla:" + key]) {
 				return { ok: false, message: "该阶段非面板写入（真实达成），为保护真实进度不执行回退" };
 			}
-			var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
-			function rm(v) {
-				var i = seen.indexOf(v);
-				if (i !== -1) { seen.splice(i, 1); return true; }
-				return false;
-			}
 			var changed = false;
-			if (key === "ritual_sex") { changed = rm("ritual_sex"); }
-			else if (key === "yearning") { changed = rm("yearning"); }
-			else if (key === "partners") { changed = rm("partners"); }
-			else if (key === "romance") { changed = rm("romance"); }
-			else { return { ok: false, message: "未知阶段：" + key }; }
+			if (key === "ritual_sex" || key === "yearning" || key === "partners" || key === "romance") {
+				changed = mbCEGwylanSeenRemove(V, key);
+			} else { return { ok: false, message: "未知阶段：" + key }; }
 			if (changed) {
 				try { delete V.mbCE_wrote["vanilla:" + key]; } catch (e) { V.mbCE_wrote["vanilla:" + key] = undefined; }
 				refreshVanillaStatus();

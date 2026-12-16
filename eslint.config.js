@@ -73,6 +73,7 @@ module.exports = [
         "T": "readonly",
         "$": "readonly",
         "C": "readonly",
+        "Memories": "readonly", /* DoL 0.5.14 npc-memories.js 派生的叙事标记全局（Memories.Winter/Gwylan/Kylar…） */
         /* DoL 原版剧情脚本导出的全局函数 */
         "gwylanStatusCheck": "readonly",
         "npcIsPregnant": "readonly",

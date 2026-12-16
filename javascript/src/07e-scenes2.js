@@ -202,8 +202,32 @@
 		}
 	};
 	function getRolePlots(role) { return EXTRA_ROLE_PLOTS[role] || null; }
+	/* 0.5.14 Robin 受伤改为 robin.hurt = { daysLeft, reasons }，滑块上限 30 天；旧版保持 0-2 档 */
+	function mbCEPlotItem514(it) {
+		if (!it || !mbCEIs514()) { return it; }
+		if (it.key === "robin_hurt") {
+			return { key: it.key, name: "被虐程度（robin.hurt）", type: it.type, varPath: it.varPath, min: 0, max: 30, step: 1, note: "0–30 天：1–8 冲突，>8 背叛（官方 robin.hurt 新结构）；写 0 同时清空 reasons" };
+		}
+		return it;
+	}
+	function mbCEDotPath514Get(varPath, V) {
+		if (varPath === "kylar.riddle") {
+			var pr = V && V.kylar ? V.kylar.pcRiddle : undefined;
+			return pr === "toldToday" ? 1 : (pr === "toldYesterday" ? 2 : 0);
+		}
+		if (varPath === "robinmissing") {
+			var cur = mbCEVanillaGet(V, varPath);
+			return (!cur || cur === "none") ? 0 : 1;
+		}
+		return undefined;
+	}
 	function getDotPath(varPath) {
-		var segs = String(varPath || "").split("."), o = getV(), i = 0;
+		var V = getV();
+		if (mbCEIs514()) {
+			var sp = mbCEDotPath514Get(varPath, V);
+			if (sp !== undefined) { return sp; }
+		}
+		var segs = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(varPath) : (varPath || "")).split("."), o = V, i = 0;
 		for (; i < segs.length - 1; i++) { if (o === null || typeof o !== "object") { return undefined; } o = o[segs[i]]; }
 		return o === null || typeof o !== "object" ? undefined : o[segs[i]];
 	}
@@ -222,13 +246,38 @@
 		if (!o || typeof o !== "object") { return null; }
 		return { o: o, leaf: segs[i] };
 	}
+	function mbCEDotPath514Set(varPath, val) {
+		if (!mbCEIs514()) { return { path: varPath, val: val }; }
+		if (varPath === "kylar.riddle") {
+			return { path: "kylar.pcRiddle", val: val === 1 ? "toldToday" : (val === 2 ? "toldYesterday" : undefined) };
+		}
+		if (varPath === "robinmissing") { return { path: varPath, val: val ? "docks" : "none" }; }
+		return { path: varPath, val: val };
+	}
+	function mbCEIsRobinHurt514(varPath) { return mbCEIs514() && varPath === "robin.timer.hurt"; }
+	function mbCESetRobinHurt514(val, itemKey) {
+		var rh = mbCEDotParent("robin.hurt.daysLeft", true);
+		if (!rh) { return; }
+		var beforeDays = rh.o[rh.leaf];
+		rh.o[rh.leaf] = val;
+		if (val === 0) {
+			var reasonsBefore = Array.isArray(rh.o.reasons) ? rh.o.reasons.slice() : rh.o.reasons;
+			rh.o.reasons = [];
+			if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + itemKey + ":reasons", "robin.hurt.reasons", reasonsBefore, [], true); }
+		}
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + itemKey, "robin.hurt.daysLeft", beforeDays, val, true); }
+	}
 	function setDotPath(varPath, val, itemKey) {
-		var p = mbCEDotParent(varPath, true);
+		if (mbCEIsRobinHurt514(varPath)) { mbCESetRobinHurt514(val, itemKey || varPath); return; }
+		var sp = mbCEDotPath514Set(varPath, val), targetPath = sp.path, writeVal = sp.val;
+		targetPath = mbCEVanillaPath(targetPath);
+		var p = mbCEDotParent(targetPath, true);
 		if (!p) { return; }
 		var before = mbCEDeepCopy(p.o[p.leaf]);
-		p.o[p.leaf] = val;
+		if (writeVal === undefined) { try { delete p.o[p.leaf]; } catch (e) { p.o[p.leaf] = undefined; } }
+		else { p.o[p.leaf] = writeVal; }
 		/* v2.3.4：剧情进度应用也进回退中心（原为裸写） */
-		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, val, true); }
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, writeVal, true); }
 	}
 	/* 一次性剧情动作（对应 item.action） */
 	function applyRolePlotAction(action) {
@@ -247,12 +296,15 @@
 			return "已进入被监视状态（街上走动即触发凯拉尔监视事件链）";
 		}
 		if (action === "kylarSeen") {
-			var seen = Array.isArray(V.kylarSeen) ? V.kylarSeen.slice() : [];
-			["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"].forEach(function (t) {
-				if (seen.indexOf(t) === -1) { seen.push(t); }
-			});
-			setDotPath("kylarSeen", seen, "kylarSeen");
-			return "已补全凯拉尔剧情标记（" + seen.length + " 项）";
+			var kTokens = ["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"];
+			var beforeSeen = mbCEVanillaGet(V, "kylarSeen");
+			beforeSeen = Array.isArray(beforeSeen) ? beforeSeen.slice() : undefined;
+			kTokens.forEach(function (t) { mbCEKylarSeenAdd(V, t); });
+			var afterSeen = mbCEVanillaGet(V, "kylarSeen");
+			if (typeof mbCETrackValue === "function") {
+				mbCETrackValue("scenes", "plot:kylarSeen", "kylarSeen", beforeSeen, Array.isArray(afterSeen) ? afterSeen.slice() : [], true);
+			}
+			return "已补全凯拉尔剧情标记（" + kTokens.length + " 项）";
 		}
 		return "未知动作";
 	}

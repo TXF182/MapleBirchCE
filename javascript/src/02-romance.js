@@ -214,18 +214,33 @@
 		var v = getV();
 		try {
 			if (parsed.type === "set") {
-				v[parsed.path] = Number(parsed.value);
+				var setPath = parsed.path;
+				/** @type {any} */
+				var setVal = Number(parsed.value);
+				if (mbCEIs514()) {
+					if (setPath === "syndromekylar") { setPath = "kylar.stockholm"; setVal = true; }
+					else if (setPath === "headdrive") {
+						if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcCopiedDarrylPhotos"); }
+						return true;
+					} else if (setPath === "headpasswordknown") {
+						if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcFoundComputerPassword"); }
+						return true;
+					}
+				}
+				if (!mbCEVanillaSet(v, setPath, setVal)) { v[setPath] = setVal; }
 				/* 一键完成艾利克斯农场阶段会把 $farm_stage 直接置高（绕过本体农场线初始化），
 				   若不补 $farm 空壳，之后任何含 <<social>> 的段落会崩（读 $farm.beasts/aggro）→ 写入点立即兜底 */
-				if (parsed.path === "farm_stage") { ensureFarmState(); }
+				if (setPath === "farm_stage") { ensureFarmState(); }
 				return true;
 			}
 			if (parsed.type === "clear") {
-				try { delete v[parsed.path]; } catch (e) { v[parsed.path] = undefined; }
+				mbCEVanillaDelete(v, parsed.path);
 				return true;
 			}
 			if (parsed.type === "append") {
-				var arr = v[parsed.path];
+				if (parsed.path === "gwylanSeen") { mbCEGwylanSeenAdd(v, parsed.value); return true; }
+				if (parsed.path === "kylarSeen") { mbCEKylarSeenAdd(v, parsed.value); return true; }
+				var arr = mbCEVanillaGet(v, parsed.path);
 				if (Array.isArray(arr)) {
 					if (arr.indexOf(parsed.value) === -1) { arr.push(parsed.value); }
 					return true;
@@ -239,7 +254,7 @@
 					if (!wrote) { arr["0"] = parsed.value; }
 					return true;
 				}
-				arr = []; v[parsed.path] = arr; arr.push(parsed.value);
+				arr = []; mbCEVanillaSet(v, parsed.path, arr); arr.push(parsed.value);
 				return true;
 			}
 			if (parsed.type === "state") {

@@ -51,7 +51,9 @@ function mbCEYanlingQuickClone(v) {
 function mbCEYanlingQuickResolve(p) {
 	var V = getV();
 	if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-	var parts = String(p || "").replace(/^\$/, "").match(/[^.[\]]+/g);
+	var raw = String(p || "").replace(/^\$/, "");
+	var mapped = (typeof mbCEVanillaPath === "function") ? mbCEVanillaPath(raw) : raw;
+	var parts = mapped.match(/[^.[\]]+/g);
 	if (!parts || !parts.length) { return { ok: false, msg: "变量路径为空" }; }
 	var cur = V, i;
 	for (i = 0; i < parts.length - 1; i++) {
@@ -122,18 +124,23 @@ function mbCEYanlingQuickRunNpc(e, id) {
 	mbCEYanlingQuickTrace(id, { kind: "npc", name: e.npc, field: field, value: npcBefore }, { kind: "npc", name: e.npc, field: field, value: npc[field] });
 	return { ok: true, msg: npcName + " " + field + "：" + String(npcBefore) + " → " + String(npc[field]) + "（可撤销）" };
 }
-function mbCEYanlingQuickApplyPlan(e, plan) {
+function mbCEYanlingQuickApplyPlan(kind, plan) {
 	for (var k = 0; k < plan.length; k++) {
 		var it = plan[k];
-		if (e.kind === "bool") { it.parent[it.leaf] = mbCEYanlingQuickBool(it.value); }
-		else if (e.kind === "add") {
+		if (kind === "bool") { it.parent[it.leaf] = mbCEYanlingQuickBool(it.value); }
+		else if (kind === "add") {
 			var base = Number(it.parent[it.leaf]);
 			it.parent[it.leaf] = (isFinite(base) ? base : 0) + Number(it.value);
 		} else { it.parent[it.leaf] = it.value; }
 	}
 }
+/* 0.5.14 移除 $player.virginity.handholding，改为 $player.heldHandsWith 数组；清空数组即恢复「未牵手」 */
+function mbCEYanlingQuickSpecOps(e) {
+	if (e.id === "virg_hand" && typeof mbCEIs514 === "function" && mbCEIs514()) { return { ops: [["player.heldHandsWith", []]], kind: "set" }; }
+	return { ops: e.ops, kind: e.kind };
+}
 function mbCEYanlingQuickRunOps(V, e, id) {
-	var ops = e.ops;
+	var spec = mbCEYanlingQuickSpecOps(e), ops = spec.ops, kind = spec.kind;
 	if (!Array.isArray(ops) || ops.length === 0) { return { ok: false, msg: "条目缺少变量声明：" + id }; }
 	var plan = [], k;
 	for (k = 0; k < ops.length; k++) {
@@ -145,9 +152,9 @@ function mbCEYanlingQuickRunOps(V, e, id) {
 		if (typeof leaf !== "string" || !leaf) { return { ok: false, msg: "变量叶子为空（" + e.label + "）" }; }
 		plan.push({ path: path, parent: r.parent, leaf: leaf, before: mbCEYanlingQuickClone(r.parent[leaf]), value: ops[k][1] });
 	}
-	mbCEYanlingQuickApplyPlan(e, plan);
+	mbCEYanlingQuickApplyPlan(kind, plan);
 	var beforeOps = plan.map(function (it2) { return { path: it2.path, before: it2.before }; });
-	mbCEYanlingQuickTrace(id, { kind: e.kind, ops: beforeOps }, { kind: e.kind, count: plan.length });
+	mbCEYanlingQuickTrace(id, { kind: kind, ops: beforeOps }, { kind: kind, count: plan.length });
 	return { ok: true, msg: e.label + "：已写入 " + String(plan.length) + " 个变量（可撤销）" };
 }
 function mbCEYanlingQuickRun(id) {
@@ -285,7 +292,9 @@ function renderYanlingQuickSec(parent, name, list, V) {
 		(function (en) {
 			var b2 = el("button", "mce-btn " + MCE_CLS.gold, en.label);
 			b2.type = "button";
-			b2.title = en.hint;
+			b2.title = (en.id === "virg_hand" && typeof mbCEIs514 === "function" && mbCEIs514())
+				? "清空 $player.heldHandsWith（0.5.14 牵手记录数组）；旧版 handholding 字段已移除"
+				: en.hint;
 			b2.setAttribute("data-qid", en.id);
 			b2.addEventListener("click", function () {
 				var r = mbCEYanlingQuickRun(en.id);

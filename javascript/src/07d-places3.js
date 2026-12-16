@@ -245,6 +245,7 @@ function mbCETimeTravelTo(month, dayFrom, dayTo, day, hour, minute) {
    只补缺失、不覆盖已有进度；bumpSeen=true 时把 seen 抬到 3（Christmas Mirror 的守卫是 $wraith.seen gte 3）。 */
 function mbCEWraithShell(V, bumpSeen) {
 	if (!V) { return; }
+	if (mbCEIs514()) { mbCEWraithShell514(V, bumpSeen); return; }
 	if (typeof V.wraith !== "object" || V.wraith === null) {
 		V.wraith = { init: 1, seen: 0, days: 0, defeated: 0, evaded: 0, nightmare: 0, timer: 0, hunt: 0 };
 	} else {
@@ -254,6 +255,25 @@ function mbCEWraithShell(V, bumpSeen) {
 	}
 	if (typeof V.moonstate !== "string" || !V.moonstate) { V.moonstate = "evening"; }
 	if (bumpSeen && !(Number(V.wraith.seen) >= 3)) { V.wraith.seen = 3; }
+}
+function mbCEWraithFill(o, k, val) {
+	if (typeof val === "object") {
+		if (typeof o[k] !== "object" || o[k] === null) { o[k] = {}; }
+	} else if (typeof o[k] !== typeof val) { o[k] = val; }
+}
+function mbCEWraithShell514(V, bumpSeen) {
+	/* 0.5.14：$wraith/$wraithPrison 并入 $ivoryWraith（结构见 initIvoryWraithVariables） */
+	if (typeof V.ivoryWraith !== "object" || V.ivoryWraith === null) { V.ivoryWraith = {}; }
+	var iw = V.ivoryWraith;
+	["compound", "mimic", "fight", "hunt", "necklace", "offspring", "possession", "prison", "schism"].forEach(function (k) { mbCEWraithFill(iw, k, {}); });
+	["daysActive", "timesMetPc", "timesPcWonFight", "timesPossessedPc"].forEach(function (k) { mbCEWraithFill(iw, k, 0); });
+	mbCEWraithFill(iw.mimic, "pcSawThrough", false);
+	mbCEWraithFill(iw.hunt, "progress", 0);
+	mbCEWraithFill(iw.hunt, "chance", 0);
+	mbCEWraithFill(iw.hunt, "timesPcEscaped", 0);
+	mbCEWraithFill(iw.schism, "timesPcNotReady", 0);
+	if (typeof V.moonstate !== "string" || !V.moonstate) { V.moonstate = "evening"; }
+	if (bumpSeen && !(Number(iw.timesMetPc) >= 3)) { iw.timesMetPc = 3; }
 }
 
 /* 四组的直达前状态保底。返回 true = 已接管该段落，ensureSceneStateFor 直接 return。
@@ -296,8 +316,8 @@ function mbCEFestivalEntryState(nm, V) {
 		return true;
 	}
 	if (mbCEIsChristmasPassage(name)) {
-		mbCEWraithShell(V, true); /* Christmas Mirror 守卫：$wraith.seen gte 3 或 $wraithPrison */
-		if (V.wraithPrison === undefined) { V.wraithPrison = false; }
+		mbCEWraithShell(V, true); /* Christmas Mirror 守卫：旧版 $wraith.seen gte 3 或 $wraithPrison；0.5.14 $ivoryWraith.timesMetPc gte 3 或 Memories.IvoryWraith */
+		if (!mbCEIs514() && V.wraithPrison === undefined) { V.wraithPrison = false; }
 		mbCETimeTravelTo(12, 18, 25, 22, 20, 0); /* 落进 December && monthDay 18~25 → 原版置 V.christmas */
 		return true;
 	}

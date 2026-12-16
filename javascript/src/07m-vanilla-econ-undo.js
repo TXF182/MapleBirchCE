@@ -7,9 +7,9 @@
 		var rk = b.key || "rentmoney";
 		var rv = b[rk] !== undefined ? b[rk] : b.rentmoney;
 		if (rv === undefined || rv === null) {
-			try { delete V[rk]; } catch (e0) {}
+			mbCEVanillaDelete(V, rk);
 		} else {
-			V[rk] = Number(rv) || 0;
+			mbCEVanillaSet(V, rk, Number(rv) || 0);
 		}
 		return rv;
 	}
@@ -17,12 +17,12 @@
 		"rent-days": function (V, b, key) {
 			var rk = b.key || "renttime";
 			var rv = b[rk];
-			if (b.had === false || rv === undefined) { try { delete V[rk]; } catch (e1) {} } else { V[rk] = rv; }
+			if (b.had === false || rv === undefined) { mbCEVanillaDelete(V, rk); } else { mbCEVanillaSet(V, rk, rv); }
 			delete V.mbCE_wrote[key];
 			return { ok: true, message: "已还原租期倒计时为 " + (rv === undefined ? "未设置" : rv + " 天") };
 		},
 		"rent-debt": function (V, b, key) {
-			V.baileyRefusedToPayTotal = Number(b.debt) || 0;
+			mbCEVanillaSet(V, "baileyRefusedToPayTotal", Number(b.debt) || 0);
 			delete V.mbCE_wrote[key];
 			return { ok: true, message: "已还原欠租为 " + mbCEVanillaEconFmt(Number(b.debt) || 0) };
 		},

@@ -91,7 +91,7 @@
 				yanlingGwylanBanish: mbCEYanlingGwylanBanish, yanlingGwylanRecall: mbCEYanlingGwylanRecall, yanlingGwylanTalk: mbCEYanlingGwylanTalk,
 				yanlingKylar: mbCEYanlingKylar,
 				yanlingWhitney: mbCEYanlingWhitney,
-				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff,
+				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff, yanlingCheatAutoDry: mbCEYanlingCheatAutoDry,
 				sceneStatus: sceneStatus, mbCESceneDone: mbCESceneDone,
 				completeScene: completeScene,
 				listSceneLines: listSceneLines,
@@ -142,6 +142,7 @@
 				quickTargetValue: quickTargetValue,
 				grantWeapon: grantWeapon,
 				grantAllWeapons: grantAllWeapons,
+				mbCEDanceUnlockAll: mbCEDanceUnlockAll, MB_CE_DANCE_514: MB_CE_DANCE_514,
 				/* v2.0.0.002 说话态度：原版三档（meek/neutral/bratty）+ 选定后永久维持
 				   （旧口径"把 $submissive 写进 851–1149 交集"已按用户纠偏作废，符号保留供兼容） */
 				attitudeState: attitudeState,

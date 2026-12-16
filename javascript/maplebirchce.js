@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.3";
+	var MCE_VERSION = "2.5.4";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -618,6 +618,436 @@
 			return null;
 		}
 	}
+/* 职责：DoL 0.5.14 原版变量重组的兼容适配层。
+   0.5.14「Quietus」把农场 / 租金 / 贝利 / 罗宾 / 凯拉尔 / 格威岚 / 象牙怨灵 / 狼群 / 博物馆等
+   原版顶层变量收拢进对象并改 snake_case → camelCase。
+   本段只提供「旧路径 → 新路径」解析与少量列表/记忆读写助手，不改 UI，不改旧版行为。 */
+function mbCEHostParseVer(text) {
+	var p = String(text).replace(/[^0-9.]/g, "").split(".");
+	return (Number(p[0]) || 0) * 1000000 + (Number(p[1]) || 0) * 10000 +
+		(Number(p[2]) || 0) * 100 + (Number(p[3]) || 0);
+}
+function mbCEHostVerNum() {
+	try {
+		var w = (typeof window !== "undefined") ? window : null;
+		var sc = w && w.StartConfig ? w.StartConfig : null;
+		if (!sc) { return 0; }
+		var num = Number(sc.version_numeric);
+		if (isFinite(num) && num > 0) { return num; }
+		return mbCEHostParseVer(sc.version || "");
+	} catch (e) { return 0; }
+}
+function mbCEIs514() { return mbCEHostVerNum() >= 51400; }
+
+/* 0.5.14 旧路径 → 新路径（长键优先；未命中原样返回） */
+var MB_CE_PATH_MAP_514 = {
+	"farm_stage": "alexFarm.stage",
+	"farm.wall": "alexFarm.upgrades.wall",
+	"farm.tower": "alexFarm.upgrades.tower",
+	"farm.woodland": "alexFarm.upgrades.woodland",
+	"farm.kennel": "alexFarm.upgrades.kennel",
+	"farm.barn": "alexFarm.upgrades.barn",
+	"farm.stable": "alexFarm.upgrades.stable",
+	"farm.coop": "alexFarm.upgrades.coop",
+	"farm.parasitebarn": "alexFarm.upgrades.parasiteBarn",
+	"farm.irrigation": "alexFarm.upgrades.irrigatedFields",
+	"farm.build_timer": "alexFarm.upgrades.daysUntilBuilt",
+	"farm.build_finished": "alexFarm.upgrades.finishedUnseen",
+	"farm.build": "alexFarm.upgrades.buildInProgress",
+	"farm.clearing": "alexFarm.clearingLeft",
+	"farm.aggro": "alexFarm.remyEncroachment",
+	"farm.wage": "alexFarm.hourlyWage",
+	"farm.beasts": "alexFarm.animalRespect",
+	"farm.stock": "alexFarm.stock",
+	"farm.milking": "alexFarm.milking",
+	"farm.tower_guard": "alexFarm.towerGuard",
+	"farm.still_timer": "alexFarm.lab.daysUntilNextPhial",
+	"farm.workday": "alexFarm.workday",
+	"farm_attack_timer": "alexFarm.assault.daysUntilNext",
+	"lurkers_stored": "alexFarm.lab.lurkersCaged",
+	"phials_stored": "alexFarm.lab.phialsStored",
+	"renttime": "bailey.rent.daysUntilDue",
+	"rentTime": "bailey.rent.daysUntilDue",
+	"rentmoney": "bailey.rent.amount",
+	"rentMoney": "bailey.rent.amount",
+	"rentstage": "bailey.rent.timesRaised",
+	"rentStage": "bailey.rent.timesRaised",
+	"rentsale": "bailey.rent.nextBuyer",
+	"rentSale": "bailey.rent.nextBuyer",
+	"babyRent": "bailey.rent.extraForChildren",
+	"baileypaychain": "bailey.rent.paymentsInARow",
+	"baileyRefusedToPay": "bailey.rent.safehouseRefusals",
+	"baileyRefusedToPayTotal": "bailey.rent.unpaidRentMoney",
+	"baileyRefusedToPayTotalStat": "bailey.rent.unpaidRentMoneyLifetime",
+	"soldCount": "bailey.rent.timesSoldPc",
+	"baileySold": "bailey.rent.pcCurrentlySold",
+	"bailey_confiscation": "bailey.rent.confiscation",
+	"baileyReunionScene": "bailey.reunionToPlay",
+	"baileydefeated": "bailey.fights.timesPcWon",
+	"baileydefeatedlewd": "bailey.fights.timesPcMadeBaileyCum",
+	"baileydefeatedchain": "bailey.fights.pcWinsSinceLastPaid",
+	"robinromance": "robin.romance",
+	"robinpaid": "robin.rent.pcPaysForRobin",
+	"robinmoney": "robin.money.savings",
+	"robin.timer.hurt": "robin.hurt.daysLeft",
+	"robindebtevent": "robin.punishment.daysLeft",
+	"robinReunionScene": "robin.reunion.whichToPlay",
+	"gwylanSeen": "npcMemories.Gwylan",
+	"kylarSeen": "npcMemories.Kylar",
+	"gwylanTalked": "gwylan.clothesTalkedAbout",
+	"gwylan.stage": "gwylan.loveMilestone",
+	"weekly.gwylanNoHeat": "weekly.gwylan.noHeat",
+	"gwylanbed": "gwylan.inBed",
+	"gwylanRescue": "gwylan.rescue",
+	"gwylanWake": "gwylan.wake",
+	"gwylanTea": "gwylan.tea",
+	"kylarwatched": "kylar.stalking.inProgress",
+	"kylarwatchedtimer": "kylar.stalking.hoursLeft",
+	"kylar.timer.love": "kylar.orphanage.napsUntilNextLoveConfession",
+	"kylar.raped": "kylar.sex.timesRapedPc",
+	"kylar.fameStage": "kylar.lewdPictureStage",
+	"kylarReunionScene": "kylar.searchingForPc",
+	"robinmissing": "robin.punishment.current",
+	"syndromekylar": "kylar.stockholm",
+	"alex_countdown": "alex.daysUntilConfession",
+	"museum_horse_success": "museum.demonstrations.pcEnduredHorse",
+	"museum_stool_success": "museum.demonstrations.pcEnduredDuckingStool",
+	"wolfpacktrust": "wolfPack.standing.trust",
+	"wolfpackfear": "wolfPack.standing.fear",
+	"syndromewolves": "wolfPack.standing.stockholm",
+	"wolfpackleader": "wolfPack.standing.pcLeadsPack",
+	"wolfpackharmony": "wolfPack.mood.harmony",
+	"wolfpackferocity": "wolfPack.mood.ferocity",
+	"wolfbed": "wolfPack.sleep.inBedWithPc",
+	"wolfwake": "wolfPack.sleep.wokenByPackTonight",
+	"wolfstate": "wolfPack.hunt.packLocation",
+	"huntstate": "wolfPack.hunt.stage",
+	"wolfpackspray": "wolfPack.hunt.tookSprayCharge",
+	"wolfcavedig": "wolfPack.digProgress",
+	"wolfevent": "wolfPack.eventDue"
+};
+function mbCEVanillaSafeGet(V, path) {
+	return safeGetObj(V, mbCEVanillaPath(path));
+}
+function mbCEVanillaPath(path) {
+	var p = String(path || "");
+	if (!mbCEIs514() || !p) { return p; }
+	if (Object.prototype.hasOwnProperty.call(MB_CE_PATH_MAP_514, p)) { return MB_CE_PATH_MAP_514[p]; }
+	var keys = Object.keys(MB_CE_PATH_MAP_514);
+	for (var i = 0; i < keys.length; i++) {
+		var k = keys[i];
+		if (p.indexOf(k + ".") === 0) { return MB_CE_PATH_MAP_514[k] + p.slice(k.length); }
+	}
+	return p;
+}
+function mbCEVanillaParts(path) { return String(mbCEVanillaPath(path)).split("."); }
+function mbCEVanillaGet(V, path) {
+	if (!V) { return undefined; }
+	var parts = mbCEVanillaParts(path), cur = V;
+	for (var i = 0; i < parts.length; i++) {
+		if (cur === null || typeof cur !== "object") { return undefined; }
+		cur = cur[parts[i]];
+	}
+	return cur;
+}
+function mbCEVanillaSet(V, path, val) {
+	if (!V) { return false; }
+	var parts = mbCEVanillaParts(path), cur = V;
+	for (var i = 0; i < parts.length - 1; i++) {
+		if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { return false; }
+		cur = cur[parts[i]];
+	}
+	cur[parts[parts.length - 1]] = val;
+	return true;
+}
+function mbCEVanillaDelete(V, path) {
+	if (!V) { return false; }
+	var parts = mbCEVanillaParts(path), cur = V;
+	for (var i = 0; i < parts.length - 1; i++) {
+		if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { return false; }
+		cur = cur[parts[i]];
+	}
+	try { delete cur[parts[parts.length - 1]]; } catch (e) { cur[parts[parts.length - 1]] = undefined; }
+	return true;
+}
+
+/* 格威岚 / 凯拉尔「已见」事件在 0.5.14 迁入 $npcMemories.<Npc>（数组），标记名映射表在 01e-vars-514.js */
+function mbCEGwylanMemToken(tok, legacyToNew) {
+	if (!mbCEIs514() || !legacyToNew) { return String(tok); }
+	return Object.prototype.hasOwnProperty.call(MB_CE_GWYLAN_MEM_514, tok) ? MB_CE_GWYLAN_MEM_514[tok] : String(tok);
+}
+function mbCEGwylanSeenHas(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		var mem = V.npcMemories && V.npcMemories.Gwylan;
+		if (Array.isArray(mem)) { return mem.indexOf(mbCEGwylanMemToken(tok, true)) !== -1; }
+		return false;
+	}
+	return Array.isArray(V.gwylanSeen) && V.gwylanSeen.indexOf(tok) !== -1;
+}
+function mbCEGwylanSeenAdd(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		if (!V.npcMemories || typeof V.npcMemories !== "object") { V.npcMemories = {}; }
+		if (!Array.isArray(V.npcMemories.Gwylan)) { V.npcMemories.Gwylan = []; }
+		var m = mbCEGwylanMemToken(tok, true);
+		if (V.npcMemories.Gwylan.indexOf(m) === -1) { V.npcMemories.Gwylan.push(m); }
+		return true;
+	}
+	if (!Array.isArray(V.gwylanSeen)) { V.gwylanSeen = []; }
+	if (V.gwylanSeen.indexOf(tok) === -1) { V.gwylanSeen.push(tok); }
+	return true;
+}
+function mbCEGwylanSeenRemove(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		var mem = V.npcMemories && V.npcMemories.Gwylan;
+		if (!Array.isArray(mem)) { return false; }
+		var i = mem.indexOf(mbCEGwylanMemToken(tok, true));
+		if (i !== -1) { mem.splice(i, 1); return true; }
+		return false;
+	}
+	if (!Array.isArray(V.gwylanSeen)) { return false; }
+	var j = V.gwylanSeen.indexOf(tok);
+	if (j !== -1) { V.gwylanSeen.splice(j, 1); return true; }
+	return false;
+}
+function mbCEKylarSeenHas(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		var mem = V.npcMemories && V.npcMemories.Kylar;
+		return Array.isArray(mem) && mem.indexOf(mbCEKylarMemToken(tok)) !== -1;
+	}
+	return Array.isArray(V.kylarSeen) && V.kylarSeen.indexOf(tok) !== -1;
+}
+function mbCEKylarSeenAdd(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		if (!V.npcMemories || typeof V.npcMemories !== "object") { V.npcMemories = {}; }
+		if (!Array.isArray(V.npcMemories.Kylar)) { V.npcMemories.Kylar = []; }
+		var km = mbCEKylarMemToken(tok);
+		if (V.npcMemories.Kylar.indexOf(km) === -1) { V.npcMemories.Kylar.push(km); }
+		return true;
+	}
+	if (!Array.isArray(V.kylarSeen)) { V.kylarSeen = []; }
+	if (V.kylarSeen.indexOf(tok) === -1) { V.kylarSeen.push(tok); }
+	return true;
+}
+/* 0.5.14 原版记忆标记（$npcMemories.<Npc>）通用读写 */
+function mbCEVanillaMemHas514(V, npc, tok) {
+	var arr = V && V.npcMemories && V.npcMemories[npc];
+	return Array.isArray(arr) && arr.indexOf(tok) !== -1;
+}
+function mbCEVanillaMemSet514(V, npc, tok, on) {
+	if (!V) { return false; }
+	if (!V.npcMemories || typeof V.npcMemories !== "object") { V.npcMemories = {}; }
+	if (!Array.isArray(V.npcMemories[npc])) { V.npcMemories[npc] = []; }
+	var arr = V.npcMemories[npc], i = arr.indexOf(tok);
+	if (on) { if (i === -1) { arr.push(tok); } }
+	else if (i !== -1) { arr.splice(i, 1); }
+	return (arr.indexOf(tok) !== -1) === !!on;
+}
+/* 农场根对象：0.5.14 → $alexFarm；旧版 → $farm */
+function mbCEFarmRoot(V) {
+	if (!V) { return null; }
+	if (mbCEIs514()) { return (V.alexFarm && typeof V.alexFarm === "object") ? V.alexFarm : null; }
+	return (V.farm && typeof V.farm === "object") ? V.farm : null;
+}
+function mbCEFarmStage(V) {
+	if (!V) { return undefined; }
+	if (mbCEIs514()) { return V.alexFarm && typeof V.alexFarm === "object" ? V.alexFarm.stage : undefined; }
+	return V.farm_stage;
+}
+/* 格威岚「聊过的服装套装」数组：0.5.14 → $gwylan.clothesTalkedAbout；旧版 → $gwylanTalked */
+function mbCEGwylanTalkedArr(V, create) {
+	if (!V) { return []; }
+	if (mbCEIs514()) {
+		if (!V.gwylan || typeof V.gwylan !== "object") {
+			if (!create) { return []; }
+			V.gwylan = {};
+		}
+		if (!Array.isArray(V.gwylan.clothesTalkedAbout)) {
+			if (!create) { return []; }
+			V.gwylan.clothesTalkedAbout = [];
+		}
+		return V.gwylan.clothesTalkedAbout;
+	}
+	if (!Array.isArray(V.gwylanTalked)) {
+		if (!create) { return []; }
+		V.gwylanTalked = [];
+	}
+	return V.gwylanTalked;
+}
+/* 职责：0.5.14 原版迁移表（$gwylanSeen / $kylarSeen → $npcMemories.*）的标记名重命名数据。
+   逐条取自官方 game/04-Variables/save-migration/nnpc-cleanup/nnpc-cleanup-gwylan.twee 与 nnpc-cleanup-kylar.twee。 */
+var MB_CE_GWYLAN_MEM_514 = {
+	herm: "sawPcHermGenitals",
+	crossdress: "sawPcCrossdressing",
+	cafe_walk_robin: "walkedToCafeWithRobin",
+	partners: "loveInterest",
+	ritual_sex: "ritualSex",
+	auriga_scar: "aurigaScar",
+	auriga_scar_forgiven: "aurigaScarForgiven",
+	lights: "gardenDoor",
+	gwylan_tf_revealed: "gwylanTfRevealed",
+	gwylan_ears: "gwylanEarsSeen",
+	gwylan_ears_talk: "gwylanEarsTalk",
+	gwylan_tail: "gwylanTailSeen",
+	gwylan_tail_talk: "gwylanTailTalk",
+	gwylan_fangs: "gwylanFangsSeen",
+	gwylan_fangs_talk: "gwylanFangsTalk",
+	yearning_pub: "pubSulk",
+	yearning_pub_kiss: "pubSulkKiss",
+	talk_intro: "findGwylanIntro",
+	clothes_intro: "clothesTalkIntro",
+	bad_day_drinking: "badDayDrinking",
+	bf_aid: "brownFoxAided",
+	bf_drink: "brownFoxDrink",
+	bf_flirt: "brownFoxFlirted",
+	bf_harper: "brownFoxHarperMixtureSwap",
+	bf_scarred: "brownFoxScarSeen",
+	bloodmoon: "bloodMoon",
+	cafe: "cafeIntro",
+	cafe_chef: "cafeCreamBunsAsk",
+	cafe_chef_truth: "cafeCreamBunsTold",
+	cafe_opening: "seenAtCafeOpening",
+	chef_chat: "talkedAtCafeOpening",
+	cafe_walk: "cafeWalk",
+	caught: "ritualCaught",
+	caught_no_lewd: "ritualCaughtNoLewd",
+	caught_masturbate: "ritualCaughtMasturbate",
+	caught_action_distract: "ritualCaughtDistract",
+	caught_action_help: "ritualCaughtHelp",
+	caught_action_watch: "ritualCaughtWatch",
+	chase_true: "trueMatingRitual",
+	chastity: "chastityBelt",
+	chastity_gold: "goldChastityBeltRemoved",
+	chastity_gold_sus: "goldChastityBeltRemovedScience",
+	christmas_generosity: "leftMoneyForFamily",
+	clothes_talk_bypassed: "featSpecialClothesTalked",
+	clothes_talk_cheated: "cheatedSpecialClothesTalked",
+	clothes_talk_savescum: "savescumSpecialClothesTalked",
+	cream_lick: "creamLickRequest",
+	dog_bowl: "dogBowl",
+	dog_bowl_name: "dogBowlDecorated",
+	doggy_bed: "petBedIntro",
+	ear_slime: "earSlime",
+	ear_slime_intro: "earSlimeIntro",
+	eden_frenemies: "edenFrenemies",
+	eden_known: "edenStockholm",
+	exorcism: "ritualElkspawnExcised",
+	fall_from_grace: "fallFromGrace",
+	fallen_angel: "fallenAngel",
+	fallen_fault: "fallenFault",
+	familiar_collar: "familiarCollar",
+	familiar_whitney: "whitneyVisitedShop",
+	farm_defended: "farmDefended",
+	forest_journey_handheld: "beastRitualHandheld",
+	fox_plushie: "foxPlushie",
+	fox_plushie_gwylan: "foxPlushieGwylan",
+	garden: "gardenSeen",
+	garden_seen: "gardenFound",
+	gwylan_knotted_player: "gwylanKnottedPlayer",
+	player_knotted_gwylan: "playerKnottedGwylan",
+	halloween: "newHat",
+	hat_colour: "hatEarColour",
+	hat_found: "hatFound",
+	horse_fingers: "horseFingers",
+	hypnosis_deepest: "hypnosisDeepest",
+	hypnosis_first: "hypnosisFirst",
+	hypnosis_insight: "hypnosisInsight",
+	hypnosis_insight_holes: "hypnosisInsightHoles",
+	hypnosis_insight_lots: "hypnosisInsightLots",
+	hypnosis_insight_monsters: "hypnosisInsightMonsters",
+	hypnosis_insight_plants: "hypnosisInsightPlants",
+	hypnosis_insight_slimes: "hypnosisInsightSlimes",
+	hypnosis_insight_tentacles: "hypnosisInsightTentacles",
+	hypnosis_intro: "hypnosisIntro",
+	hypnosis_peace: "hypnosisPeace",
+	hypnosis_removal: "hypnosisRemoval",
+	hypnosis_removal_cover: "hypnosisRemovalCover",
+	hypnosis_removal_deviancy: "hypnosisRemovalDeviancy",
+	hypnosis_removal_scream: "hypnosisRemovalScream",
+	hypnosis_removal_suggestion: "hypnosisRemovalSuggestion",
+	hypnosis_silence: "hypnosisSilence",
+	hypnosis_slumber: "hypnosisSlumber",
+	hypnosis_sublime: "hypnosisSublime",
+	kiss_hypno: "kissHypno",
+	kylar_kidnapped: "kylarSchoolKidnap",
+	kylar_parents: "kylarParents",
+	likes_tentacles: "likesTentacles",
+	likes_wolves: "likesWolves",
+	mickey_snowglobe: "mickeySnowglobe",
+	neck_bite: "neckBite",
+	nectar_lick: "nectarLick",
+	passout_hot_cold: "temperaturePassout",
+	PCResentGwylan: "pcResentGwylan",
+	pink_rose: "pinkRose",
+	plantperson_tip: "nectarTip",
+	player_fluids_realisation: "playerFluidsRealisation",
+	player_fluids_taste: "playerFluidsTaste",
+	player_tf: "playerTf",
+	request_gas_mask: "requestGasMask",
+	request_gold_accessories: "requestGoldAccessories",
+	request_intro: "requestIntro",
+	request_preen: "requestPreen",
+	request_tutorial: "requestTutorial",
+	requested_bondage: "requestedBondage",
+	ritual_banish: "ritualBanish",
+	ritual_beast: "ritualBeast",
+	ritual_corruption_beast: "ritualBeastCorruption",
+	ritual_corruption_dryad: "ritualDryadCorruption",
+	ritual_corruption_share: "ritualBeastCorruptionShare",
+	ritual_corruption_share_dryad: "ritualDryadCorruptionShare",
+	ritual_corruption_share_intimate: "ritualBeastCorruptionShareIntimate",
+	ritual_sex_intro: "ritualSexIntro",
+	ritual_stay: "ritualStay",
+	robin_cafe: "robinCafe",
+	robin_cafe_trauma: "robinCafeTrauma",
+	robin_halloween: "robinHalloween",
+	robin_lemonade: "robinLemonade",
+	robin_lemonade_get: "robinLemonadeGet",
+	rose_kiss: "roseKiss",
+	shopHunt_fallPoint: "shopHuntFallPoint",
+	steal_again: "stealAgain",
+	steal_first: "stealFirst",
+	steal_wrap: "stealWrap",
+	tattoos_intro: "tattoosIntro",
+	trauma_eat: "traumaEat",
+	trauma_love: "traumaLove",
+	vine_bondage: "vineBondage",
+	virginity_penile: "virginityPenile",
+	virginity_vaginal: "virginityVaginal",
+	player_sample: "playerSample",
+	butterfly_pea_flower_tea: "butterflyPeaFlowerTea",
+	chastity_parasite: "chastityParasite",
+	wolves_known: "wolvesKnown",
+	hair_pull_bite: "hairPullBite",
+	request_player_sample: "playerSampleRequest",
+	ritual_poison_talk: "ritualPoisonTalk",
+	chastity_temple: "templeChastityBeltRemoved"
+};
+var MB_CE_KYLAR_MEM_514 = {
+	basement: "tookPcToBasement",
+	canteen: "firstLunchTogether",
+	chatIntro: "firstBraveGreeting",
+	commando: "pcToldToGoCommando",
+	crossdress: "sawPcCrossdressing",
+	favouriteFlower: "toldFavouriteFlower",
+	fountainIntro: "firstFountainWish",
+	fountainWinter: "sawFrozenFountain",
+	herm: "sawPcHermGenitals",
+	home: "pcConfrontedInPcBedroom",
+	locket: "sawPcLoveLocket",
+	locketStolen: "tookPcLoveLocket",
+	saidLove: "saidLoveToPc",
+	sydneyWriting: "jealousOfSydney",
+	wallpaper: "pcAskedAboutWallpaper"
+};
+function mbCEKylarMemToken(tok) {
+	if (!mbCEIs514()) { return String(tok); }
+	return Object.prototype.hasOwnProperty.call(MB_CE_KYLAR_MEM_514, tok) ? MB_CE_KYLAR_MEM_514[tok] : String(tok);
+}
 /* 职责：恋爱与转化阶段 —— 原生条件解析 / 一键完成 / 全解锁 / 状态读取 */
 	/* ============ 恋爱剧情阶段（原生条件，自动解析） ============ */
 	function getRomanceList(name) {
@@ -834,18 +1264,33 @@
 		var v = getV();
 		try {
 			if (parsed.type === "set") {
-				v[parsed.path] = Number(parsed.value);
+				var setPath = parsed.path;
+				/** @type {any} */
+				var setVal = Number(parsed.value);
+				if (mbCEIs514()) {
+					if (setPath === "syndromekylar") { setPath = "kylar.stockholm"; setVal = true; }
+					else if (setPath === "headdrive") {
+						if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcCopiedDarrylPhotos"); }
+						return true;
+					} else if (setPath === "headpasswordknown") {
+						if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcFoundComputerPassword"); }
+						return true;
+					}
+				}
+				if (!mbCEVanillaSet(v, setPath, setVal)) { v[setPath] = setVal; }
 				/* 一键完成艾利克斯农场阶段会把 $farm_stage 直接置高（绕过本体农场线初始化），
 				   若不补 $farm 空壳，之后任何含 <<social>> 的段落会崩（读 $farm.beasts/aggro）→ 写入点立即兜底 */
-				if (parsed.path === "farm_stage") { ensureFarmState(); }
+				if (setPath === "farm_stage") { ensureFarmState(); }
 				return true;
 			}
 			if (parsed.type === "clear") {
-				try { delete v[parsed.path]; } catch (e) { v[parsed.path] = undefined; }
+				mbCEVanillaDelete(v, parsed.path);
 				return true;
 			}
 			if (parsed.type === "append") {
-				var arr = v[parsed.path];
+				if (parsed.path === "gwylanSeen") { mbCEGwylanSeenAdd(v, parsed.value); return true; }
+				if (parsed.path === "kylarSeen") { mbCEKylarSeenAdd(v, parsed.value); return true; }
+				var arr = mbCEVanillaGet(v, parsed.path);
 				if (Array.isArray(arr)) {
 					if (arr.indexOf(parsed.value) === -1) { arr.push(parsed.value); }
 					return true;
@@ -859,7 +1304,7 @@
 					if (!wrote) { arr["0"] = parsed.value; }
 					return true;
 				}
-				arr = []; v[parsed.path] = arr; arr.push(parsed.value);
+				arr = []; mbCEVanillaSet(v, parsed.path, arr); arr.push(parsed.value);
 				return true;
 			}
 			if (parsed.type === "state") {
@@ -1075,7 +1520,8 @@
 		shrine: [{key:"fox", op:"set", val:6}],
 		jasper: [{key:"gwylanSeen", op:"push", val:"request_gold_accessories"}],
 		butterfly: [{key:"backgroundTraits", op:"push", val:"plantlover"}],
-		succubus: [{key:"demon", op:"set", val:6}]
+		succubus: [{key:"demon", op:"set", val:6}],
+		cabaret: [{key:"quietusSeen", op:"set", val:1}]
 	};
 	/* 单件条件（baseItem.requirements，非 set 条件） */
 	var SPECIAL_CLOTHES_ITEM_COND = {
@@ -1091,11 +1537,49 @@
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			function applyCond(c) {
 				try {
+					/* 0.5.14 特殊迁移：旧散变量已迁入对象 / 记忆数组 */
+					if (c.key === "quietusSeen" && c.op === "set") {
+						if (mbCEIs514()) {
+							var qv = Number(mbCEVanillaGet(V, "quietusSeen"));
+							if (!isFinite(qv) || qv < 1) { if (mbCEVanillaSet(V, "quietusSeen", 1)) { stories += 1; } }
+						}
+						return;
+					}
+					if (mbCEIs514() && c.key === "syndromekylar") {
+						if (V.kylar && V.kylar.stockholm !== true) { V.kylar.stockholm = true; stories += 1; }
+						return;
+					}
+					if (mbCEIs514() && c.key === "jordan_ritual_dance") {
+						if (V.jordan && V.jordan.missingFlockQuest !== "pcRescuedFlockMember") { V.jordan.missingFlockQuest = "pcRescuedFlockMember"; stories += 1; }
+						return;
+					}
+					if (mbCEIs514() && c.key === "headdrive") {
+						if (typeof Memories !== "undefined" && Memories.Leighton && !Memories.Leighton.has("pcCopiedDarrylPhotos")) {
+							Memories.Leighton.add("pcCopiedDarrylPhotos"); stories += 1;
+						}
+						return;
+					}
+					if (c.key === "gwylanSeen" && c.op === "push") {
+						/* 0.5.13+ 玫瑰套装要求 gwylanSeen 含 rose_kiss（旧表记作 rose） */
+						var gTok = (c.val === "rose" && typeof mbCEHostVerNum === "function" && mbCEHostVerNum() >= 51300) ? "rose_kiss" : c.val;
+						var hadG = mbCEGwylanSeenHas(V, gTok);
+						mbCEGwylanSeenAdd(V, gTok);
+						if (!hadG) { stories += 1; }
+						return;
+					}
+					if (c.key === "kylarSeen" && c.op === "push") {
+						var hadK = mbCEKylarSeenHas(V, c.val);
+						mbCEKylarSeenAdd(V, c.val);
+						if (!hadK) { stories += 1; }
+						return;
+					}
 					if (c.op === "set") {
-						if (V[c.key] !== c.val) { V[c.key] = c.val; stories += 1; }
+						var oldV = mbCEVanillaGet(V, c.key);
+						if (oldV !== c.val && mbCEVanillaSet(V, c.key, c.val)) { stories += 1; }
 					} else if (c.op === "push") {
-						if (!Array.isArray(V[c.key])) { V[c.key] = []; }
-						if (V[c.key].indexOf(c.val) === -1) { V[c.key].push(c.val); stories += 1; }
+						var arr = mbCEVanillaGet(V, c.key);
+						if (!Array.isArray(arr)) { arr = []; mbCEVanillaSet(V, c.key, arr); }
+						if (arr.indexOf(c.val) === -1) { arr.push(c.val); stories += 1; }
 					} else if (c.op === "ensureField") {
 						if (!V[c.key] || typeof V[c.key] !== "object") { V[c.key] = {}; }
 						if (typeof c.val.value === "object" && c.val.value !== null) {
@@ -1177,7 +1661,7 @@
 	function mbCEMaintWrite(path, val) {
 		try {
 			var V = getV();
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			if (!V || !parts.length || !parts[0]) { return false; }
 			var cur = V, i;
 			for (i = 0; i < parts.length - 1; i++) {
@@ -1204,7 +1688,7 @@
 			var V = getV(), key = "maint:" + path;
 			if (!V || !V.mbCE_wrote || !V.mbCE_wrote[key]) { return { ok: false, msg: "无该维护写入留痕" }; }
 			var rec = V.mbCE_wrote[key];
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			var cur = V, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { return { ok: false, msg: "宿主已被清除，无法回退" }; }
@@ -1286,22 +1770,29 @@
 			guard: false, guardSkill: 0,
 			skipReason: "", stockSkipped: "", error: ""
 		};
-		var f = V.farm;
+		var f = mbCEFarmRoot(V);
 		try {
 			if (!f) { r.skipReason = "farm-missing"; return r; }
-			r.guard = !!f.tower_guard;
-			var gs = Number(f.tower_guard_skill);
-			r.guardSkill = isFinite(gs) ? gs : 0;
+			if (mbCEIs514()) {
+				var tg = f.towerGuard || {};
+				r.guard = !!tg.name;
+				var gs = Number(tg.skill);
+				r.guardSkill = isFinite(gs) ? gs : 0;
+			} else {
+				r.guard = !!f.tower_guard;
+				var gs2 = Number(f.tower_guard_skill);
+				r.guardSkill = isFinite(gs2) ? gs2 : 0;
+			}
 			/* 对齐 AutoClean：塔卫在岗且技能≥1000 才锁四畜 / 清 agro；这是前置门控，不负责训练。 */
-			if (f.tower_guard && r.guardSkill >= 1000) {
-				var b = f.beasts;
+			if (r.guard && r.guardSkill >= 1000) {
+				var b = mbCEIs514() ? f.animalRespect : f.beasts;
 				if (b) {
 					if (b.horses !== undefined) { if (b.horses === 30 || mbCEMaintWrite("farm.beasts.horses", 30)) { r.beasts += 1; } }
 					if (b.pigs !== undefined) { if (b.pigs === 30 || mbCEMaintWrite("farm.beasts.pigs", 30)) { r.beasts += 1; } }
 					if (b.cattle !== undefined) { if (b.cattle === 30 || mbCEMaintWrite("farm.beasts.cattle", 30)) { r.beasts += 1; } }
 					if (b.dogs !== undefined) { if (b.dogs === 30 || mbCEMaintWrite("farm.beasts.dogs", 30)) { r.beasts += 1; } }
 				}
-				if (V.farm_stage >= 5 && f.aggro && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
+				if (mbCEFarmStage(V) >= 5 && (mbCEIs514() ? f.remyEncroachment : f.aggro) && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
 			} else {
 				r.skipReason = r.guard ? "guard-skill" : "no-guard";
 			}
@@ -1583,6 +2074,7 @@
 			if (String(name || "").trim().toLowerCase() !== "gwylan") { return false; }
 			var V = getV();
 			if (Array.isArray(V.gwylanSeen)) { return true; }
+			if (V.npcMemories && Array.isArray(V.npcMemories.Gwylan)) { return true; }
 			if (V.gwylan && typeof V.gwylan === "object") { return true; }
 			if (findNpc(name)) { return true; }
 		} catch (e) {}
@@ -1590,8 +2082,7 @@
 	}
 	function gwylanSeenAdd(v) {
 		var V = getV();
-		if (!Array.isArray(V.gwylanSeen)) { V.gwylanSeen = []; }
-		if (V.gwylanSeen.indexOf(v) === -1) { V.gwylanSeen.push(v); }
+		mbCEGwylanSeenAdd(V, v);
 	}
 	/* 面板写入痕迹（v1.2）：一键完成成功时记录，回退时只撤记录过的写入，保护真实进度。
 	   key 含 value，避免同路径多条件（如多个 gwylanSeen 事件）互相覆盖痕迹。 */
@@ -1621,11 +2112,11 @@
 		try {
 			var V = getV();
 			var sets = setup.specialClothesSets || {};
-			if (!Array.isArray(V.gwylanTalked)) { V.gwylanTalked = []; }
+			var talkedArr = mbCEGwylanTalkedArr(V, true);
 			Object.keys(sets).forEach(function (key) {
 				var set = sets[key];
 				if (!set || !Array.isArray(set.shop) || set.shop.indexOf("forest") === -1) { return; }
-				if (V.gwylanTalked.indexOf(key) === -1) { V.gwylanTalked.push(key); }
+				if (talkedArr.indexOf(key) === -1) { talkedArr.push(key); }
 			});
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			var cat = Array.isArray(setup.specialClothes) ? setup.specialClothes : [];
@@ -1671,7 +2162,8 @@
 	function vanillaComputeStatus() {
 		var V = getV();
 		var out = [];
-		if (!Array.isArray(V.gwylanSeen)) { return out; }
+		var hasSeen = Array.isArray(V.gwylanSeen) || (V.npcMemories && Array.isArray(V.npcMemories.Gwylan));
+		if (!hasSeen) { return out; }
 		var npc = findNpc("Gwylan");
 		if (!npc) { return out; }
 		var sets = (typeof setup !== "undefined" && setup && setup.specialClothesSets) ? setup.specialClothesSets : {};
@@ -1700,12 +2192,13 @@
 			});
 		}
 		var talked = 0;
+		var talkedArr = mbCEGwylanTalkedArr(V, false);
 		if (typeof mbCEGwylanTalkedCount === "function") {
-			talked = mbCEGwylanTalkedCount(forestKeys, V.gwylanTalked);
-		} else if (Array.isArray(V.gwylanTalked)) {
+			talked = mbCEGwylanTalkedCount(forestKeys, talkedArr);
+		} else if (Array.isArray(talkedArr)) {
 			/* 兜底副本：与面板同口径，重复套装名只计一次（旧档 / 第三方模组可能留重复项）。 */
 			var seenTalked = {};
-			V.gwylanTalked.forEach(function (s) {
+			talkedArr.forEach(function (s) {
 				var name = String(s);
 				if (seenTalked[name]) { return; }
 				seenTalked[name] = 1;
@@ -1717,13 +2210,13 @@
 		var lovePct = totalSets ? Math.ceil((love / (totalSets * 2)) * 100) : 0;
 		var cautious = false;
 		if (V.gwylan && Number(V.gwylan.wary) > 1 && (npc.state === "active" || npc.state === "scorned")) { cautious = true; }
-		if (lovePct >= 65 && V.gwylanSeen.indexOf("ritual_sex") !== -1 && npc.dom >= 20 && npc.lust >= 40 && !cautious) {
-			if (V.gwylanSeen.indexOf("yearning") === -1) { out.push("aroused"); }
+		if (lovePct >= 65 && mbCEGwylanSeenHas(V, "ritual_sex") && npc.dom >= 20 && npc.lust >= 40 && !cautious) {
+			if (!mbCEGwylanSeenHas(V, "yearning")) { out.push("aroused"); }
 		}
-		if (lovePct >= 75 && V.gwylanSeen.indexOf("yearning") !== -1 && npc.dom >= 50 && npc.lust >= 30 && (npc.dom + npc.lust) >= 90 && !cautious) {
+		if (lovePct >= 75 && mbCEGwylanSeenHas(V, "yearning") && npc.dom >= 50 && npc.lust >= 30 && (npc.dom + npc.lust) >= 90 && !cautious) {
 			out.push("lust");
-			if (V.gwylanSeen.indexOf("partners") !== -1 && npc.dom >= 100 && npc.lust >= 40 && (npc.dom + npc.lust) >= 160) {
-				if (!(V.weekly && V.weekly.gwylanNoHeat)) { out.push("heat"); }
+			if (mbCEGwylanSeenHas(V, "partners") && npc.dom >= 100 && npc.lust >= 40 && (npc.dom + npc.lust) >= 160) {
+				if (!mbCEVanillaGet(V, "weekly.gwylanNoHeat")) { out.push("heat"); }
 			}
 			if (lovePct >= 90 && npc.dom >= 140 && out.indexOf("heat") !== -1 && !vanillaNpcPregnant("Gwylan") && !vanillaPlayerPregnant()) {
 				out.push("wantsPregnancy");
@@ -1780,7 +2273,8 @@
 	function readVanillaStageData() {
 		refreshVanillaStatus();
 		var V = getV();
-		var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
+		var seenRaw = mbCEVanillaGet(V, "gwylanSeen");
+		var seen = Array.isArray(seenRaw) ? seenRaw : [];
 		var status = [];
 		try {
 			var t = State.temporary || {};
@@ -1788,7 +2282,7 @@
 		} catch (e) {}
 		var okMap = {};
 		VANILLA_STAGES.forEach(function (s) {
-			okMap[s.key] = s.seen ? seen.indexOf(s.key) !== -1 : status.indexOf(s.key) !== -1;
+			okMap[s.key] = s.seen ? mbCEGwylanSeenHas(V, s.key) : status.indexOf(s.key) !== -1;
 		});
 		return { seen: seen, status: status, okMap: okMap };
 	}
@@ -1824,9 +2318,13 @@
 	function mbCESnapVanillaStage(name) {
 		var V = getV(), out = {};
 		if (!V) { return out; }
-		try { mbCESnapGrab(out, "gwylanSeen", V.gwylanSeen); mbCESnapGrab(out, "gwylanTalked", V.gwylanTalked); mbCESnapGrab(out, "gwylan", V.gwylan); } catch (e) {}
 		try {
-			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", V.weekly.gwylanNoHeat); }
+			mbCESnapGrab(out, "gwylanSeen", mbCEVanillaGet(V, "gwylanSeen"));
+			mbCESnapGrab(out, "gwylanTalked", mbCEGwylanTalkedArr(V, false));
+			mbCESnapGrab(out, "gwylan", V.gwylan);
+		} catch (e) {}
+		try {
+			if (V.weekly && typeof V.weekly === "object") { mbCESnapGrab(out, "weekly.gwylanNoHeat", mbCEVanillaGet(V, "weekly.gwylanNoHeat")); }
 		} catch (e) {}
 		mbCESnapNpc(out, name, V);
 		return out;
@@ -1867,7 +2365,7 @@
 				gwylanSeenAdd("ritual_sex");
 				gwylanSeenAdd("yearning");
 				gwylanSeenAdd("partners");
-				if (V.weekly && typeof V.weekly === "object") { V.weekly.gwylanNoHeat = false; }
+				if (V.weekly && typeof V.weekly === "object") { mbCEVanillaSet(V, "weekly.gwylanNoHeat", false); }
 				refreshVanillaStatus();
 			} else if (key === "wantsPregnancy") {
 				fillGwylanLoveMax();
@@ -1877,7 +2375,7 @@
 				gwylanSeenAdd("ritual_sex");
 				gwylanSeenAdd("yearning");
 				gwylanSeenAdd("partners");
-				if (V.weekly && typeof V.weekly === "object") { V.weekly.gwylanNoHeat = false; }
+				if (V.weekly && typeof V.weekly === "object") { mbCEVanillaSet(V, "weekly.gwylanNoHeat", false); }
 				refreshVanillaStatus();
 			} else {
 				return { ok: false, message: "未知阶段：" + key };
@@ -1970,18 +2468,10 @@
 			if (!V.mbCE_wrote || !V.mbCE_wrote["vanilla:" + key]) {
 				return { ok: false, message: "该阶段非面板写入（真实达成），为保护真实进度不执行回退" };
 			}
-			var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
-			function rm(v) {
-				var i = seen.indexOf(v);
-				if (i !== -1) { seen.splice(i, 1); return true; }
-				return false;
-			}
 			var changed = false;
-			if (key === "ritual_sex") { changed = rm("ritual_sex"); }
-			else if (key === "yearning") { changed = rm("yearning"); }
-			else if (key === "partners") { changed = rm("partners"); }
-			else if (key === "romance") { changed = rm("romance"); }
-			else { return { ok: false, message: "未知阶段：" + key }; }
+			if (key === "ritual_sex" || key === "yearning" || key === "partners" || key === "romance") {
+				changed = mbCEGwylanSeenRemove(V, key);
+			} else { return { ok: false, message: "未知阶段：" + key }; }
 			if (changed) {
 				try { delete V.mbCE_wrote["vanilla:" + key]; } catch (e) { V.mbCE_wrote["vanilla:" + key] = undefined; }
 				refreshVanillaStatus();
@@ -2007,7 +2497,7 @@
 	       留痕：V.mbCE_wrote 扩展 {type:"cheat", modId, op, path, before, after, t}，
 	             key="cheat:"+modId+":"+itemKey；回退还原 before（首次面板写入前状态）。 ============ */
 	var CHEAT_VANILLA_ROOTS = [
-		"farm", "farm_stage", "gwylan", "gwylanSeen", "gwylanTalked",
+		"farm", "farm_stage", "gwylan", "gwylanSeen", "gwylanTalked", "alexFarm", "ivoryWraith", "wolfPack", "museum", "antiqueMoney", "antiqueMoneyHistory", "npcMemories", "bailey", "alex", "robin", "kylar", "wren", "harper", "jordan", "leighton", "mason", "morgan", "remy", "winter", "blackWolf", "nightMonster", "doren", "briar", "landry",
 		"robinromance", "whitneyromance", "kylarenglish", "avery_mansion", "avery_tower",
 		"daily", "settings", "scenes", "NPCName", "characters", "npc",
 		"weekly", "specialClothes", "loveInterest", "replayScene", "sceneViewSwitch",
@@ -2048,7 +2538,10 @@
 		"testvar", "thighskill", "timeDistortion", "timer", "tiredness", "trauma",
 		"undertemp", "upperschoolswimsuitno", "uppertemp", "vaginalskill", "venuemod",
 		"vorestage", "wardrobes", "water", "whitney_home_timer", "whitneyromance",
-		"willpower", "willpowermax", "wolfbuild", "wolfgirl", "wolfpacktrust", "worn", "wraithPrison"
+		"willpower", "willpowermax", "wolfbuild", "wolfgirl", "wolfpacktrust", "worn", "wraithPrison",
+		"alexFarm", "ivoryWraith", "wolfPack", "museum", "antiqueMoney", "antiqueMoneyHistory", "npcMemories",
+		"bailey", "alex", "robin", "kylar", "wren", "harper", "jordan", "leighton", "mason", "morgan", "remy",
+		"winter", "blackWolf", "nightMonster", "doren", "briar", "landry"
 	];
 	/* 玩家属性/模组键 中英映射（仅用于面板显示，写入路径始终用原键名，绝不影响数据层） */
 	var ZH_KEYS = {
@@ -4529,6 +5022,8 @@ function mbCEFertRenderChildren(container) {
 		var parts = String(path || "").split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, reason: "空路径" }; }
 		if (mbCEVanillaRootBlocked(parts[0], path, allowVanilla)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
+		/* 0.5.14：旧原版路径（farm.* / rent* / lurkers_stored / gwylanTalked …）改写为新结构路径 */
+		if (typeof mbCEVanillaPath === "function") { parts = mbCEVanillaPath(path).split("."); }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {
@@ -5687,6 +6182,21 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 	   口径：purity 原版 0-1000（未受保护 999）；beauty 上限 beautymax、physique 上限 physiquesize、
 	   willpower 上限 willpowermax、意识/淫乱/暴露癖/异种癖等各自 max；技能/性技能/成绩/武器 0-1000。
 	   全属性拉满按这些当前上限写入，其他模组改高上限后同步。 */
+	function mbCEQuickAppendDance514(body, title) {
+		if (title !== "基础技能" || !(typeof mbCEIs514 === "function" && mbCEIs514())) { return; }
+		var Vd = getV();
+		var knownN = (Vd && Vd.dance && Array.isArray(Vd.dance.known)) ? Vd.dance.known.length : 0;
+		var allD = el("button", "mce-btn mce-gold", "学会全部 10 种舞蹈（当前 " + String(knownN) + "/10）");
+		allD.type = "button";
+		allD.title = "写入 $dance.known 全部 10 种普通舞蹈，保留现有 selected / presets / transformation 等字段；已选舞蹈最多 4 个的合法性由原版规则处理";
+		allD.addEventListener("click", function () {
+			var dr = mbCEDanceUnlockAll();
+			setStatus(dr.message, dr.ok ? MCE_CLS.ok : MCE_CLS.err);
+			renderPlayerEdit();
+		});
+		body.appendChild(allD);
+		body.appendChild(el("div", MCE_CLS.hint, "0.5.14 舞蹈（" + String(MB_CE_DANCE_514.length) + "）：" + MB_CE_DANCE_514.map(function (d) { return d.zh + "（" + d.key + "）"; }).join(" · ")));
+	}
 	var PANEL_QUICK_GROUPS = [
 		{ title: "核心属性", items: [
 			{ path: "purity", label: zhKey("purity"), min: 0, max: 1000, note: "原版 0-1000；未受保护时上限 999" },
@@ -6014,6 +6524,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 			grp.appendChild(head);
 			grp.appendChild(body);
 			g.items.forEach(function (it) { renderQuickRow(body, it); });
+			mbCEQuickAppendDance514(body, g.title);
 			if (g.title === "武器技能") {
 				var allG = el("button", "mce-btn mce-gold", "全部获得（5 件武器）");
 				allG.type = "button";
@@ -6194,6 +6705,33 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 			return { ok: false, message: "预设执行异常：" + mbCEErr(e) };
 		}
 	}
+	/* 0.5.14 舞蹈系统：$dance.known 记录已学会的 10 种普通舞蹈（最多 4 个 $dance.selected） */
+	var MB_CE_DANCE_514 = [
+		{ key: "cool", zh: "酷炫舞", desc: "大幅减缓敬畏衰减；被射在身上没有额外影响" },
+		{ key: "sophisticated", zh: "优雅舞", desc: "增加小费收入，但降低私人舞蹈邀请概率；小费偏低场所更有效" },
+		{ key: "seductive", zh: "魅惑舞", desc: "提高私人舞蹈邀请概率，但更耗体力；观众仍需先被调动" },
+		{ key: "sexual", zh: "性感舞", desc: "观众更早兴奋，且更可能自慰" },
+		{ key: "enthralling", zh: "引人入胜舞", desc: "观众获得更多被动兴奋，但不会因这种风格自慰" },
+		{ key: "steady", zh: "稳健舞", desc: "吸引新观众入场的概率更高，但小费收入降低" },
+		{ key: "intense", zh: "激烈舞", desc: "大幅挑逗正对观众的欲望，但全场兴趣上升更慢" },
+		{ key: "provocative", zh: "挑逗舞", desc: "被射在身上会大幅提升敬畏，但观众攻击性更易上升" },
+		{ key: "rousing", zh: "振奋舞", desc: "观众兴趣上升更快，但新观众入场的概率降低" },
+		{ key: "languorous", zh: "慵懒舞", desc: "更省体力，但会增加观众攻击性" }
+	];
+	function mbCEDanceUnlockAll() {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用" }; }
+		if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return { ok: false, message: "仅 0.5.14+ 支持舞蹈系统" }; }
+		if (!V.dance || typeof V.dance !== "object") { return { ok: false, message: "$dance 尚未初始化（读档并进入一次游戏后重试）" }; }
+		var before = Array.isArray(V.dance.known) ? V.dance.known.slice() : [];
+		var merged = before.slice();
+		MB_CE_DANCE_514.forEach(function (d) { if (merged.indexOf(d.key) === -1) { merged.push(d.key); } });
+		if (merged.length === before.length) { return { ok: true, message: "已学会全部 10 种舞蹈（已选列表与预设保持原样）" }; }
+		var r = cheatWriteValue("player-self", "p:dance.known", "value_set", "dance.known", merged, "json", undefined, undefined, undefined, true);
+		if (!r.ok) { return { ok: false, message: r.message }; }
+		return { ok: true, message: "已学会全部 10 种舞蹈（新增 " + String(merged.length - before.length) + " 种；已选列表与预设保持原样，可回退）" };
+	}
+
 /* 职责：原版三档说话态度 + 选定后永久维持（1s 定时器 + 状态行） */
 	/* ============ v2.0.0.002 需求⑤：原版三档说话态度 + 选定后永久维持 ============
 	   原版取证（DoL 0.5.12.13，逐字取自 Degrees of Lewdity.html，非二手转述）：
@@ -6680,8 +7218,8 @@ function traitEval(V, C, expr) {
 		/* $a.b.c → V.a.b.c（带可选链 ?. 的原样保留）。负向先行断言 (?!\() 防止把成员方法名吃掉：
 		   此前 `$backgroundTraits.includes("X")` 的 `.includes` 被当成路径尾段，翻成
 		   safeGet(V,"backgroundTraits.includes") → undefined 调用 → 表达式恒 false */
-		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(\?\.)/g, 'safeGet(V,"$1")$2');
-		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?![\w(])/g, 'safeGet(V,"$1")');
+		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(\?\.)/g, 'mbCEVanillaSafeGet(V,"$1")$2');
+		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?![\w(])/g, 'mbCEVanillaSafeGet(V,"$1")');
 		/* _pills 局部变量 = sexStats.pills.pills */
 		js = js.replace(/_pills/g, 'safeGet(V,"sexStats.pills.pills")');
 		/* C.npc.X.y */
@@ -6690,17 +7228,19 @@ function traitEval(V, C, expr) {
 		   以及「.includes(...) / .indexOf(...)」这类成员方法调用（v2.0.6：此前会把 .includes 也改成
 		   globalThis["includes"]( 使表达式语法错误 → 含 includes 的特质恒判未获得） */
 		js = js.replace(/(^|[^.\w$])([A-Za-z_]\w*)\s*\(/g, function (m0, pre, name) {
-			if (name === "safeGet" || name === "globalThis") { return m0; }
+			if (name === "safeGet" || name === "globalThis" || name === "mbCEVanillaSafeGet") { return m0; }
 			return pre + 'globalThis["' + name + '"](';
 		});
 		var fn = TRAIT_EVAL_FN_CACHE[js];
 		if (!fn) {
-			fn = new Function("V", "C", "safeGet", "return (" + js + ");");
+			fn = new Function("V", "C", "safeGet", "mbCEVanillaSafeGet", "return (" + js + ");");
 			if (TRAIT_EVAL_FN_CACHE_N >= 512) { TRAIT_EVAL_FN_CACHE = Object.create(null); TRAIT_EVAL_FN_CACHE_N = 0; }
 			TRAIT_EVAL_FN_CACHE[js] = fn;
 			TRAIT_EVAL_FN_CACHE_N += 1;
 		}
-		return !!fn(V, C, safeGetObj);
+		return !!fn(V, C, safeGetObj, function (v, p) {
+				return mbCEVanillaSafeGet(v, p);
+			});
 	} catch (e) { return false; }
 }
 /* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段。
@@ -6952,6 +7492,8 @@ function setPathVal(V, path, val) {
 }
 /* v2.3.4：特质条件变量写入 + 留痕；setPathVal 保持纯写入（锁定 tick 等共用方不该产生特质留痕） */
 function traitSetPath(V, path, val) {
+	var origPath = path;
+	path = mbCEVanillaPath(path);
 	var parts = String(path).split("."), cur = V, i;
 	for (i = 0; i < parts.length - 1; i++) {
 		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
@@ -6960,7 +7502,7 @@ function traitSetPath(V, path, val) {
 	var leaf = parts[parts.length - 1], before = cur[leaf];
 	if (before && typeof before === "object") { try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = Array.isArray(before) ? before.slice() : before; } }
 	setPathVal(V, path, val);
-	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + path, path, before, val, true); }
+	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + origPath, origPath, before, val, true); }
 }
 /* 编译本体特质表（懒执行） */
 function compileVanillaTraits() {
@@ -9821,6 +10363,20 @@ function ensureSceneStateFor(name) {
 		   wolfcavestate 分支判定失真）。按原版初始化值补 10；$wolfstate 补 "cave"、$wolfevent 补 0、
 		   $wolfcavedig 补 0（等价「还没开挖」，仍走 Examine 分支）。全部「缺失才补」。 */
 		if (nm === "Wolf Cave" || nm.indexOf("Wolf Cave") === 0) {
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+				if (!V2.wolfPack || typeof V2.wolfPack !== "object") { V2.wolfPack = { standing: {}, mood: {}, sleep: {}, hunt: {} }; }
+				var wp = V2.wolfPack;
+				if (!wp.standing || typeof wp.standing !== "object") { wp.standing = {}; }
+				if (!wp.mood || typeof wp.mood !== "object") { wp.mood = {}; }
+				if (!wp.sleep || typeof wp.sleep !== "object") { wp.sleep = {}; }
+				if (!wp.hunt || typeof wp.hunt !== "object") { wp.hunt = {}; }
+				if (typeof wp.mood.harmony !== "number" || !isFinite(wp.mood.harmony)) { wp.mood.harmony = 10; }
+				if (typeof wp.mood.ferocity !== "number" || !isFinite(wp.mood.ferocity)) { wp.mood.ferocity = 10; }
+				if (typeof wp.hunt.packLocation !== "string" || !wp.hunt.packLocation) { wp.hunt.packLocation = "cave"; }
+				if (typeof wp.eventDue !== "boolean") { wp.eventDue = false; }
+				if (typeof wp.digProgress !== "number" || !isFinite(wp.digProgress)) { wp.digProgress = 0; }
+				return;
+			}
 			if (typeof V2.wolfpackharmony !== "number" || !isFinite(V2.wolfpackharmony)) { V2.wolfpackharmony = 10; }
 			if (typeof V2.wolfpackferocity !== "number" || !isFinite(V2.wolfpackferocity)) { V2.wolfpackferocity = 10; }
 			if (typeof V2.wolfstate !== "string" || !V2.wolfstate) { V2.wolfstate = "cave"; }
@@ -9968,7 +10524,7 @@ function teleportTo(name) {
 	function placeStageRead(path) {
 		try {
 			var Vp = getV();
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			var cur = Vp;
 			for (var i = 0; i < parts.length; i++) {
 				if (cur == null) { return 0; }
@@ -9984,7 +10540,7 @@ function teleportTo(name) {
 		try {
 			var Vp = getV();
 			if (!Vp) { return { ok: false, message: "存档变量不可用" }; }
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
 			var label = placeStageLabelSafe(path);
 			var cur = Vp, i;
@@ -10025,7 +10581,7 @@ function teleportTo(name) {
 			var label = placeStageLabelSafe(path);
 			if (!Vp || !Vp.mbCE_wrote || !Vp.mbCE_wrote["place:" + path]) { return { ok: false, message: "无该写入留痕（不可回退）" }; }
 			var rec = Vp.mbCE_wrote["place:" + path];
-			var parts = String(path || "").split(".");
+			var parts = String(mbCEVanillaPath(path)).split(".");
 			var cur = Vp, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") { return { ok: false, message: "宿主已被清除，无法回退" }; }
@@ -10394,7 +10950,7 @@ function teleportTo(name) {
 	function placeHostMissing(path) {
 		var Vp = getV();
 		if (!Vp) { return "存档变量不可用"; }
-		var parts = String(path || "").split("."), cur = Vp, i;
+		var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split("."), cur = Vp, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
 				if (parts[i] === "town_projects") { return null; }
@@ -10715,6 +11271,7 @@ function mbCEMineLabel(path) {
 
 function mbCEMineReadRaw(path) {
 	try {
+		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondRead(); }
 		var V = getV();
 		var parts = String(path || "").split(".");
 		var cur = V;
@@ -10776,6 +11333,7 @@ function mbCEMineRawWrite(path, value, replay) {
 		var blocked = mbCEMineBlocked(path);
 		if (blocked) { return { ok: false, message: "不可直写：" + blocked.name + "（" + blocked.why + "）" }; }
 		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构，不能写 $mine" }; }
+		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondWrite(path, value, replay); }
 		if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
 			return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
 		}
@@ -10854,6 +11412,7 @@ function mbCEMineEnumWrite(path, value, replay) {
 }
 
 function mbCEMineUndo(path) {
+	if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondUndo(path); }
 	var r = placeStageUndo(path);
 	if (r && r.ok) { r.message = "已回退 " + mbCEMineLabel(path); }
 	return r;
@@ -10952,6 +11511,58 @@ function mbCEMineLegacyOneClick(replay) {
 			(state.pending ? "，待确认 " + state.pending + " 项" : "") +
 			(state.fail ? "，失败 " + state.fail + " 项" : "")
 	};
+}
+
+/* 0.5.14：mine.diamond_talk 迁入 Memories.Winter 标记（本段从 mine.js 拆出以守 400 行门禁） */
+var MB_CE_MINE_WINTER_DIAMOND_TOKEN = "pcToldWherePurpleDiamondWasFound";
+function mbCEMineWinterMem() {
+	try {
+		if (typeof Memories !== "undefined" && Memories && Memories.Winter) { return Memories.Winter; }
+		var w = (typeof window !== "undefined") ? window : null;
+		return (w && w.Memories && w.Memories.Winter) ? w.Memories.Winter : null;
+	} catch (e) { return null; }
+}
+function mbCEMineIsDiamondTalk(path) {
+	return path === "mine.diamond_talk" && typeof mbCEIs514 === "function" && mbCEIs514();
+}
+function mbCEMineDiamondRead() {
+	var wm = mbCEMineWinterMem();
+	return (wm && wm.has(MB_CE_MINE_WINTER_DIAMOND_TOKEN)) ? 1 : 0;
+}
+function mbCEMineDiamondWrite(path, value, replay) {
+	if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
+		return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
+	}
+	var wm = mbCEMineWinterMem();
+	if (!wm) { return { ok: false, message: "Winter 记忆对象不可用" }; }
+	var before = wm.has(MB_CE_MINE_WINTER_DIAMOND_TOKEN) ? 1 : 0;
+	var after = value ? 1 : 0;
+	if (before === after) { return { ok: true, message: "未变化：紫钻石对话 已是" + after }; }
+	try {
+		if (after) { wm.add(MB_CE_MINE_WINTER_DIAMOND_TOKEN); } else { wm.delete(MB_CE_MINE_WINTER_DIAMOND_TOKEN); }
+	} catch (em) { return { ok: false, message: "写入失败：" + mbCEErr(em) }; }
+	mbCEMineDiamondStore(path, before, after);
+	return { ok: true, message: "已写入 紫钻石对话 = " + after };
+}
+function mbCEMineDiamondStore(path, before, after) {
+	var Vd = getV();
+	if (!Vd) { return; }
+	if (!Vd.mbCE_wrote || typeof Vd.mbCE_wrote !== "object") { Vd.mbCE_wrote = {}; }
+	var prevD = Vd.mbCE_wrote["place:" + path];
+	if (!(prevD && "before" in prevD)) { Vd.mbCE_wrote["place:" + path] = { type: "place", path: path, before: before, after: after, t: Date.now() }; }
+	if (typeof mbCEWroteTrim === "function") { mbCEWroteTrim(Vd); }
+}
+function mbCEMineDiamondUndo(path) {
+	var V = getV();
+	var rec = V && V.mbCE_wrote ? V.mbCE_wrote["place:" + path] : null;
+	if (!rec || !("before" in rec)) { return { ok: false, message: "没有可回退的写入记录" }; }
+	var wm = mbCEMineWinterMem();
+	if (!wm) { return { ok: false, message: "Winter 记忆对象不可用" }; }
+	try {
+		if (rec.before) { wm.add(MB_CE_MINE_WINTER_DIAMOND_TOKEN); } else { wm.delete(MB_CE_MINE_WINTER_DIAMOND_TOKEN); }
+		delete V.mbCE_wrote["place:" + path];
+		return { ok: true, message: "已回退 " + mbCEMineLabel(path) };
+	} catch (e) { return { ok: false, message: "回退失败：" + mbCEErr(e) }; }
 }
 
 /* 职责：矿场作弊 UI（数据/写入逻辑在 07d-places-mine.js） */
@@ -11485,6 +12096,7 @@ function mbCETimeTravelTo(month, dayFrom, dayTo, day, hour, minute) {
    只补缺失、不覆盖已有进度；bumpSeen=true 时把 seen 抬到 3（Christmas Mirror 的守卫是 $wraith.seen gte 3）。 */
 function mbCEWraithShell(V, bumpSeen) {
 	if (!V) { return; }
+	if (mbCEIs514()) { mbCEWraithShell514(V, bumpSeen); return; }
 	if (typeof V.wraith !== "object" || V.wraith === null) {
 		V.wraith = { init: 1, seen: 0, days: 0, defeated: 0, evaded: 0, nightmare: 0, timer: 0, hunt: 0 };
 	} else {
@@ -11494,6 +12106,25 @@ function mbCEWraithShell(V, bumpSeen) {
 	}
 	if (typeof V.moonstate !== "string" || !V.moonstate) { V.moonstate = "evening"; }
 	if (bumpSeen && !(Number(V.wraith.seen) >= 3)) { V.wraith.seen = 3; }
+}
+function mbCEWraithFill(o, k, val) {
+	if (typeof val === "object") {
+		if (typeof o[k] !== "object" || o[k] === null) { o[k] = {}; }
+	} else if (typeof o[k] !== typeof val) { o[k] = val; }
+}
+function mbCEWraithShell514(V, bumpSeen) {
+	/* 0.5.14：$wraith/$wraithPrison 并入 $ivoryWraith（结构见 initIvoryWraithVariables） */
+	if (typeof V.ivoryWraith !== "object" || V.ivoryWraith === null) { V.ivoryWraith = {}; }
+	var iw = V.ivoryWraith;
+	["compound", "mimic", "fight", "hunt", "necklace", "offspring", "possession", "prison", "schism"].forEach(function (k) { mbCEWraithFill(iw, k, {}); });
+	["daysActive", "timesMetPc", "timesPcWonFight", "timesPossessedPc"].forEach(function (k) { mbCEWraithFill(iw, k, 0); });
+	mbCEWraithFill(iw.mimic, "pcSawThrough", false);
+	mbCEWraithFill(iw.hunt, "progress", 0);
+	mbCEWraithFill(iw.hunt, "chance", 0);
+	mbCEWraithFill(iw.hunt, "timesPcEscaped", 0);
+	mbCEWraithFill(iw.schism, "timesPcNotReady", 0);
+	if (typeof V.moonstate !== "string" || !V.moonstate) { V.moonstate = "evening"; }
+	if (bumpSeen && !(Number(iw.timesMetPc) >= 3)) { iw.timesMetPc = 3; }
 }
 
 /* 四组的直达前状态保底。返回 true = 已接管该段落，ensureSceneStateFor 直接 return。
@@ -11536,8 +12167,8 @@ function mbCEFestivalEntryState(nm, V) {
 		return true;
 	}
 	if (mbCEIsChristmasPassage(name)) {
-		mbCEWraithShell(V, true); /* Christmas Mirror 守卫：$wraith.seen gte 3 或 $wraithPrison */
-		if (V.wraithPrison === undefined) { V.wraithPrison = false; }
+		mbCEWraithShell(V, true); /* Christmas Mirror 守卫：旧版 $wraith.seen gte 3 或 $wraithPrison；0.5.14 $ivoryWraith.timesMetPc gte 3 或 Memories.IvoryWraith */
+		if (!mbCEIs514() && V.wraithPrison === undefined) { V.wraithPrison = false; }
 		mbCETimeTravelTo(12, 18, 25, 22, 20, 0); /* 落进 December && monthDay 18~25 → 原版置 V.christmas */
 		return true;
 	}
@@ -12729,8 +13360,32 @@ function mbCETryOnShell(nm, V2) {
 		}
 	};
 	function getRolePlots(role) { return EXTRA_ROLE_PLOTS[role] || null; }
+	/* 0.5.14 Robin 受伤改为 robin.hurt = { daysLeft, reasons }，滑块上限 30 天；旧版保持 0-2 档 */
+	function mbCEPlotItem514(it) {
+		if (!it || !mbCEIs514()) { return it; }
+		if (it.key === "robin_hurt") {
+			return { key: it.key, name: "被虐程度（robin.hurt）", type: it.type, varPath: it.varPath, min: 0, max: 30, step: 1, note: "0–30 天：1–8 冲突，>8 背叛（官方 robin.hurt 新结构）；写 0 同时清空 reasons" };
+		}
+		return it;
+	}
+	function mbCEDotPath514Get(varPath, V) {
+		if (varPath === "kylar.riddle") {
+			var pr = V && V.kylar ? V.kylar.pcRiddle : undefined;
+			return pr === "toldToday" ? 1 : (pr === "toldYesterday" ? 2 : 0);
+		}
+		if (varPath === "robinmissing") {
+			var cur = mbCEVanillaGet(V, varPath);
+			return (!cur || cur === "none") ? 0 : 1;
+		}
+		return undefined;
+	}
 	function getDotPath(varPath) {
-		var segs = String(varPath || "").split("."), o = getV(), i = 0;
+		var V = getV();
+		if (mbCEIs514()) {
+			var sp = mbCEDotPath514Get(varPath, V);
+			if (sp !== undefined) { return sp; }
+		}
+		var segs = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(varPath) : (varPath || "")).split("."), o = V, i = 0;
 		for (; i < segs.length - 1; i++) { if (o === null || typeof o !== "object") { return undefined; } o = o[segs[i]]; }
 		return o === null || typeof o !== "object" ? undefined : o[segs[i]];
 	}
@@ -12749,13 +13404,38 @@ function mbCETryOnShell(nm, V2) {
 		if (!o || typeof o !== "object") { return null; }
 		return { o: o, leaf: segs[i] };
 	}
+	function mbCEDotPath514Set(varPath, val) {
+		if (!mbCEIs514()) { return { path: varPath, val: val }; }
+		if (varPath === "kylar.riddle") {
+			return { path: "kylar.pcRiddle", val: val === 1 ? "toldToday" : (val === 2 ? "toldYesterday" : undefined) };
+		}
+		if (varPath === "robinmissing") { return { path: varPath, val: val ? "docks" : "none" }; }
+		return { path: varPath, val: val };
+	}
+	function mbCEIsRobinHurt514(varPath) { return mbCEIs514() && varPath === "robin.timer.hurt"; }
+	function mbCESetRobinHurt514(val, itemKey) {
+		var rh = mbCEDotParent("robin.hurt.daysLeft", true);
+		if (!rh) { return; }
+		var beforeDays = rh.o[rh.leaf];
+		rh.o[rh.leaf] = val;
+		if (val === 0) {
+			var reasonsBefore = Array.isArray(rh.o.reasons) ? rh.o.reasons.slice() : rh.o.reasons;
+			rh.o.reasons = [];
+			if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + itemKey + ":reasons", "robin.hurt.reasons", reasonsBefore, [], true); }
+		}
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + itemKey, "robin.hurt.daysLeft", beforeDays, val, true); }
+	}
 	function setDotPath(varPath, val, itemKey) {
-		var p = mbCEDotParent(varPath, true);
+		if (mbCEIsRobinHurt514(varPath)) { mbCESetRobinHurt514(val, itemKey || varPath); return; }
+		var sp = mbCEDotPath514Set(varPath, val), targetPath = sp.path, writeVal = sp.val;
+		targetPath = mbCEVanillaPath(targetPath);
+		var p = mbCEDotParent(targetPath, true);
 		if (!p) { return; }
 		var before = mbCEDeepCopy(p.o[p.leaf]);
-		p.o[p.leaf] = val;
+		if (writeVal === undefined) { try { delete p.o[p.leaf]; } catch (e) { p.o[p.leaf] = undefined; } }
+		else { p.o[p.leaf] = writeVal; }
 		/* v2.3.4：剧情进度应用也进回退中心（原为裸写） */
-		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, val, true); }
+		if (typeof mbCETrackValue === "function") { mbCETrackValue("scenes", "plot:" + (itemKey || varPath), varPath, before, writeVal, true); }
 	}
 	/* 一次性剧情动作（对应 item.action） */
 	function applyRolePlotAction(action) {
@@ -12774,12 +13454,15 @@ function mbCETryOnShell(nm, V2) {
 			return "已进入被监视状态（街上走动即触发凯拉尔监视事件链）";
 		}
 		if (action === "kylarSeen") {
-			var seen = Array.isArray(V.kylarSeen) ? V.kylarSeen.slice() : [];
-			["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"].forEach(function (t) {
-				if (seen.indexOf(t) === -1) { seen.push(t); }
-			});
-			setDotPath("kylarSeen", seen, "kylarSeen");
-			return "已补全凯拉尔剧情标记（" + seen.length + " 项）";
+			var kTokens = ["sydneyWriting", "saidLove", "commando", "fountainWinter", "fountainIntro", "chatIntro", "canteen", "basement"];
+			var beforeSeen = mbCEVanillaGet(V, "kylarSeen");
+			beforeSeen = Array.isArray(beforeSeen) ? beforeSeen.slice() : undefined;
+			kTokens.forEach(function (t) { mbCEKylarSeenAdd(V, t); });
+			var afterSeen = mbCEVanillaGet(V, "kylarSeen");
+			if (typeof mbCETrackValue === "function") {
+				mbCETrackValue("scenes", "plot:kylarSeen", "kylarSeen", beforeSeen, Array.isArray(afterSeen) ? afterSeen.slice() : [], true);
+			}
+			return "已补全凯拉尔剧情标记（" + kTokens.length + " 项）";
 		}
 		return "未知动作";
 	}
@@ -13373,9 +14056,9 @@ function mbCELurkerState() {
 		held: mbCELurkerReadable(V.lurkers_held),
 		fridge: (V.hookah && typeof V.hookah === "object") ? mbCELurkerReadable(V.hookah.lurkers) : null,
 		juice: (V.hookah && typeof V.hookah === "object" && typeof V.hookah.juice === "number") ? V.hookah.juice : null,
-		stored: mbCELurkerReadable(V.lurkers_stored),
+		stored: mbCELurkerReadable(mbCEVanillaGet(V, "lurkers_stored")),
 		captured: (typeof V.stat_lurkers_captured === "number") ? V.stat_lurkers_captured : null,
-		farmStage: (typeof V.farm_stage === "number") ? V.farm_stage : null,
+		farmStage: (typeof mbCEFarmStage(V) === "number") ? mbCEFarmStage(V) : null,
 		auto: !!(V.mbCE_lurkerAuto),
 		lockHeld: mbCELurkerLocked("lurkers_held"),
 		lockFridge: mbCELurkerLocked("hookah.lurkers"),
@@ -13409,8 +14092,10 @@ function mbCELurkerAutoTick() {
 			moved += held; held = 0;
 		}
 		if (held > 0 && !mbCELurkerLocked("lurkers_stored")) {
-			V.lurkers_stored = mbCELurkerNum(V.lurkers_stored) + held;
-			moved += held; held = 0;
+			var curStored = mbCELurkerNum(mbCEVanillaGet(V, "lurkers_stored"));
+			if (mbCEVanillaSet(V, "lurkers_stored", curStored + held)) {
+				moved += held; held = 0;
+			}
 		}
 		V.lurkers_held = held;
 		if (moved) { V.mbCE_lurkerMoved = ((typeof V.mbCE_lurkerMoved === "number") ? V.mbCE_lurkerMoved : 0) + moved; }
@@ -13551,6 +14236,11 @@ var MB_CE_LURKER_PATCHES = [
 	{ name: "Farm Tending Lurker Work", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
 	{ name: "Farm Tending Lurker Alex Fail", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
 	{ name: "Widgets Struggle", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
+	/* 0.5.14：$farm_stage → $alexFarm.stage */
+	{ name: "Farm Yard", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Farm Tending Lurker Work", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Farm Tending Lurker Alex Fail", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Widgets Struggle", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
 	{ name: "Widgets Flats", find: "$lurkers_held gte 1 and $hookah.lurkers lt 5", repl: "$lurkers_held gte 1" },
 	{ name: "Widgets Flats", find: "<<switch $hookah.lurkers>>", repl: "", regex: true }
 ];
@@ -14285,6 +14975,7 @@ var SCENE_LOCATIONS = {
 		try {
 			var V = getV();
 			if (!V) { return false; }
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) { return typeof V.alexFarm === "object" && V.alexFarm !== null; }
 			return typeof V.farm === "object" && V.farm !== null;
 		} catch (e) { return false; }
 	}
@@ -14305,6 +14996,7 @@ var SCENE_LOCATIONS = {
 		try {
 			var V = getV();
 			if (!V) { return; }
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) { return; } /* 0.5.14：$alexFarm 由本体初始化，不再有 $farm 壳 */
 			var fs = Number(V.farm_stage);
 			if (!(fs >= 1) && !force) { return; } /* 农场线未推进且未强制 → 本体社交页有 $farm_stage gte 2 条件，不读 $farm */
 			if (typeof V.farm !== "object" || V.farm === null) {
@@ -14365,6 +15057,14 @@ var SCENE_LOCATIONS = {
 	}
 	function mbCEFarmWorkFill(o) {
 		var added = 0;
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			added += mbCEFarmWorkField(o, "monsterRoll", false);
+			added += mbCEFarmWorkField(o, "monster", false);
+			added += mbCEFarmWorkField(o, "gender", "m");
+			added += mbCEFarmWorkField(o, "genderPlural", "m");
+			added += mbCEFarmWorkField(o, "genitals", "penis");
+			return added;
+		}
 		added += mbCEFarmWorkField(o, "monster_roll", false);
 		added += mbCEFarmWorkField(o, "monster", false);
 		added += mbCEFarmWorkField(o, "gender", "male");
@@ -14372,17 +15072,24 @@ var SCENE_LOCATIONS = {
 		added += mbCEFarmWorkField(o, "genitals", "penis");
 		return added;
 	}
+	function mbCEFarmWorkdayOf(V) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			return (V.alexFarm && typeof V.alexFarm === "object") ? V.alexFarm.workday : undefined;
+		}
+		return V.farm_work;
+	}
 	function mbCEFarmWorkGuard() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, created: 0, msg: "存档变量不可用" }; }
-			if (!V.farm_work || typeof V.farm_work !== "object") { return { ok: true, created: 0, msg: "未进农场线（$farm_work 未建立，不凭空创建）" }; }
+			var work = mbCEFarmWorkdayOf(V);
+			if (!work || typeof work !== "object") { return { ok: true, created: 0, msg: "未进农场线（$farm_work 未建立，不凭空创建）" }; }
 			var keys = ["horse", "pig", "dog", "cattle"];
 			var created = 0, i, k;
 			for (i = 0; i < keys.length; i++) {
 				k = keys[i];
-				if (!V.farm_work[k] || typeof V.farm_work[k] !== "object") { V.farm_work[k] = {}; created++; }
-				created += mbCEFarmWorkFill(V.farm_work[k]);
+				if (!work[k] || typeof work[k] !== "object") { work[k] = {}; created++; }
+				created += mbCEFarmWorkFill(work[k]);
 			}
 			return created
 				? { ok: true, created: created, msg: "已补齐农场动物字段 " + created + " 项" }
@@ -14737,7 +15444,8 @@ var SCENE_LOCATIONS = {
 	   回退 mbCEWorldUndo(gid) 还原首次写入前状态（before=undefined → 删字段）。 */
 	function mbCEWorldResolve(path, create) {
 		var V = getV();
-		var parts = String(path || "").split(".");
+		var rp = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || ""));
+		var parts = rp.split(".");
 		if (!V || !parts.length || !parts[0]) { return null; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
@@ -15653,7 +16361,7 @@ function hookUnfreezePlayerStats() {
 	function renderRolePlots(plots) {
 		if (!plots || !Array.isArray(plots.items)) { return null; }
 		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
-		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; });
+		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; }).map(function (it) { return (typeof mbCEPlotItem514 === "function") ? mbCEPlotItem514(it) : it; });
 		if (!items.length) { return null; }
 		var block = el("div", "mce-stage mce-plots");
 		var head = el("div", "mce-stage-head mce-line-head");
@@ -16530,15 +17238,11 @@ function hookUnfreezePlayerStats() {
 	     · 施虐/受虐 $sadism/$masochism 初始化 182086-182088，钳制 0-1000（290866）
 	     · 奶量 $milk_volume/$milk_max 初始化 182101-182102（30/3000），每日钳制 [24, milk_max]（290800）
 	     · 成就 $feats.locked 原版为布尔 true=锁定（182929 / 191755 判定 isnot true）
-	     · 天气 0.5 起迁到 $weatherObj：旧 $weather 是兼容旧档的一次性变量（190009-190032 读完即 unset），
-	       本页改写 window.setWeather(type, true)（定义 87136-87167，类型表 85185-85407 共 7 档）
-	     · 农场 $farm.clearing（0=已清完，305858；清场写 0 见 305874）、堆肥 $fertiliser.current（105354 ++）
-	     · 种子 window.unlockAllSeeds()（定义 76431）、罗宾存款 $robinmoney（初始 300）、
+	     · 天气 0.5 起迁到 $weatherObj，本页改写 window.setWeather(type, true)（类型表共 7 档）
+	     · 农场 $farm.clearing（清场写 0）、堆肥 $fertiliser.current、种子 window.unlockAllSeeds()、
 	       艾弗里约会 $averydate（59740 约会日置 1）、校长办公室密码 $headpasswordknown（674077）
-	     · 角色状态 C.npc.X.state 实为 V.NPCName[V.NPCNameList.indexOf("X")] 的别名（initCNPC 55579-55595），
-	       故本页统一走 V.NPCName[index]，不依赖全局 C。
-	   键存活结论（原版实测）：上述键全部命中；另有两个 CheatExtend 条目在本版是死键，**不实现**——
-	     $NPCName[28].lust（全库 0 命中，CE 原文写 += 0 等于空转）、世扩转化 6 条（$ghost/$slime/$transformationParts.* 全库 0 命中，属第三方世扩模组键）。 */
+	     · 角色状态 C.npc.X.state 实为 V.NPCName[V.NPCNameList.indexOf("X")] 的别名（initCNPC），本页统一走 V.NPCName[index]。
+	   键存活结论：上述键全部命中；$NPCName[28].lust 与世扩转化 6 条在 0.5.12 是死键，**不实现**。 */
 
 	function mbCEYanlingErr(e) { return (e && e.message) ? e.message : String(e); }
 
@@ -16667,11 +17371,11 @@ function hookUnfreezePlayerStats() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			if (typeof V.robinmoney !== "number") { return { ok: false, msg: "本存档无 $robinmoney 键" }; }
-			var before = V.robinmoney;
-			V.robinmoney = 0;
-			mbCEYanlingTrace("robin_money", before, 0);
-			return { ok: true, msg: "罗宾存款已清零（原 " + before + "）" };
+			var cur = mbCEVanillaGet(V, "robinmoney");
+			if (typeof cur !== "number") { return { ok: false, msg: "本存档无 $robinmoney 键" }; }
+			mbCEVanillaSet(V, "robinmoney", 0);
+			mbCEYanlingTrace("robin_money", cur, 0);
+			return { ok: true, msg: "罗宾存款已清零（原 " + cur + "）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
@@ -16692,6 +17396,12 @@ function hookUnfreezePlayerStats() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (mbCEIs514()) {
+				var hadP = typeof Memories !== "undefined" && Memories.Leighton && Memories.Leighton.has("pcFoundComputerPassword");
+				if (typeof Memories !== "undefined" && Memories.Leighton) { Memories.Leighton.add("pcFoundComputerPassword"); }
+				mbCEYanlingTrace("head_password", hadP, true);
+				return { ok: true, msg: "已获知校长办公室密码（原 " + String(hadP) + "）" };
+			}
 			var before = V.headpasswordknown;
 			V.headpasswordknown = 1;
 			mbCEYanlingTrace("head_password", before, 1);
@@ -16718,14 +17428,14 @@ function hookUnfreezePlayerStats() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var farm = V.farm, before = { clearing: farm ? farm.clearing : undefined, fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
-			if (farm && typeof farm === "object" && typeof farm.clearing === "number") {
-				if (farm.clearing !== 0) { farm.clearing = 0; n++; }
+			var farm = mbCEFarmRoot(V), before = { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
+			if (farm && typeof mbCEVanillaGet(V, "farm.clearing") === "number") {
+				if (mbCEVanillaGet(V, "farm.clearing") !== 0) { mbCEVanillaSet(V, "farm.clearing", 0); n++; }
 			}
 			if (V.fertiliser && typeof V.fertiliser === "object" && typeof V.fertiliser.current === "number") {
 				V.fertiliser.current = V.fertiliser.current + 5; n++;
 			}
-			mbCEYanlingTrace("farm", before, { clearing: farm ? farm.clearing : null, fertiliser: V.fertiliser ? V.fertiliser.current : null });
+			mbCEYanlingTrace("farm", before, { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: V.fertiliser ? V.fertiliser.current : null });
 			return { ok: true, msg: "农田已清理并补 5 袋堆肥（改动 " + n + " 项；无农场进度时为空转）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
@@ -17374,9 +18084,8 @@ function hookUnfreezePlayerStats() {
 			var gw = mbCEYanlingObj(V.gwylan);
 			var t = gw ? mbCEYanlingObj(gw.timer) : null;
 			if (!t) { return { ok: false, msg: "本档尚未开启格威岚线（$gwylan.timer 不存在）" }; }
-			var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : null;
-			if (!seen || seen.indexOf("partners") === -1) {
-				return { ok: false, msg: "尚未解锁伴侣线（$gwylanSeen 无 partners），原版不会提供宠物床（415091 门控）" };
+			if (!mbCEGwylanSeenHas(V, "partners")) {
+				return { ok: false, msg: "尚未解锁伴侣线（未见 partners），原版不会提供宠物床（415091 门控）" };
 			}
 			var ts = mbCEYanlingDaysLater(7);
 			if (ts === null) { return { ok: false, msg: "无法计算游戏内时间戳（DateTime / Time.date 不可用）" }; }
@@ -17396,13 +18105,14 @@ function hookUnfreezePlayerStats() {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
 			var g = mbCEYanlingObj(V.gwylan);
-			if (!g || typeof g.sea !== "number") {
-				return { ok: false, msg: "本档无 $gwylan.sea（尚未与格威岚看海，不硬建键）" };
+			var seaKey = mbCEIs514() ? "seaWatchedCount" : "sea";
+			if (!g || typeof g[seaKey] !== "number") {
+				return { ok: false, msg: "本档无 $gwylan." + seaKey + "（尚未与格威岚看海，不硬建键）" };
 			}
-			var before = g.sea;
-			g.sea = before + 20;
-			mbCEYanlingTrace("gwylan_sea", { sea: before }, { sea: g.sea });
-			return { ok: true, msg: "看海次数 " + before + " → " + g.sea + "（原版 384348 / 414728 按 >=5 判定解锁线）" };
+			var before = g[seaKey];
+			g[seaKey] = before + 20;
+			mbCEYanlingTrace("gwylan_sea", { sea: before }, { sea: g[seaKey] });
+			return { ok: true, msg: "看海次数 " + before + " → " + g[seaKey] + "（原版 384348 / 414728 按 >=5 判定解锁线）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 	function mbCEYanlingGwylanSex() {
@@ -17705,6 +18415,21 @@ function hookUnfreezePlayerStats() {
 			mbCEYanlingFeatGuardOn();
 			mbCEYanlingTraceKeep("cheat_on", before, { cheatsEnabled: true, featsLocked: f ? f.locked : null, guard: true });
 			return { ok: true, msg: "作弊已开启（无副作用）：作弊面板解锁、特殊衣物进作弊解锁分支，成就照常可拿" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
+	/* 0.5.14 Auto dry：写 $cheatClothesAutoDry；官方以 (V.cheatsEnabled || V.debug) && V.cheatClothesAutoDry 判定生效 */
+	function mbCEYanlingCheatAutoDry(on) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return { ok: false, msg: "仅 0.5.14+ 支持 Auto dry" }; }
+			var val = !!on;
+			var before = { cheatClothesAutoDry: V.cheatClothesAutoDry };
+			V.cheatClothesAutoDry = val;
+			mbCEYanlingTraceKeep("cheat_auto_dry", before, { cheatClothesAutoDry: val });
+			var active = V.cheatsEnabled === true || V.debug === true;
+			return { ok: true, msg: val ? ("Auto dry 已开启" + (active ? "" : "（当前未开作弊模式，需先点「开启作弊」才生效）")) : "Auto dry 已关闭" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
@@ -18314,7 +19039,9 @@ function mbCEYanlingQuickClone(v) {
 function mbCEYanlingQuickResolve(p) {
 	var V = getV();
 	if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-	var parts = String(p || "").replace(/^\$/, "").match(/[^.[\]]+/g);
+	var raw = String(p || "").replace(/^\$/, "");
+	var mapped = (typeof mbCEVanillaPath === "function") ? mbCEVanillaPath(raw) : raw;
+	var parts = mapped.match(/[^.[\]]+/g);
 	if (!parts || !parts.length) { return { ok: false, msg: "变量路径为空" }; }
 	var cur = V, i;
 	for (i = 0; i < parts.length - 1; i++) {
@@ -18385,18 +19112,23 @@ function mbCEYanlingQuickRunNpc(e, id) {
 	mbCEYanlingQuickTrace(id, { kind: "npc", name: e.npc, field: field, value: npcBefore }, { kind: "npc", name: e.npc, field: field, value: npc[field] });
 	return { ok: true, msg: npcName + " " + field + "：" + String(npcBefore) + " → " + String(npc[field]) + "（可撤销）" };
 }
-function mbCEYanlingQuickApplyPlan(e, plan) {
+function mbCEYanlingQuickApplyPlan(kind, plan) {
 	for (var k = 0; k < plan.length; k++) {
 		var it = plan[k];
-		if (e.kind === "bool") { it.parent[it.leaf] = mbCEYanlingQuickBool(it.value); }
-		else if (e.kind === "add") {
+		if (kind === "bool") { it.parent[it.leaf] = mbCEYanlingQuickBool(it.value); }
+		else if (kind === "add") {
 			var base = Number(it.parent[it.leaf]);
 			it.parent[it.leaf] = (isFinite(base) ? base : 0) + Number(it.value);
 		} else { it.parent[it.leaf] = it.value; }
 	}
 }
+/* 0.5.14 移除 $player.virginity.handholding，改为 $player.heldHandsWith 数组；清空数组即恢复「未牵手」 */
+function mbCEYanlingQuickSpecOps(e) {
+	if (e.id === "virg_hand" && typeof mbCEIs514 === "function" && mbCEIs514()) { return { ops: [["player.heldHandsWith", []]], kind: "set" }; }
+	return { ops: e.ops, kind: e.kind };
+}
 function mbCEYanlingQuickRunOps(V, e, id) {
-	var ops = e.ops;
+	var spec = mbCEYanlingQuickSpecOps(e), ops = spec.ops, kind = spec.kind;
 	if (!Array.isArray(ops) || ops.length === 0) { return { ok: false, msg: "条目缺少变量声明：" + id }; }
 	var plan = [], k;
 	for (k = 0; k < ops.length; k++) {
@@ -18408,9 +19140,9 @@ function mbCEYanlingQuickRunOps(V, e, id) {
 		if (typeof leaf !== "string" || !leaf) { return { ok: false, msg: "变量叶子为空（" + e.label + "）" }; }
 		plan.push({ path: path, parent: r.parent, leaf: leaf, before: mbCEYanlingQuickClone(r.parent[leaf]), value: ops[k][1] });
 	}
-	mbCEYanlingQuickApplyPlan(e, plan);
+	mbCEYanlingQuickApplyPlan(kind, plan);
 	var beforeOps = plan.map(function (it2) { return { path: it2.path, before: it2.before }; });
-	mbCEYanlingQuickTrace(id, { kind: e.kind, ops: beforeOps }, { kind: e.kind, count: plan.length });
+	mbCEYanlingQuickTrace(id, { kind: kind, ops: beforeOps }, { kind: kind, count: plan.length });
 	return { ok: true, msg: e.label + "：已写入 " + String(plan.length) + " 个变量（可撤销）" };
 }
 function mbCEYanlingQuickRun(id) {
@@ -18548,7 +19280,9 @@ function renderYanlingQuickSec(parent, name, list, V) {
 		(function (en) {
 			var b2 = el("button", "mce-btn " + MCE_CLS.gold, en.label);
 			b2.type = "button";
-			b2.title = en.hint;
+			b2.title = (en.id === "virg_hand" && typeof mbCEIs514 === "function" && mbCEIs514())
+				? "清空 $player.heldHandsWith（0.5.14 牵手记录数组）；旧版 handholding 字段已移除"
+				: en.hint;
 			b2.setAttribute("data-qid", en.id);
 			b2.addEventListener("click", function () {
 				var r = mbCEYanlingQuickRun(en.id);
@@ -18942,6 +19676,29 @@ function renderYanlingQuick(parent) {
 		var s12g = mceBtnGrid(s12);
 		mbCEYanlingRenderBtn(s12g, "开启作弊（无副作用）", MCE_CLS.gold, mbCEYanlingCheatOn, "$cheatsEnabled=true，不写 $feats.locked；成就豁免钩子保证 earnFeat / earnHourlyFeats 照常结算，换页也不再回锁");
 		mbCEYanlingRenderBtn(s12g, "关闭作弊模式", "mce-red", mbCEYanlingCheatOff, "按 yanling:cheat_on 留痕还原 $cheatsEnabled 与 $feats.locked，并停用成就豁免");
+		mbCEYanlingSecAutoDry(s12, s12g);
+	}
+	/* 0.5.14 新增 Auto dry（$cheatClothesAutoDry），旧版无此字段不渲染 */
+	function mbCEYanlingAutoDryState() {
+		var on = false, active = false;
+		try {
+			var V = getV();
+			if (V && V.cheatClothesAutoDry === true) { on = true; }
+			if (V && (V.cheatsEnabled === true || V.debug === true)) { active = true; }
+		} catch (eAd) { void eAd; /* 状态读取失败按关闭展示 */ }
+		return { on: on, active: active };
+	}
+	function mbCEYanlingSecAutoDry(sec, grid) {
+		if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return; }
+		var st = mbCEYanlingAutoDryState(), adOn = st.on;
+		var stateText = adOn ? ("已开启" + (st.active ? "" : "（作弊模式未开启，尚未生效）")) : "已关闭";
+		var adRow = el("div", MCE_CLS.row);
+		adRow.appendChild(el("span", MCE_CLS.rowLbl, "Auto dry（0.5.14 衣物自动干燥）："));
+		adRow.appendChild(el("span", "mce-value", stateText));
+		sec.appendChild(adRow);
+		mbCEYanlingRenderBtn(grid, adOn ? "关闭 Auto dry" : "开启 Auto dry", adOn ? "mce-red" : MCE_CLS.gold, function () {
+			return mbCEYanlingCheatAutoDry(!adOn);
+		}, "写 $cheatClothesAutoDry；官方在 effect.js / ingame.js 以 (V.cheatsEnabled || V.debug) && V.cheatClothesAutoDry 生效，未开作弊模式时不会起作用");
 	}
 
 	/* 页尾说明折叠块（v2.0.2 按键重排：说明与边界不再伪装成"第 4 个区块"，改为页尾折叠块，不占编号，默认 2 行） */
@@ -19100,7 +19857,8 @@ function renderYanlingQuick(parent) {
 	/* ⑬ 看海次数（原 SecGwylan 内联） */
 	function mbCEYanlingGwSeaText(Vs) {
 		var gws = (Vs && Vs.gwylan && typeof Vs.gwylan === "object") ? Vs.gwylan : {};
-		return (typeof gws.sea === "number") ? String(gws.sea) : "—";
+		var seaKey = (typeof mbCEIs514 === "function" && mbCEIs514()) ? "seaWatchedCount" : "sea";
+		return (typeof gws[seaKey] === "number") ? String(gws[seaKey]) : "—";
 	}
 
 	/* ⑬ 亲密仪式次数（原 SecGwylan 内联） */
@@ -19675,7 +20433,7 @@ function mbCEPlaceWriteRaw(path, value, replay) {
 	try {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
-		var parts = String(path || "").split(".");
+		var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
@@ -19873,7 +20631,9 @@ function renderNpcUndergroundSec(pane) {
 	var gRe = mceNewGroup(sec, "地下重逢场景（*ReunionScene = \"dungeon\"）", "越狱后原版会按这些标记播放对应角色的地下重逢");
 	MB_CE_NPC_REUNION.forEach(function (n) {
 		var row = el("div", MCE_CLS.row);
-		var cur = (V && typeof V[n.key] === "string") ? V[n.key] : "";
+		var isK = mbCEIs514() && n.key === "kylarReunionScene";
+		var raw = mbCEVanillaGet(V, n.key);
+		var cur = isK ? (raw === true ? "dungeon" : "") : ((typeof raw === "string") ? raw : "");
 		var lbl = el("span", MCE_CLS.rowLbl, n.name + (cur ? "（当前 " + cur + "）" : "（未设置）"));
 		lbl.title = n.need;
 		row.appendChild(lbl);
@@ -19882,10 +20642,10 @@ function renderNpcUndergroundSec(pane) {
 		b.addEventListener("click", function () {
 			var r;
 			if (cur === "dungeon") {
-				r = mbCEPlaceWriteRaw(n.key, "", false);
+				r = mbCEPlaceWriteRaw(n.key, isK ? false : "", false);
 			} else {
 				if (n.extra) { mbCEPlaceWriteRaw(n.extra.path, n.extra.val, false); }
-				r = mbCEPlaceWriteRaw(n.key, "dungeon", false);
+				r = mbCEPlaceWriteRaw(n.key, isK ? true : "dungeon", false);
 			}
 			renderPlaces(); setStatus(r.message + (r.ok && n.need ? "；" + n.need : ""), r.ok ? MCE_CLS.ok : MCE_CLS.err);
 		});
@@ -21685,13 +22445,20 @@ function renderNpcUndergroundSec(pane) {
 	/* 0.5.13.7 的 variablesVersionUpdate 把 rent 组五个键统一为驼峰：
 	   rentday / renttime / rentmoney / rentstage / rentsale → rentDay / rentTime / rentMoney / rentStage / rentSale。
 	   按版本号选规范键，版本读不到时看存档已有键；只读写规范键、不双写，旧键仅在读不到新键时兜底。 */
+	var MCE_ECON_RENT_KEY_514 = {
+		time: "bailey.rent.daysUntilDue", day: "bailey.rent.daysUntilDue",
+		money: "bailey.rent.amount", stage: "bailey.rent.timesRaised", sale: "bailey.rent.nextBuyer"
+	};
+	function mbCEVanillaEcon514() { return typeof mbCEIs514 === "function" && mbCEIs514(); }
+	function mbCEVanillaEconGet(V, p) { return (typeof mbCEVanillaGet === "function") ? mbCEVanillaGet(V, p) : (V ? V[p] : undefined); }
 	function mbCEVanillaEconRentKey(V, base) {
 		base = base || "time";
+		/* 0.5.14：租金散变量并入 $bailey.rent（键名也改了） */
+		if (mbCEVanillaEcon514() && MCE_ECON_RENT_KEY_514[base]) { return MCE_ECON_RENT_KEY_514[base]; }
 		var lower = "rent" + base;
 		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
-		var sc = null, num = 0;
-		try { sc = window.StartConfig; } catch (e0) { sc = null; }
-		try { num = Number(sc && sc.version_numeric) || 0; } catch (e1) { num = 0; }
+		var num = 0;
+		try { num = Number(window.StartConfig.version_numeric) || 0; } catch (e1) { num = 0; }
 		if (num >= 51300) { return camel; }
 		if (num > 0) { return lower; }
 		if (V && V[camel] !== undefined) { return camel; }
@@ -21699,13 +22466,13 @@ function renderNpcUndergroundSec(pane) {
 	}
 	function mbCEVanillaEconRentRead(V, base) {
 		base = base || "time";
-		var lower = "rent" + base;
-		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
 		var key = mbCEVanillaEconRentKey(V, base);
-		var val = V ? V[key] : undefined;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var alt = key === camel ? ("rent" + base) : camel;
+		var val = mbCEVanillaEconGet(V, key);
 		if (val === undefined && V) {
-			var alt = key === camel ? lower : camel;
-			if (V[alt] !== undefined) { key = alt; val = V[alt]; }
+			var av = mbCEVanillaEconGet(V, alt);
+			if (av !== undefined) { key = alt; val = av; }
 		}
 		return { key: key, has: val !== undefined, value: Number(val) || 0, raw: val };
 	}
@@ -21715,9 +22482,9 @@ function renderNpcUndergroundSec(pane) {
 		return {
 			has: rt.has || rm.has,
 			renttime: rt.value,
-			debt: Number(V.baileyRefusedToPayTotal) || 0,
+			debt: Number(mbCEVanillaGet(V, "baileyRefusedToPayTotal")) || 0,
 			rentmoney: rm.value,
-			babyRent: Number(V.babyRent) || 0
+			babyRent: Number(mbCEVanillaGet(V, "babyRent")) || 0
 		};
 	}
 	function mbCEVanillaEconSchoolSnap(V) {
@@ -21806,12 +22573,14 @@ function renderNpcUndergroundSec(pane) {
 		var n = mbCEVanillaEconNum(raw, 0, 365);
 		if (n === null) { return { ok: false, message: "租期天数需为 0–365 的整数（0 = 今天已见 Bailey，7 天内不催租）" }; }
 		var key = mbCEVanillaEconRentKey(V, "time");
+		var prev = mbCEVanillaGet(V, key);
 		var before = {
-			kind: "rent-days", key: key, had: V[key] !== undefined,
-			renttime: V.renttime === undefined ? undefined : Number(V.renttime),
-			rentTime: V.rentTime === undefined ? undefined : Number(V.rentTime)
+			kind: "rent-days", key: key, had: prev !== undefined,
+			renttime: (function () { var v = mbCEVanillaEconGet(V, "renttime"); return v === undefined ? undefined : Number(v); })(),
+			rentTime: (function () { var v = mbCEVanillaEconGet(V, "rentTime"); return v === undefined ? undefined : Number(v); })()
 		};
-		V[key] = n;
+		before[key] = prev;
+		mbCEVanillaSet(V, key, n);
 		mbCEVanillaTrace("rent-days", before, key, "租期倒计时直写", "vcore-econ");
 		return { ok: true, message: "租期已设为 " + n + " 天" };
 	}
@@ -21820,8 +22589,8 @@ function renderNpcUndergroundSec(pane) {
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var n = mbCEVanillaEconPoundsToPence(raw);
 		if (n === null) { return { ok: false, message: "欠租金额需为 £0 – £999,999.99（可带两位小数）" }; }
-		var before = { kind: "rent-debt", debt: Number(V.baileyRefusedToPayTotal) || 0 };
-		V.baileyRefusedToPayTotal = n;
+		var before = { kind: "rent-debt", debt: Number(mbCEVanillaGet(V, "baileyRefusedToPayTotal")) || 0 };
+		mbCEVanillaSet(V, "baileyRefusedToPayTotal", n);
 		mbCEVanillaTrace("rent-debt", before, "baileyRefusedToPayTotal", "欠租金额直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "欠租已设为 " + mbCEVanillaEconFmt(n) };
 	}
@@ -22161,12 +22930,14 @@ function renderNpcUndergroundSec(pane) {
 		var pence = mbCEVanillaEconPoundsToPence(raw);
 		if (pence === null) { return { ok: false, message: "每周租金需为 £0 – £999,999.99 的金额（可带两位小数）" }; }
 		var key = mbCEVanillaEconRentKey(V, "money");
+		var prevM = mbCEVanillaGet(V, key);
 		var before = {
-			kind: "rent-money", key: key, had: V[key] !== undefined,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			kind: "rent-money", key: key, had: prevM !== undefined,
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
-		V[key] = pence;
+		before[key] = prevM;
+		mbCEVanillaSet(V, key, pence);
 		if (V.mbCE_rentLock && typeof V.mbCE_rentLock === "object") { V.mbCE_rentLock.money = pence; }
 		mbCEVanillaTrace("rent-money", before, key, "每周租金直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "每周租金已设为 " + mbCEVanillaEconFmt(pence) };
@@ -22186,7 +22957,8 @@ function renderNpcUndergroundSec(pane) {
 			var mod = V && V.settings ? Number(V.settings.rentCostModifier) : 1;
 			if (isFinite(mod) && mod !== 1) { warn += "；当前租金倍率 " + mod + "，结算时会按倍率重算一次"; }
 		} catch (eM) { /* 设置缺失时按默认 1 处理 */ }
-		if (V && V.robinpaid === 1) { warn += "；你正替 Robin 付租（×2），锁值在交租时会翻倍，建议先解除代付"; }
+		var rp = mbCEVanillaGet(V, "robinpaid");
+		if (rp === 1 || rp === true) { warn += "；你正替 Robin 付租（×2），锁值在交租时会翻倍，建议先解除代付"; }
 		return warn;
 	}
 	function mbCEVanillaEconRentLockOn() {
@@ -22199,9 +22971,10 @@ function renderNpcUndergroundSec(pane) {
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
 			key: key,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
+		before[key] = mbCEVanillaGet(V, key);
 		V.mbCE_rentLock = { money: Math.round(cur.value), at: Date.now() };
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "锁定每周租金（每次进入段落检查并写回）", "vcore-econ");
 		return { ok: true, message: "已锁定每周租金 " + mbCEVanillaEconFmt(cur.value) + mbCEVanillaEconRentLockWarn(V) };
@@ -22215,9 +22988,10 @@ function renderNpcUndergroundSec(pane) {
 			kind: "rent-lock",
 			lock: mbCEVanillaEconClone(V.mbCE_rentLock),
 			key: key,
-			rentmoney: V.rentmoney === undefined ? undefined : Number(V.rentmoney),
-			rentMoney: V.rentMoney === undefined ? undefined : Number(V.rentMoney)
+			rentmoney: mbCEVanillaGet(V, "rentmoney"),
+			rentMoney: mbCEVanillaGet(V, "rentMoney")
 		};
+		before[key] = mbCEVanillaGet(V, key);
 		delete V.mbCE_rentLock;
 		mbCEVanillaTrace("rent-lock", before, "mbCE_rentLock", "解除每周租金锁定", "vcore-econ");
 		return { ok: true, message: "已解除每周租金锁定（原版重算将恢复正常）" };
@@ -22228,7 +23002,7 @@ function renderNpcUndergroundSec(pane) {
 		var lock = mbCEVanillaEconRentLockRaw();
 		if (!V || !lock) { return; }
 		var cur = mbCEVanillaEconRentRead(V, "money");
-		if (cur.value !== lock.money) { V[cur.key] = lock.money; }
+		if (cur.value !== lock.money) { mbCEVanillaSet(V, cur.key, lock.money); }
 	}
 /* 职责：07m 五项直写的回退处理器（vcore-econ 留痕落地；拆分原因为结构门禁 S1 单段 400 行）。
    由 mbCEVanillaExtUndo 在未知 kind 处委派；未知 kind 返回 null。 */
@@ -22239,9 +23013,9 @@ function renderNpcUndergroundSec(pane) {
 		var rk = b.key || "rentmoney";
 		var rv = b[rk] !== undefined ? b[rk] : b.rentmoney;
 		if (rv === undefined || rv === null) {
-			try { delete V[rk]; } catch (e0) {}
+			mbCEVanillaDelete(V, rk);
 		} else {
-			V[rk] = Number(rv) || 0;
+			mbCEVanillaSet(V, rk, Number(rv) || 0);
 		}
 		return rv;
 	}
@@ -22249,12 +23023,12 @@ function renderNpcUndergroundSec(pane) {
 		"rent-days": function (V, b, key) {
 			var rk = b.key || "renttime";
 			var rv = b[rk];
-			if (b.had === false || rv === undefined) { try { delete V[rk]; } catch (e1) {} } else { V[rk] = rv; }
+			if (b.had === false || rv === undefined) { mbCEVanillaDelete(V, rk); } else { mbCEVanillaSet(V, rk, rv); }
 			delete V.mbCE_wrote[key];
 			return { ok: true, message: "已还原租期倒计时为 " + (rv === undefined ? "未设置" : rv + " 天") };
 		},
 		"rent-debt": function (V, b, key) {
-			V.baileyRefusedToPayTotal = Number(b.debt) || 0;
+			mbCEVanillaSet(V, "baileyRefusedToPayTotal", Number(b.debt) || 0);
 			delete V.mbCE_wrote[key];
 			return { ok: true, message: "已还原欠租为 " + mbCEVanillaEconFmt(Number(b.debt) || 0) };
 		},
@@ -23125,6 +23899,8 @@ function renderNpcUndergroundSec(pane) {
      - 「获取把柄」= 直接写 headblackmailed=1：原版只有三条事件路径置 1（无旁门），直写等价跳过事件进入被勒索状态；
        来源分支与警局线不写（保持真实，版本升级迁移 L185169 也不会被误触发）。
      - headpolice 是另一条线（L643796 把证据交给警察，L380154 / 645122 / 645138 判定），本组只读不写。
+     - 0.5.14：以上散变量已迁入 Memories.Leighton（pcBlackmailedWithDarrylPhotos / pcGavePhotosToPolice /
+       pcDemandedWatch / pcDemandedNoDetention / pcDemandedPhotoshootStop / agreedToPayForPhotoshoots）。
    排版复用 07m-vanilla-econ-view.js 的 Ui* 助手；拆段不拆语义。 */
 
 	function mbCEVanillaLeightonN(v) {
@@ -23135,18 +23911,50 @@ function renderNpcUndergroundSec(pane) {
 	function mbCEVanillaLeightonHas(sv, k) {
 		return Object.prototype.hasOwnProperty.call(sv, k);
 	}
+	function mbCEVanillaLeightonMemOn() {
+		return typeof mbCEIs514 === "function" && mbCEIs514();
+	}
 	/* 三个来源分支键：科学展 £5000 / 拘留 / 写真 */
 	var MCE_LEIGHTON_SRC = [
 		{ key: "headmoney", zh: "5000 英镑线" },
 		{ key: "headnodetention", zh: "拘留线" },
 		{ key: "headphotoshoot", zh: "写真线" }
 	];
+	/* 0.5.14：旧散变量 → Memories.Leighton 标记（headphotoshoot 由两条写真来源标记合并表示） */
+	var MCE_LEIGHTON_MEM_514 = {
+		headblackmailed: ["pcBlackmailedWithDarrylPhotos"],
+		headpolice: ["pcGavePhotosToPolice"],
+		headmoney: ["pcDemandedWatch"],
+		headnodetention: ["pcDemandedNoDetention"],
+		headphotoshoot: ["pcDemandedPhotoshootStop", "agreedToPayForPhotoshoots"]
+	};
+	function mbCEVanillaLeightonMemTokens(k) { return MCE_LEIGHTON_MEM_514[k] || [k]; }
+	function mbCEVanillaLeightonMemVal(sv, k) {
+		var toks = mbCEVanillaLeightonMemTokens(k);
+		for (var i = 0; i < toks.length; i++) {
+			if (mbCEVanillaMemHas514(sv, "Leighton", toks[i])) { return 1; }
+		}
+		return 0;
+	}
+	function mbCEVanillaLeightonMemOp(sv, k, on) {
+		var toks = mbCEVanillaLeightonMemTokens(k);
+		for (var i = 0; i < toks.length; i++) { mbCEVanillaMemSet514(sv, "Leighton", toks[i], on); }
+	}
 
 	function mbCEVanillaLeightonState() {
 		var out = { ok: false, blackmailed: 0, police: 0, src: {}, set: false };
 		var sv = getV();
 		if (!sv) { return out; }
 		out.ok = true;
+		if (mbCEVanillaLeightonMemOn()) {
+			out.set = Array.isArray(sv.npcMemories && sv.npcMemories.Leighton);
+			out.blackmailed = mbCEVanillaLeightonMemVal(sv, "headblackmailed");
+			out.police = mbCEVanillaLeightonMemVal(sv, "headpolice");
+			MCE_LEIGHTON_SRC.forEach(function (m) {
+				out.src[m.key] = mbCEVanillaLeightonMemVal(sv, m.key);
+			});
+			return out;
+		}
 		out.set = mbCEVanillaLeightonHas(sv, "headblackmailed");
 		out.blackmailed = mbCEVanillaLeightonN(sv.headblackmailed);
 		out.police = mbCEVanillaLeightonN(sv.headpolice);
@@ -23162,7 +23970,25 @@ function renderNpcUndergroundSec(pane) {
 		if (!sv) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
 		var id = purge ? "leighton-purge" : "leighton-clear";
 		var keys = purge ? ["headblackmailed", "headmoney", "headnodetention", "headphotoshoot"] : ["headblackmailed"];
+		/** @type {any} */
 		var before = { kind: id, val: {}, had: {} };
+		if (mbCEVanillaLeightonMemOn()) {
+			before.mem = {};
+			keys.forEach(function (k) {
+				before.val[k] = mbCEVanillaLeightonMemVal(sv, k);
+				before.had[k] = true;
+				mbCEVanillaLeightonMemTokens(k).forEach(function (tok) {
+					before.mem[tok] = mbCEVanillaMemHas514(sv, "Leighton", tok);
+				});
+				mbCEVanillaLeightonMemOp(sv, k, false);
+			});
+			mbCEVanillaTrace(id, before, "headblackmailed", purge ? "礼顿把柄彻底解除" : "礼顿把柄清零", "vcore-leighton");
+			if (!purge) {
+				return { ok: true, message: "已移除礼顿把柄记忆标记（0.5.14 新结构），来源分支未被清除。"
+					+ "要一并解除拘留 / 5000 英镑 / 写真来源并重新开放这些事件，请用「彻底解除」。" };
+			}
+			return { ok: true, message: "已移除把柄与三条来源分支（拘留 / 5000 英镑 / 写真）的记忆标记，这些内容会按「未发生过」重新开放；警局线未动。" };
+		}
 		keys.forEach(function (k) {
 			before.val[k] = sv[k];
 			before.had[k] = mbCEVanillaLeightonHas(sv, k);
@@ -23182,7 +24008,18 @@ function renderNpcUndergroundSec(pane) {
 	function mbCEVanillaLeightonGet() {
 		var sv = getV();
 		if (!sv) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
-		var before = { kind: "leighton-get",
+		var before;
+		if (mbCEVanillaLeightonMemOn()) {
+			before = { kind: "leighton-get", val: { headblackmailed: mbCEVanillaLeightonMemVal(sv, "headblackmailed") }, had: { headblackmailed: true }, mem: {} };
+			mbCEVanillaLeightonMemTokens("headblackmailed").forEach(function (tok) {
+				before.mem[tok] = mbCEVanillaMemHas514(sv, "Leighton", tok);
+			});
+			mbCEVanillaLeightonMemOp(sv, "headblackmailed", true);
+			mbCEVanillaTrace("leighton-get", before, "headblackmailed", "礼顿把柄获取（置 1）", "vcore-leighton");
+			return { ok: true, message: "已写入礼顿把柄记忆标记（0.5.14 新结构）：礼顿会按「手上有你把柄」走勒索线；"
+				+ "来源分支与警局线未动，可回退。" };
+		}
+		before = { kind: "leighton-get",
 			val: { headblackmailed: sv.headblackmailed },
 			had: { headblackmailed: mbCEVanillaLeightonHas(sv, "headblackmailed") } };
 		sv.headblackmailed = 1;
@@ -23191,12 +24028,15 @@ function renderNpcUndergroundSec(pane) {
 			+ "来源分支与警局线未动（原版三条事件路径仍按未发生过开放），可回退。" };
 	}
 
-	function mbCEVanillaLeightonUndo(id, b, key) {
-		if (!b || typeof b !== "object") { return null; }
-		var kinds = { "leighton-clear": 1, "leighton-purge": 1, "leighton-get": 1 };
-		if (!kinds[b.kind]) { return null; }
-		var sv = getV();
-		if (!sv) { return { ok: false, message: "存档变量不可用" }; }
+	function mbCEVanillaLeightonUndoMem(sv, b, key) {
+		Object.keys(b.mem).forEach(function (tok) {
+			mbCEVanillaMemSet514(sv, "Leighton", tok, !!b.mem[tok]);
+		});
+		delete sv.mbCE_wrote[key];
+		return { ok: true, message: "已还原礼顿把柄与来源分支到首次写入前的值" };
+	}
+
+	function mbCEVanillaLeightonUndoLegacy(sv, b, key) {
 		var val = b.val && typeof b.val === "object" ? b.val : {};
 		var had = b.had && typeof b.had === "object" ? b.had : {};
 		Object.keys(val).forEach(function (k) {
@@ -23207,6 +24047,15 @@ function renderNpcUndergroundSec(pane) {
 		return { ok: true, message: "已还原礼顿把柄与来源分支到首次写入前的值" };
 	}
 
+	function mbCEVanillaLeightonUndo(id, b, key) {
+		if (!b || typeof b !== "object") { return null; }
+		if (!/^leighton-(clear|purge|get)$/.test(String(b.kind))) { return null; }
+		var sv = getV();
+		if (!sv) { return { ok: false, message: "存档变量不可用" }; }
+		if (b.mem && typeof b.mem === "object") { return mbCEVanillaLeightonUndoMem(sv, b, key); }
+		return mbCEVanillaLeightonUndoLegacy(sv, b, key);
+	}
+
 	/* ---------- ⑬ 礼顿把柄 ---------- */
 	function mbCEVanillaLeightonSecBody(body, redraw) {
 		mbCEVanillaEconUiClear(body);
@@ -23215,6 +24064,7 @@ function renderNpcUndergroundSec(pane) {
 			body.appendChild(el("div", MCE_CLS.hint, "存档变量不可用（游戏尚未就绪），暂不能写礼顿把柄。"));
 			return;
 		}
+		var is514 = mbCEVanillaLeightonMemOn();
 		var srcTxt = MCE_LEIGHTON_SRC.map(function (m) { return m.zh + " " + (st.src[m.key] ? "有" : "无"); }).join(" / ");
 		mbCEVanillaEconUiKv(body, [
 			["礼顿把柄", st.blackmailed ? "有（勒索中）" : (st.set ? "无" : "未设置")],
@@ -23222,18 +24072,27 @@ function renderNpcUndergroundSec(pane) {
 			["来源分支", srcTxt]
 		]);
 		var g = mceBtnGrid(body);
-		mbCEVanillaEconUiBtn(g, "获取把柄", "把礼顿把柄置 1（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动", function () {
-		mbCEVanillaEconUiRun(mbCEVanillaLeightonGet(), redraw);
-	});
-	mbCEVanillaEconUiBtn(g, "解除把柄", "只把礼顿把柄写 0（贴吧言灵口径）；版本升级可能被原版迁移回填", function () {
+		mbCEVanillaEconUiBtn(g, "获取把柄", is514
+			? "写入礼顿把柄记忆标记（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动"
+			: "把礼顿把柄置 1（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动", function () {
+			mbCEVanillaEconUiRun(mbCEVanillaLeightonGet(), redraw);
+		});
+		mbCEVanillaEconUiBtn(g, "解除把柄", is514
+			? "只移除礼顿把柄记忆标记；三条来源分支保留"
+			: "只把礼顿把柄写 0（贴吧言灵口径）；版本升级可能被原版迁移回填", function () {
 			mbCEVanillaEconUiRun(mbCEVanillaLeightonClear(false), redraw);
 		});
-		mbCEVanillaEconUiBtn(g, "彻底解除", "把柄 + 拘留线 + 5000 英镑线 + 写真线一起清 0：升级不会回填，但这些事件会重新开放", function () {
+		mbCEVanillaEconUiBtn(g, "彻底解除", is514
+			? "移除把柄及拘留线 / 5000 英镑线 / 写真线的记忆标记：这些事件会重新开放"
+			: "把柄 + 拘留线 + 5000 英镑线 + 写真线一起清 0：升级不会回填，但这些事件会重新开放", function () {
 			mbCEVanillaEconUiRun(mbCEVanillaLeightonClear(true), redraw);
 		});
-		body.appendChild(mceFoldHint("原版把柄只能由科学展 £5000、拘留、写真三条路径置 1，也没有「解除勒索」的分支。"
-			+ "「获取把柄」直接写 1，跳过事件进入被勒索状态（礼顿按勒索者对待，学校名声勒索台词等都会出现）；"
-			+ "清 0 后礼顿不再把你当被勒索者，但礼顿身上已经获得的 unforgiving 特质属于 NPC 数据，不会因此撤销。"));
+		body.appendChild(mceFoldHint(is514
+			? "0.5.14 把礼顿把柄与来源分支迁移为记忆标记。「获取把柄」写入被勒索标记，跳过事件进入被勒索状态；"
+				+ "「解除把柄」只移除该标记，「彻底解除」连同三条来源标记一起移除。警局线为独立标记，本组只读不写。"
+			: "原版把柄只能由科学展 £5000、拘留、写真三条路径置 1，也没有「解除勒索」的分支。"
+				+ "「获取把柄」直接写 1，跳过事件进入被勒索状态（礼顿按勒索者对待，学校名声勒索台词等都会出现）；"
+				+ "清 0 后礼顿不再把你当被勒索者，但礼顿身上已经获得的 unforgiving 特质属于 NPC 数据，不会因此撤销。"));
 		mbCEVanillaEconUiUndoGrid(body, redraw, [["leighton-get", "回退获取把柄"], ["leighton-clear", "回退解除把柄"], ["leighton-purge", "回退彻底解除"]]);
 	}
 
@@ -23975,6 +24834,40 @@ function mbCERenderAveryKeep(sec) {
 		return Math.max(0, Math.ceil((n - mbCEGwylanNow()) / 86400000));
 	}
 	/* 状态快照：状态 / 生气剩余天 / 离店剩余天 / 来信标志（1 = 待来信，2 = 已读过） */
+	function mbCEGwylanLetterVal(V, gw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			var s = gw && gw.yearningLetter;
+			return s === "sent" ? 1 : (s === "seen" ? 2 : 0);
+		}
+		return Number(V && V.yearningLetter) || 0;
+	}
+	function mbCEGwylanLetterBefore(V, gw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			return (gw && gw.yearningLetter !== undefined) ? gw.yearningLetter : undefined;
+		}
+		return (V && V.yearningLetter !== undefined) ? Number(V.yearningLetter) : undefined;
+	}
+	function mbCEGwylanLetterSet(V, gw, val) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			if (!gw || typeof gw !== "object") { gw = {}; V.gwylan = gw; }
+			if (val === 1) { gw.yearningLetter = "sent"; } else if (val === 2) { gw.yearningLetter = "seen"; } else { try { delete gw.yearningLetter; } catch (eL0) { gw.yearningLetter = undefined; } }
+			return;
+		}
+		V.yearningLetter = Number(val) || 0;
+	}
+	var MCE_GWYLAN_LETTER_MAP_514 = { "1": "sent", "sent": "sent", "2": "seen", "seen": "seen" };
+	function mbCEGwylanLetterDrop(o) {
+		try { delete o.yearningLetter; } catch (eL1) { o.yearningLetter = undefined; }
+	}
+	function mbCEGwylanLetterRestore(V, gw, raw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			if (!gw || typeof gw !== "object") { gw = {}; V.gwylan = gw; }
+			var mapped = MCE_GWYLAN_LETTER_MAP_514[String(raw)];
+			if (mapped) { gw.yearningLetter = mapped; } else { mbCEGwylanLetterDrop(gw); }
+			return;
+		}
+		if (raw === undefined || raw === null) { mbCEGwylanLetterDrop(V); } else { V.yearningLetter = Number(raw) || 0; }
+	}
 	function mbCEGwylanHas(gw, state) {
 		return (gw && typeof gw === "object") || state !== "";
 	}
@@ -23994,7 +24887,7 @@ function mbCERenderAveryKeep(sec) {
 			out.scornedDays = mbCEGwylanRemainDays(t.scorned);
 			out.nobodyDays = mbCEGwylanRemainDays(t.nobody);
 		}
-		out.letter = Number(V.yearningLetter) || 0;
+		out.letter = mbCEGwylanLetterVal(V, gw);
 		out.awaiting = mbCEGwylanAwaiting(out.state, out.scornedDays, out.nobodyDays);
 		return out;
 	}
@@ -24011,7 +24904,7 @@ function mbCERenderAveryKeep(sec) {
 			kind: MCE_GWYLAN_WAIT_KEY,
 			scorned: gw.timer.scorned === undefined ? undefined : Number(gw.timer.scorned),
 			nobody: gw.timer.nobody === undefined ? undefined : Number(gw.timer.nobody),
-			letter: V.yearningLetter === undefined ? undefined : Number(V.yearningLetter),
+			letter: mbCEGwylanLetterBefore(V, gw),
 			state: st.state
 		};
 	}
@@ -24027,7 +24920,7 @@ function mbCERenderAveryKeep(sec) {
 		var before = mbCEGwylanTraceBefore(V, gw, st);
 		try { delete gw.timer.scorned; } catch (eS) { gw.timer.scorned = undefined; }
 		try { delete gw.timer.nobody; } catch (eN) { gw.timer.nobody = undefined; }
-		V.yearningLetter = 1;
+		mbCEGwylanLetterSet(V, gw, 1);
 		mbCEVanillaTrace(MCE_GWYLAN_WAIT_KEY, before, "gwylan.timer / yearningLetter", "跳过格威岚消失期（保留原版来信与和解）", "vcore-econ");
 		return { ok: true, message: "已跳过格威岚消失期：生气/离店计时清零，来信标志置 1；回家后等窗边鸟来信，读信后到森林商店和解即可" };
 	}
@@ -24045,11 +24938,7 @@ function mbCERenderAveryKeep(sec) {
 		if (!gw.timer || typeof gw.timer !== "object") { gw.timer = {}; }
 		mbCEGwylanRestoreField(gw.timer, "scorned", b.scorned);
 		mbCEGwylanRestoreField(gw.timer, "nobody", b.nobody);
-		if (b.letter === undefined || b.letter === null) {
-			try { delete V.yearningLetter; } catch (eR3) {}
-		} else {
-			V.yearningLetter = Number(b.letter) || 0;
-		}
+		mbCEGwylanLetterRestore(V, gw, b.letter);
 		delete V.mbCE_wrote[key];
 		return { ok: true, message: "已还原格威岚消失期（生气计时 / 离店计时 / 来信标志）" };
 	}
@@ -24093,10 +24982,12 @@ function mbCERenderAveryKeep(sec) {
 		var redraw = function () {
 			mbCEVanillaEconUiClear(body);
 			var V = getV();
-			var stage = (V && V.gwylan && typeof V.gwylan.stage === "number") ? V.gwylan.stage : 0;
+			var is514 = typeof mbCEIs514 === "function" && mbCEIs514();
+			var stageKey = is514 ? "loveMilestone" : "stage";
+			var stage = (V && V.gwylan && typeof V.gwylan[stageKey] === "number") ? V.gwylan[stageKey] : 0;
 			var info = (typeof mbCEGwylanLoveInfo === "function") ? mbCEGwylanLoveInfo() : { pct: 0, love: 0, total: 0 };
 			mbCEVanillaEconUiKv(body, [
-				["当前阶段", "stage=" + stage],
+				["当前阶段", stageKey + "=" + stage],
 				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"]
 			]);
 			var g = mceBtnGrid(body);
@@ -24426,7 +25317,7 @@ function mbCEGwylanLoveInfo() {
 	var out = { total: total, love: 0, pct: 0, unlocked: 0, talked: 0, wary: 0 };
 	if (!V || !total) { return out; }
 	var unlocked = mbCEGwylanUnlockedCount();
-	var talked = mbCEGwylanTalkedCount(sets, Array.isArray(V.gwylanTalked) ? V.gwylanTalked : []);
+	var talked = mbCEGwylanTalkedCount(sets, mbCEGwylanTalkedArr(V, false));
 	var w = mbCEGwylanWaryOf(V);
 	var love = unlocked + talked - w.penalty;
 	out.unlocked = unlocked; out.talked = talked; out.wary = w.wary;
@@ -24460,9 +25351,8 @@ function mbCEGwylanStageGuard(n, V) {
 	if (wary > 1) {
 		return { ok: false, message: "格威岚当前对你保持警惕（$gwylan.wary=" + wary + "）：进店会走警戒对白，阶段剧情不会正常播放。请先完成和解（降至 0～1）再来。" };
 	}
-	var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
-	if (n === 5 && seen.indexOf("yearning") === -1) {
-		return { ok: false, message: "阶段 5 需先看过「渴望」场景（$gwylanSeen 含 yearning）；缺失时拒绝，不伪造标记以免污染真实进度。" };
+	if (n === 5 && !mbCEGwylanSeenHas(V, "yearning")) {
+		return { ok: false, message: "阶段 5 需先看过「渴望」场景（Gwylan 记忆含 yearning）；缺失时拒绝，不伪造标记以免污染真实进度。" };
 	}
 	var sets = mbCEGwylanForestSets();
 	if (!sets.length) { return { ok: false, message: "未读取到森林特装数据（setup.specialClothesSets 不可用），无法计算好感。" }; }
@@ -24473,7 +25363,7 @@ function mbCEGwylanStageGuard(n, V) {
 /* 把 $gwylanTalked 临时补到区间内 / 移出区间外（返回增删清单；不可行时拒绝） */
 /** @returns {{ ok: true, added: string[], removed: string[] } | { ok: false, message: string }} */
 function mbCEGwylanStageFill(V, sets, range, n) {
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	var info = mbCEGwylanLoveInfo();
 	var added = [], removed = [];
 	if (info.love < range.min) {
@@ -24498,6 +25388,7 @@ function mbCEGwylanStageFill(V, sets, range, n) {
 	}
 	return { ok: true, added: added, removed: removed };
 }
+function mbCEGwylanStageKey() { return (typeof mbCEIs514 === "function" && mbCEIs514()) ? "loveMilestone" : "stage"; }
 /** @returns {{ ok: true, message: string, info: any, added: string[], removed: string[] } | { ok: false, message: string }} */
 function mbCEGwylanStagePrepare(n) {
 	var V = getV();
@@ -24511,10 +25402,11 @@ function mbCEGwylanStagePrepare(n) {
 	/** @type {any} */
 	var fill = mbCEGwylanStageFill(V, g.sets, g.range, n);
 	if (!fill.ok) { return { ok: false, message: String(fill.message || "") }; }
-	var hadStage = Object.prototype.hasOwnProperty.call(V.gwylan, "stage");
-	var oldStage = V.gwylan.stage;
-	V.gwylan.stage = n - 1;
-	V.mbCE_gwylanStageRestore = { hadStage: hadStage, stage: oldStage, added: fill.added, removed: fill.removed, at: Date.now() };
+	var stageKey = mbCEGwylanStageKey();
+	var hadStage = Object.prototype.hasOwnProperty.call(V.gwylan, stageKey);
+	var oldStage = V.gwylan[stageKey];
+	V.gwylan[stageKey] = n - 1;
+	V.mbCE_gwylanStageRestore = { stageKey: stageKey, hadStage: hadStage, stage: oldStage, added: fill.added, removed: fill.removed, at: Date.now() };
 	var after = mbCEGwylanLoveInfo();
 	return {
 		ok: true,
@@ -24670,11 +25562,12 @@ function mbCEGwylanHypnoSkip() {
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */
 function mbCEGwylanStageRestoreApply(V) {
 	var R = V.mbCE_gwylanStageRestore;
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	(R.added || []).forEach(function (k) { var i = talk.indexOf(k); if (i !== -1) { talk.splice(i, 1); } });
 	(R.removed || []).forEach(function (k) { if (talk.indexOf(k) === -1) { talk.push(k); } });
 	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
-	if (R.hadStage) { V.gwylan.stage = R.stage; } else { delete V.gwylan.stage; }
+	var sk = R.stageKey || "stage";
+	if (R.hadStage) { V.gwylan[sk] = R.stage; } else { delete V.gwylan[sk]; }
 	delete V.mbCE_gwylanStageRestore;
 }
 /* 离开 Talk Shop 即还原（进入任意其它段落触发；仍在 Talk Shop 时不还原） */
@@ -24775,10 +25668,9 @@ function mbCEGwylanUnlockClothes(V) {
 /* 把全部森林套装写进 $gwylanTalked（= 原版「都讲过了」）；返回新增条数 */
 function mbCEGwylanFillTalked(V) {
 	var sets = mbCEGwylanForestSets();
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : null;
+	var talk = sets.length ? mbCEGwylanTalkedArr(V, true) : mbCEGwylanTalkedArr(V, false);
 	var n = 0;
 	sets.forEach(function (k) {
-		if (!talk) { talk = []; V.gwylanTalked = talk; }
 		if (talk.indexOf(k) === -1) { talk.push(k); n += 1; }
 	});
 	return n;
@@ -24815,7 +25707,7 @@ function mbCEGwylanUnlockOneSet(V, setKey) {
 function mbCEGwylanRaiseLove(V, sets, want) {
 	var info = mbCEGwylanLoveInfo();
 	if (want <= info.love) { return info; }
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	for (var i = 0; i < sets.length && info.love < want; i++) {
 		if (talk.indexOf(sets[i]) === -1) { talk.push(sets[i]); info = mbCEGwylanLoveInfo(); }
 	}
@@ -24829,7 +25721,7 @@ function mbCEGwylanRaiseLove(V, sets, want) {
 function mbCEGwylanLowerLove(V, sets, want) {
 	var info = mbCEGwylanLoveInfo();
 	if (want >= info.love) { return info; }
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : [];
+	var talk = mbCEGwylanTalkedArr(V, false);
 	for (var m = talk.length - 1; m >= 0 && info.love > want; m--) {
 		if (sets.indexOf(String(talk[m])) === -1) { continue; }
 		talk.splice(m, 1);
@@ -25255,6 +26147,12 @@ function mbCECalGameDay(V) {
 	return isFinite(off) ? Math.floor(off / MCE_CAL_DAY_MS) : null;
 }
 
+/* 单文件 VM 单测只加载本段，兼容层函数可能不在场 */
+function mbCECalIs514() { return typeof mbCEIs514 === "function" && mbCEIs514(); }
+function mbCECalGet(V, path) {
+	if (typeof mbCEVanillaGet === "function") { return mbCEVanillaGet(V, path); }
+	return V ? V[path] : undefined;
+}
 /* 租金判定（拆出以控复杂度）：rentDay / rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
 function mbCECalRentDayNum(V) {
 	if (typeof mbCEVanillaEconRentRead === "function") { return mbCEVanillaEconRentRead(V, "day").value; }
@@ -25268,9 +26166,13 @@ function mbCECalRentOverdue(V) {
 	} else {
 		n = Number(V && V.rentTime !== undefined ? V.rentTime : (V && V.renttime));
 	}
-	return n <= 0;
+	return mbCECalIs514() ? n < 0 : n <= 0;
 }
 function mbCECalRentSetup(V, todayWd) {
+	if (mbCECalIs514()) {
+		var rd = (typeof mbCEVanillaEconRentRead === "function") ? mbCEVanillaEconRentRead(V, "day") : { has: false, value: 0 };
+		return { on: !!rd.has && isFinite(rd.value), due: rd.has && isFinite(rd.value) ? Math.max(0, rd.value) : -1, overdue: !!rd.has && rd.value < 0 };
+	}
 	var rentDay = mbCECalRentDayNum(V);
 	var on = isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
 	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: mbCECalRentOverdue(V) };
@@ -25278,7 +26180,7 @@ function mbCECalRentSetup(V, todayWd) {
 
 /* 扣押判定（拆出以控复杂度）：day 为扣押发生时的游戏日（Time.days） */
 function mbCECalConfiscSetup(V) {
-	var conf = V.bailey_confiscation;
+	var conf = mbCECalGet(V, "bailey_confiscation");
 	var on = !!(conf && conf.items && conf.items.length > 0 && isFinite(Number(conf.day)));
 	return { on: on, day: on ? Number(conf.day) : -1 };
 }
@@ -25391,7 +26293,7 @@ function mbCECalLockBar(V) {
 		renderCalendar();
 	});
 	bar.appendChild(btn);
-	if (!lock && V && V.rentMoney === undefined && V.rentmoney === undefined) {
+	if (!lock && V && !(typeof mbCEVanillaEconRentRead === "function" ? mbCEVanillaEconRentRead(V, "money").has : (mbCECalGet(V, "rentMoney") !== undefined || mbCECalGet(V, "rentmoney") !== undefined))) {
 		bar.appendChild(el("span", MCE_CLS.hint, "（当前没有可锁定的周租金额，先去「原版扩展 → 经济」写入）"));
 	}
 	return bar;
@@ -28223,13 +29125,13 @@ function mbCEPGTentacleTick(V, st) {
 			}
 			mbCEEOutfitRenderHeader(pane);
 			MB_CE_OUTFIT_GROUPS.forEach(function (g) { mbCEOutfitRenderGroup(pane, g); });
-			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。上方「服装库」可单件 / 分类 / 全部获取 972 件普通与特殊服装。"));
+			pane.appendChild(el("div", MCE_CLS.hint, "边界：解锁只改实例，不改 setup.clothes 模板，所以同款 NPC/新生成件不会一起解锁；去除默认不销毁、不模拟原版 broken/feetruined；监狱惩罚与寄生虫来源状态由上方开关单独决定。所有动作可在「全局 → 统一回退」按「衣装操作」回退。上方「服装库」可单件 / 分类 / 全部获取普通与特殊服装。"));
 			mbCEOutfitRestoreScroll(scroll);
 		} catch (e) { /* 渲染失败不抛到 UI 主链 */ }
 	}
 /* 职责：原版服装中文名对照（07z2 辅助段）。
-   数据来源：ModI18N 0.5.12.13-chs-1.0.1a 的 clothing-* 与 init.js 译名，按英文名小写建表；
-   仅作 CE 服装库显示回退，不写存档、不改 setup.clothes。覆盖原版 1002 件服装、0 缺失（1192 键）。 */
+   数据来源：ModI18N 0.5.12.13-chs-1.0.1a 的 clothing-* 与 init.js 译名 + 0.5.14.4 新增服装译名，按英文名小写建表；
+   仅作 CE 服装库显示回退，不写存档、不改 setup.clothes。覆盖原版 0.5.14 服装名、0 缺失（1305 键）。 */
 
 var MB_CE_CAT_ZH_BY_NAME = {
 	"alexjorts": "法兰绒衬衫和裤子", "alexskirt": "法兰绒衬衫和裙子", "alice band": "发箍", "animal slippers": "动物拖鞋",
@@ -28529,7 +29431,66 @@ var MB_CE_CAT_ZH_BY_NAME = {
 	"witch dress skirt": "女巫裙", "witch hat": "巫师帽", "witch shoes": "女巫鞋", "witch skirt": "女巫裙",
 	"wolf muzzle": "狼用嘴套", "wood muzzle": "木制嘴套", "wool scarf": "羊毛围巾", "woolen jumper": "套头毛衣",
 	"work boots": "工作靴", "work gloves": "工作手套", "wrinkled long boots": "褶皱长靴", "wrist cuffs": "袖扣",
-	"yoga pants": "瑜伽裤", "zipped leather crop top": "带拉链皮质露脐上衣", "zipped leather top": "带拉链皮质上衣", "zori": "草屐"
+	"yoga pants": "瑜伽裤", "zipped leather crop top": "带拉链皮质露脐上衣", "zipped leather top": "带拉链皮质上衣", "zori": "草屐",
+
+	/* 0.5.14 新增服装译名（113 项；含 8 个 0.5.13 补漏） */
+	"baggy barrel jeans": "宽松桶型牛仔裤", "baggy barrel jeans with stars": "星星宽松桶型牛仔裤",
+	"belt hat": "腰带帽", "blazer and hoodie": "西装外套配连帽衫",
+	"blazer and hoodie hood": "西装连帽衫兜帽", "body shirt": "连体紧身上衣",
+	"boiler suit": "连体工装服", "boiler suit trousers": "连体工装裤",
+	"bonnet": "软帽", "boots with pom-poms": "毛球靴",
+	"bunny hat": "兔耳帽", "button-up with harness": "带束带的系扣衫",
+	"cabaret top hat": "卡巴莱高礼帽", "cable knit jumper with shirt": "麻花针织毛衣配衬衫",
+	"chest tape": "裹胸胶带", "chullo": "安第斯护耳帽",
+	"chunky knitted cable cardigan": "粗针织麻花开衫", "circle bag": "圆形包",
+	"denim jacket": "牛仔夹克", "dress with pinafore": "背带裙连衣裙",
+	"dress with pinafore skirt": "背带裙下摆", "duffle coat": "牛角扣大衣",
+	"fancy mini tophat": "华丽迷你礼帽", "feather headband": "羽毛发带",
+	"feather vest": "羽毛马甲", "feathered dress": "羽毛连衣裙",
+	"feathered dress skirt": "羽毛裙下摆", "flannel shirt and t-shirt": "法兰绒衬衫配T恤",
+	"flat cap": "鸭舌帽", "frilly mermaid dress": "荷叶边美人鱼裙",
+	"frilly mermaid dress skirt": "荷叶边美人鱼裙下摆", "full body leotard": "全身连体衣",
+	"full body leotard bottom": "全身连体衣下装", "fur collar jacket": "毛领夹克",
+	"fur crop jacket": "毛绒短夹克", "fur knee high boots": "毛绒及膝靴",
+	"hakama pants": "袴裤", "henley": "亨利领衫",
+	"hoodie dress": "连帽连衣裙", "hoodie dress hood": "连帽连衣裙兜帽",
+	"hoodie dress skirt": "连帽连衣裙裙摆", "jirai kei": "地雷系服装",
+	"jirai kei skirt": "地雷系裙", "lace pajamas bottom": "蕾丝睡裤",
+	"lace pajamas top": "蕾丝睡衣上衣", "lace parasol": "蕾丝阳伞",
+	"lace stockings": "蕾丝长筒袜", "lace-up heels": "系带高跟鞋",
+	"lace-up pants": "系带长裤", "lace-up shirt": "系带衬衫",
+	"leopard bra": "豹纹胸罩", "leopard camisole": "豹纹吊带背心",
+	"leopard panties": "豹纹内裤", "leopard stockings": "豹纹长筒袜",
+	"lolita maid dress": "洛丽塔女仆装", "lolita maid skirt": "洛丽塔女仆裙",
+	"lolita winter cape": "洛丽塔冬季斗篷", "lolita winter cape hood": "洛丽塔冬季斗篷兜帽",
+	"long pleated plaid skirt": "长款百褶格纹裙", "longer school skirt": "加长校裙",
+	"mer tail": "人鱼尾", "mini tophat": "迷你礼帽",
+	"mining helmet": "矿工头盔", "modern hakama pants": "现代袴裤",
+	"open toe heels": "露趾高跟鞋", "ouji outfit": "王子系服装",
+	"ouji outfit bottom": "王子系下装", "oversized layered shirt": "宽松叠穿衬衫",
+	"pants with suspenders": "背带长裤", "patterned poncho": "花纹斗篷",
+	"patterned poncho hood": "花纹斗篷兜帽", "patterned sweater": "花纹毛衣",
+	"plaid poncho": "格纹斗篷", "plaid poncho hood": "格纹斗篷兜帽",
+	"plaid skirt": "格纹裙", "pleated plaid skirt": "百褶格纹裙",
+	"polo with jumper": "Polo衫配毛衣", "reverse bunny suit": "反穿兔女郎装",
+	"reverse bunny suit bottom": "反穿兔女郎下装", "rib sweater": "罗纹毛衣",
+	"ripped jeans": "破洞牛仔裤", "ripped jeans with a chain": "带链条破洞牛仔裤",
+	"sailor collar cardigan": "水手领开衫", "sailor collar lolita dress": "水手领洛丽塔裙",
+	"sailor collar lolita dress skirt": "水手领洛丽塔裙下摆", "school shoulder bag": "学生单肩包",
+	"sequin dress skirt": "亮片裙下摆", "sequin dress with boa": "羽毛披肩亮片裙",
+	"sequined shoes": "亮片鞋", "short pleated plaid skirt": "短款百褶格纹裙",
+	"shorts with suspenders": "背带短裤", "skeleton layered shirt": "骷髅叠穿衬衫",
+	"sleeveless top": "无袖上衣", "sleeveless turtleneck": "无袖高领衫",
+	"slip shorts": "安全裤", "spiral top": "螺旋纹上衣",
+	"split evening gown": "开叉晚礼服", "split evening gown skirt": "开叉晚礼服裙摆",
+	"sporty tank top": "运动背心", "striped camisole": "条纹吊带背心",
+	"striped scarf": "条纹围巾", "striped tights": "条纹连裤袜",
+	"techwear cargo pants": "机能风工装裤", "thermal turtleneck": "保暖高领衫",
+	"tights with leg warmers": "连裤袜配腿套", "tracksuit headband": "运动服发带",
+	"tracksuit maid": "运动风女仆装", "tracksuit maid shorts": "运动风女仆短裤",
+	"transparent bag": "透明包", "ushanka hat": "毛雷锋帽",
+	"wide ripped jeans": "宽版破洞牛仔裤", "winter boots": "冬靴",
+	"wolf shirt": "狼图案衬衫"
 };
 /* 职责：服装库目录（07z2）——从 setup.clothes 运行时生成可获取清单。
    口径（0.5.12.13 实测）：15 槽原始 1003 条；排除 wardrobeSkip 与未启用的 over_* 外套层后
@@ -28649,7 +29610,27 @@ var MB_CE_CAT_SET_ZH = {
 	"victorian maid": "维多利亚式女仆裙", "vintage pantsuit": "复古长裤套装",
 	"vintage skirtsuit": "复古裙套装", "virginkillerdress": "童贞杀手裙",
 	"waitress": "女侍者裙", "witch": "女巫裙",
-	"witchgothic": "哥特女巫裙"
+	"witchgothic": "哥特女巫裙",
+	/* 0.5.14 新增套装译名 */
+	"hoodie dress": "连帽连衣裙",
+	"plaid poncho": "格纹斗篷",
+	"patterned poncho": "花纹斗篷",
+	"blazer and hoodie": "西装外套配连帽衫",
+	"lolita winter cape": "洛丽塔冬季斗篷",
+	"mini rose dress": "迷你玫瑰裙",
+	"boilersuit": "连体工装服",
+	"dress with pinafore": "背带裙连衣裙",
+	"sailor collar lolita dress": "水手领洛丽塔裙",
+	"tracksuit maid": "运动风女仆装",
+	"eveninggown split": "开叉晚礼服",
+	"frilly mermaid": "荷叶边美人鱼裙",
+	"ouji": "王子系服装",
+	"feathered dress": "羽毛连衣裙",
+	"sequin dress with boa": "羽毛披肩亮片裙",
+	"jirai kei": "地雷系服装",
+	"body shirt": "连体紧身上衣",
+	"reverse bunny suit": "反穿兔女郎装",
+	"cabaret": "卡巴莱"
 };
 
 function mbCEOutfitCatCatOf(slot) {
@@ -29437,7 +30418,7 @@ function mbCEOutfitCatRender(pane) {
 	MB_CE_CAT_CATS.forEach(function (c) { if (c.id === st.cat) { catNow = c; } });
 	var head = el("div", "mce-block");
 	head.appendChild(el("div", "mce-sec-title", "服装库 · " + cat.length + " 件（运行时目录）"));
-	head.appendChild(el("div", MCE_CLS.hint, "目录按 setup.clothes + wardrobeSkip 实时生成：普通 837（含 26 件束缚）+ 特殊 135 = 972（0.5.12.13 口径）。获取 = 入衣柜，不直接穿；套装主件会自动带 outfitPrimary 配套件，并预检去重 / 已拥有 / 容量。特殊 135 用单独按钮，入柜 + 解锁 + 补故事，可整批回退。"));
+	head.appendChild(el("div", MCE_CLS.hint, "目录按 setup.clothes + wardrobeSkip 实时生成：普通 " + String(stats.total - stats.special) + "（其中束缚 " + String(stats.cursed) + "）+ 特殊 " + String(stats.special) + " = " + String(stats.total) + " 件。获取 = 入衣柜，不直接穿；套装主件会自动带 outfitPrimary 配套件，并预检去重 / 已拥有 / 容量。特殊 " + String(stats.special) + " 用单独按钮，入柜 + 解锁 + 补故事，可整批回退。"));
 	head.appendChild(el("div", "mce-note", "目录 " + stats.total + " · 已拥有 " + hasOwned + " · 未拥有 " + (stats.total - hasOwned) + " · 特殊 " + stats.special + " · 束缚 " + stats.cursed + " · 生殖器 " + stats.genitals + "（只入柜）"));
 	var grid = mceBtnGrid(head);
 	mbCEOutfitBtn(grid, "全部 " + cat.length + " 一键", "全部目录入柜；已拥有自动跳过；特殊件只入柜、不自动解锁", function () {
@@ -29456,14 +30437,14 @@ function mbCEOutfitCatRender(pane) {
 	mbCEOutfitBtn(grid, "撤销最近一批", last ? "移除最近一批 mbCE_cat 标记的件；特殊批同时还原解锁/故事" : "暂无可回退批次", function () {
 		mbCEOutfitRun(function () { return mbCEOutfitCatUndoLast(); });
 	}, !last);
-	head.appendChild(el("div", "mce-hint", "26 件束缚仍有独立专页（上方「束缚衣装（26）」），服装库里的 972 包含它们；8 件 genitals 只入柜、不自动穿。与 Cheat Extended 共存：CE 的衣柜容量/大容量开关不冲突，本页批量前只按需扩 w.space。"));
+	head.appendChild(el("div", "mce-hint", String(stats.cursed) + " 件束缚仍有独立专页（上方「束缚衣装（" + String(stats.cursed) + "）」），服装库全部目录包含它们；8 件 genitals 只入柜、不自动穿。与 Cheat Extended 共存：CE 的衣柜容量/大容量开关不冲突，本页批量前只按需扩 w.space。"));
 	pane.appendChild(head);
 	mbCEOutfitCatRenderFilters(pane, cat, st, owned);
 	mbCEOutfitCatRenderList(pane, cat, st, owned);
 }
 /* 职责：服装类型工坊（07z3）只读数据层——全槽索引 / 类型选项 / 中文标签 / 覆盖状态 / 目录条目。
    键统一 slot|variable|name，同槽同名不同 variable、跨槽同名都各自独立。
-   默认只读 972 件可入柜目录；includeAll 才展开 1002 条全定义（含 naked / 毛巾 / 未启用 over 层）。 */
+   默认只读运行时目录中的可入柜件；includeAll 才展开全量定义（含 naked / 毛巾 / 未启用 over 层）。 */
 
 var MB_CE_OUTFIT_TYPE_GROUPS = [
 	{ id: "base", zh: "基础", keys: ["normal", "formal", "school", "costume", "sleep", "swim", "athletic", "dance", "maid", "serving", "holy", "dark", "cool", "glasses", "hat", "mask", "bookbag", "fishing_rod"] },
@@ -30380,15 +31361,15 @@ function mbCEOutfitTypeRender(pane) {
 	// NPC 特质：原版 0.5.12.13 Traits widget「NPC Traits」分组逐项照抄 has 条件与文案（汉化名）
 	var NPC_TRAITS = [
 		{ key: "robin_protector", name: "同舟共济—罗宾", en: "Robin's Protector", desc: "罗宾依赖着你，你需要变强。增加每日创伤恢复。",
-			owned: function () { return getV().robinpaid >= 1; },
-			grant: function () { getV().robinpaid = 1; return { ok: true, message: "已满足「同舟共济—罗宾」条件（robinpaid = 1）" }; } },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "robinpaid")) >= 1; },
+			grant: function () { mbCEVanillaSet(getV(), "robinpaid", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「同舟共济—罗宾」条件（robinpaid = 1）" }; } },
 		{ key: "stockholm_eden", name: "斯德哥尔摩综合征：伊甸", en: "Stockholm Syndrome: Eden", desc: "孤身一人住在树林里的滋味一定不好受。",
 			owned: function () { return getV().syndromeeden >= 1; },
 			grant: function () { getV().syndromeeden = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：伊甸」条件（syndromeeden = 1）" }; } },
 		{ key: "stockholm_kylar", name: "斯德哥尔摩综合征：凯拉尔", en: "Stockholm Syndrome: Kylar", desc: "每个人都需要一个朋友。",
-			owned: function () { return getV().syndromekylar >= 1; },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromekylar")) >= 1; },
 			grant: function () {
-				getV().syndromekylar = 1;
+				mbCEVanillaSet(getV(), "syndromekylar", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1);
 				var extra = "";
 				try {
 					if (typeof C !== "undefined" && C && C.npc && C.npc.Kylar && C.npc.Kylar.state === "prison" && getV().location !== "prison") {
@@ -30398,8 +31379,8 @@ function mbCEOutfitTypeRender(pane) {
 				return { ok: true, message: "已满足「斯德哥尔摩综合征：凯拉尔」条件（syndromekylar = 1）" + extra };
 			} },
 		{ key: "stockholm_wolves", name: "斯德哥尔摩综合征：狼群", en: "Stockholm Syndrome: Wolves", desc: "它们只是可爱的动物（或怪物）。",
-			owned: function () { return getV().syndromewolves >= 1; },
-			grant: function () { getV().syndromewolves = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：狼群」条件（syndromewolves = 1）" }; } },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromewolves")) >= 1; },
+			grant: function () { mbCEVanillaSet(getV(), "syndromewolves", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「斯德哥尔摩综合征：狼群」条件（syndromewolves = 1）" }; } },
 		{ key: "stockholm_hawk", name: "斯德哥尔摩综合征：巨鹰", en: "Stockholm Syndrome: Great Hawk", desc: "它只是想要一个伴侣。",
 			owned: function () { return getV().syndromebird >= 1; },
 			grant: function () { getV().syndromebird = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：巨鹰」条件（syndromebird = 1）" }; } },
@@ -31300,7 +32281,7 @@ function mbCESnapClone(v) {
 }
 function mbCESnapApplyOne(V, p, cell) {
 	if (!cell) { return false; }
-	var segs = String(p).split("."), o = V, i;
+	var segs = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(p) : p).split("."), o = V, i;
 	for (i = 0; i < segs.length - 1; i++) { if (!o || typeof o !== "object") { return false; } o = o[segs[i]]; }
 	if (!o || typeof o !== "object") { return false; }
 	var leaf = segs[segs.length - 1];
@@ -33252,7 +34233,7 @@ function mbCEExportPlayerGame() {
 				yanlingGwylanBanish: mbCEYanlingGwylanBanish, yanlingGwylanRecall: mbCEYanlingGwylanRecall, yanlingGwylanTalk: mbCEYanlingGwylanTalk,
 				yanlingKylar: mbCEYanlingKylar,
 				yanlingWhitney: mbCEYanlingWhitney,
-				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff,
+				YANLING_WEATHER: mbCEYanlingWeatherMap, /* v2.1.16 剧情闸门 + 作弊模式（07i-yanling-gate.js） */ yanlingAveryOffice: mbCEYanlingAveryOffice, yanlingAveryOfficeRevert: mbCEYanlingAveryOfficeRevert, yanlingCheatOn: mbCEYanlingCheatOn, yanlingCheatOff: mbCEYanlingCheatOff, yanlingCheatAutoDry: mbCEYanlingCheatAutoDry,
 				sceneStatus: sceneStatus, mbCESceneDone: mbCESceneDone,
 				completeScene: completeScene,
 				listSceneLines: listSceneLines,
@@ -33303,6 +34284,7 @@ function mbCEExportPlayerGame() {
 				quickTargetValue: quickTargetValue,
 				grantWeapon: grantWeapon,
 				grantAllWeapons: grantAllWeapons,
+				mbCEDanceUnlockAll: mbCEDanceUnlockAll, MB_CE_DANCE_514: MB_CE_DANCE_514,
 				/* v2.0.0.002 说话态度：原版三档（meek/neutral/bratty）+ 选定后永久维持
 				   （旧口径"把 $submissive 写进 851–1149 交集"已按用户纠偏作废，符号保留供兼容） */
 				attitudeState: attitudeState,

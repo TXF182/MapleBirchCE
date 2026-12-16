@@ -1,6 +1,6 @@
 /* 职责：服装类型工坊（07z3）只读数据层——全槽索引 / 类型选项 / 中文标签 / 覆盖状态 / 目录条目。
    键统一 slot|variable|name，同槽同名不同 variable、跨槽同名都各自独立。
-   默认只读 972 件可入柜目录；includeAll 才展开 1002 条全定义（含 naked / 毛巾 / 未启用 over 层）。 */
+   默认只读运行时目录中的可入柜件；includeAll 才展开全量定义（含 naked / 毛巾 / 未启用 over 层）。 */
 
 var MB_CE_OUTFIT_TYPE_GROUPS = [
 	{ id: "base", zh: "基础", keys: ["normal", "formal", "school", "costume", "sleep", "swim", "athletic", "dance", "maid", "serving", "holy", "dark", "cool", "glasses", "hat", "mask", "bookbag", "fishing_rod"] },

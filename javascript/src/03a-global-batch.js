@@ -92,7 +92,8 @@
 		shrine: [{key:"fox", op:"set", val:6}],
 		jasper: [{key:"gwylanSeen", op:"push", val:"request_gold_accessories"}],
 		butterfly: [{key:"backgroundTraits", op:"push", val:"plantlover"}],
-		succubus: [{key:"demon", op:"set", val:6}]
+		succubus: [{key:"demon", op:"set", val:6}],
+		cabaret: [{key:"quietusSeen", op:"set", val:1}]
 	};
 	/* 单件条件（baseItem.requirements，非 set 条件） */
 	var SPECIAL_CLOTHES_ITEM_COND = {
@@ -108,11 +109,49 @@
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			function applyCond(c) {
 				try {
+					/* 0.5.14 特殊迁移：旧散变量已迁入对象 / 记忆数组 */
+					if (c.key === "quietusSeen" && c.op === "set") {
+						if (mbCEIs514()) {
+							var qv = Number(mbCEVanillaGet(V, "quietusSeen"));
+							if (!isFinite(qv) || qv < 1) { if (mbCEVanillaSet(V, "quietusSeen", 1)) { stories += 1; } }
+						}
+						return;
+					}
+					if (mbCEIs514() && c.key === "syndromekylar") {
+						if (V.kylar && V.kylar.stockholm !== true) { V.kylar.stockholm = true; stories += 1; }
+						return;
+					}
+					if (mbCEIs514() && c.key === "jordan_ritual_dance") {
+						if (V.jordan && V.jordan.missingFlockQuest !== "pcRescuedFlockMember") { V.jordan.missingFlockQuest = "pcRescuedFlockMember"; stories += 1; }
+						return;
+					}
+					if (mbCEIs514() && c.key === "headdrive") {
+						if (typeof Memories !== "undefined" && Memories.Leighton && !Memories.Leighton.has("pcCopiedDarrylPhotos")) {
+							Memories.Leighton.add("pcCopiedDarrylPhotos"); stories += 1;
+						}
+						return;
+					}
+					if (c.key === "gwylanSeen" && c.op === "push") {
+						/* 0.5.13+ 玫瑰套装要求 gwylanSeen 含 rose_kiss（旧表记作 rose） */
+						var gTok = (c.val === "rose" && typeof mbCEHostVerNum === "function" && mbCEHostVerNum() >= 51300) ? "rose_kiss" : c.val;
+						var hadG = mbCEGwylanSeenHas(V, gTok);
+						mbCEGwylanSeenAdd(V, gTok);
+						if (!hadG) { stories += 1; }
+						return;
+					}
+					if (c.key === "kylarSeen" && c.op === "push") {
+						var hadK = mbCEKylarSeenHas(V, c.val);
+						mbCEKylarSeenAdd(V, c.val);
+						if (!hadK) { stories += 1; }
+						return;
+					}
 					if (c.op === "set") {
-						if (V[c.key] !== c.val) { V[c.key] = c.val; stories += 1; }
+						var oldV = mbCEVanillaGet(V, c.key);
+						if (oldV !== c.val && mbCEVanillaSet(V, c.key, c.val)) { stories += 1; }
 					} else if (c.op === "push") {
-						if (!Array.isArray(V[c.key])) { V[c.key] = []; }
-						if (V[c.key].indexOf(c.val) === -1) { V[c.key].push(c.val); stories += 1; }
+						var arr = mbCEVanillaGet(V, c.key);
+						if (!Array.isArray(arr)) { arr = []; mbCEVanillaSet(V, c.key, arr); }
+						if (arr.indexOf(c.val) === -1) { arr.push(c.val); stories += 1; }
 					} else if (c.op === "ensureField") {
 						if (!V[c.key] || typeof V[c.key] !== "object") { V[c.key] = {}; }
 						if (typeof c.val.value === "object" && c.val.value !== null) {

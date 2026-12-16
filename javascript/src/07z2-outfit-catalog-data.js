@@ -116,7 +116,27 @@ var MB_CE_CAT_SET_ZH = {
 	"victorian maid": "维多利亚式女仆裙", "vintage pantsuit": "复古长裤套装",
 	"vintage skirtsuit": "复古裙套装", "virginkillerdress": "童贞杀手裙",
 	"waitress": "女侍者裙", "witch": "女巫裙",
-	"witchgothic": "哥特女巫裙"
+	"witchgothic": "哥特女巫裙",
+	/* 0.5.14 新增套装译名 */
+	"hoodie dress": "连帽连衣裙",
+	"plaid poncho": "格纹斗篷",
+	"patterned poncho": "花纹斗篷",
+	"blazer and hoodie": "西装外套配连帽衫",
+	"lolita winter cape": "洛丽塔冬季斗篷",
+	"mini rose dress": "迷你玫瑰裙",
+	"boilersuit": "连体工装服",
+	"dress with pinafore": "背带裙连衣裙",
+	"sailor collar lolita dress": "水手领洛丽塔裙",
+	"tracksuit maid": "运动风女仆装",
+	"eveninggown split": "开叉晚礼服",
+	"frilly mermaid": "荷叶边美人鱼裙",
+	"ouji": "王子系服装",
+	"feathered dress": "羽毛连衣裙",
+	"sequin dress with boa": "羽毛披肩亮片裙",
+	"jirai kei": "地雷系服装",
+	"body shirt": "连体紧身上衣",
+	"reverse bunny suit": "反穿兔女郎装",
+	"cabaret": "卡巴莱"
 };
 
 function mbCEOutfitCatCatOf(slot) {

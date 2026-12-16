@@ -55,9 +55,9 @@ function mbCELurkerState() {
 		held: mbCELurkerReadable(V.lurkers_held),
 		fridge: (V.hookah && typeof V.hookah === "object") ? mbCELurkerReadable(V.hookah.lurkers) : null,
 		juice: (V.hookah && typeof V.hookah === "object" && typeof V.hookah.juice === "number") ? V.hookah.juice : null,
-		stored: mbCELurkerReadable(V.lurkers_stored),
+		stored: mbCELurkerReadable(mbCEVanillaGet(V, "lurkers_stored")),
 		captured: (typeof V.stat_lurkers_captured === "number") ? V.stat_lurkers_captured : null,
-		farmStage: (typeof V.farm_stage === "number") ? V.farm_stage : null,
+		farmStage: (typeof mbCEFarmStage(V) === "number") ? mbCEFarmStage(V) : null,
 		auto: !!(V.mbCE_lurkerAuto),
 		lockHeld: mbCELurkerLocked("lurkers_held"),
 		lockFridge: mbCELurkerLocked("hookah.lurkers"),
@@ -91,8 +91,10 @@ function mbCELurkerAutoTick() {
 			moved += held; held = 0;
 		}
 		if (held > 0 && !mbCELurkerLocked("lurkers_stored")) {
-			V.lurkers_stored = mbCELurkerNum(V.lurkers_stored) + held;
-			moved += held; held = 0;
+			var curStored = mbCELurkerNum(mbCEVanillaGet(V, "lurkers_stored"));
+			if (mbCEVanillaSet(V, "lurkers_stored", curStored + held)) {
+				moved += held; held = 0;
+			}
 		}
 		V.lurkers_held = held;
 		if (moved) { V.mbCE_lurkerMoved = ((typeof V.mbCE_lurkerMoved === "number") ? V.mbCE_lurkerMoved : 0) + moved; }

@@ -178,6 +178,21 @@
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
+	/* 0.5.14 Auto dry：写 $cheatClothesAutoDry；官方以 (V.cheatsEnabled || V.debug) && V.cheatClothesAutoDry 判定生效 */
+	function mbCEYanlingCheatAutoDry(on) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
+			if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return { ok: false, msg: "仅 0.5.14+ 支持 Auto dry" }; }
+			var val = !!on;
+			var before = { cheatClothesAutoDry: V.cheatClothesAutoDry };
+			V.cheatClothesAutoDry = val;
+			mbCEYanlingTraceKeep("cheat_auto_dry", before, { cheatClothesAutoDry: val });
+			var active = V.cheatsEnabled === true || V.debug === true;
+			return { ok: true, msg: val ? ("Auto dry 已开启" + (active ? "" : "（当前未开作弊模式，需先点「开启作弊」才生效）")) : "Auto dry 已关闭" };
+		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
+	}
+
 	function mbCEYanlingCheatOff() {
 		try {
 			var V = getV();

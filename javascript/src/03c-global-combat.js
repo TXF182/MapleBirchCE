@@ -64,6 +64,7 @@
 			if (String(name || "").trim().toLowerCase() !== "gwylan") { return false; }
 			var V = getV();
 			if (Array.isArray(V.gwylanSeen)) { return true; }
+			if (V.npcMemories && Array.isArray(V.npcMemories.Gwylan)) { return true; }
 			if (V.gwylan && typeof V.gwylan === "object") { return true; }
 			if (findNpc(name)) { return true; }
 		} catch (e) {}
@@ -71,8 +72,7 @@
 	}
 	function gwylanSeenAdd(v) {
 		var V = getV();
-		if (!Array.isArray(V.gwylanSeen)) { V.gwylanSeen = []; }
-		if (V.gwylanSeen.indexOf(v) === -1) { V.gwylanSeen.push(v); }
+		mbCEGwylanSeenAdd(V, v);
 	}
 	/* 面板写入痕迹（v1.2）：一键完成成功时记录，回退时只撤记录过的写入，保护真实进度。
 	   key 含 value，避免同路径多条件（如多个 gwylanSeen 事件）互相覆盖痕迹。 */
@@ -102,11 +102,11 @@
 		try {
 			var V = getV();
 			var sets = setup.specialClothesSets || {};
-			if (!Array.isArray(V.gwylanTalked)) { V.gwylanTalked = []; }
+			var talkedArr = mbCEGwylanTalkedArr(V, true);
 			Object.keys(sets).forEach(function (key) {
 				var set = sets[key];
 				if (!set || !Array.isArray(set.shop) || set.shop.indexOf("forest") === -1) { return; }
-				if (V.gwylanTalked.indexOf(key) === -1) { V.gwylanTalked.push(key); }
+				if (talkedArr.indexOf(key) === -1) { talkedArr.push(key); }
 			});
 			if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
 			var cat = Array.isArray(setup.specialClothes) ? setup.specialClothes : [];
@@ -152,7 +152,8 @@
 	function vanillaComputeStatus() {
 		var V = getV();
 		var out = [];
-		if (!Array.isArray(V.gwylanSeen)) { return out; }
+		var hasSeen = Array.isArray(V.gwylanSeen) || (V.npcMemories && Array.isArray(V.npcMemories.Gwylan));
+		if (!hasSeen) { return out; }
 		var npc = findNpc("Gwylan");
 		if (!npc) { return out; }
 		var sets = (typeof setup !== "undefined" && setup && setup.specialClothesSets) ? setup.specialClothesSets : {};
@@ -181,12 +182,13 @@
 			});
 		}
 		var talked = 0;
+		var talkedArr = mbCEGwylanTalkedArr(V, false);
 		if (typeof mbCEGwylanTalkedCount === "function") {
-			talked = mbCEGwylanTalkedCount(forestKeys, V.gwylanTalked);
-		} else if (Array.isArray(V.gwylanTalked)) {
+			talked = mbCEGwylanTalkedCount(forestKeys, talkedArr);
+		} else if (Array.isArray(talkedArr)) {
 			/* 兜底副本：与面板同口径，重复套装名只计一次（旧档 / 第三方模组可能留重复项）。 */
 			var seenTalked = {};
-			V.gwylanTalked.forEach(function (s) {
+			talkedArr.forEach(function (s) {
 				var name = String(s);
 				if (seenTalked[name]) { return; }
 				seenTalked[name] = 1;
@@ -198,13 +200,13 @@
 		var lovePct = totalSets ? Math.ceil((love / (totalSets * 2)) * 100) : 0;
 		var cautious = false;
 		if (V.gwylan && Number(V.gwylan.wary) > 1 && (npc.state === "active" || npc.state === "scorned")) { cautious = true; }
-		if (lovePct >= 65 && V.gwylanSeen.indexOf("ritual_sex") !== -1 && npc.dom >= 20 && npc.lust >= 40 && !cautious) {
-			if (V.gwylanSeen.indexOf("yearning") === -1) { out.push("aroused"); }
+		if (lovePct >= 65 && mbCEGwylanSeenHas(V, "ritual_sex") && npc.dom >= 20 && npc.lust >= 40 && !cautious) {
+			if (!mbCEGwylanSeenHas(V, "yearning")) { out.push("aroused"); }
 		}
-		if (lovePct >= 75 && V.gwylanSeen.indexOf("yearning") !== -1 && npc.dom >= 50 && npc.lust >= 30 && (npc.dom + npc.lust) >= 90 && !cautious) {
+		if (lovePct >= 75 && mbCEGwylanSeenHas(V, "yearning") && npc.dom >= 50 && npc.lust >= 30 && (npc.dom + npc.lust) >= 90 && !cautious) {
 			out.push("lust");
-			if (V.gwylanSeen.indexOf("partners") !== -1 && npc.dom >= 100 && npc.lust >= 40 && (npc.dom + npc.lust) >= 160) {
-				if (!(V.weekly && V.weekly.gwylanNoHeat)) { out.push("heat"); }
+			if (mbCEGwylanSeenHas(V, "partners") && npc.dom >= 100 && npc.lust >= 40 && (npc.dom + npc.lust) >= 160) {
+				if (!mbCEVanillaGet(V, "weekly.gwylanNoHeat")) { out.push("heat"); }
 			}
 			if (lovePct >= 90 && npc.dom >= 140 && out.indexOf("heat") !== -1 && !vanillaNpcPregnant("Gwylan") && !vanillaPlayerPregnant()) {
 				out.push("wantsPregnancy");

@@ -174,5 +174,29 @@ if (typeof api.mbCEUndoItemName === "function") {
   assert(api.mbCEUndoItemName("vcore:leighton-purge", V.mbCE_wrote["vcore:leighton-purge"]) === "礼顿把柄与来源分支", "leighton-purge 显示为「礼顿把柄与来源分支」");
 }
 
+/* ================= 6. 0.5.14 记忆结构 ================= */
+section("6 0.5.14 记忆结构");
+window.StartConfig = { version_numeric: 51404 };
+delete V.headblackmailed; delete V.headmoney; delete V.headnodetention; delete V.headphotoshoot; delete V.headpolice;
+V.npcMemories = { Leighton: [] };
+V.mbCE_wrote = {};
+st = api.vanillaLeightonStats();
+assert(st.ok && st.set === true && st.blackmailed === 0 && st.police === 0, "0.5.14 空记忆 → 读 0");
+r = api.vanillaLeightonGet();
+assert(r.ok && V.npcMemories.Leighton.indexOf("pcBlackmailedWithDarrylPhotos") >= 0 && !("headblackmailed" in V), "0.5.14 获取把柄写入 Memories.Leighton");
+u = api.vanillaLeightonUndo("leighton-get");
+assert(u.ok && V.npcMemories.Leighton.length === 0, "0.5.14 回退删除获取前不存在的记忆标记");
+V.npcMemories.Leighton = ["pcDemandedWatch", "pcBlackmailedWithDarrylPhotos", "pcGavePhotosToPolice", "postedPhotosOnNoticeBoard"];
+V.mbCE_wrote = {};
+r = api.vanillaLeightonClear(false);
+assert(r.ok && V.npcMemories.Leighton.indexOf("pcBlackmailedWithDarrylPhotos") === -1 && V.npcMemories.Leighton.indexOf("pcDemandedWatch") >= 0, "0.5.14 解除把柄只删把柄记忆，来源保留");
+u = api.vanillaLeightonUndo("leighton-clear");
+assert(u.ok && V.npcMemories.Leighton.indexOf("pcBlackmailedWithDarrylPhotos") >= 0, "0.5.14 解除回退还原把柄记忆");
+V.mbCE_wrote = {};
+r = api.vanillaLeightonClear(true);
+assert(r.ok && V.npcMemories.Leighton.length === 2 && V.npcMemories.Leighton.indexOf("pcGavePhotosToPolice") >= 0 && V.npcMemories.Leighton.indexOf("postedPhotosOnNoticeBoard") >= 0, "0.5.14 彻底解除清来源标记，警局/公告板记忆不动");
+u = api.vanillaLeightonUndo("leighton-purge");
+assert(u.ok && V.npcMemories.Leighton.indexOf("pcDemandedWatch") >= 0 && V.npcMemories.Leighton.indexOf("pcBlackmailedWithDarrylPhotos") >= 0 && V.npcMemories.Leighton.indexOf("pcDemandedNoDetention") === -1, "0.5.14 彻底解除回退还原首次快照");
+
 console.log("\n" + (failures ? "FAILED: " + failures + " / " + (passes + failures) : "ALL PASS: " + passes));
 process.exit(failures ? 1 : 0);

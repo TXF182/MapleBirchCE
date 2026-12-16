@@ -86,10 +86,9 @@ function mbCEGwylanUnlockClothes(V) {
 /* 把全部森林套装写进 $gwylanTalked（= 原版「都讲过了」）；返回新增条数 */
 function mbCEGwylanFillTalked(V) {
 	var sets = mbCEGwylanForestSets();
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : null;
+	var talk = sets.length ? mbCEGwylanTalkedArr(V, true) : mbCEGwylanTalkedArr(V, false);
 	var n = 0;
 	sets.forEach(function (k) {
-		if (!talk) { talk = []; V.gwylanTalked = talk; }
 		if (talk.indexOf(k) === -1) { talk.push(k); n += 1; }
 	});
 	return n;
@@ -126,7 +125,7 @@ function mbCEGwylanUnlockOneSet(V, setKey) {
 function mbCEGwylanRaiseLove(V, sets, want) {
 	var info = mbCEGwylanLoveInfo();
 	if (want <= info.love) { return info; }
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	for (var i = 0; i < sets.length && info.love < want; i++) {
 		if (talk.indexOf(sets[i]) === -1) { talk.push(sets[i]); info = mbCEGwylanLoveInfo(); }
 	}
@@ -140,7 +139,7 @@ function mbCEGwylanRaiseLove(V, sets, want) {
 function mbCEGwylanLowerLove(V, sets, want) {
 	var info = mbCEGwylanLoveInfo();
 	if (want >= info.love) { return info; }
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : [];
+	var talk = mbCEGwylanTalkedArr(V, false);
 	for (var m = talk.length - 1; m >= 0 && info.love > want; m--) {
 		if (sets.indexOf(String(talk[m])) === -1) { continue; }
 		talk.splice(m, 1);

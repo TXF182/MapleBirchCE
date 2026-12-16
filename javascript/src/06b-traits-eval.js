@@ -25,8 +25,8 @@ function traitEval(V, C, expr) {
 		/* $a.b.c → V.a.b.c（带可选链 ?. 的原样保留）。负向先行断言 (?!\() 防止把成员方法名吃掉：
 		   此前 `$backgroundTraits.includes("X")` 的 `.includes` 被当成路径尾段，翻成
 		   safeGet(V,"backgroundTraits.includes") → undefined 调用 → 表达式恒 false */
-		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(\?\.)/g, 'safeGet(V,"$1")$2');
-		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?![\w(])/g, 'safeGet(V,"$1")');
+		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(\?\.)/g, 'mbCEVanillaSafeGet(V,"$1")$2');
+		js = js.replace(/\$([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?![\w(])/g, 'mbCEVanillaSafeGet(V,"$1")');
 		/* _pills 局部变量 = sexStats.pills.pills */
 		js = js.replace(/_pills/g, 'safeGet(V,"sexStats.pills.pills")');
 		/* C.npc.X.y */
@@ -35,17 +35,19 @@ function traitEval(V, C, expr) {
 		   以及「.includes(...) / .indexOf(...)」这类成员方法调用（v2.0.6：此前会把 .includes 也改成
 		   globalThis["includes"]( 使表达式语法错误 → 含 includes 的特质恒判未获得） */
 		js = js.replace(/(^|[^.\w$])([A-Za-z_]\w*)\s*\(/g, function (m0, pre, name) {
-			if (name === "safeGet" || name === "globalThis") { return m0; }
+			if (name === "safeGet" || name === "globalThis" || name === "mbCEVanillaSafeGet") { return m0; }
 			return pre + 'globalThis["' + name + '"](';
 		});
 		var fn = TRAIT_EVAL_FN_CACHE[js];
 		if (!fn) {
-			fn = new Function("V", "C", "safeGet", "return (" + js + ");");
+			fn = new Function("V", "C", "safeGet", "mbCEVanillaSafeGet", "return (" + js + ");");
 			if (TRAIT_EVAL_FN_CACHE_N >= 512) { TRAIT_EVAL_FN_CACHE = Object.create(null); TRAIT_EVAL_FN_CACHE_N = 0; }
 			TRAIT_EVAL_FN_CACHE[js] = fn;
 			TRAIT_EVAL_FN_CACHE_N += 1;
 		}
-		return !!fn(V, C, safeGetObj);
+		return !!fn(V, C, safeGetObj, function (v, p) {
+				return mbCEVanillaSafeGet(v, p);
+			});
 	} catch (e) { return false; }
 }
 /* 解析 has 表达式：找出所有 "$var op value" 比较段与 includes 段。
@@ -297,6 +299,8 @@ function setPathVal(V, path, val) {
 }
 /* v2.3.4：特质条件变量写入 + 留痕；setPathVal 保持纯写入（锁定 tick 等共用方不该产生特质留痕） */
 function traitSetPath(V, path, val) {
+	var origPath = path;
+	path = mbCEVanillaPath(path);
 	var parts = String(path).split("."), cur = V, i;
 	for (i = 0; i < parts.length - 1; i++) {
 		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
@@ -305,7 +309,7 @@ function traitSetPath(V, path, val) {
 	var leaf = parts[parts.length - 1], before = cur[leaf];
 	if (before && typeof before === "object") { try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = Array.isArray(before) ? before.slice() : before; } }
 	setPathVal(V, path, val);
-	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + path, path, before, val, true); }
+	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + origPath, origPath, before, val, true); }
 }
 /* 编译本体特质表（懒执行） */
 function compileVanillaTraits() {

@@ -207,6 +207,7 @@ function mbCEMineLabel(path) {
 
 function mbCEMineReadRaw(path) {
 	try {
+		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondRead(); }
 		var V = getV();
 		var parts = String(path || "").split(".");
 		var cur = V;
@@ -268,6 +269,7 @@ function mbCEMineRawWrite(path, value, replay) {
 		var blocked = mbCEMineBlocked(path);
 		if (blocked) { return { ok: false, message: "不可直写：" + blocked.name + "（" + blocked.why + "）" }; }
 		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构，不能写 $mine" }; }
+		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondWrite(path, value, replay); }
 		if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
 			return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
 		}
@@ -346,6 +348,7 @@ function mbCEMineEnumWrite(path, value, replay) {
 }
 
 function mbCEMineUndo(path) {
+	if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondUndo(path); }
 	var r = placeStageUndo(path);
 	if (r && r.ok) { r.message = "已回退 " + mbCEMineLabel(path); }
 	return r;

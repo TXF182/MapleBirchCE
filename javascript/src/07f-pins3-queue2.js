@@ -108,7 +108,8 @@
 	   回退 mbCEWorldUndo(gid) 还原首次写入前状态（before=undefined → 删字段）。 */
 	function mbCEWorldResolve(path, create) {
 		var V = getV();
-		var parts = String(path || "").split(".");
+		var rp = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || ""));
+		var parts = rp.split(".");
 		if (!V || !parts.length || !parts[0]) { return null; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {

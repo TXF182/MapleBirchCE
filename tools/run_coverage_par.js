@@ -29,8 +29,6 @@ const EST_MS = {
   "tests/smoke_dom.js": 33950,
   "tests/test_keycheck.js": 9360,
   "tests/functional_e2e.js": 8311,
-  "tests/coverage_negative_noframework.js": 5163,
-  "tests/coverage_negative.js": 4936,
   "tests/stability_loop.js": 4855,
   "tests/lock_resume.js": 3759,
   "tests/traits_ui_state.js": 3682,
@@ -55,13 +53,11 @@ const EST_MS = {
   "tests/maintain_state.js": 2313,
   "tests/combat_transform_state.js": 2289,
   "tests/adapter_actions.js": 2281,
-  "tests/adapters_negative_state.js": 2262,
   "tests/traits_eval_state.js": 2249,
   "tests/romance_stage_state.js": 2246,
   "tests/test_mce.js": 709,
   "tests/integration_gender.js": 643,
-  "tests/test_adapter_matrix.js": 373,
-  "tests/plain_branches.js": 2200
+  "tests/test_adapter_matrix.js": 373
 };
 
 function parseArgs(argv) {

@@ -10,7 +10,7 @@
 	       留痕：V.mbCE_wrote 扩展 {type:"cheat", modId, op, path, before, after, t}，
 	             key="cheat:"+modId+":"+itemKey；回退还原 before（首次面板写入前状态）。 ============ */
 	var CHEAT_VANILLA_ROOTS = [
-		"farm", "farm_stage", "gwylan", "gwylanSeen", "gwylanTalked",
+		"farm", "farm_stage", "gwylan", "gwylanSeen", "gwylanTalked", "alexFarm", "ivoryWraith", "wolfPack", "museum", "antiqueMoney", "antiqueMoneyHistory", "npcMemories", "bailey", "alex", "robin", "kylar", "wren", "harper", "jordan", "leighton", "mason", "morgan", "remy", "winter", "blackWolf", "nightMonster", "doren", "briar", "landry",
 		"robinromance", "whitneyromance", "kylarenglish", "avery_mansion", "avery_tower",
 		"daily", "settings", "scenes", "NPCName", "characters", "npc",
 		"weekly", "specialClothes", "loveInterest", "replayScene", "sceneViewSwitch",
@@ -51,7 +51,10 @@
 		"testvar", "thighskill", "timeDistortion", "timer", "tiredness", "trauma",
 		"undertemp", "upperschoolswimsuitno", "uppertemp", "vaginalskill", "venuemod",
 		"vorestage", "wardrobes", "water", "whitney_home_timer", "whitneyromance",
-		"willpower", "willpowermax", "wolfbuild", "wolfgirl", "wolfpacktrust", "worn", "wraithPrison"
+		"willpower", "willpowermax", "wolfbuild", "wolfgirl", "wolfpacktrust", "worn", "wraithPrison",
+		"alexFarm", "ivoryWraith", "wolfPack", "museum", "antiqueMoney", "antiqueMoneyHistory", "npcMemories",
+		"bailey", "alex", "robin", "kylar", "wren", "harper", "jordan", "leighton", "mason", "morgan", "remy",
+		"winter", "blackWolf", "nightMonster", "doren", "briar", "landry"
 	];
 	/* 玩家属性/模组键 中英映射（仅用于面板显示，写入路径始终用原键名，绝不影响数据层） */
 	var ZH_KEYS = {

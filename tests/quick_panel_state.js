@@ -146,6 +146,23 @@ maxBtn2.click();
 assert(V.mbCE_quickStatsOwner === "max", "再次全属性拉满：接管标记恢复");
 api.undoCheatModValue("player-self", "p:beauty");
 assert(!V.mbCE_quickStatsOwner, "回退任意属性时自动解除接管，避免下一段又拉满");
+/* ================= 6. 0.5.14 舞蹈一键解锁 ================= */
+section("6 0.5.14 舞蹈");
+window.StartConfig = { version_numeric: 51404 };
+V.dance = { known: ["cool"], selected: ["cool"], presets: [["cool"]], transformation: ["cat"], time: 7, totalTip: 3 };
+api.renderPlayerEdit();
+const headBase = groupHead("基础技能");
+if (headBase && bodyOf(headBase).getAttribute("data-collapsed") === "1") { headBase.click(); }
+const dBtn = Array.prototype.slice.call(document.querySelectorAll('#mce-root [data-pane="mods"] button')).filter(function (b) { return /学会全部 10 种舞蹈/.test(b.textContent); })[0];
+assert(!!dBtn, "0.5.14 基础技能分组出现舞蹈解锁按钮");
+if (dBtn) { dBtn.click(); }
+assert(V.dance.known.length === 10 && V.dance.known.indexOf("languorous") !== -1, "一键写入 10 种舞蹈到 $dance.known");
+assert(JSON.stringify(V.dance.selected) === '["cool"]' && JSON.stringify(V.dance.presets) === '[["cool"]]' && JSON.stringify(V.dance.transformation) === '["cat"]', "保留 selected / presets / transformation 原值");
+assert(V.dance.time === 7 && V.dance.totalTip === 3, "保留 time / totalTip 原值");
+assert(V.mbCE_wrote["cheat:player-self:p:dance.known"], "舞蹈写入带留痕可回退");
+api.undoCheatModValue("player-self", "p:dance.known");
+assert(V.dance.known.length === 1 && V.dance.known[0] === "cool", "回退还原原 known 列表");
+delete window.StartConfig;
 api.close();
 
 console.log("\nQUICK PANEL STATE: passed=" + passes + " failed=" + failures);

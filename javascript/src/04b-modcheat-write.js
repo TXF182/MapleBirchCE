@@ -48,6 +48,8 @@
 		var parts = String(path || "").split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, reason: "空路径" }; }
 		if (mbCEVanillaRootBlocked(parts[0], path, allowVanilla)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
+		/* 0.5.14：旧原版路径（farm.* / rent* / lurkers_stored / gwylanTalked …）改写为新结构路径 */
+		if (typeof mbCEVanillaPath === "function") { parts = mbCEVanillaPath(path).split("."); }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {

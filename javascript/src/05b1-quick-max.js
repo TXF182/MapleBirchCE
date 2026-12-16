@@ -163,3 +163,30 @@
 			return { ok: false, message: "预设执行异常：" + mbCEErr(e) };
 		}
 	}
+	/* 0.5.14 舞蹈系统：$dance.known 记录已学会的 10 种普通舞蹈（最多 4 个 $dance.selected） */
+	var MB_CE_DANCE_514 = [
+		{ key: "cool", zh: "酷炫舞", desc: "大幅减缓敬畏衰减；被射在身上没有额外影响" },
+		{ key: "sophisticated", zh: "优雅舞", desc: "增加小费收入，但降低私人舞蹈邀请概率；小费偏低场所更有效" },
+		{ key: "seductive", zh: "魅惑舞", desc: "提高私人舞蹈邀请概率，但更耗体力；观众仍需先被调动" },
+		{ key: "sexual", zh: "性感舞", desc: "观众更早兴奋，且更可能自慰" },
+		{ key: "enthralling", zh: "引人入胜舞", desc: "观众获得更多被动兴奋，但不会因这种风格自慰" },
+		{ key: "steady", zh: "稳健舞", desc: "吸引新观众入场的概率更高，但小费收入降低" },
+		{ key: "intense", zh: "激烈舞", desc: "大幅挑逗正对观众的欲望，但全场兴趣上升更慢" },
+		{ key: "provocative", zh: "挑逗舞", desc: "被射在身上会大幅提升敬畏，但观众攻击性更易上升" },
+		{ key: "rousing", zh: "振奋舞", desc: "观众兴趣上升更快，但新观众入场的概率降低" },
+		{ key: "languorous", zh: "慵懒舞", desc: "更省体力，但会增加观众攻击性" }
+	];
+	function mbCEDanceUnlockAll() {
+		var V = getV();
+		if (!V) { return { ok: false, message: "存档变量不可用" }; }
+		if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return { ok: false, message: "仅 0.5.14+ 支持舞蹈系统" }; }
+		if (!V.dance || typeof V.dance !== "object") { return { ok: false, message: "$dance 尚未初始化（读档并进入一次游戏后重试）" }; }
+		var before = Array.isArray(V.dance.known) ? V.dance.known.slice() : [];
+		var merged = before.slice();
+		MB_CE_DANCE_514.forEach(function (d) { if (merged.indexOf(d.key) === -1) { merged.push(d.key); } });
+		if (merged.length === before.length) { return { ok: true, message: "已学会全部 10 种舞蹈（已选列表与预设保持原样）" }; }
+		var r = cheatWriteValue("player-self", "p:dance.known", "value_set", "dance.known", merged, "json", undefined, undefined, undefined, true);
+		if (!r.ok) { return { ok: false, message: r.message }; }
+		return { ok: true, message: "已学会全部 10 种舞蹈（新增 " + String(merged.length - before.length) + " 种；已选列表与预设保持原样，可回退）" };
+	}
+

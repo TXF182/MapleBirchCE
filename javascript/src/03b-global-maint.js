@@ -11,7 +11,7 @@
 	function mbCEMaintWrite(path, val) {
 		try {
 			var V = getV();
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			if (!V || !parts.length || !parts[0]) { return false; }
 			var cur = V, i;
 			for (i = 0; i < parts.length - 1; i++) {
@@ -38,7 +38,7 @@
 			var V = getV(), key = "maint:" + path;
 			if (!V || !V.mbCE_wrote || !V.mbCE_wrote[key]) { return { ok: false, msg: "无该维护写入留痕" }; }
 			var rec = V.mbCE_wrote[key];
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			var cur = V, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { return { ok: false, msg: "宿主已被清除，无法回退" }; }
@@ -120,22 +120,29 @@
 			guard: false, guardSkill: 0,
 			skipReason: "", stockSkipped: "", error: ""
 		};
-		var f = V.farm;
+		var f = mbCEFarmRoot(V);
 		try {
 			if (!f) { r.skipReason = "farm-missing"; return r; }
-			r.guard = !!f.tower_guard;
-			var gs = Number(f.tower_guard_skill);
-			r.guardSkill = isFinite(gs) ? gs : 0;
+			if (mbCEIs514()) {
+				var tg = f.towerGuard || {};
+				r.guard = !!tg.name;
+				var gs = Number(tg.skill);
+				r.guardSkill = isFinite(gs) ? gs : 0;
+			} else {
+				r.guard = !!f.tower_guard;
+				var gs2 = Number(f.tower_guard_skill);
+				r.guardSkill = isFinite(gs2) ? gs2 : 0;
+			}
 			/* 对齐 AutoClean：塔卫在岗且技能≥1000 才锁四畜 / 清 agro；这是前置门控，不负责训练。 */
-			if (f.tower_guard && r.guardSkill >= 1000) {
-				var b = f.beasts;
+			if (r.guard && r.guardSkill >= 1000) {
+				var b = mbCEIs514() ? f.animalRespect : f.beasts;
 				if (b) {
 					if (b.horses !== undefined) { if (b.horses === 30 || mbCEMaintWrite("farm.beasts.horses", 30)) { r.beasts += 1; } }
 					if (b.pigs !== undefined) { if (b.pigs === 30 || mbCEMaintWrite("farm.beasts.pigs", 30)) { r.beasts += 1; } }
 					if (b.cattle !== undefined) { if (b.cattle === 30 || mbCEMaintWrite("farm.beasts.cattle", 30)) { r.beasts += 1; } }
 					if (b.dogs !== undefined) { if (b.dogs === 30 || mbCEMaintWrite("farm.beasts.dogs", 30)) { r.beasts += 1; } }
 				}
-				if (V.farm_stage >= 5 && f.aggro && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
+				if (mbCEFarmStage(V) >= 5 && (mbCEIs514() ? f.remyEncroachment : f.aggro) && mbCEMaintWrite("farm.aggro", 0)) { r.aggro = true; }
 			} else {
 				r.skipReason = r.guard ? "guard-skill" : "no-guard";
 			}

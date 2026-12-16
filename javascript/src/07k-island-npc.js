@@ -105,7 +105,7 @@ function mbCEPlaceWriteRaw(path, value, replay) {
 	try {
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
-		var parts = String(path || "").split(".");
+		var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
 		var cur = V, i;
 		for (i = 0; i < parts.length - 1; i++) {
@@ -303,7 +303,9 @@ function renderNpcUndergroundSec(pane) {
 	var gRe = mceNewGroup(sec, "地下重逢场景（*ReunionScene = \"dungeon\"）", "越狱后原版会按这些标记播放对应角色的地下重逢");
 	MB_CE_NPC_REUNION.forEach(function (n) {
 		var row = el("div", MCE_CLS.row);
-		var cur = (V && typeof V[n.key] === "string") ? V[n.key] : "";
+		var isK = mbCEIs514() && n.key === "kylarReunionScene";
+		var raw = mbCEVanillaGet(V, n.key);
+		var cur = isK ? (raw === true ? "dungeon" : "") : ((typeof raw === "string") ? raw : "");
 		var lbl = el("span", MCE_CLS.rowLbl, n.name + (cur ? "（当前 " + cur + "）" : "（未设置）"));
 		lbl.title = n.need;
 		row.appendChild(lbl);
@@ -312,10 +314,10 @@ function renderNpcUndergroundSec(pane) {
 		b.addEventListener("click", function () {
 			var r;
 			if (cur === "dungeon") {
-				r = mbCEPlaceWriteRaw(n.key, "", false);
+				r = mbCEPlaceWriteRaw(n.key, isK ? false : "", false);
 			} else {
 				if (n.extra) { mbCEPlaceWriteRaw(n.extra.path, n.extra.val, false); }
-				r = mbCEPlaceWriteRaw(n.key, "dungeon", false);
+				r = mbCEPlaceWriteRaw(n.key, isK ? true : "dungeon", false);
 			}
 			renderPlaces(); setStatus(r.message + (r.ok && n.need ? "；" + n.need : ""), r.ok ? MCE_CLS.ok : MCE_CLS.err);
 		});

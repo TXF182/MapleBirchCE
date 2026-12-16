@@ -462,6 +462,20 @@ V.worn = { neck: { name: "familiar collar", cursed: 1 } };
 api.yanlingCollarBreak();
 assert(Array.isArray(V.worn.neck.type) && V.worn.neck.type.indexOf("broken") !== -1, "type 非数组 → 自建数组再 push");
 
+/* ================= 16. 0.5.14 Auto dry ================= */
+section("16 yanlingCheatAutoDry（0.5.14）");
+window.StartConfig = { version_numeric: 51404 };
+V.cheatsEnabled = false;
+const ad0 = api.yanlingCheatAutoDry(true);
+assert(ad0.ok === true && V.cheatClothesAutoDry === true, "0.5.14 Auto dry 开关写入 $cheatClothesAutoDry");
+assert(/未开作弊模式/.test(ad0.msg), "未开作弊时提示需先开启作弊模式才生效");
+const ad1 = api.yanlingCheatAutoDry(false);
+assert(ad1.ok === true && V.cheatClothesAutoDry === false, "再次切换关闭 Auto dry");
+window.StartConfig = { version_numeric: 51308 };
+const ad2 = api.yanlingCheatAutoDry(true);
+assert(ad2.ok === false && /仅 0\.5\.14/.test(ad2.msg), "旧版拒绝写入 0.5.14 专属开关");
+delete window.StartConfig;
+
 console.log("\nYANLING ACTIONS STATE: passed=" + passes + " failed=" + failures);
 if (failures) process.exit(1);
 process.exit(0);

@@ -119,7 +119,8 @@
 	/* ⑬ 看海次数（原 SecGwylan 内联） */
 	function mbCEYanlingGwSeaText(Vs) {
 		var gws = (Vs && Vs.gwylan && typeof Vs.gwylan === "object") ? Vs.gwylan : {};
-		return (typeof gws.sea === "number") ? String(gws.sea) : "—";
+		var seaKey = (typeof mbCEIs514 === "function" && mbCEIs514()) ? "seaWatchedCount" : "sea";
+		return (typeof gws[seaKey] === "number") ? String(gws[seaKey]) : "—";
 	}
 
 	/* ⑬ 亲密仪式次数（原 SecGwylan 内联） */

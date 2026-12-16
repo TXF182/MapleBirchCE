@@ -135,7 +135,7 @@ function mbCESnapClone(v) {
 }
 function mbCESnapApplyOne(V, p, cell) {
 	if (!cell) { return false; }
-	var segs = String(p).split("."), o = V, i;
+	var segs = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(p) : p).split("."), o = V, i;
 	for (i = 0; i < segs.length - 1; i++) { if (!o || typeof o !== "object") { return false; } o = o[segs[i]]; }
 	if (!o || typeof o !== "object") { return false; }
 	var leaf = segs[segs.length - 1];

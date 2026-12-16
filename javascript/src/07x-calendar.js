@@ -36,6 +36,12 @@ function mbCECalGameDay(V) {
 	return isFinite(off) ? Math.floor(off / MCE_CAL_DAY_MS) : null;
 }
 
+/* 单文件 VM 单测只加载本段，兼容层函数可能不在场 */
+function mbCECalIs514() { return typeof mbCEIs514 === "function" && mbCEIs514(); }
+function mbCECalGet(V, path) {
+	if (typeof mbCEVanillaGet === "function") { return mbCEVanillaGet(V, path); }
+	return V ? V[path] : undefined;
+}
 /* 租金判定（拆出以控复杂度）：rentDay / rentday 1=周日…7=周六；due = 距今天数（0=今天收租） */
 function mbCECalRentDayNum(V) {
 	if (typeof mbCEVanillaEconRentRead === "function") { return mbCEVanillaEconRentRead(V, "day").value; }
@@ -49,9 +55,13 @@ function mbCECalRentOverdue(V) {
 	} else {
 		n = Number(V && V.rentTime !== undefined ? V.rentTime : (V && V.renttime));
 	}
-	return n <= 0;
+	return mbCECalIs514() ? n < 0 : n <= 0;
 }
 function mbCECalRentSetup(V, todayWd) {
+	if (mbCECalIs514()) {
+		var rd = (typeof mbCEVanillaEconRentRead === "function") ? mbCEVanillaEconRentRead(V, "day") : { has: false, value: 0 };
+		return { on: !!rd.has && isFinite(rd.value), due: rd.has && isFinite(rd.value) ? Math.max(0, rd.value) : -1, overdue: !!rd.has && rd.value < 0 };
+	}
 	var rentDay = mbCECalRentDayNum(V);
 	var on = isFinite(rentDay) && rentDay >= 1 && rentDay <= 7;
 	return { on: on, due: on ? ((rentDay - todayWd + 7) % 7) : -1, overdue: mbCECalRentOverdue(V) };
@@ -59,7 +69,7 @@ function mbCECalRentSetup(V, todayWd) {
 
 /* 扣押判定（拆出以控复杂度）：day 为扣押发生时的游戏日（Time.days） */
 function mbCECalConfiscSetup(V) {
-	var conf = V.bailey_confiscation;
+	var conf = mbCECalGet(V, "bailey_confiscation");
 	var on = !!(conf && conf.items && conf.items.length > 0 && isFinite(Number(conf.day)));
 	return { on: on, day: on ? Number(conf.day) : -1 };
 }
@@ -172,7 +182,7 @@ function mbCECalLockBar(V) {
 		renderCalendar();
 	});
 	bar.appendChild(btn);
-	if (!lock && V && V.rentMoney === undefined && V.rentmoney === undefined) {
+	if (!lock && V && !(typeof mbCEVanillaEconRentRead === "function" ? mbCEVanillaEconRentRead(V, "money").has : (mbCECalGet(V, "rentMoney") !== undefined || mbCECalGet(V, "rentmoney") !== undefined))) {
 		bar.appendChild(el("span", MCE_CLS.hint, "（当前没有可锁定的周租金额，先去「原版扩展 → 经济」写入）"));
 	}
 	return bar;

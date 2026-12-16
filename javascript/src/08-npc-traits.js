@@ -3,15 +3,15 @@
 	// NPC 特质：原版 0.5.12.13 Traits widget「NPC Traits」分组逐项照抄 has 条件与文案（汉化名）
 	var NPC_TRAITS = [
 		{ key: "robin_protector", name: "同舟共济—罗宾", en: "Robin's Protector", desc: "罗宾依赖着你，你需要变强。增加每日创伤恢复。",
-			owned: function () { return getV().robinpaid >= 1; },
-			grant: function () { getV().robinpaid = 1; return { ok: true, message: "已满足「同舟共济—罗宾」条件（robinpaid = 1）" }; } },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "robinpaid")) >= 1; },
+			grant: function () { mbCEVanillaSet(getV(), "robinpaid", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「同舟共济—罗宾」条件（robinpaid = 1）" }; } },
 		{ key: "stockholm_eden", name: "斯德哥尔摩综合征：伊甸", en: "Stockholm Syndrome: Eden", desc: "孤身一人住在树林里的滋味一定不好受。",
 			owned: function () { return getV().syndromeeden >= 1; },
 			grant: function () { getV().syndromeeden = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：伊甸」条件（syndromeeden = 1）" }; } },
 		{ key: "stockholm_kylar", name: "斯德哥尔摩综合征：凯拉尔", en: "Stockholm Syndrome: Kylar", desc: "每个人都需要一个朋友。",
-			owned: function () { return getV().syndromekylar >= 1; },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromekylar")) >= 1; },
 			grant: function () {
-				getV().syndromekylar = 1;
+				mbCEVanillaSet(getV(), "syndromekylar", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1);
 				var extra = "";
 				try {
 					if (typeof C !== "undefined" && C && C.npc && C.npc.Kylar && C.npc.Kylar.state === "prison" && getV().location !== "prison") {
@@ -21,8 +21,8 @@
 				return { ok: true, message: "已满足「斯德哥尔摩综合征：凯拉尔」条件（syndromekylar = 1）" + extra };
 			} },
 		{ key: "stockholm_wolves", name: "斯德哥尔摩综合征：狼群", en: "Stockholm Syndrome: Wolves", desc: "它们只是可爱的动物（或怪物）。",
-			owned: function () { return getV().syndromewolves >= 1; },
-			grant: function () { getV().syndromewolves = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：狼群」条件（syndromewolves = 1）" }; } },
+			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromewolves")) >= 1; },
+			grant: function () { mbCEVanillaSet(getV(), "syndromewolves", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「斯德哥尔摩综合征：狼群」条件（syndromewolves = 1）" }; } },
 		{ key: "stockholm_hawk", name: "斯德哥尔摩综合征：巨鹰", en: "Stockholm Syndrome: Great Hawk", desc: "它只是想要一个伴侣。",
 			owned: function () { return getV().syndromebird >= 1; },
 			grant: function () { getV().syndromebird = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：巨鹰」条件（syndromebird = 1）" }; } },

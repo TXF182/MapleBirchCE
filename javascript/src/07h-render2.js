@@ -2,7 +2,7 @@
 	function renderRolePlots(plots) {
 		if (!plots || !Array.isArray(plots.items)) { return null; }
 		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
-		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; });
+		var items = plots.items.filter(function (it) { return !it.surface || it.surface === "scenes"; }).map(function (it) { return (typeof mbCEPlotItem514 === "function") ? mbCEPlotItem514(it) : it; });
 		if (!items.length) { return null; }
 		var block = el("div", "mce-stage mce-plots");
 		var head = el("div", "mce-stage-head mce-line-head");

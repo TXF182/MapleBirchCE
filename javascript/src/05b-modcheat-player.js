@@ -31,6 +31,21 @@
 	   口径：purity 原版 0-1000（未受保护 999）；beauty 上限 beautymax、physique 上限 physiquesize、
 	   willpower 上限 willpowermax、意识/淫乱/暴露癖/异种癖等各自 max；技能/性技能/成绩/武器 0-1000。
 	   全属性拉满按这些当前上限写入，其他模组改高上限后同步。 */
+	function mbCEQuickAppendDance514(body, title) {
+		if (title !== "基础技能" || !(typeof mbCEIs514 === "function" && mbCEIs514())) { return; }
+		var Vd = getV();
+		var knownN = (Vd && Vd.dance && Array.isArray(Vd.dance.known)) ? Vd.dance.known.length : 0;
+		var allD = el("button", "mce-btn mce-gold", "学会全部 10 种舞蹈（当前 " + String(knownN) + "/10）");
+		allD.type = "button";
+		allD.title = "写入 $dance.known 全部 10 种普通舞蹈，保留现有 selected / presets / transformation 等字段；已选舞蹈最多 4 个的合法性由原版规则处理";
+		allD.addEventListener("click", function () {
+			var dr = mbCEDanceUnlockAll();
+			setStatus(dr.message, dr.ok ? MCE_CLS.ok : MCE_CLS.err);
+			renderPlayerEdit();
+		});
+		body.appendChild(allD);
+		body.appendChild(el("div", MCE_CLS.hint, "0.5.14 舞蹈（" + String(MB_CE_DANCE_514.length) + "）：" + MB_CE_DANCE_514.map(function (d) { return d.zh + "（" + d.key + "）"; }).join(" · ")));
+	}
 	var PANEL_QUICK_GROUPS = [
 		{ title: "核心属性", items: [
 			{ path: "purity", label: zhKey("purity"), min: 0, max: 1000, note: "原版 0-1000；未受保护时上限 999" },
@@ -358,6 +373,7 @@
 			grp.appendChild(head);
 			grp.appendChild(body);
 			g.items.forEach(function (it) { renderQuickRow(body, it); });
+			mbCEQuickAppendDance514(body, g.title);
 			if (g.title === "武器技能") {
 				var allG = el("button", "mce-btn mce-gold", "全部获得（5 件武器）");
 				allG.type = "button";

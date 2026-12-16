@@ -63,7 +63,7 @@ function mbCEGwylanLoveInfo() {
 	var out = { total: total, love: 0, pct: 0, unlocked: 0, talked: 0, wary: 0 };
 	if (!V || !total) { return out; }
 	var unlocked = mbCEGwylanUnlockedCount();
-	var talked = mbCEGwylanTalkedCount(sets, Array.isArray(V.gwylanTalked) ? V.gwylanTalked : []);
+	var talked = mbCEGwylanTalkedCount(sets, mbCEGwylanTalkedArr(V, false));
 	var w = mbCEGwylanWaryOf(V);
 	var love = unlocked + talked - w.penalty;
 	out.unlocked = unlocked; out.talked = talked; out.wary = w.wary;
@@ -97,9 +97,8 @@ function mbCEGwylanStageGuard(n, V) {
 	if (wary > 1) {
 		return { ok: false, message: "格威岚当前对你保持警惕（$gwylan.wary=" + wary + "）：进店会走警戒对白，阶段剧情不会正常播放。请先完成和解（降至 0～1）再来。" };
 	}
-	var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : [];
-	if (n === 5 && seen.indexOf("yearning") === -1) {
-		return { ok: false, message: "阶段 5 需先看过「渴望」场景（$gwylanSeen 含 yearning）；缺失时拒绝，不伪造标记以免污染真实进度。" };
+	if (n === 5 && !mbCEGwylanSeenHas(V, "yearning")) {
+		return { ok: false, message: "阶段 5 需先看过「渴望」场景（Gwylan 记忆含 yearning）；缺失时拒绝，不伪造标记以免污染真实进度。" };
 	}
 	var sets = mbCEGwylanForestSets();
 	if (!sets.length) { return { ok: false, message: "未读取到森林特装数据（setup.specialClothesSets 不可用），无法计算好感。" }; }
@@ -110,7 +109,7 @@ function mbCEGwylanStageGuard(n, V) {
 /* 把 $gwylanTalked 临时补到区间内 / 移出区间外（返回增删清单；不可行时拒绝） */
 /** @returns {{ ok: true, added: string[], removed: string[] } | { ok: false, message: string }} */
 function mbCEGwylanStageFill(V, sets, range, n) {
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	var info = mbCEGwylanLoveInfo();
 	var added = [], removed = [];
 	if (info.love < range.min) {
@@ -135,6 +134,7 @@ function mbCEGwylanStageFill(V, sets, range, n) {
 	}
 	return { ok: true, added: added, removed: removed };
 }
+function mbCEGwylanStageKey() { return (typeof mbCEIs514 === "function" && mbCEIs514()) ? "loveMilestone" : "stage"; }
 /** @returns {{ ok: true, message: string, info: any, added: string[], removed: string[] } | { ok: false, message: string }} */
 function mbCEGwylanStagePrepare(n) {
 	var V = getV();
@@ -148,10 +148,11 @@ function mbCEGwylanStagePrepare(n) {
 	/** @type {any} */
 	var fill = mbCEGwylanStageFill(V, g.sets, g.range, n);
 	if (!fill.ok) { return { ok: false, message: String(fill.message || "") }; }
-	var hadStage = Object.prototype.hasOwnProperty.call(V.gwylan, "stage");
-	var oldStage = V.gwylan.stage;
-	V.gwylan.stage = n - 1;
-	V.mbCE_gwylanStageRestore = { hadStage: hadStage, stage: oldStage, added: fill.added, removed: fill.removed, at: Date.now() };
+	var stageKey = mbCEGwylanStageKey();
+	var hadStage = Object.prototype.hasOwnProperty.call(V.gwylan, stageKey);
+	var oldStage = V.gwylan[stageKey];
+	V.gwylan[stageKey] = n - 1;
+	V.mbCE_gwylanStageRestore = { stageKey: stageKey, hadStage: hadStage, stage: oldStage, added: fill.added, removed: fill.removed, at: Date.now() };
 	var after = mbCEGwylanLoveInfo();
 	return {
 		ok: true,
@@ -307,11 +308,12 @@ function mbCEGwylanHypnoSkip() {
 /* 还原临时写值（talked 增删 + stage 回写/删除 + 清标记） */
 function mbCEGwylanStageRestoreApply(V) {
 	var R = V.mbCE_gwylanStageRestore;
-	var talk = Array.isArray(V.gwylanTalked) ? V.gwylanTalked : (V.gwylanTalked = []);
+	var talk = mbCEGwylanTalkedArr(V, true);
 	(R.added || []).forEach(function (k) { var i = talk.indexOf(k); if (i !== -1) { talk.splice(i, 1); } });
 	(R.removed || []).forEach(function (k) { if (talk.indexOf(k) === -1) { talk.push(k); } });
 	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
-	if (R.hadStage) { V.gwylan.stage = R.stage; } else { delete V.gwylan.stage; }
+	var sk = R.stageKey || "stage";
+	if (R.hadStage) { V.gwylan[sk] = R.stage; } else { delete V.gwylan[sk]; }
 	delete V.mbCE_gwylanStageRestore;
 }
 /* 离开 Talk Shop 即还原（进入任意其它段落触发；仍在 Talk Shop 时不还原） */

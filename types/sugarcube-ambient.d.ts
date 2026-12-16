@@ -13,6 +13,7 @@ declare const SugarCube: any;
 declare const Wikifier: any;
 declare const T: any;
 declare const C: any;
+declare const Memories: any; /* DoL 0.5.14 npc-memories.js 派生全局（Memories.Winter/Leighton/Gwylan…，v2.6.0 矿场/格威岚/凯拉尔适配） */
 declare const $: any;
 declare function clone<T = any>(value: T): T;
 declare function passage(name?: string): any;

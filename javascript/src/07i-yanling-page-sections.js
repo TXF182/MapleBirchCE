@@ -333,6 +333,29 @@
 		var s12g = mceBtnGrid(s12);
 		mbCEYanlingRenderBtn(s12g, "开启作弊（无副作用）", MCE_CLS.gold, mbCEYanlingCheatOn, "$cheatsEnabled=true，不写 $feats.locked；成就豁免钩子保证 earnFeat / earnHourlyFeats 照常结算，换页也不再回锁");
 		mbCEYanlingRenderBtn(s12g, "关闭作弊模式", "mce-red", mbCEYanlingCheatOff, "按 yanling:cheat_on 留痕还原 $cheatsEnabled 与 $feats.locked，并停用成就豁免");
+		mbCEYanlingSecAutoDry(s12, s12g);
+	}
+	/* 0.5.14 新增 Auto dry（$cheatClothesAutoDry），旧版无此字段不渲染 */
+	function mbCEYanlingAutoDryState() {
+		var on = false, active = false;
+		try {
+			var V = getV();
+			if (V && V.cheatClothesAutoDry === true) { on = true; }
+			if (V && (V.cheatsEnabled === true || V.debug === true)) { active = true; }
+		} catch (eAd) { void eAd; /* 状态读取失败按关闭展示 */ }
+		return { on: on, active: active };
+	}
+	function mbCEYanlingSecAutoDry(sec, grid) {
+		if (!(typeof mbCEIs514 === "function" && mbCEIs514())) { return; }
+		var st = mbCEYanlingAutoDryState(), adOn = st.on;
+		var stateText = adOn ? ("已开启" + (st.active ? "" : "（作弊模式未开启，尚未生效）")) : "已关闭";
+		var adRow = el("div", MCE_CLS.row);
+		adRow.appendChild(el("span", MCE_CLS.rowLbl, "Auto dry（0.5.14 衣物自动干燥）："));
+		adRow.appendChild(el("span", "mce-value", stateText));
+		sec.appendChild(adRow);
+		mbCEYanlingRenderBtn(grid, adOn ? "关闭 Auto dry" : "开启 Auto dry", adOn ? "mce-red" : MCE_CLS.gold, function () {
+			return mbCEYanlingCheatAutoDry(!adOn);
+		}, "写 $cheatClothesAutoDry；官方在 effect.js / ingame.js 以 (V.cheatsEnabled || V.debug) && V.cheatClothesAutoDry 生效，未开作弊模式时不会起作用");
 	}
 
 	/* 页尾说明折叠块（v2.0.2 按键重排：说明与边界不再伪装成"第 4 个区块"，改为页尾折叠块，不占编号，默认 2 行） */

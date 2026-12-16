@@ -196,6 +196,23 @@ assert(typeof api.yanlingQuickRun("virg_oral").ok === "boolean", "无存档 → 
 assert(typeof api.yanlingQuickUndo("virg_oral").ok === "boolean", "无存档 → 撤销返回结构化结果（不抛）");
 global.State = savedState;
 
+/* ================= 9. 0.5.14 牵手记录 ================= */
+section("9 0.5.14 牵手记录");
+window.StartConfig = { version_numeric: 51404 };
+V.player.heldHandsWith = ["robin"];
+V.player.virginity.handholding = false;
+const rh14 = api.yanlingQuickRun("virg_hand");
+assert(rh14.ok === true && Array.isArray(V.player.heldHandsWith) && V.player.heldHandsWith.length === 0, "0.5.14 清空 heldHandsWith 数组（不再写已移除的 handholding）");
+assert(V.player.virginity.handholding === false, "0.5.14 不再写旧 handholding 字段");
+assert(V.mbCE_wrote["yanling:q:virg_hand"].before.ops[0].path === "player.heldHandsWith", "留痕路径为 0.5.14 新数组");
+const uh14 = api.yanlingQuickUndo("virg_hand");
+assert(uh14.ok === true && V.player.heldHandsWith.length === 1 && V.player.heldHandsWith[0] === "robin", "撤销还原牵手记录数组");
+delete window.StartConfig;
+V.mbCE_wrote = {};
+const rhOld = api.yanlingQuickRun("virg_hand");
+assert(rhOld.ok === true && V.player.virginity.handholding === true, "旧版仍写 player.virginity.handholding = true");
+assert(api.yanlingQuickUndo("virg_hand").ok === true && V.player.virginity.handholding === false, "旧版撤销还原布尔值");
+
 console.log("\nYANLING QUICK: passed=" + passes + " failed=" + failures);
 if (failures) process.exit(1);
 process.exit(0);

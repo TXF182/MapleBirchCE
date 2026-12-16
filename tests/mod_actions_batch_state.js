@@ -174,6 +174,21 @@ assert(/^not-an-object$/.test(String(V.foodstuff.pie)) === false && V.foodstuff.
 assert(V.foodstuff.pie.amount === 0, "重建时 amount 归 0");
 assert(V.foodstuff.cake === undefined, "空 ingredients 的食谱不解锁（保持未定义）");
 assert(V.mbCE_wrote["cheat:global:unlockRecipes"].count === 2, "食谱批量留痕计数 2");
+window.StartConfig = { version_numeric: 51404 };
+V.npcMemories = { Gwylan: [] };
+V.gwylanSeen = [];
+api.globalUnlockClothes();
+assert((V.npcMemories.Gwylan || []).indexOf("roseKiss") >= 0, "0.5.14 玫瑰套装写入 roseKiss 记忆标记");
+setup.specialClothes = [{ name: "cabaret_hat", sets: ["cabaret"] }];
+V.specialClothes = [];
+V.quietusSeen = 0;
+api.globalUnlockClothes();
+assert(V.quietusSeen === 1, "0.5.14 cabaret 套装补 quietusSeen = 1");
+V.specialClothes = [];
+V.quietusSeen = 5;
+api.globalUnlockClothes();
+assert(V.quietusSeen === 5, "quietusSeen 已有更高值时不覆盖");
+delete window.StartConfig;
 
 api.close();
 console.log("\nMOD ACTIONS BATCH: passed=" + passes + " failed=" + failures);

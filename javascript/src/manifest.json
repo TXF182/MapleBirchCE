@@ -29,6 +29,16 @@
       "note": "v2.1.2 框架版本闸门 mbCEFrameworkGate / mbCECompareVersion / mbCEFrameworkGateOnce；工作区未发布（待定版本）框架解析 resolveMB / frameworkReady 从 01-core 迁入（01-core 回落到 385 行；对标 CE 1.20.4 scriptEarly/framework_detector.js）"
     },
     {
+      "file": "01d-host-514.js",
+      "layer": "core",
+      "note": "DoL 0.5.14 原版变量重组兼容层（旧路径→新路径 / 格威岚凯拉尔记忆 / 农场根对象）"
+    },
+    {
+      "file": "01e-vars-514.js",
+      "layer": "core",
+      "note": "0.5.14 官方迁移表标记名映射（$gwylanSeen / $kylarSeen → $npcMemories）"
+    },
+    {
       "file": "02-romance.js",
       "layer": "core"
     },

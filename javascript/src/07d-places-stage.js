@@ -92,7 +92,7 @@
 	function placeHostMissing(path) {
 		var Vp = getV();
 		if (!Vp) { return "存档变量不可用"; }
-		var parts = String(path || "").split("."), cur = Vp, i;
+		var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split("."), cur = Vp, i;
 		for (i = 0; i < parts.length - 1; i++) {
 			if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
 				if (parts[i] === "town_projects") { return null; }

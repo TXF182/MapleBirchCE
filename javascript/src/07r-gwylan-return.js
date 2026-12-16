@@ -28,6 +28,40 @@
 		return Math.max(0, Math.ceil((n - mbCEGwylanNow()) / 86400000));
 	}
 	/* 状态快照：状态 / 生气剩余天 / 离店剩余天 / 来信标志（1 = 待来信，2 = 已读过） */
+	function mbCEGwylanLetterVal(V, gw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			var s = gw && gw.yearningLetter;
+			return s === "sent" ? 1 : (s === "seen" ? 2 : 0);
+		}
+		return Number(V && V.yearningLetter) || 0;
+	}
+	function mbCEGwylanLetterBefore(V, gw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			return (gw && gw.yearningLetter !== undefined) ? gw.yearningLetter : undefined;
+		}
+		return (V && V.yearningLetter !== undefined) ? Number(V.yearningLetter) : undefined;
+	}
+	function mbCEGwylanLetterSet(V, gw, val) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			if (!gw || typeof gw !== "object") { gw = {}; V.gwylan = gw; }
+			if (val === 1) { gw.yearningLetter = "sent"; } else if (val === 2) { gw.yearningLetter = "seen"; } else { try { delete gw.yearningLetter; } catch (eL0) { gw.yearningLetter = undefined; } }
+			return;
+		}
+		V.yearningLetter = Number(val) || 0;
+	}
+	var MCE_GWYLAN_LETTER_MAP_514 = { "1": "sent", "sent": "sent", "2": "seen", "seen": "seen" };
+	function mbCEGwylanLetterDrop(o) {
+		try { delete o.yearningLetter; } catch (eL1) { o.yearningLetter = undefined; }
+	}
+	function mbCEGwylanLetterRestore(V, gw, raw) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			if (!gw || typeof gw !== "object") { gw = {}; V.gwylan = gw; }
+			var mapped = MCE_GWYLAN_LETTER_MAP_514[String(raw)];
+			if (mapped) { gw.yearningLetter = mapped; } else { mbCEGwylanLetterDrop(gw); }
+			return;
+		}
+		if (raw === undefined || raw === null) { mbCEGwylanLetterDrop(V); } else { V.yearningLetter = Number(raw) || 0; }
+	}
 	function mbCEGwylanHas(gw, state) {
 		return (gw && typeof gw === "object") || state !== "";
 	}
@@ -47,7 +81,7 @@
 			out.scornedDays = mbCEGwylanRemainDays(t.scorned);
 			out.nobodyDays = mbCEGwylanRemainDays(t.nobody);
 		}
-		out.letter = Number(V.yearningLetter) || 0;
+		out.letter = mbCEGwylanLetterVal(V, gw);
 		out.awaiting = mbCEGwylanAwaiting(out.state, out.scornedDays, out.nobodyDays);
 		return out;
 	}
@@ -64,7 +98,7 @@
 			kind: MCE_GWYLAN_WAIT_KEY,
 			scorned: gw.timer.scorned === undefined ? undefined : Number(gw.timer.scorned),
 			nobody: gw.timer.nobody === undefined ? undefined : Number(gw.timer.nobody),
-			letter: V.yearningLetter === undefined ? undefined : Number(V.yearningLetter),
+			letter: mbCEGwylanLetterBefore(V, gw),
 			state: st.state
 		};
 	}
@@ -80,7 +114,7 @@
 		var before = mbCEGwylanTraceBefore(V, gw, st);
 		try { delete gw.timer.scorned; } catch (eS) { gw.timer.scorned = undefined; }
 		try { delete gw.timer.nobody; } catch (eN) { gw.timer.nobody = undefined; }
-		V.yearningLetter = 1;
+		mbCEGwylanLetterSet(V, gw, 1);
 		mbCEVanillaTrace(MCE_GWYLAN_WAIT_KEY, before, "gwylan.timer / yearningLetter", "跳过格威岚消失期（保留原版来信与和解）", "vcore-econ");
 		return { ok: true, message: "已跳过格威岚消失期：生气/离店计时清零，来信标志置 1；回家后等窗边鸟来信，读信后到森林商店和解即可" };
 	}
@@ -98,11 +132,7 @@
 		if (!gw.timer || typeof gw.timer !== "object") { gw.timer = {}; }
 		mbCEGwylanRestoreField(gw.timer, "scorned", b.scorned);
 		mbCEGwylanRestoreField(gw.timer, "nobody", b.nobody);
-		if (b.letter === undefined || b.letter === null) {
-			try { delete V.yearningLetter; } catch (eR3) {}
-		} else {
-			V.yearningLetter = Number(b.letter) || 0;
-		}
+		mbCEGwylanLetterRestore(V, gw, b.letter);
 		delete V.mbCE_wrote[key];
 		return { ok: true, message: "已还原格威岚消失期（生气计时 / 离店计时 / 来信标志）" };
 	}
@@ -146,10 +176,12 @@
 		var redraw = function () {
 			mbCEVanillaEconUiClear(body);
 			var V = getV();
-			var stage = (V && V.gwylan && typeof V.gwylan.stage === "number") ? V.gwylan.stage : 0;
+			var is514 = typeof mbCEIs514 === "function" && mbCEIs514();
+			var stageKey = is514 ? "loveMilestone" : "stage";
+			var stage = (V && V.gwylan && typeof V.gwylan[stageKey] === "number") ? V.gwylan[stageKey] : 0;
 			var info = (typeof mbCEGwylanLoveInfo === "function") ? mbCEGwylanLoveInfo() : { pct: 0, love: 0, total: 0 };
 			mbCEVanillaEconUiKv(body, [
-				["当前阶段", "stage=" + stage],
+				["当前阶段", stageKey + "=" + stage],
 				["爱意（兴趣）", "P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）"]
 			]);
 			var g = mceBtnGrid(body);

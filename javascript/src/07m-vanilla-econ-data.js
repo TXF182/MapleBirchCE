@@ -77,13 +77,20 @@
 	/* 0.5.13.7 的 variablesVersionUpdate 把 rent 组五个键统一为驼峰：
 	   rentday / renttime / rentmoney / rentstage / rentsale → rentDay / rentTime / rentMoney / rentStage / rentSale。
 	   按版本号选规范键，版本读不到时看存档已有键；只读写规范键、不双写，旧键仅在读不到新键时兜底。 */
+	var MCE_ECON_RENT_KEY_514 = {
+		time: "bailey.rent.daysUntilDue", day: "bailey.rent.daysUntilDue",
+		money: "bailey.rent.amount", stage: "bailey.rent.timesRaised", sale: "bailey.rent.nextBuyer"
+	};
+	function mbCEVanillaEcon514() { return typeof mbCEIs514 === "function" && mbCEIs514(); }
+	function mbCEVanillaEconGet(V, p) { return (typeof mbCEVanillaGet === "function") ? mbCEVanillaGet(V, p) : (V ? V[p] : undefined); }
 	function mbCEVanillaEconRentKey(V, base) {
 		base = base || "time";
+		/* 0.5.14：租金散变量并入 $bailey.rent（键名也改了） */
+		if (mbCEVanillaEcon514() && MCE_ECON_RENT_KEY_514[base]) { return MCE_ECON_RENT_KEY_514[base]; }
 		var lower = "rent" + base;
 		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
-		var sc = null, num = 0;
-		try { sc = window.StartConfig; } catch (e0) { sc = null; }
-		try { num = Number(sc && sc.version_numeric) || 0; } catch (e1) { num = 0; }
+		var num = 0;
+		try { num = Number(window.StartConfig.version_numeric) || 0; } catch (e1) { num = 0; }
 		if (num >= 51300) { return camel; }
 		if (num > 0) { return lower; }
 		if (V && V[camel] !== undefined) { return camel; }
@@ -91,13 +98,13 @@
 	}
 	function mbCEVanillaEconRentRead(V, base) {
 		base = base || "time";
-		var lower = "rent" + base;
-		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
 		var key = mbCEVanillaEconRentKey(V, base);
-		var val = V ? V[key] : undefined;
+		var camel = "rent" + base.charAt(0).toUpperCase() + base.slice(1);
+		var alt = key === camel ? ("rent" + base) : camel;
+		var val = mbCEVanillaEconGet(V, key);
 		if (val === undefined && V) {
-			var alt = key === camel ? lower : camel;
-			if (V[alt] !== undefined) { key = alt; val = V[alt]; }
+			var av = mbCEVanillaEconGet(V, alt);
+			if (av !== undefined) { key = alt; val = av; }
 		}
 		return { key: key, has: val !== undefined, value: Number(val) || 0, raw: val };
 	}
@@ -107,9 +114,9 @@
 		return {
 			has: rt.has || rm.has,
 			renttime: rt.value,
-			debt: Number(V.baileyRefusedToPayTotal) || 0,
+			debt: Number(mbCEVanillaGet(V, "baileyRefusedToPayTotal")) || 0,
 			rentmoney: rm.value,
-			babyRent: Number(V.babyRent) || 0
+			babyRent: Number(mbCEVanillaGet(V, "babyRent")) || 0
 		};
 	}
 	function mbCEVanillaEconSchoolSnap(V) {
@@ -198,12 +205,14 @@
 		var n = mbCEVanillaEconNum(raw, 0, 365);
 		if (n === null) { return { ok: false, message: "租期天数需为 0–365 的整数（0 = 今天已见 Bailey，7 天内不催租）" }; }
 		var key = mbCEVanillaEconRentKey(V, "time");
+		var prev = mbCEVanillaGet(V, key);
 		var before = {
-			kind: "rent-days", key: key, had: V[key] !== undefined,
-			renttime: V.renttime === undefined ? undefined : Number(V.renttime),
-			rentTime: V.rentTime === undefined ? undefined : Number(V.rentTime)
+			kind: "rent-days", key: key, had: prev !== undefined,
+			renttime: (function () { var v = mbCEVanillaEconGet(V, "renttime"); return v === undefined ? undefined : Number(v); })(),
+			rentTime: (function () { var v = mbCEVanillaEconGet(V, "rentTime"); return v === undefined ? undefined : Number(v); })()
 		};
-		V[key] = n;
+		before[key] = prev;
+		mbCEVanillaSet(V, key, n);
 		mbCEVanillaTrace("rent-days", before, key, "租期倒计时直写", "vcore-econ");
 		return { ok: true, message: "租期已设为 " + n + " 天" };
 	}
@@ -212,8 +221,8 @@
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var n = mbCEVanillaEconPoundsToPence(raw);
 		if (n === null) { return { ok: false, message: "欠租金额需为 £0 – £999,999.99（可带两位小数）" }; }
-		var before = { kind: "rent-debt", debt: Number(V.baileyRefusedToPayTotal) || 0 };
-		V.baileyRefusedToPayTotal = n;
+		var before = { kind: "rent-debt", debt: Number(mbCEVanillaGet(V, "baileyRefusedToPayTotal")) || 0 };
+		mbCEVanillaSet(V, "baileyRefusedToPayTotal", n);
 		mbCEVanillaTrace("rent-debt", before, "baileyRefusedToPayTotal", "欠租金额直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "欠租已设为 " + mbCEVanillaEconFmt(n) };
 	}

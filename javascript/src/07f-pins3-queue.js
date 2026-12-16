@@ -10,6 +10,7 @@
 		try {
 			var V = getV();
 			if (!V) { return false; }
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) { return typeof V.alexFarm === "object" && V.alexFarm !== null; }
 			return typeof V.farm === "object" && V.farm !== null;
 		} catch (e) { return false; }
 	}
@@ -30,6 +31,7 @@
 		try {
 			var V = getV();
 			if (!V) { return; }
+			if (typeof mbCEIs514 === "function" && mbCEIs514()) { return; } /* 0.5.14：$alexFarm 由本体初始化，不再有 $farm 壳 */
 			var fs = Number(V.farm_stage);
 			if (!(fs >= 1) && !force) { return; } /* 农场线未推进且未强制 → 本体社交页有 $farm_stage gte 2 条件，不读 $farm */
 			if (typeof V.farm !== "object" || V.farm === null) {
@@ -90,6 +92,14 @@
 	}
 	function mbCEFarmWorkFill(o) {
 		var added = 0;
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			added += mbCEFarmWorkField(o, "monsterRoll", false);
+			added += mbCEFarmWorkField(o, "monster", false);
+			added += mbCEFarmWorkField(o, "gender", "m");
+			added += mbCEFarmWorkField(o, "genderPlural", "m");
+			added += mbCEFarmWorkField(o, "genitals", "penis");
+			return added;
+		}
 		added += mbCEFarmWorkField(o, "monster_roll", false);
 		added += mbCEFarmWorkField(o, "monster", false);
 		added += mbCEFarmWorkField(o, "gender", "male");
@@ -97,17 +107,24 @@
 		added += mbCEFarmWorkField(o, "genitals", "penis");
 		return added;
 	}
+	function mbCEFarmWorkdayOf(V) {
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) {
+			return (V.alexFarm && typeof V.alexFarm === "object") ? V.alexFarm.workday : undefined;
+		}
+		return V.farm_work;
+	}
 	function mbCEFarmWorkGuard() {
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, created: 0, msg: "存档变量不可用" }; }
-			if (!V.farm_work || typeof V.farm_work !== "object") { return { ok: true, created: 0, msg: "未进农场线（$farm_work 未建立，不凭空创建）" }; }
+			var work = mbCEFarmWorkdayOf(V);
+			if (!work || typeof work !== "object") { return { ok: true, created: 0, msg: "未进农场线（$farm_work 未建立，不凭空创建）" }; }
 			var keys = ["horse", "pig", "dog", "cattle"];
 			var created = 0, i, k;
 			for (i = 0; i < keys.length; i++) {
 				k = keys[i];
-				if (!V.farm_work[k] || typeof V.farm_work[k] !== "object") { V.farm_work[k] = {}; created++; }
-				created += mbCEFarmWorkFill(V.farm_work[k]);
+				if (!work[k] || typeof work[k] !== "object") { work[k] = {}; created++; }
+				created += mbCEFarmWorkFill(work[k]);
 			}
 			return created
 				? { ok: true, created: created, msg: "已补齐农场动物字段 " + created + " 项" }

@@ -13,6 +13,8 @@
      - 「获取把柄」= 直接写 headblackmailed=1：原版只有三条事件路径置 1（无旁门），直写等价跳过事件进入被勒索状态；
        来源分支与警局线不写（保持真实，版本升级迁移 L185169 也不会被误触发）。
      - headpolice 是另一条线（L643796 把证据交给警察，L380154 / 645122 / 645138 判定），本组只读不写。
+     - 0.5.14：以上散变量已迁入 Memories.Leighton（pcBlackmailedWithDarrylPhotos / pcGavePhotosToPolice /
+       pcDemandedWatch / pcDemandedNoDetention / pcDemandedPhotoshootStop / agreedToPayForPhotoshoots）。
    排版复用 07m-vanilla-econ-view.js 的 Ui* 助手；拆段不拆语义。 */
 
 	function mbCEVanillaLeightonN(v) {
@@ -23,18 +25,50 @@
 	function mbCEVanillaLeightonHas(sv, k) {
 		return Object.prototype.hasOwnProperty.call(sv, k);
 	}
+	function mbCEVanillaLeightonMemOn() {
+		return typeof mbCEIs514 === "function" && mbCEIs514();
+	}
 	/* 三个来源分支键：科学展 £5000 / 拘留 / 写真 */
 	var MCE_LEIGHTON_SRC = [
 		{ key: "headmoney", zh: "5000 英镑线" },
 		{ key: "headnodetention", zh: "拘留线" },
 		{ key: "headphotoshoot", zh: "写真线" }
 	];
+	/* 0.5.14：旧散变量 → Memories.Leighton 标记（headphotoshoot 由两条写真来源标记合并表示） */
+	var MCE_LEIGHTON_MEM_514 = {
+		headblackmailed: ["pcBlackmailedWithDarrylPhotos"],
+		headpolice: ["pcGavePhotosToPolice"],
+		headmoney: ["pcDemandedWatch"],
+		headnodetention: ["pcDemandedNoDetention"],
+		headphotoshoot: ["pcDemandedPhotoshootStop", "agreedToPayForPhotoshoots"]
+	};
+	function mbCEVanillaLeightonMemTokens(k) { return MCE_LEIGHTON_MEM_514[k] || [k]; }
+	function mbCEVanillaLeightonMemVal(sv, k) {
+		var toks = mbCEVanillaLeightonMemTokens(k);
+		for (var i = 0; i < toks.length; i++) {
+			if (mbCEVanillaMemHas514(sv, "Leighton", toks[i])) { return 1; }
+		}
+		return 0;
+	}
+	function mbCEVanillaLeightonMemOp(sv, k, on) {
+		var toks = mbCEVanillaLeightonMemTokens(k);
+		for (var i = 0; i < toks.length; i++) { mbCEVanillaMemSet514(sv, "Leighton", toks[i], on); }
+	}
 
 	function mbCEVanillaLeightonState() {
 		var out = { ok: false, blackmailed: 0, police: 0, src: {}, set: false };
 		var sv = getV();
 		if (!sv) { return out; }
 		out.ok = true;
+		if (mbCEVanillaLeightonMemOn()) {
+			out.set = Array.isArray(sv.npcMemories && sv.npcMemories.Leighton);
+			out.blackmailed = mbCEVanillaLeightonMemVal(sv, "headblackmailed");
+			out.police = mbCEVanillaLeightonMemVal(sv, "headpolice");
+			MCE_LEIGHTON_SRC.forEach(function (m) {
+				out.src[m.key] = mbCEVanillaLeightonMemVal(sv, m.key);
+			});
+			return out;
+		}
 		out.set = mbCEVanillaLeightonHas(sv, "headblackmailed");
 		out.blackmailed = mbCEVanillaLeightonN(sv.headblackmailed);
 		out.police = mbCEVanillaLeightonN(sv.headpolice);
@@ -50,7 +84,25 @@
 		if (!sv) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
 		var id = purge ? "leighton-purge" : "leighton-clear";
 		var keys = purge ? ["headblackmailed", "headmoney", "headnodetention", "headphotoshoot"] : ["headblackmailed"];
+		/** @type {any} */
 		var before = { kind: id, val: {}, had: {} };
+		if (mbCEVanillaLeightonMemOn()) {
+			before.mem = {};
+			keys.forEach(function (k) {
+				before.val[k] = mbCEVanillaLeightonMemVal(sv, k);
+				before.had[k] = true;
+				mbCEVanillaLeightonMemTokens(k).forEach(function (tok) {
+					before.mem[tok] = mbCEVanillaMemHas514(sv, "Leighton", tok);
+				});
+				mbCEVanillaLeightonMemOp(sv, k, false);
+			});
+			mbCEVanillaTrace(id, before, "headblackmailed", purge ? "礼顿把柄彻底解除" : "礼顿把柄清零", "vcore-leighton");
+			if (!purge) {
+				return { ok: true, message: "已移除礼顿把柄记忆标记（0.5.14 新结构），来源分支未被清除。"
+					+ "要一并解除拘留 / 5000 英镑 / 写真来源并重新开放这些事件，请用「彻底解除」。" };
+			}
+			return { ok: true, message: "已移除把柄与三条来源分支（拘留 / 5000 英镑 / 写真）的记忆标记，这些内容会按「未发生过」重新开放；警局线未动。" };
+		}
 		keys.forEach(function (k) {
 			before.val[k] = sv[k];
 			before.had[k] = mbCEVanillaLeightonHas(sv, k);
@@ -70,7 +122,18 @@
 	function mbCEVanillaLeightonGet() {
 		var sv = getV();
 		if (!sv) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
-		var before = { kind: "leighton-get",
+		var before;
+		if (mbCEVanillaLeightonMemOn()) {
+			before = { kind: "leighton-get", val: { headblackmailed: mbCEVanillaLeightonMemVal(sv, "headblackmailed") }, had: { headblackmailed: true }, mem: {} };
+			mbCEVanillaLeightonMemTokens("headblackmailed").forEach(function (tok) {
+				before.mem[tok] = mbCEVanillaMemHas514(sv, "Leighton", tok);
+			});
+			mbCEVanillaLeightonMemOp(sv, "headblackmailed", true);
+			mbCEVanillaTrace("leighton-get", before, "headblackmailed", "礼顿把柄获取（置 1）", "vcore-leighton");
+			return { ok: true, message: "已写入礼顿把柄记忆标记（0.5.14 新结构）：礼顿会按「手上有你把柄」走勒索线；"
+				+ "来源分支与警局线未动，可回退。" };
+		}
+		before = { kind: "leighton-get",
 			val: { headblackmailed: sv.headblackmailed },
 			had: { headblackmailed: mbCEVanillaLeightonHas(sv, "headblackmailed") } };
 		sv.headblackmailed = 1;
@@ -79,12 +142,15 @@
 			+ "来源分支与警局线未动（原版三条事件路径仍按未发生过开放），可回退。" };
 	}
 
-	function mbCEVanillaLeightonUndo(id, b, key) {
-		if (!b || typeof b !== "object") { return null; }
-		var kinds = { "leighton-clear": 1, "leighton-purge": 1, "leighton-get": 1 };
-		if (!kinds[b.kind]) { return null; }
-		var sv = getV();
-		if (!sv) { return { ok: false, message: "存档变量不可用" }; }
+	function mbCEVanillaLeightonUndoMem(sv, b, key) {
+		Object.keys(b.mem).forEach(function (tok) {
+			mbCEVanillaMemSet514(sv, "Leighton", tok, !!b.mem[tok]);
+		});
+		delete sv.mbCE_wrote[key];
+		return { ok: true, message: "已还原礼顿把柄与来源分支到首次写入前的值" };
+	}
+
+	function mbCEVanillaLeightonUndoLegacy(sv, b, key) {
 		var val = b.val && typeof b.val === "object" ? b.val : {};
 		var had = b.had && typeof b.had === "object" ? b.had : {};
 		Object.keys(val).forEach(function (k) {
@@ -95,6 +161,15 @@
 		return { ok: true, message: "已还原礼顿把柄与来源分支到首次写入前的值" };
 	}
 
+	function mbCEVanillaLeightonUndo(id, b, key) {
+		if (!b || typeof b !== "object") { return null; }
+		if (!/^leighton-(clear|purge|get)$/.test(String(b.kind))) { return null; }
+		var sv = getV();
+		if (!sv) { return { ok: false, message: "存档变量不可用" }; }
+		if (b.mem && typeof b.mem === "object") { return mbCEVanillaLeightonUndoMem(sv, b, key); }
+		return mbCEVanillaLeightonUndoLegacy(sv, b, key);
+	}
+
 	/* ---------- ⑬ 礼顿把柄 ---------- */
 	function mbCEVanillaLeightonSecBody(body, redraw) {
 		mbCEVanillaEconUiClear(body);
@@ -103,6 +178,7 @@
 			body.appendChild(el("div", MCE_CLS.hint, "存档变量不可用（游戏尚未就绪），暂不能写礼顿把柄。"));
 			return;
 		}
+		var is514 = mbCEVanillaLeightonMemOn();
 		var srcTxt = MCE_LEIGHTON_SRC.map(function (m) { return m.zh + " " + (st.src[m.key] ? "有" : "无"); }).join(" / ");
 		mbCEVanillaEconUiKv(body, [
 			["礼顿把柄", st.blackmailed ? "有（勒索中）" : (st.set ? "无" : "未设置")],
@@ -110,18 +186,27 @@
 			["来源分支", srcTxt]
 		]);
 		var g = mceBtnGrid(body);
-		mbCEVanillaEconUiBtn(g, "获取把柄", "把礼顿把柄置 1（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动", function () {
-		mbCEVanillaEconUiRun(mbCEVanillaLeightonGet(), redraw);
-	});
-	mbCEVanillaEconUiBtn(g, "解除把柄", "只把礼顿把柄写 0（贴吧言灵口径）；版本升级可能被原版迁移回填", function () {
+		mbCEVanillaEconUiBtn(g, "获取把柄", is514
+			? "写入礼顿把柄记忆标记（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动"
+			: "把礼顿把柄置 1（等价原版被拍到照片后的勒索状态）；来源分支与警局线不动", function () {
+			mbCEVanillaEconUiRun(mbCEVanillaLeightonGet(), redraw);
+		});
+		mbCEVanillaEconUiBtn(g, "解除把柄", is514
+			? "只移除礼顿把柄记忆标记；三条来源分支保留"
+			: "只把礼顿把柄写 0（贴吧言灵口径）；版本升级可能被原版迁移回填", function () {
 			mbCEVanillaEconUiRun(mbCEVanillaLeightonClear(false), redraw);
 		});
-		mbCEVanillaEconUiBtn(g, "彻底解除", "把柄 + 拘留线 + 5000 英镑线 + 写真线一起清 0：升级不会回填，但这些事件会重新开放", function () {
+		mbCEVanillaEconUiBtn(g, "彻底解除", is514
+			? "移除把柄及拘留线 / 5000 英镑线 / 写真线的记忆标记：这些事件会重新开放"
+			: "把柄 + 拘留线 + 5000 英镑线 + 写真线一起清 0：升级不会回填，但这些事件会重新开放", function () {
 			mbCEVanillaEconUiRun(mbCEVanillaLeightonClear(true), redraw);
 		});
-		body.appendChild(mceFoldHint("原版把柄只能由科学展 £5000、拘留、写真三条路径置 1，也没有「解除勒索」的分支。"
-			+ "「获取把柄」直接写 1，跳过事件进入被勒索状态（礼顿按勒索者对待，学校名声勒索台词等都会出现）；"
-			+ "清 0 后礼顿不再把你当被勒索者，但礼顿身上已经获得的 unforgiving 特质属于 NPC 数据，不会因此撤销。"));
+		body.appendChild(mceFoldHint(is514
+			? "0.5.14 把礼顿把柄与来源分支迁移为记忆标记。「获取把柄」写入被勒索标记，跳过事件进入被勒索状态；"
+				+ "「解除把柄」只移除该标记，「彻底解除」连同三条来源标记一起移除。警局线为独立标记，本组只读不写。"
+			: "原版把柄只能由科学展 £5000、拘留、写真三条路径置 1，也没有「解除勒索」的分支。"
+				+ "「获取把柄」直接写 1，跳过事件进入被勒索状态（礼顿按勒索者对待，学校名声勒索台词等都会出现）；"
+				+ "清 0 后礼顿不再把你当被勒索者，但礼顿身上已经获得的 unforgiving 特质属于 NPC 数据，不会因此撤销。"));
 		mbCEVanillaEconUiUndoGrid(body, redraw, [["leighton-get", "回退获取把柄"], ["leighton-clear", "回退解除把柄"], ["leighton-purge", "回退彻底解除"]]);
 	}
 

@@ -1,5 +1,7 @@
 /*
  * 覆盖率测试序列（单一真源）。
+ * 2026-12-16：清理防御性/负向凑覆盖率补测（coverage_negative* / coverage_plain_* / plain_branches /
+ * adapters_negative_state），序列只保留功能回归与交互测试。
  * run_coverage.js（串行）与 run_coverage_par.js（分组并行）都从这里取序列，
  * 避免「加测试只加一处、另一处漏跑」。顺序 = 串行基线顺序，改序会影响 c8 分支真值小幅漂移。
  */
@@ -22,13 +24,6 @@ const TESTS = [
      这一步是唯一真跑"写入→回读→undo"的执行器：morefarm / dolopt / domrobin 三个
      适配器在 tests/ 里零命中，靠它才有覆盖。 */
   "tests/test_adapter_matrix.js",
-  /* 2026-11-07 新增（branches 门槛 70→80 整改轮）：负向路径专项。
-     前 7 个测试几乎只走"正常路径"，未覆盖的 1,300+ 分支大多是 IF 的 else 侧，
-     即「宿主缺失 / 数据缺失 / 非法入参」的拒绝分支。这两个测试专喂坏数据，
-     断言"不抛 + 明确拒绝"，也是"UI 拒绝路径 / 适配器负向分支"的可执行形态。 */
-  "tests/coverage_negative.js",
-  /* 框架缺失：resolveMB() 会缓存框架对象，必须在全新实例里验（故独立文件） */
-  "tests/coverage_negative_noframework.js",
   /* 锚定触发状态机（07f-pins*）：入队拒绝/去重/整线混合、确认条冷却与跨地点残留、
      立即触发的防重入与 used 落盘、段末清理记已完成、取消锚定、旧键迁移、直达触发。
      同时充当任务 #165「锚定触发状态机」的自动化验收面。 */
@@ -104,10 +99,6 @@ const TESTS = [
      单条分发（set/clear/append 成功与缺 path/异常）、分组与全部回退统计、区块渲染（空清单 /
      24 条上限 / 审计徽标 / 刷新 / diff 预览），以及留痕键→中文名各命名空间与兜底。 */
   "tests/undo_center_edges_state.js",
-  /* 适配器负向分支（05a）：能力切换 / 剧情操作 / 数值写入的拒绝路径（模组未注册、条目缺
-     varPath|skipVar|completeVar|progressVar、未知操作码、原版根拦截、parent 缺失），以及
-     list / string / boolean 三条写入通道与 cheatReadSafe 异常兜底。 */
-  "tests/adapters_negative_state.js",
   /* 动作直调通道（05a3）+ 存档就绪判据 hasV（01-core）：用测试内自建适配器覆盖
      actions 两种声明形态（直挂 / entry 内）、动作幂等与 ifMissing 语义、动作错误四分支、
      hasV 的 window.V / State 两条来源组合。不依赖任何真实模组（Dolonline 已于 2026-11-12 撤下）。 */
@@ -116,13 +107,6 @@ const TESTS = [
      面板全部可锁 path 批量核查、说话态度与言灵守卫定时器随恢复入口起表。
      原先是本序列的孤儿（只在 run_all 里单跑、不参与覆盖率），合并后一处跑全。 */
   "tests/lock_resume.js",
-  /* 2026-11-09 新增：plain 分支补测专项。report_branch_gaps.js 把未覆盖分支分为
-     catch / shortcircuit / ternary / env-guard / dead-guard / plain 六类，其中 plain 是
-     「普通 if 的拒绝侧从没被喂到」的欠账。本测试专打这类高价值分支：
-     diff 预览队列封顶与空队列拒绝、地点中文名无匹配、未知 NPC 特质撤回、按活动页签重渲染的
-     mods/places 分发、面板容器缺失时的渲染早退。
-     不覆盖 dead-guard（if (!V) 且 V=getV()，getV() 恒返回 {} 兜底，结构性不可达）。 */
-  "tests/plain_branches.js",
   /* 2026-11-12 新增（v2.0.22）：森林商店「无剧情场景直达」。锁死三件事 ——
      forest_shop 独立成组且排在 gwylan_garden 之前（seen 先占先得，否则主场景仍是仪式剧情段）、
      主场景=Forest Shop 且正门 Forest Shop Entrance 作为子入口保留、
@@ -166,21 +150,6 @@ const TESTS = [
      工作区与 HEAD 字节不一致、README 滞后/无标记、git 不可用」，全部断言 fail-closed。
      只操作 %TEMP% 夹具（一次 init + checkout 复位），不加载产物，不影响覆盖率数字。 */
   "tests/tools_guard.js",
-  /* 2026-11-23 覆盖率提升轮：07m 经济/学业/农田/消耗品/纹身 plain 拒绝侧（幂等 / 非数组地块 /
-     无作物催熟 / 超限钳制 / 纹身三态）+ 07i 言灵补丁非法入参与撤销结构变化。 */
-  "tests/coverage_plain_econ.js",
-  "tests/coverage_plain_yanling.js",
-  /* 2026-11-23 覆盖率提升轮：07n 鹰塔 plain 拒绝侧（空壳读空串 / 满级无 bird / 撤销结构已不在 / 渲染缺 materials）。 */
-  "tests/coverage_plain_bird.js",
-  /* 2026-11-23 覆盖率提升轮：07p 食物 plain 拒绝侧与钳制（空串 / 无鱼种批量 / 负增量钳 0 / 超限钳 999999 / 回退数据不在）。 */
-  "tests/coverage_plain_food.js",
-  /* 2026-11-23 覆盖率提升轮：09-exports 悬浮球缩放钳位兜底（zs<=0 / bw<=0 / bh<=0 / 越界钳制）。 */
-  "tests/coverage_plain_zoom.js",
-  /* 2026-11-23 覆盖率提升轮：07l 原版档案 plain 拒绝侧（无犯罪/无博物馆/无 Remy / 留痕不存在 / 回退结构已不在）。 */
-  "tests/coverage_plain_ext.js",
-  /* 2026-11-23 覆盖率提升轮（第二步）：01-core 纯函数 name||"" falsy fallback（displayName / isVanillaNPC /
-     isVanillaLoveInterest / isPerNpcRole）+ EdenChildIdOf 空串 + srcHasEndSignal 空串。 */
-  "tests/coverage_plain_core.js",
   /* v2.2.7 需求③④⑤⑥：租金单位换算/每周租金/金额锁定与 tick 纠正、格威岚消失期 A 档（清计时保剧情）、
      Sam 公园驱逐 isInPark 包装与透传、认识角色 initnpc 初始化后数值写回 + 0→1 相认探测、三块阶段页 UI。 */
   "tests/extra_npc_state.js",

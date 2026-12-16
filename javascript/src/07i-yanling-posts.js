@@ -237,9 +237,8 @@
 			var gw = mbCEYanlingObj(V.gwylan);
 			var t = gw ? mbCEYanlingObj(gw.timer) : null;
 			if (!t) { return { ok: false, msg: "本档尚未开启格威岚线（$gwylan.timer 不存在）" }; }
-			var seen = Array.isArray(V.gwylanSeen) ? V.gwylanSeen : null;
-			if (!seen || seen.indexOf("partners") === -1) {
-				return { ok: false, msg: "尚未解锁伴侣线（$gwylanSeen 无 partners），原版不会提供宠物床（415091 门控）" };
+			if (!mbCEGwylanSeenHas(V, "partners")) {
+				return { ok: false, msg: "尚未解锁伴侣线（未见 partners），原版不会提供宠物床（415091 门控）" };
 			}
 			var ts = mbCEYanlingDaysLater(7);
 			if (ts === null) { return { ok: false, msg: "无法计算游戏内时间戳（DateTime / Time.date 不可用）" }; }
@@ -259,13 +258,14 @@
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
 			var g = mbCEYanlingObj(V.gwylan);
-			if (!g || typeof g.sea !== "number") {
-				return { ok: false, msg: "本档无 $gwylan.sea（尚未与格威岚看海，不硬建键）" };
+			var seaKey = mbCEIs514() ? "seaWatchedCount" : "sea";
+			if (!g || typeof g[seaKey] !== "number") {
+				return { ok: false, msg: "本档无 $gwylan." + seaKey + "（尚未与格威岚看海，不硬建键）" };
 			}
-			var before = g.sea;
-			g.sea = before + 20;
-			mbCEYanlingTrace("gwylan_sea", { sea: before }, { sea: g.sea });
-			return { ok: true, msg: "看海次数 " + before + " → " + g.sea + "（原版 384348 / 414728 按 >=5 判定解锁线）" };
+			var before = g[seaKey];
+			g[seaKey] = before + 20;
+			mbCEYanlingTrace("gwylan_sea", { sea: before }, { sea: g[seaKey] });
+			return { ok: true, msg: "看海次数 " + before + " → " + g[seaKey] + "（原版 384348 / 414728 按 >=5 判定解锁线）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 	function mbCEYanlingGwylanSex() {

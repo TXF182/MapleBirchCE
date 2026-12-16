@@ -276,7 +276,7 @@ function mbCEOutfitCatRender(pane) {
 	MB_CE_CAT_CATS.forEach(function (c) { if (c.id === st.cat) { catNow = c; } });
 	var head = el("div", "mce-block");
 	head.appendChild(el("div", "mce-sec-title", "服装库 · " + cat.length + " 件（运行时目录）"));
-	head.appendChild(el("div", MCE_CLS.hint, "目录按 setup.clothes + wardrobeSkip 实时生成：普通 837（含 26 件束缚）+ 特殊 135 = 972（0.5.12.13 口径）。获取 = 入衣柜，不直接穿；套装主件会自动带 outfitPrimary 配套件，并预检去重 / 已拥有 / 容量。特殊 135 用单独按钮，入柜 + 解锁 + 补故事，可整批回退。"));
+	head.appendChild(el("div", MCE_CLS.hint, "目录按 setup.clothes + wardrobeSkip 实时生成：普通 " + String(stats.total - stats.special) + "（其中束缚 " + String(stats.cursed) + "）+ 特殊 " + String(stats.special) + " = " + String(stats.total) + " 件。获取 = 入衣柜，不直接穿；套装主件会自动带 outfitPrimary 配套件，并预检去重 / 已拥有 / 容量。特殊 " + String(stats.special) + " 用单独按钮，入柜 + 解锁 + 补故事，可整批回退。"));
 	head.appendChild(el("div", "mce-note", "目录 " + stats.total + " · 已拥有 " + hasOwned + " · 未拥有 " + (stats.total - hasOwned) + " · 特殊 " + stats.special + " · 束缚 " + stats.cursed + " · 生殖器 " + stats.genitals + "（只入柜）"));
 	var grid = mceBtnGrid(head);
 	mbCEOutfitBtn(grid, "全部 " + cat.length + " 一键", "全部目录入柜；已拥有自动跳过；特殊件只入柜、不自动解锁", function () {
@@ -295,7 +295,7 @@ function mbCEOutfitCatRender(pane) {
 	mbCEOutfitBtn(grid, "撤销最近一批", last ? "移除最近一批 mbCE_cat 标记的件；特殊批同时还原解锁/故事" : "暂无可回退批次", function () {
 		mbCEOutfitRun(function () { return mbCEOutfitCatUndoLast(); });
 	}, !last);
-	head.appendChild(el("div", "mce-hint", "26 件束缚仍有独立专页（上方「束缚衣装（26）」），服装库里的 972 包含它们；8 件 genitals 只入柜、不自动穿。与 Cheat Extended 共存：CE 的衣柜容量/大容量开关不冲突，本页批量前只按需扩 w.space。"));
+	head.appendChild(el("div", "mce-hint", String(stats.cursed) + " 件束缚仍有独立专页（上方「束缚衣装（" + String(stats.cursed) + "）」），服装库全部目录包含它们；8 件 genitals 只入柜、不自动穿。与 Cheat Extended 共存：CE 的衣柜容量/大容量开关不冲突，本页批量前只按需扩 w.space。"));
 	pane.appendChild(head);
 	mbCEOutfitCatRenderFilters(pane, cat, st, owned);
 	mbCEOutfitCatRenderList(pane, cat, st, owned);

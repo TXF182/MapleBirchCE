@@ -29,6 +29,11 @@ var MB_CE_LURKER_PATCHES = [
 	{ name: "Farm Tending Lurker Work", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
 	{ name: "Farm Tending Lurker Alex Fail", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
 	{ name: "Widgets Struggle", find: "$farm_stage gte 10 and $lurkers_held lt 1", repl: "$farm_stage gte 10" },
+	/* 0.5.14：$farm_stage → $alexFarm.stage */
+	{ name: "Farm Yard", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Farm Tending Lurker Work", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Farm Tending Lurker Alex Fail", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
+	{ name: "Widgets Struggle", find: "$alexFarm.stage gte 10 and $lurkers_held lt 1", repl: "$alexFarm.stage gte 10" },
 	{ name: "Widgets Flats", find: "$lurkers_held gte 1 and $hookah.lurkers lt 5", repl: "$lurkers_held gte 1" },
 	{ name: "Widgets Flats", find: "<<switch $hookah.lurkers>>", repl: "", regex: true }
 ];

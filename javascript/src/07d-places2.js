@@ -2,7 +2,7 @@
 	function placeStageRead(path) {
 		try {
 			var Vp = getV();
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			var cur = Vp;
 			for (var i = 0; i < parts.length; i++) {
 				if (cur == null) { return 0; }
@@ -18,7 +18,7 @@
 		try {
 			var Vp = getV();
 			if (!Vp) { return { ok: false, message: "存档变量不可用" }; }
-			var parts = String(path || "").split(".");
+			var parts = String(typeof mbCEVanillaPath === "function" ? mbCEVanillaPath(path) : (path || "")).split(".");
 			if (!parts.length || !parts[0]) { return { ok: false, message: "路径无效" }; }
 			var label = placeStageLabelSafe(path);
 			var cur = Vp, i;
@@ -59,7 +59,7 @@
 			var label = placeStageLabelSafe(path);
 			if (!Vp || !Vp.mbCE_wrote || !Vp.mbCE_wrote["place:" + path]) { return { ok: false, message: "无该写入留痕（不可回退）" }; }
 			var rec = Vp.mbCE_wrote["place:" + path];
-			var parts = String(path || "").split(".");
+			var parts = String(mbCEVanillaPath(path)).split(".");
 			var cur = Vp, i;
 			for (i = 0; i < parts.length - 1; i++) {
 				if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") { return { ok: false, message: "宿主已被清除，无法回退" }; }

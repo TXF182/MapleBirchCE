@@ -201,6 +201,23 @@ if (averyPlots && Array.isArray(averyPlots.items)) {
   assert(false, "艾弗里剧情配置不可读，无法覆盖坏结构守卫");
 }
 
+/* ================= 6b. 0.5.14 Robin 受伤 ================= */
+section("6b 0.5.14 Robin 受伤");
+window.StartConfig = { version_numeric: 51404 };
+V.robin = { hurt: { daysLeft: 0, reasons: ["conflict"] } };
+clickTab("mods"); clickTab("scenes");
+expandAll();
+const p14 = pane();
+const rRow = Array.prototype.slice.call(p14.querySelectorAll(".mce-plots .mce-row")).filter(function (r) { return /被虐程度/.test(r.textContent); })[0];
+const rInp = rRow ? rRow.querySelector('input[type="number"]') : null;
+const rApply = rRow ? Array.prototype.slice.call(rRow.querySelectorAll("button")).filter(function (b) { return /^应用$/.test(b.textContent); })[0] : null;
+assert(!!rInp && rInp.max === "30", "0.5.14 Robin 受伤滑块上限 30 天");
+rInp.value = "12"; rApply.click();
+assert(V.robin.hurt.daysLeft === 12 && V.robin.hurt.reasons[0] === "conflict", "写入 robin.hurt.daysLeft，reasons 保留");
+rInp.value = "0"; rApply.click();
+assert(V.robin.hurt.daysLeft === 0 && Array.isArray(V.robin.hurt.reasons) && V.robin.hurt.reasons.length === 0, "写 0 同时清空 robin.hurt.reasons");
+delete window.StartConfig;
+
 /* ================= 7. 空注册表 ================= */
 section("7 空注册表拒绝路径");
 global.Story = { size: 0, passages: [], has: function () { return false; }, get: function () { return null; } };
