@@ -56,3 +56,31 @@
 		mbCEPlaceGroupsCache = { fp: fp, groups: out };
 		return out;
 	}
+
+	/* 0.5.14 剧情直达补洞（ensureSceneStateFor 调用；小函数拆分守住 ESLint complexity ≤10 棘轮）。 */
+	function mbCEAveryPronoun() {
+		var Cobj = (typeof window !== "undefined" && window.C) ? window.C : ((typeof C !== "undefined") ? C : null);
+		var av = Cobj && Cobj.npc ? Cobj.npc.Avery : null;
+		return (av && av.pronoun) ? String(av.pronoun) : "m";
+	}
+	function mbCEAveryNeedNpc(V2) {
+		var n0 = V2.NPCList && V2.NPCList[0];
+		return !n0 || n0.fullDescription !== "Avery";
+	}
+	function mbCEAveryBindNpc(V2, pr) {
+		if (typeof window === "undefined" || typeof window.wikifier !== "function") { return; }
+		try { window.wikifier("npc", "Avery"); V2.pronoun = pr; } catch (eAv) {}
+	}
+	function mbCEEnsureAvery514(V2) {
+		var pr = mbCEAveryPronoun();
+		V2.pronoun = pr;
+		if (typeof V2.endear !== "number" || !isFinite(V2.endear)) { V2.endear = 0; }
+		if (mbCEAveryNeedNpc(V2)) { mbCEAveryBindNpc(V2, pr); }
+	}
+	function mbCEEnsureSkyscraper514(V2) {
+		if (typeof V2.avery_tower !== "object" || V2.avery_tower === null) {
+			V2.avery_tower = { progress: 0, effects: [], stage: 0, intro: 0 };
+		} else if (!Array.isArray(V2.avery_tower.effects)) {
+			V2.avery_tower.effects = [];
+		}
+	}

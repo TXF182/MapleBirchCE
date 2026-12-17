@@ -85,7 +85,7 @@
 		"health": "健康", "willpower": "意志", "swim": "游泳", "tenderness": "温柔", "sensitivity": "敏感",
 		"familiarity": "熟悉度", "pheromones": "信息素", "sass": "傲慢", "beauty": "容貌",
 		"paraphilia": "性癖", "weirdness": "怪诞", "addiction": "上瘾", "corruption": "腐化",
-		"whoring": "卖淫", "exhibitionism": "暴露癖", "submissive": "顺从", "submissiveness": "顺从度",
+		"whoring": "卖淫", "exhibitionism": "暴露癖", "submissive": "顺从度", "submissiveness": "顺从度",
 		"tolerances": "耐受", "tolerance": "耐受", "spunk": "精液", "life": "生命", "dead": "死亡",
 		"physique": "体能", "purity": "纯洁", "drugged": "药物影响", "tiredness": "疲劳",
 		"history": "历史", "inventory": "物品栏", "map": "地图", "position": "姿势", "target": "目标",
@@ -116,7 +116,13 @@
 		"anxiety": "焦虑", "delinquency": "不良", "drunk": "醉酒",
 		/* 名声子键（v1.9.13） */
 		"fame.prostitution": "卖淫名声", "fame.sex": "性名声", "fame.rape": "施暴名声",
-		"fame.exhibitionism": "暴露名声", "fame.bestiality": "异种名声", "fame.good": "善行名声"
+		"fame.exhibitionism": "暴露名声", "fame.bestiality": "异种名声", "fame.good": "善行名声",
+		"fame.pregnancy": "怀孕名声", "fame.impreg": "授孕名声", "fame.business": "商业名声",
+		"fame.scrap": "战斗名声", "fame.social": "社交名声", "fame.model": "模特名声", "fame.pimp": "皮条客名声",
+		/* 更多原版属性 + 学校名声（勿把 cool 与舞蹈酷炫舞混淆） */
+		"hallucinogen": "致幻度", "masochism": "受虐倾向", "sadism": "施虐倾向", "grace": "恩典",
+		"skulduggeryday": "当日诡术", "cool": "校内地位", "earSlime.corruption": "耳史腐化",
+		"schoolrep.herm": "学校双性名声", "schoolrep.crossdress": "学校异装名声"
 	};
 	var ZH_TYPES = { "number": "数值", "boolean": "布尔", "string": "文本", "object": "对象", "function": "函数", "undefined": "未定义", "null": "空" };
 	function zhKey(k) { return ZH_KEYS[k] || String(k); }

@@ -328,7 +328,7 @@
 		var psec = mceNewSec(pane, 2, "一键方案（预设模板）", "整组批量写入（每个键各自留痕，可单独回退）；与下方各属性折叠组不冲突，预设只写固定档位。");
 		var pWrap = el("div", MCE_CLS.row);
 		var presets = [
-			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零；数值由本预设接管" },
+			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零（不碰「更多原版属性」）；数值由本预设接管" },
 			{ key: "fresh", name: "经典开局", desc: "资金 5000 + 技能/成绩/武器 100 + 负面清零 + 名声清零" }
 		];
 		presets.forEach(function (p) {
@@ -372,7 +372,13 @@
 			});
 			grp.appendChild(head);
 			grp.appendChild(body);
-			g.items.forEach(function (it) { renderQuickRow(body, it); });
+			var lastQSec = "";
+			g.items.forEach(function (it) {
+				if (typeof mbCEQuickItemVisible === "function" && !mbCEQuickItemVisible(it)) { return; }
+				var qsec = (typeof mbCEQuickItemSection === "function") ? mbCEQuickItemSection(it) : "";
+				if (qsec && qsec !== lastQSec) { body.appendChild(el("div", MCE_CLS.hint, "— " + qsec + " —")); lastQSec = qsec; }
+				renderQuickRow(body, it);
+			});
 			mbCEQuickAppendDance514(body, g.title);
 			if (g.title === "武器技能") {
 				var allG = el("button", "mce-btn mce-gold", "全部获得（5 件武器）");

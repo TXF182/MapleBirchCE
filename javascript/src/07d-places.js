@@ -174,6 +174,11 @@ function ensureSceneStateFor(name) {
 		/* v2.0.17：子入口专属状态兜底（$gwylan / $pubfame），实现落在 07d-places4.js。
 		   先于各地点分支执行 —— 它只补缺失、不覆盖，且与被调地点不冲突。 */
 		if (typeof mbCEEnsureEntryState === "function") { mbCEEnsureEntryState(nm, V2); }
+		/* 0.5.14 剧情直达补洞（实现见 07d-places5.js 的 mbCEEnsureAvery514 / mbCEEnsureSkyscraper514）：
+		   ① Avery Pub Winter 两个入口都缺 <<npc Avery>><<person1>>，直达需补齐代词/NPC 槽位/endear；
+		   ② Skyscraper 首段读 $avery_tower.effects，只补塔壳不建 $avery_mansion。 */
+		if (nm === "SV Avery Pub Winter" || nm === "Avery Pub Winter") { mbCEEnsureAvery514(V2); }
+		if (nm.indexOf("Skyscraper") === 0 || nm.indexOf("SV Skyscraper") === 0) { mbCEEnsureSkyscraper514(V2); }
 		/* v2.0.22：森林商店本体直达补 $tryOn 壳（实现与取证见 07d-places4.js 的 mbCETryOnShell）。 */
 		if (typeof mbCETryOnShell === "function" && mbCETryOnShell(nm, V2)) { return; }
 		/* v2.1.10：悉尼线状态兜底 —— Sydney Temple Corrupt 首宏 <<sydneySchedule>> 调 JS sydneySchedule()，

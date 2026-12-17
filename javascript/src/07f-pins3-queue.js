@@ -235,6 +235,9 @@
 		var n = String(name || "");
 		if (!n) { return false; }
 		if (mbCEIsAveryPassage(n)) { return true; }
+		/* 0.5.14：Skyscraper 场景（SV Skyscraper Foundation/Structure）只读 $avery_tower 与 daily.avery，
+		   不建 $avery_mansion 壳（避免被本体判成已进入庄园）；$avery_tower 兜底由 ensureSceneStateFor 处理。 */
+		if (n.indexOf("Skyscraper") === 0 || n.indexOf("SV Skyscraper") === 0) { return true; }
 		return n.indexOf("Avery") === 0 || n.indexOf("Avery's") === 0 || n.indexOf("SV Avery") === 0;
 	}
 	/* v2.1.10：真档判据用到的「结构字段」表（任一为真即已进过庄园，CE 建的零进度壳不会有） */

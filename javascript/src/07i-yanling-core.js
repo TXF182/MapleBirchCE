@@ -200,12 +200,18 @@
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 怀孕名声上限解锁（2026-11-18 原版 clamp 取证轮）：名声上限 = clamp(总生育,1,8)*250，只写 $fame.pregnancy 会被
-	   famepregnancy / fameclamp 当场压回，所以必须抬 sexStats.vagina.pregnancy.totalBirthEvents。
-	   写阴道 8 → 两通道合计 8 → 上限 8*250=2000；后庭不动（anus.totalBirthEvents ≥1 会顺带解锁
-	   「肛孕」判定 playerAwareTheyCanBePregnant，这个副作用不该由本按钮替玩家决定）。
-	   只抬不降：已有 ≥8（例如已经拿到 Gaia 档的 20 次）不往回写。 */
-	var mbCEYanlingPregFameCount = 8;
+	/* 怀孕名声上限解锁（2026-11-18 原版 clamp 取证轮；0.5.14 公式变化）：
+	   旧版 0.5.12/13：上限 = clamp(总生育,1,8)*250 → 抬到 8 次后 2000；
+	   0.5.14：上限 = clamp(总生育+1,1,8)*250 → 只需抬到 7 次即 2000。
+	   写阴道计数（后庭不动，避免 anus.totalBirthEvents ≥1 顺带解锁「肛孕」判定）。
+	   只抬不降：已有 ≥目标次数（例如已经拿到 Gaia 档的 20 次）不往回写。 */
+	function mbCEYanlingPregFameNeedCount() {
+		return (typeof mbCEIs514 === "function" && mbCEIs514()) ? 7 : 8;
+	}
+	function mbCEYanlingPregFameCap(need, totalAfter) {
+		var add = (need === 7) ? 1 : 0;
+		return Math.min(Math.max(totalAfter + add, 1), 8) * 250;
+	}
 	function mbCEYanlingUncapPregnancyFame() {
 		try {
 			var V = getV();
@@ -215,14 +221,15 @@
 			if (!vp || typeof vp !== "object") { return { ok: false, msg: "本存档无 $sexStats.vagina.pregnancy（尚未初始化）" }; }
 			if (!V.fame || typeof V.fame !== "object") { return { ok: false, msg: "本存档无 $fame 对象（原版 182504-182518 初始化）" }; }
 			var cur = Number(vp.totalBirthEvents);
+			var need = mbCEYanlingPregFameNeedCount();
 			var before = { totalBirthEvents: vp.totalBirthEvents, famePregnancy: V.fame.pregnancy };
-			if (!(cur >= mbCEYanlingPregFameCount)) { vp.totalBirthEvents = mbCEYanlingPregFameCount; }
+			if (!(cur >= need)) { vp.totalBirthEvents = need; }
 			/* 上限已抬够，直接写满；幂等写入同值无副作用，before 已留原值可回退 */
 			V.fame.pregnancy = 2000;
 			/* 留痕只记首次：重复点击后撤销仍能回到「改之前」的原值 */
 			mbCEYanlingTraceKeep("uncap_pregnancy_fame", before, { totalBirthEvents: vp.totalBirthEvents, famePregnancy: 2000 });
-			/* 上限只按阴道计数算：后庭计数只会让合计更高，而阴道 8 已顶到 clamp 上限 2000，结论不受影响 */
-			var cap = Math.min(Math.max(Number(vp.totalBirthEvents), 1), 8) * 250;
+			/* 上限按阴道计数算：0.5.14 公式为 clamp(总生育+1,1,8)*250，其余版本为 clamp(总生育,1,8)*250 */
+			var cap = mbCEYanlingPregFameCap(need, Number(vp.totalBirthEvents));
 			return { ok: true, msg: "怀孕名声已解锁并拉满（阴道生育计数 " + String(vp.totalBirthEvents) + " → 名声上限 " + String(cap) + "，名声已写 2000；后庭计数未动）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}

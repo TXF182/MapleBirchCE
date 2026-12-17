@@ -7,6 +7,14 @@
 			if (!s || !s.mbStageCE) { return; }
 			var a = s.mbStageCE;
 			a.mbCEVanillaCrimeClear = mbCEVanillaCrimeClear;
+			a.mbCEVanillaCrimeTypeZh = mbCEVanillaCrimeTypeZh;
+			a.mbCEVanillaCrimeFieldZh = mbCEVanillaCrimeFieldZh;
+			a.mbCEVanillaCrimeItemLabel = mbCEVanillaCrimeItemLabel;
+			a.mbCEVanillaCrimeSetField = mbCEVanillaCrimeSetField;
+			a.mbCEVanillaCrimeFieldUndo = mbCEVanillaCrimeFieldUndo;
+			a.mbCEVanillaCrimeFieldLock = mbCEVanillaCrimeFieldLock;
+			a.MCE_VANILLA_CRIME_ZH = MCE_VANILLA_CRIME_ZH;
+			a.MCE_VANILLA_CRIME_FIELDS = MCE_VANILLA_CRIME_FIELDS;
 			a.mbCEVanillaAntiqueCollect = mbCEVanillaAntiqueCollect;
 			a.mbCEVanillaAntiqueCollectOne = mbCEVanillaAntiqueCollectOne;
 			a.mbCEVanillaAntiqueSpecials = mbCEVanillaAntiqueSpecials;

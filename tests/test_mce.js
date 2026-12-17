@@ -3085,7 +3085,7 @@ delete V.temple_burden; delete V.RobinTemple; delete V.player; delete V.mbCE_wro
 // ============ 第 38 节：游戏属性面板（颜色分级）快捷编辑（v1.7.2，用户指定"改这些面板数值"） ============
 // 38.1) 组清单：5 组覆盖 核心属性/基础技能/性技能/学校成绩/武器技能
 let g38 = api.PANEL_QUICK_GROUPS;
-assert(g38.length === 7 && g38[0].title === "核心属性" && g38[4].title === "武器技能" && g38[5].title === "负面状态" && g38[6].title === "名声（fame）", "38.1 快捷区 7 组（核心/基础/性/成绩/武器/负面状态/名声）, 实际 " + JSON.stringify(g38.map(x => x.title)));
+assert(g38.length === 8 && g38[0].title === "核心属性" && g38[4].title === "武器技能" && g38[5].title === "负面状态" && g38[6].title === "名声（fame）" && g38[7].title === "更多原版属性", "38.1 快捷区 8 组（核心/基础/性/成绩/武器/负面状态/名声/更多原版属性）, 实际 " + JSON.stringify(g38.map(x => x.title)));
 let all38 = g38.reduce((a, g) => a.concat(g.items), []);
 let names38 = all38.map(x => x.label);
 ["纯洁", "容貌", "体能", "意志", "意识", "淫乱", "暴露癖", "异种癖", "诡术", "舞蹈", "游泳", "运动", "护理", "家务", "魅惑", "口部", "胸部", "手部", "臀部", "阴茎", "小穴", "后庭", "大腿", "足部", "科学", "数学", "语文", "历史", "防狼喷雾", "短棍", "鞭子"].forEach(n => {
@@ -3537,7 +3537,7 @@ api.mbCEUiSave({ tab: "char", filter: "" });
 
 /* 42.4）v1.8.12 能力项数据驱动重构：items 对象化（path/label/min/max/note）+ 范围钳制走数据表 */
 var ddAll = api.PANEL_QUICK_GROUPS.reduce(function (a, g) { return a.concat(g.items); }, []);
-assert(ddAll.length === 49, "42.4 数据表共 49 个能力项（9 核心+6 技能+10 性技能+4 成绩+5 武器+9 负面状态+6 名声，v1.9.13 新增 15）, 实际 " + ddAll.length);
+assert(ddAll.length === 67, "42.4 数据表共 67 个能力项（原 49 + 名声补 7 + 更多原版属性 11）, 实际 " + ddAll.length);
 assert(ddAll.every(function (it) { return typeof it.path === "string" && typeof it.label === "string" && typeof it.min === "number" && typeof it.max === "number"; }), "42.4 每项均含 path/label/min/max（声明式数据表），缺失项 " + JSON.stringify(ddAll.filter(function (it) { return !(typeof it.path === "string" && typeof it.label === "string" && typeof it.min === "number" && typeof it.max === "number"); })[0]));
 var ddPurity = ddAll.filter(function (it) { return it.path === "purity"; })[0];
 assert(!!ddPurity && ddPurity.max === 1000 && ddPurity.min === 0, "42.4 purity 范围 0-1000（原版上限；未受保护 999），实际 " + ddPurity.min + "-" + ddPurity.max);
@@ -4215,7 +4215,7 @@ global.V.prof = {};
 var negGrp49 = api49.PANEL_QUICK_GROUPS.find(function (g) { return g.title === "负面状态"; });
 assert(!!negGrp49 && negGrp49.items.length === 9, "49.1 负面状态组 9 项, 实际 " + (negGrp49 ? negGrp49.items.length : "无"));
 var famGrp49 = api49.PANEL_QUICK_GROUPS.find(function (g) { return g.title === "名声（fame）"; });
-assert(!!famGrp49 && famGrp49.items.length === 6 && famGrp49.items[0].path === "fame.prostitution", "49.1 名声组 6 项且首项 fame.prostitution, 实际 " + (famGrp49 ? JSON.stringify(famGrp49.items.map(x => x.path)) : "无"));
+assert(!!famGrp49 && famGrp49.items.length === 13 && famGrp49.items[0].path === "fame.sex" && famGrp49.items[12].path === "fame.pimp", "49.1 名声组 13 项（旧版含 pimp）且首项 fame.sex, 实际 " + (famGrp49 ? JSON.stringify(famGrp49.items.map(x => x.path)) : "无"));
 ["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk"].forEach(function (p) {
   assert(!!negGrp49.items.find(function (it) { return it.path === p; }), "49.1 负面项存在：" + p);
 });

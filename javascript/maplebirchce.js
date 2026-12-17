@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.4";
+	var MCE_VERSION = "2.5.5";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -2572,7 +2572,7 @@ function mbCEKylarMemToken(tok) {
 		"health": "健康", "willpower": "意志", "swim": "游泳", "tenderness": "温柔", "sensitivity": "敏感",
 		"familiarity": "熟悉度", "pheromones": "信息素", "sass": "傲慢", "beauty": "容貌",
 		"paraphilia": "性癖", "weirdness": "怪诞", "addiction": "上瘾", "corruption": "腐化",
-		"whoring": "卖淫", "exhibitionism": "暴露癖", "submissive": "顺从", "submissiveness": "顺从度",
+		"whoring": "卖淫", "exhibitionism": "暴露癖", "submissive": "顺从度", "submissiveness": "顺从度",
 		"tolerances": "耐受", "tolerance": "耐受", "spunk": "精液", "life": "生命", "dead": "死亡",
 		"physique": "体能", "purity": "纯洁", "drugged": "药物影响", "tiredness": "疲劳",
 		"history": "历史", "inventory": "物品栏", "map": "地图", "position": "姿势", "target": "目标",
@@ -2603,7 +2603,13 @@ function mbCEKylarMemToken(tok) {
 		"anxiety": "焦虑", "delinquency": "不良", "drunk": "醉酒",
 		/* 名声子键（v1.9.13） */
 		"fame.prostitution": "卖淫名声", "fame.sex": "性名声", "fame.rape": "施暴名声",
-		"fame.exhibitionism": "暴露名声", "fame.bestiality": "异种名声", "fame.good": "善行名声"
+		"fame.exhibitionism": "暴露名声", "fame.bestiality": "异种名声", "fame.good": "善行名声",
+		"fame.pregnancy": "怀孕名声", "fame.impreg": "授孕名声", "fame.business": "商业名声",
+		"fame.scrap": "战斗名声", "fame.social": "社交名声", "fame.model": "模特名声", "fame.pimp": "皮条客名声",
+		/* 更多原版属性 + 学校名声（勿把 cool 与舞蹈酷炫舞混淆） */
+		"hallucinogen": "致幻度", "masochism": "受虐倾向", "sadism": "施虐倾向", "grace": "恩典",
+		"skulduggeryday": "当日诡术", "cool": "校内地位", "earSlime.corruption": "耳史腐化",
+		"schoolrep.herm": "学校双性名声", "schoolrep.crossdress": "学校异装名声"
 	};
 	var ZH_TYPES = { "number": "数值", "boolean": "布尔", "string": "文本", "object": "对象", "function": "函数", "undefined": "未定义", "null": "空" };
 	function zhKey(k) { return ZH_KEYS[k] || String(k); }
@@ -6479,7 +6485,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		var psec = mceNewSec(pane, 2, "一键方案（预设模板）", "整组批量写入（每个键各自留痕，可单独回退）；与下方各属性折叠组不冲突，预设只写固定档位。");
 		var pWrap = el("div", MCE_CLS.row);
 		var presets = [
-			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零；数值由本预设接管" },
+			{ key: "max", name: "全属性拉满", desc: "核心/技能/性技能/成绩/武器按各自当前上限写满 + 负面清零 + 名声清零（不碰「更多原版属性」）；数值由本预设接管" },
 			{ key: "fresh", name: "经典开局", desc: "资金 5000 + 技能/成绩/武器 100 + 负面清零 + 名声清零" }
 		];
 		presets.forEach(function (p) {
@@ -6523,7 +6529,13 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 			});
 			grp.appendChild(head);
 			grp.appendChild(body);
-			g.items.forEach(function (it) { renderQuickRow(body, it); });
+			var lastQSec = "";
+			g.items.forEach(function (it) {
+				if (typeof mbCEQuickItemVisible === "function" && !mbCEQuickItemVisible(it)) { return; }
+				var qsec = (typeof mbCEQuickItemSection === "function") ? mbCEQuickItemSection(it) : "";
+				if (qsec && qsec !== lastQSec) { body.appendChild(el("div", MCE_CLS.hint, "— " + qsec + " —")); lastQSec = qsec; }
+				renderQuickRow(body, it);
+			});
 			mbCEQuickAppendDance514(body, g.title);
 			if (g.title === "武器技能") {
 				var allG = el("button", "mce-btn mce-gold", "全部获得（5 件武器）");
@@ -6615,6 +6627,8 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		var p = String(path || "");
 		if (p === "purity") { return mbCEQuickPurityCap(V); }
 		if (p.indexOf("prof.") === 0) { return mbCEQuickProfCap(V); }
+		var vanillaCap = (typeof mbCEQuickVanillaCap === "function") ? mbCEQuickVanillaCap(V, p) : 0;
+		if (vanillaCap) { return vanillaCap; }
 		var core = mbCEQuickCoreCap(V, p);
 		if (core) { return core; }
 		var own = mbCEQuickOwnCap(V, p);
@@ -6627,6 +6641,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		MB_CE_QUICK_OWNED = {};
 		try {
 			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
+				if (!g || g.title === "更多原版属性") { return; }
 				(g.items || []).forEach(function (it) { if (it && it.path) { MB_CE_QUICK_OWNED[it.path] = 1; } });
 			});
 		} catch (e) { /* 数据表未就绪时等下次 */ }
@@ -6649,7 +6664,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		});
 		try {
 			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
-				if (!g || g.title === "核心属性" || g.title === "负面状态" || g.title === "名声（fame）") { return; }
+				if (!g || g.title === "核心属性" || g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 				(g.items || []).forEach(function (it) {
 					if (it && it.path && it.path !== "money" && mbCEQuickDirectMax(V, it.path)) { changed = true; }
 				});
@@ -6675,21 +6690,28 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 				map.money = 5000; map.purity = mbCEQuickCap(V, "purity");
 			} else {
 				PANEL_QUICK_GROUPS.forEach(function (g) {
-					if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
+					if (g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 					g.items.forEach(function (it) { map[it.path] = mbCEQuickCap(V, it.path); });
 				});
 			}
 			var skillVal = kind === "fresh" ? 100 : 0;
 			PANEL_QUICK_GROUPS.forEach(function (g) {
-				if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
+				if (g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 				g.items.forEach(function (it) {
 					if (map[it.path] !== undefined) { return; }
 					map[it.path] = skillVal;
 				});
 			});
-			["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk",
-			 "fame.prostitution", "fame.sex", "fame.rape", "fame.exhibitionism", "fame.bestiality", "fame.good"].forEach(function (p) {
+			["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk"].forEach(function (p) {
 				map[p] = 0;
+			});
+			PANEL_QUICK_GROUPS.forEach(function (g) {
+				if (g.title !== "名声（fame）") { return; }
+				g.items.forEach(function (it) {
+					if (!it || !it.path) { return; }
+					if (typeof mbCEQuickItemVisible === "function" && !mbCEQuickItemVisible(it)) { return; }
+					map[it.path] = 0;
+				});
 			});
 			var done = 0, fails = 0;
 			Object.keys(map).forEach(function (path) {
@@ -6935,6 +6957,110 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 		});
 		ctl.appendChild(hold); ctl.appendChild(rel); ctl.appendChild(back);
 	}
+/* 职责：快速面板原版属性扩展——补齐 12/13 项名声 + 「更多原版属性」组。
+   三版差异只在本段判定一次：
+   - 名声 0.5.12/13 有 pimp，0.5.14 迁移删除 → 旧版专属（条件显示，5.14 不渲染也不写）；
+   - fame.dance 三版都未初始化，仅拍卖孤立读取 → 不入面板；
+   - 怀孕名声上限：0.5.12/13 clamp(total,1,8)*250，0.5.14 clamp(total+1,1,8)*250；
+   - 所有写入走 quickWrite（cheatWriteValue），上限只做动态提示，不调用 0.5.14 Fame.* 守卫。 */
+	function mbCEQuickHasEarSlime() {
+		try {
+			var w = (typeof window !== "undefined") ? window : null;
+			if (!w || typeof w.numberOfEarSlime !== "function") { return false; }
+			return Number(w.numberOfEarSlime()) > 0;
+		} catch (e) { return false; }
+	}
+	function mbCEQuickGraceVisible(V) {
+		if (!V) { return false; }
+		var tr = V.temple_rank;
+		if (tr === "initiate" || tr === "monk" || tr === "priest") { return true; }
+		return typeof V.grace === "number" && isFinite(V.grace);
+	}
+	function mbCEQuickItemVisible(it) {
+		if (!it) { return false; }
+		if (it.cond === "legacyOnly") { return !(typeof mbCEIs514 === "function" && mbCEIs514()); }
+		if (it.cond === "grace") { return mbCEQuickGraceVisible(getV()); }
+		if (it.cond === "earSlime") { return mbCEQuickHasEarSlime(); }
+		return true;
+	}
+	function mbCEQuickItemSection(it) { return (it && it.section) ? String(it.section) : ""; }
+	function mbCEQuickPregCount(x) {
+		return (x && x.pregnancy) ? Number(x.pregnancy.totalBirthEvents) || 0 : 0;
+	}
+	function mbCEQuickPregTotal(V) {
+		try {
+			var w = (typeof window !== "undefined") ? window : null;
+			if (w && typeof w.playerNormalPregnancyTotal === "function") {
+				var n = Number(w.playerNormalPregnancyTotal());
+				if (isFinite(n)) { return n; }
+			}
+		} catch (e) {}
+		var ss = V && V.sexStats;
+		return mbCEQuickPregCount(ss && ss.vagina) + mbCEQuickPregCount(ss && ss.anus);
+	}
+	function mbCEQuickIs514() { return typeof mbCEIs514 === "function" && mbCEIs514(); }
+	function mbCEQuickPregFameCap(V) {
+		var add = mbCEQuickIs514() ? 1 : 0;
+		return Math.min(Math.max(mbCEQuickPregTotal(V) + add, 1), 8) * 250;
+	}
+	function mbCEQuickCapOr(raw, def) { return mbCEQuickPositive(raw) || def; }
+	var MCE_QUICK_VANILLA_FIXED_CAPS = {
+		"schoolrep.herm": 5, "schoolrep.crossdress": 5, grace: 100, submissive: 2000,
+		masochism: 1000, sadism: 1000, hallucinogen: 1000, "earSlime.corruption": 100, skulduggeryday: 1000
+	};
+	function mbCEQuickVanillaCap(V, p) {
+		if (!V) { return 0; }
+		var path = String(p || "");
+		if (path === "fame.pregnancy") { return mbCEQuickPregFameCap(V); }
+		if (path.indexOf("fame.") === 0) { return 2000; }
+		if (path === "cool") { return mbCEQuickCapOr(V.coolmax, 400); }
+		if (path === "control") { return mbCEQuickCapOr(V.controlmax, 1000); }
+		return MCE_QUICK_VANILLA_FIXED_CAPS[path] || 0;
+	}
+	function mbCEQuickFameItems() {
+		return [
+			{ path: "fame.sex", label: zhKey("fame.sex"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.prostitution", label: zhKey("fame.prostitution"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.rape", label: zhKey("fame.rape"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.bestiality", label: zhKey("fame.bestiality"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.exhibitionism", label: zhKey("fame.exhibitionism"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.pregnancy", label: zhKey("fame.pregnancy"), min: 0, max: 2000, section: "负面名声", note: "上限动态：旧版 clamp(总生育,1,8)×250；0.5.14 clamp(总生育+1,1,8)×250" },
+			{ path: "fame.impreg", label: zhKey("fame.impreg"), min: 0, max: 2000, section: "负面名声" },
+			{ path: "fame.good", label: zhKey("fame.good"), min: 0, max: 2000, section: "正面名声", note: "好的名声：善行积累" },
+			{ path: "fame.business", label: zhKey("fame.business"), min: 0, max: 2000, section: "正面名声" },
+			{ path: "fame.scrap", label: zhKey("fame.scrap"), min: 0, max: 2000, section: "正面名声" },
+			{ path: "fame.social", label: zhKey("fame.social"), min: 0, max: 2000, section: "正面名声" },
+			{ path: "fame.model", label: zhKey("fame.model"), min: 0, max: 2000, section: "正面名声" },
+			{ path: "fame.pimp", label: zhKey("fame.pimp"), min: 0, max: 2000, section: "旧版专属", cond: "legacyOnly", note: "0.5.14 迁移已删除 $fame.pimp，旧版可见且可改" }
+		];
+	}
+	function mbCEQuickVanillaGroup() {
+		return { title: "更多原版属性", items: [
+			{ path: "control", label: zhKey("control"), min: 0, max: 1000, section: "状态与倾向", note: "上限动态取 $controlmax（默认 1000）" },
+			{ path: "hallucinogen", label: zhKey("hallucinogen"), min: 0, max: 1000, section: "状态与倾向", note: "原版 0–1000，越高致幻越强" },
+			{ path: "submissive", label: zhKey("submissive"), min: 0, max: 2000, section: "状态与倾向", note: "原版 0–2000，初始 1000（说话态度档位锚值）" },
+			{ path: "masochism", label: zhKey("masochism"), min: 0, max: 1000, section: "状态与倾向", note: "原版 0–1000" },
+			{ path: "sadism", label: zhKey("sadism"), min: 0, max: 1000, section: "状态与倾向", note: "原版 0–1000" },
+			{ path: "grace", label: zhKey("grace"), min: -100, max: 100, section: "条件项", cond: "grace", note: "0.5.12/13/14 通用；仅神殿任职或已有值时显示；未建立时不锁定造键" },
+			{ path: "earSlime.corruption", label: zhKey("earSlime.corruption"), min: 0, max: 100, section: "条件项", cond: "earSlime", note: "0.5.12/13/14 通用；需 numberOfEarSlime()>0（0.5.14 迁移常驻空 $earSlime 不算）" },
+			{ path: "skulduggeryday", label: zhKey("skulduggeryday"), min: 0, max: 1000, section: "学校与日常", note: "当日诡术基线；原版无硬上限，通常无需修改" },
+			{ path: "cool", label: zhKey("cool"), min: 0, max: 400, section: "学校与日常", note: "校内地位；上限动态取 $coolmax（默认 400），不是舞蹈 cool" },
+			{ path: "schoolrep.herm", label: zhKey("schoolrep.herm"), min: 0, max: 5, section: "学校与日常", note: "0.5.12 英文名 Hermaphrodite Fame；0.5.13/14 为 Genitalia Fame；按当前身体判定" },
+			{ path: "schoolrep.crossdress", label: zhKey("schoolrep.crossdress"), min: 0, max: 5, section: "学校与日常", note: "学校对异装的传闻档位 0–5；按当前身体判定" }
+		] };
+	}
+	(function () {
+		var groups = (typeof PANEL_QUICK_GROUPS !== "undefined" && Array.isArray(PANEL_QUICK_GROUPS)) ? PANEL_QUICK_GROUPS : null;
+		if (!groups) { return; }
+		for (var i = 0; i < groups.length; i++) {
+			if (groups[i] && groups[i].title === "名声（fame）") {
+				groups[i].items = mbCEQuickFameItems();
+				break;
+			}
+		}
+		var has = groups.some(function (g) { return g && g.title === "更多原版属性"; });
+		if (!has) { groups.push(mbCEQuickVanillaGroup()); }
+	})();
 /* 职责：原版特质静态表（VANILLA_TRAITS_RAW，自本体 traits widget 逐项提取） */
 	/* 原版特质静态表（v1.8.0 自本体 traits widget 提取） */
 var VANILLA_TRAITS_RAW = [
@@ -10328,6 +10454,11 @@ function ensureSceneStateFor(name) {
 		/* v2.0.17：子入口专属状态兜底（$gwylan / $pubfame），实现落在 07d-places4.js。
 		   先于各地点分支执行 —— 它只补缺失、不覆盖，且与被调地点不冲突。 */
 		if (typeof mbCEEnsureEntryState === "function") { mbCEEnsureEntryState(nm, V2); }
+		/* 0.5.14 剧情直达补洞（实现见 07d-places5.js 的 mbCEEnsureAvery514 / mbCEEnsureSkyscraper514）：
+		   ① Avery Pub Winter 两个入口都缺 <<npc Avery>><<person1>>，直达需补齐代词/NPC 槽位/endear；
+		   ② Skyscraper 首段读 $avery_tower.effects，只补塔壳不建 $avery_mansion。 */
+		if (nm === "SV Avery Pub Winter" || nm === "Avery Pub Winter") { mbCEEnsureAvery514(V2); }
+		if (nm.indexOf("Skyscraper") === 0 || nm.indexOf("SV Skyscraper") === 0) { mbCEEnsureSkyscraper514(V2); }
 		/* v2.0.22：森林商店本体直达补 $tryOn 壳（实现与取证见 07d-places4.js 的 mbCETryOnShell）。 */
 		if (typeof mbCETryOnShell === "function" && mbCETryOnShell(nm, V2)) { return; }
 		/* v2.1.10：悉尼线状态兜底 —— Sydney Temple Corrupt 首宏 <<sydneySchedule>> 调 JS sydneySchedule()，
@@ -12536,6 +12667,7 @@ function mbCEEnsureEntryState(nm, V) {
 			/* 原版 SV Pub Fame Intro：<<set $pubfame to {seen: [], tasksDone: []}>> */
 			V.pubfame = mbCEFillShapeV(V.pubfame, { seen: [], tasksDone: [] });
 		}
+		/* 0.5.14 剧情直达补洞见 ensureSceneStateFor（$avery_tower 壳 / Avery Pub Winter 代词初值）。 */
 	} catch (e) { /* 兜底失败不阻断直达：段落自身仍按原版逻辑渲染 */ }
 }
 
@@ -12624,6 +12756,34 @@ function mbCETryOnShell(nm, V2) {
 		});
 		mbCEPlaceGroupsCache = { fp: fp, groups: out };
 		return out;
+	}
+
+	/* 0.5.14 剧情直达补洞（ensureSceneStateFor 调用；小函数拆分守住 ESLint complexity ≤10 棘轮）。 */
+	function mbCEAveryPronoun() {
+		var Cobj = (typeof window !== "undefined" && window.C) ? window.C : ((typeof C !== "undefined") ? C : null);
+		var av = Cobj && Cobj.npc ? Cobj.npc.Avery : null;
+		return (av && av.pronoun) ? String(av.pronoun) : "m";
+	}
+	function mbCEAveryNeedNpc(V2) {
+		var n0 = V2.NPCList && V2.NPCList[0];
+		return !n0 || n0.fullDescription !== "Avery";
+	}
+	function mbCEAveryBindNpc(V2, pr) {
+		if (typeof window === "undefined" || typeof window.wikifier !== "function") { return; }
+		try { window.wikifier("npc", "Avery"); V2.pronoun = pr; } catch (eAv) {}
+	}
+	function mbCEEnsureAvery514(V2) {
+		var pr = mbCEAveryPronoun();
+		V2.pronoun = pr;
+		if (typeof V2.endear !== "number" || !isFinite(V2.endear)) { V2.endear = 0; }
+		if (mbCEAveryNeedNpc(V2)) { mbCEAveryBindNpc(V2, pr); }
+	}
+	function mbCEEnsureSkyscraper514(V2) {
+		if (typeof V2.avery_tower !== "object" || V2.avery_tower === null) {
+			V2.avery_tower = { progress: 0, effects: [], stage: 0, intro: 0 };
+		} else if (!Array.isArray(V2.avery_tower.effects)) {
+			V2.avery_tower.effects = [];
+		}
 	}
 /* 职责：场景直达续段（v2.1.10 自 07d-places.js 迁出悉尼三组 + 西里斯组 + 拆出三组子入口白名单；
    结构门禁 S1 拆段：07d-places.js / 07d-places4.js 均逼近单段上限 400 行）
@@ -13669,6 +13829,10 @@ function mbCELockData() {
    取值顺序：快速面板索引的中文 label → 全局键名映射 zhKey → 原 path（三级回落，任何一级缺失都不会显示空串） */
 function mbCELockLabel(path) {
 	try {
+		if (typeof mbCEVanillaCrimeItemLabel === "function" && String(path || "").indexOf("crime.") === 0) {
+			var cl = mbCEVanillaCrimeItemLabel(path);
+			if (cl) { return cl; }
+		}
 		if (typeof ensureQuickIndex === "function") {
 			var it = ensureQuickIndex()[path];
 			if (it && it.label) { return it.label; }
@@ -15200,6 +15364,9 @@ var SCENE_LOCATIONS = {
 		var n = String(name || "");
 		if (!n) { return false; }
 		if (mbCEIsAveryPassage(n)) { return true; }
+		/* 0.5.14：Skyscraper 场景（SV Skyscraper Foundation/Structure）只读 $avery_tower 与 daily.avery，
+		   不建 $avery_mansion 壳（避免被本体判成已进入庄园）；$avery_tower 兜底由 ensureSceneStateFor 处理。 */
+		if (n.indexOf("Skyscraper") === 0 || n.indexOf("SV Skyscraper") === 0) { return true; }
 		return n.indexOf("Avery") === 0 || n.indexOf("Avery's") === 0 || n.indexOf("SV Avery") === 0;
 	}
 	/* v2.1.10：真档判据用到的「结构字段」表（任一为真即已进过庄园，CE 建的零进度壳不会有） */
@@ -17097,12 +17264,18 @@ function hookUnfreezePlayerStats() {
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
 
-	/* 怀孕名声上限解锁（2026-11-18 原版 clamp 取证轮）：名声上限 = clamp(总生育,1,8)*250，只写 $fame.pregnancy 会被
-	   famepregnancy / fameclamp 当场压回，所以必须抬 sexStats.vagina.pregnancy.totalBirthEvents。
-	   写阴道 8 → 两通道合计 8 → 上限 8*250=2000；后庭不动（anus.totalBirthEvents ≥1 会顺带解锁
-	   「肛孕」判定 playerAwareTheyCanBePregnant，这个副作用不该由本按钮替玩家决定）。
-	   只抬不降：已有 ≥8（例如已经拿到 Gaia 档的 20 次）不往回写。 */
-	var mbCEYanlingPregFameCount = 8;
+	/* 怀孕名声上限解锁（2026-11-18 原版 clamp 取证轮；0.5.14 公式变化）：
+	   旧版 0.5.12/13：上限 = clamp(总生育,1,8)*250 → 抬到 8 次后 2000；
+	   0.5.14：上限 = clamp(总生育+1,1,8)*250 → 只需抬到 7 次即 2000。
+	   写阴道计数（后庭不动，避免 anus.totalBirthEvents ≥1 顺带解锁「肛孕」判定）。
+	   只抬不降：已有 ≥目标次数（例如已经拿到 Gaia 档的 20 次）不往回写。 */
+	function mbCEYanlingPregFameNeedCount() {
+		return (typeof mbCEIs514 === "function" && mbCEIs514()) ? 7 : 8;
+	}
+	function mbCEYanlingPregFameCap(need, totalAfter) {
+		var add = (need === 7) ? 1 : 0;
+		return Math.min(Math.max(totalAfter + add, 1), 8) * 250;
+	}
 	function mbCEYanlingUncapPregnancyFame() {
 		try {
 			var V = getV();
@@ -17112,14 +17285,15 @@ function hookUnfreezePlayerStats() {
 			if (!vp || typeof vp !== "object") { return { ok: false, msg: "本存档无 $sexStats.vagina.pregnancy（尚未初始化）" }; }
 			if (!V.fame || typeof V.fame !== "object") { return { ok: false, msg: "本存档无 $fame 对象（原版 182504-182518 初始化）" }; }
 			var cur = Number(vp.totalBirthEvents);
+			var need = mbCEYanlingPregFameNeedCount();
 			var before = { totalBirthEvents: vp.totalBirthEvents, famePregnancy: V.fame.pregnancy };
-			if (!(cur >= mbCEYanlingPregFameCount)) { vp.totalBirthEvents = mbCEYanlingPregFameCount; }
+			if (!(cur >= need)) { vp.totalBirthEvents = need; }
 			/* 上限已抬够，直接写满；幂等写入同值无副作用，before 已留原值可回退 */
 			V.fame.pregnancy = 2000;
 			/* 留痕只记首次：重复点击后撤销仍能回到「改之前」的原值 */
 			mbCEYanlingTraceKeep("uncap_pregnancy_fame", before, { totalBirthEvents: vp.totalBirthEvents, famePregnancy: 2000 });
-			/* 上限只按阴道计数算：后庭计数只会让合计更高，而阴道 8 已顶到 clamp 上限 2000，结论不受影响 */
-			var cap = Math.min(Math.max(Number(vp.totalBirthEvents), 1), 8) * 250;
+			/* 上限按阴道计数算：0.5.14 公式为 clamp(总生育+1,1,8)*250，其余版本为 clamp(总生育,1,8)*250 */
+			var cap = mbCEYanlingPregFameCap(need, Number(vp.totalBirthEvents));
 			return { ok: true, msg: "怀孕名声已解锁并拉满（阴道生育计数 " + String(vp.totalBirthEvents) + " → 名声上限 " + String(cap) + "，名声已写 2000；后庭计数未动）" };
 		} catch (e) { return { ok: false, msg: "写入异常：" + mbCEYanlingErr(e) }; }
 	}
@@ -19414,7 +19588,7 @@ function renderYanlingQuick(parent) {
 		var s3g = mceBtnGrid(s3);
 		mbCEYanlingRenderBtn(s3g, "一键清零：学校异装名声", MCE_CLS.gold, mbCEYanlingPurgeCross, "清 $schoolrep.crossdress 并删 $school_crossdress_message");
 		mbCEYanlingRenderBtn(s3g, "一键清零：全部负面名声", MCE_CLS.gold, mbCEYanlingPurgeFame, "学校 crossdress/herm + 城镇 fame 负面 8 项 + 衰减队列");
-		mbCEYanlingRenderBtn(s3g, "一键拉满：怀孕名声（先抬上限）", MCE_CLS.gold, mbCEYanlingUncapPregnancyFame, "名声上限 = clamp(总生育,1,8)*250，只写名声会被 famepregnancy/fameclamp 当场压回；本按钮把 sexStats.vagina.pregnancy.totalBirthEvents 抬到 8（上限 2000）再写 fame.pregnancy=2000。副作用：生育次数显示 8、特质跳 Broodmother(8–19)、处女膜判定转 false、公开名声任务目标升到 2000；schism/scarlet 处女膜恢复会把计数清零，上限随之塌回 250。后庭计数不动（避免顺带解锁肛孕判定）。");
+		mbCEYanlingRenderBtn(s3g, "一键拉满：怀孕名声（先抬上限）", MCE_CLS.gold, mbCEYanlingUncapPregnancyFame, "名声上限：旧版 0.5.12/13 = clamp(总生育,1,8)*250（抬到 8 次）；0.5.14 = clamp(总生育+1,1,8)*250（抬到 7 次）。只写名声会被 fameclamp 当场压回，本按钮把 sexStats.vagina.pregnancy.totalBirthEvents 抬到对应次数（上限 2000）再写 fame.pregnancy=2000。副作用：生育次数显示变化、特质档位变化、处女膜判定转 false、公开名声任务目标升到 2000；schism/scarlet 处女膜恢复会把计数清零，上限随之塌回 250。后庭计数不动（避免顺带解锁肛孕判定）。");
 		mbCEYanlingRenderBtn(s3g, "撤销：怀孕名声上限", MCE_CLS.gold, mbCEYanlingRestorePregnancyFame, "按留痕 yanling:uncap_pregnancy_fame 的 before 还原 sexStats.vagina.pregnancy.totalBirthEvents 与 fame.pregnancy；原态是「键不存在」时走 delete（避免写 undefined 被 clamp 成 NaN）。留痕只记首次点击前，重复拉满不会覆盖最初原值，所以撤销总能回到「改之前」。全局撤销中心不解言灵类（08c-undo-center.js:30），回退入口只有这里。");
 		mbCEYanlingRenderBtn(s3g, "一键拉满：正面名声", MCE_CLS.gold, mbCEYanlingMaxFame, "fame.good / business / scrap / social / model 各写 2000（实证 clamp 上限 2000；pregnancy 上限动态不写）");
 	}
@@ -21085,6 +21259,154 @@ function renderNpcUndergroundSec(pane) {
 		} catch (e) { return false; }
 	}
 
+/* 职责：全局页 ⑧-1 犯罪档案「按罪名编辑」数据层（v2.2.0 前移至独立分片，避免 07l 视图超 400 行）。
+   原版 $crime[type] 结构三版一致：10 类 × current/history/daily/count/countHistory。
+   关键约束：单罪名写入必须直改 $crime[type][field]，不能走 C.crime[type+"Count"] setter（会联动改 count）；
+   回退走玩家面板通道 cheatWriteValue("player-self","p:crime.<type>.<field>",…) + undoCheatModValue，
+   回退中心自动带「取消锁定 + 还原」。 */
+	var MCE_VANILLA_CRIME_ZH = {
+		assault: "袭击", coercion: "胁迫", destruction: "毁坏财物", exposure: "公然暴露",
+		obstruction: "妨害司法", prostitution: "卖淫", resisting: "拒捕", thievery: "盗窃",
+		petty: "小偷小摸", trespassing: "非法闯入"
+	};
+	var MCE_VANILLA_CRIME_FIELDS = [
+		{ key: "current", zh: "当前证据", min: 0, max: 10000, advanced: false, hint: "该罪名的现存罪值（原版 0–10000）" },
+		{ key: "history", zh: "历史案底", min: 0, max: 999999, advanced: false, hint: "警方可见的案底（原版无官方硬上限）" },
+		{ key: "daily", zh: "当日新增", min: 0, max: 10000, advanced: true, hint: "当日新增罪值" },
+		{ key: "count", zh: "当前次数", min: 0, max: 999999, advanced: true, hint: "该罪名当前累计次数（非负整数）" },
+		{ key: "countHistory", zh: "案底次数", min: 0, max: 999999, advanced: true, hint: "该罪名历史案底次数（非负整数）" }
+	];
+	function mbCEVanillaCrimeTypeZh(type) {
+		var t = String(type || "");
+		return MCE_VANILLA_CRIME_ZH[t] || t;
+	}
+	function mbCEVanillaCrimeFieldZh(field) {
+		var f = String(field || "");
+		for (var i = 0; i < MCE_VANILLA_CRIME_FIELDS.length; i++) {
+			if (MCE_VANILLA_CRIME_FIELDS[i].key === f) { return MCE_VANILLA_CRIME_FIELDS[i].zh; }
+		}
+		return f;
+	}
+	function mbCEVanillaCrimeFieldSpec(field) {
+		for (var i = 0; i < MCE_VANILLA_CRIME_FIELDS.length; i++) {
+			if (MCE_VANILLA_CRIME_FIELDS[i].key === field) { return MCE_VANILLA_CRIME_FIELDS[i]; }
+		}
+		return null;
+	}
+	/* 回退/锁定标签：crime.<type>.<field> → 「犯罪证据 · 盗窃 · 当前证据」 */
+	function mbCEVanillaCrimeItemLabel(path) {
+		var p = String(path || "");
+		if (p.indexOf("crime.") !== 0) { return ""; }
+		var parts = p.split(".");
+		if (parts.length < 3) { return "犯罪证据"; }
+		return "犯罪证据 · " + mbCEVanillaCrimeTypeZh(parts[1]) + " · " + mbCEVanillaCrimeFieldZh(parts[2]);
+	}
+	function mbCEVanillaCrimeRawVal(txt, cur) {
+		var rel = /^([+-])\s*(\d+(?:\.\d+)?)$/.exec(txt);
+		if (rel) {
+			var base = (typeof cur === "number" && isFinite(cur)) ? cur : 0;
+			return rel[1] === "+" ? base + Number(rel[2]) : base - Number(rel[2]);
+		}
+		return /^-?\d+(?:\.\d+)?$/.test(txt) ? Number(txt) : null;
+	}
+	function mbCEVanillaCrimeParseTarget(raw, cur, spec) {
+		var txt = String(raw == null ? "" : raw).trim();
+		if (!txt) { return { ok: false, message: "请输入目标值" }; }
+		var val = mbCEVanillaCrimeRawVal(txt, cur);
+		if (val === null || !isFinite(val)) { return { ok: false, message: "数值格式无效：" + txt }; }
+		if (Math.floor(val) !== val) { return { ok: false, message: "犯罪证据/次数必须是整数" }; }
+		if (val < spec.min) { return { ok: false, message: "不能低于 " + spec.min }; }
+		return { ok: true, value: val };
+	}
+	function mbCEVanillaCrimeCheckTarget(V, t, f) {
+		if (!V) { return "存档变量不可用（游戏尚未就绪）"; }
+		if (!mbCEVanillaCrimeFieldSpec(f)) { return "未知犯罪字段：" + f; }
+		if (!V.crime || typeof V.crime !== "object") { return "未找到 $crime（该存档没有犯罪记录结构）"; }
+		if (!V.crime[t] || typeof V.crime[t] !== "object") { return "该罪名结构不存在：" + t; }
+		return "";
+	}
+	function mbCEVanillaCrimeSetField(type, field, raw) {
+		try {
+			var V = getV();
+			if (!V) { return { ok: false, message: "存档变量不可用（游戏尚未就绪）" }; }
+			var t = String(type || ""), f = String(field || "");
+			var bad = mbCEVanillaCrimeCheckTarget(V, t, f);
+			if (bad) { return { ok: false, message: bad }; }
+			var spec = mbCEVanillaCrimeFieldSpec(f);
+			if (!spec) { return { ok: false, message: "未知犯罪字段：" + f }; }
+			var p = mbCEVanillaCrimeParseTarget(raw, V.crime[t][f], spec);
+			if (!p.ok) { return p; }
+			var path = "crime." + t + "." + f;
+			var r = cheatWriteValue("player-self", "p:" + path, "value_set", path, p.value, "number", spec.min, spec.max);
+			if (r && r.ok) {
+				r.message = "已写入「" + mbCEVanillaCrimeTypeZh(t) + " · " + spec.zh + "」= " + p.value + "（直写 $crime，不联动 count）";
+			}
+			return r;
+		} catch (e) { return { ok: false, message: "写入异常：" + mbCEErr(e) }; }
+	}
+	function mbCEVanillaCrimeLockBefore(V, path) {
+		var lrec = V && V.mbCE_wrote ? V.mbCE_wrote["lock:" + path] : null;
+		return (lrec && lrec.type === "lock") ? lrec.before : undefined;
+	}
+	function mbCEVanillaCrimeLockOff(path) {
+		if (typeof mbCELockHas === "function" && mbCELockHas(path) && typeof mbCELockRemove === "function") {
+			var lr = mbCELockRemove(path);
+			return { had: true, off: !!(lr && lr.ok) };
+		}
+		return { had: false, off: true };
+	}
+	function mbCEVanillaCrimeDropLockTrace(V, path) {
+		if (V && V.mbCE_wrote) { try { delete V.mbCE_wrote["lock:" + path]; } catch (eD) {} }
+	}
+	function mbCEVanillaCrimeUndoLockOnly(V, path, lockBefore) {
+		setPathVal(V, path, lockBefore);
+		mbCEVanillaCrimeDropLockTrace(V, path);
+		return { ok: true, message: "已回退「" + mbCEVanillaCrimeItemLabel(path).replace(/^犯罪证据 · /, "") + "」到锁定前值 " + lockBefore + "，并解除锁定" };
+	}
+	function mbCEVanillaCrimeUndoLockFallback(V, path, lockBefore, lo) {
+		if (!lo.had || lockBefore === undefined || !lo.off) { return null; }
+		return mbCEVanillaCrimeUndoLockOnly(V, path, lockBefore);
+	}
+	function mbCEVanillaCrimeFieldUndo(type, field) {
+		try {
+			var V = getV();
+			var path = "crime." + String(type || "") + "." + String(field || "");
+			var lockBefore = mbCEVanillaCrimeLockBefore(V, path);
+			var lo = mbCEVanillaCrimeLockOff(path);
+			var r = undoCheatModValue("player-self", "p:" + path);
+			if (r && r.ok) {
+				mbCEVanillaCrimeDropLockTrace(V, path);
+				r.message = (r.message || "已回退") + (lo.off ? "（并解除锁定）" : "（注意：锁定未能解除）");
+				return r;
+			}
+			var fb = mbCEVanillaCrimeUndoLockFallback(V, path, lockBefore, lo);
+			if (fb) { return fb; }
+			return r || { ok: false, message: "该字段没有可回退的留痕" };
+		} catch (e) { return { ok: false, message: "回退异常：" + mbCEErr(e) }; }
+	}
+	function mbCEVanillaCrimeLockDepsOk() {
+		return typeof mbCELockHas === "function" && typeof mbCELockSet === "function" && typeof mbCELockRemove === "function";
+	}
+	function mbCEVanillaCrimeCurrent(type, field) {
+		var V = getV();
+		var obj = V && V.crime ? V.crime[type] : null;
+		return obj ? obj[field] : undefined;
+	}
+	function mbCEVanillaCrimeFieldLock(type, field, raw) {
+		try {
+			if (!mbCEVanillaCrimeLockDepsOk()) {
+				return { ok: false, message: "锁定模块未加载（07f-lock.js）" };
+			}
+			var path = "crime." + String(type || "") + "." + String(field || "");
+			if (mbCELockHas(path)) { return mbCELockRemove(path); }
+			var spec = mbCEVanillaCrimeFieldSpec(field);
+			if (!spec) { return { ok: false, message: "未知犯罪字段：" + String(field) }; }
+			var cur = mbCEVanillaCrimeCurrent(type, field);
+			var p = mbCEVanillaCrimeParseTarget(raw, cur, spec);
+			if (!p.ok) { return p; }
+			return mbCELockSet(path, p.value);
+		} catch (e) { return { ok: false, message: "锁定异常：" + mbCEErr(e) }; }
+	}
 /* 职责：特殊古董清单 —— 全集状态中文 / 单件收集 / 状态清单 */
 	/* 特殊古董单列（v2.1.2；结构门禁 S1：07l-vanilla-ext.js 加本表后 449 行超 400 上限，同 07l-vanilla-ext-view.js 先例）。
 	   本段只放「特殊古董清单 + 状态中文 + 单件收集 + 状态清单」，一键收齐与留痕仍在 07l-vanilla-ext.js。
@@ -21332,7 +21654,44 @@ function renderNpcUndergroundSec(pane) {
 		}
 
 		/* ⑧-1 犯罪档案 */
-		var cBody = makeBody("犯罪档案", "原版 $crime：10 类 × current / count / daily / history / countHistory + 事件日志（$crime.events）");
+		var cBody = makeBody("犯罪档案", "原版犯罪记录：10 类罪名的当前证据、案底与次数 + 事件日志");
+		var crimeSel = "";
+		var appendCrimeFieldRow = function (parent, type, spec, curObj, redraw) {
+			var path = "crime." + type + "." + spec.key;
+			var cur = curObj ? curObj[spec.key] : undefined;
+			var row = el("div", MCE_CLS.row);
+			row.setAttribute("data-mce-key", "quick:" + path);
+			row.appendChild(el("span", MCE_CLS.rowLbl, spec.zh + "（当前 " + (typeof cur === "number" ? cur : "—") + "）"));
+			var inp = el("input", MCE_CLS.inp);
+			inp.type = "text"; inp.inputmode = "decimal";
+			inp.value = (typeof cur === "number") ? String(cur) : "0";
+			inp.placeholder = "+N / -N 相对";
+			var rangeTxt = "；合理范围 " + spec.min + "–" + spec.max;
+			inp.title = "支持相对调整：+100 / -20；直接输入数字为绝对值" + rangeTxt + "（" + spec.hint + "）";
+			var b = el("button", "", "应用"); b.type = "button";
+			b.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeSetField(type, spec.key, inp.value);
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			var und = el("button", "", "回退"); und.type = "button";
+			und.title = "还原该项留痕并解除锁定";
+			und.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeFieldUndo(type, spec.key);
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			var locked = (typeof mbCELockHas === "function") ? !!mbCELockHas(path) : false;
+			var lk = el("button", locked ? "mce-btn mce-gold" : "", locked ? "已锁定" : "锁定"); lk.type = "button";
+			lk.title = locked ? "该值已锁定，每 1 秒写回；点击取消" : "锁定输入框目标值（支持 +N / -N 相对写法），每 1 秒写回";
+			lk.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeFieldLock(type, spec.key, inp.value);
+				setStatus(r.message || "操作完成", r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			row.appendChild(inp); row.appendChild(b); row.appendChild(und); row.appendChild(lk);
+			parent.appendChild(row);
+		};
 		var redrawCrime = function () {
 			clearBody(cBody);
 			var st = mbCEVanillaCrimeStats();
@@ -21345,7 +21704,7 @@ function renderNpcUndergroundSec(pane) {
 			var grid = mceBtnGrid(cBody);
 			var b = el("button", "mce-btn mce-gold", "一键清空全部犯罪记录（含案底）");
 			b.type = "button";
-			b.title = "current / count / daily / history / countHistory 全归零，事件日志清空";
+			b.title = "当前证据、历史案底、当日新增与次数全归零，事件日志清空";
 			b.addEventListener("click", function () {
 				var r = mbCEVanillaCrimeClear();
 				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
@@ -21354,6 +21713,33 @@ function renderNpcUndergroundSec(pane) {
 			grid.appendChild(b);
 			cBody.appendChild(mceFoldHint("原版自己的清犯罪按钮只写 current / count / daily + clearEvents，history 与 countHistory 清不掉——那两项就是警方看到的「案底」。本项补齐后，犯罪界面与案底判定都归零。"));
 			undoBtn(cBody, "crime", redrawCrime);
+			var types = mbCEVanillaCrimeTypes();
+			if (!types.length) { return; }
+			if (!crimeSel || types.indexOf(crimeSel) === -1) { crimeSel = types[0]; }
+			var typeBody = mceNewGroup(cBody, "按罪名编辑（10 类）", "单独改写某一类罪名的证据；直写 $crime[罪名] 字段，不联动改 count", true);
+			var selRow = el("div", MCE_CLS.row);
+			selRow.appendChild(el("span", MCE_CLS.rowLbl, "选择罪名"));
+			var sel = el("select", MCE_CLS.inp);
+			sel.setAttribute("data-mce-role", "crime-type");
+			types.forEach(function (t) {
+				var o = document.createElement("option");
+				o.value = t; o.textContent = mbCEVanillaCrimeTypeZh(t) + "（" + t + "）";
+				if (t === crimeSel) { o.selected = true; }
+				sel.appendChild(o);
+			});
+			sel.addEventListener("change", function () { crimeSel = sel.value; redrawCrime(); });
+			selRow.appendChild(sel);
+			typeBody.appendChild(selRow);
+			var Vc = getV();
+			var curObj = (Vc && Vc.crime && Vc.crime[crimeSel]) ? Vc.crime[crimeSel] : null;
+			MCE_VANILLA_CRIME_FIELDS.forEach(function (spec) {
+				if (!spec.advanced) { appendCrimeFieldRow(typeBody, crimeSel, spec, curObj, redrawCrime); }
+			});
+			typeBody.appendChild(mceFoldHint("主字段：当前证据（0–10000）/ 历史案底（无官方硬上限）。写入直走 $crime[罪名].字段，不走 C.crime 的 Count setter（会联动改 count）；回退会一并解除锁定。"));
+			var advBody = mceNewGroup(typeBody, "高级字段（当日新增 / 当前次数 / 案底次数）", "当日新增、当前次数、案底次数（非负整数）", true);
+			MCE_VANILLA_CRIME_FIELDS.forEach(function (spec) {
+				if (spec.advanced) { appendCrimeFieldRow(advBody, crimeSel, spec, curObj, redrawCrime); }
+			});
 		};
 		redrawCrime();
 
@@ -26465,7 +26851,7 @@ function renderCalendar() {
 		try {
 			if (typeof PANEL_QUICK_GROUPS !== "undefined" && Array.isArray(PANEL_QUICK_GROUPS)) {
 				PANEL_QUICK_GROUPS.forEach(function (g) {
-					if (!g || ["核心属性", "负面状态", "名声（fame）"].indexOf(g.title) !== -1) { return; }
+					if (!g || ["核心属性", "负面状态", "名声（fame）", "更多原版属性"].indexOf(g.title) !== -1) { return; }
 					(g.items || []).forEach(function (it) {
 						if (it && it.path) { out.push({ path: it.path, name: it.label || it.path }); }
 					});
@@ -33228,6 +33614,9 @@ function mbCEUndoOutfitType(key, rec, V) {
 		var recPath = (rec && typeof rec.path === "string") ? rec.path : "";
 		var name = mbCEUndoAdapterItemName((typeof CHEAT_ADAPTERS === "object" && CHEAT_ADAPTERS) ? (CHEAT_ADAPTERS[modId] || {}).entry : null, itemKey, op, recPath);
 		if (!name && modId === "player-self") { name = mbCEUndoZh(MB_CE_UNDO_PLAYER, itemKey) || mbCEUndoZh(MB_CE_UNDO_PLAYER, (op ? op + ":" : "") + itemKey); }
+		if (!name && recPath && recPath.indexOf("crime.") === 0 && typeof mbCEVanillaCrimeItemLabel === "function") {
+			name = mbCEVanillaCrimeItemLabel(recPath);
+		}
 		if (!name) { name = mbCEUndoCheatOpName(itemKey); }
 		if (!name) {
 			try { if (typeof zhKey === "function") { name = zhKey(recPath || itemKey); } } catch (e) { name = ""; }
@@ -33849,6 +34238,14 @@ function mbCEUndoOutfitType(key, rec, V) {
 			if (!s || !s.mbStageCE) { return; }
 			var a = s.mbStageCE;
 			a.mbCEVanillaCrimeClear = mbCEVanillaCrimeClear;
+			a.mbCEVanillaCrimeTypeZh = mbCEVanillaCrimeTypeZh;
+			a.mbCEVanillaCrimeFieldZh = mbCEVanillaCrimeFieldZh;
+			a.mbCEVanillaCrimeItemLabel = mbCEVanillaCrimeItemLabel;
+			a.mbCEVanillaCrimeSetField = mbCEVanillaCrimeSetField;
+			a.mbCEVanillaCrimeFieldUndo = mbCEVanillaCrimeFieldUndo;
+			a.mbCEVanillaCrimeFieldLock = mbCEVanillaCrimeFieldLock;
+			a.MCE_VANILLA_CRIME_ZH = MCE_VANILLA_CRIME_ZH;
+			a.MCE_VANILLA_CRIME_FIELDS = MCE_VANILLA_CRIME_FIELDS;
 			a.mbCEVanillaAntiqueCollect = mbCEVanillaAntiqueCollect;
 			a.mbCEVanillaAntiqueCollectOne = mbCEVanillaAntiqueCollectOne;
 			a.mbCEVanillaAntiqueSpecials = mbCEVanillaAntiqueSpecials;
@@ -34469,6 +34866,7 @@ function mbCEExportPlayerGame() {
 				ensureProfShell: ensureProfShell,
 				/* v1.9.13 预设模板 / 时间调节 / 数值搜索（全局页 + 玩家自己页 + Mod 作弊页） */
 				applyQuickPreset: applyQuickPreset, mbCEQuickStatsRelease: mbCEQuickStatsRelease, mbCEQuickCap: mbCEQuickCap, mbCEQuickStatsOwned: mbCEQuickStatsOwned,
+				mbCEQuickItemVisible: (typeof mbCEQuickItemVisible === "function") ? mbCEQuickItemVisible : null,
 				mcTimeNow: mcTimeNow, mcTimeAdvance: mcTimeAdvance, mcTimeJump: mcTimeJump,
 				setModValueFilter: setModValueFilter, cheatValueMatches: cheatValueMatches, renderCheatValues: renderCheatValues,
 				/* v1.9.0 性别切换（玩家自己页）：原版键 penisExist/vaginaExist/penissize/gender_body */

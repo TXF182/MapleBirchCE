@@ -327,6 +327,7 @@
 				ensureProfShell: ensureProfShell,
 				/* v1.9.13 预设模板 / 时间调节 / 数值搜索（全局页 + 玩家自己页 + Mod 作弊页） */
 				applyQuickPreset: applyQuickPreset, mbCEQuickStatsRelease: mbCEQuickStatsRelease, mbCEQuickCap: mbCEQuickCap, mbCEQuickStatsOwned: mbCEQuickStatsOwned,
+				mbCEQuickItemVisible: (typeof mbCEQuickItemVisible === "function") ? mbCEQuickItemVisible : null,
 				mcTimeNow: mcTimeNow, mcTimeAdvance: mcTimeAdvance, mcTimeJump: mcTimeJump,
 				setModValueFilter: setModValueFilter, cheatValueMatches: cheatValueMatches, renderCheatValues: renderCheatValues,
 				/* v1.9.0 性别切换（玩家自己页）：原版键 penisExist/vaginaExist/penissize/gender_body */

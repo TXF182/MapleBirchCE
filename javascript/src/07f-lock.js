@@ -38,6 +38,10 @@ function mbCELockData() {
    取值顺序：快速面板索引的中文 label → 全局键名映射 zhKey → 原 path（三级回落，任何一级缺失都不会显示空串） */
 function mbCELockLabel(path) {
 	try {
+		if (typeof mbCEVanillaCrimeItemLabel === "function" && String(path || "").indexOf("crime.") === 0) {
+			var cl = mbCEVanillaCrimeItemLabel(path);
+			if (cl) { return cl; }
+		}
 		if (typeof ensureQuickIndex === "function") {
 			var it = ensureQuickIndex()[path];
 			if (it && it.label) { return it.label; }

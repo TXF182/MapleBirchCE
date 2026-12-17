@@ -101,7 +101,44 @@
 		}
 
 		/* ⑧-1 犯罪档案 */
-		var cBody = makeBody("犯罪档案", "原版 $crime：10 类 × current / count / daily / history / countHistory + 事件日志（$crime.events）");
+		var cBody = makeBody("犯罪档案", "原版犯罪记录：10 类罪名的当前证据、案底与次数 + 事件日志");
+		var crimeSel = "";
+		var appendCrimeFieldRow = function (parent, type, spec, curObj, redraw) {
+			var path = "crime." + type + "." + spec.key;
+			var cur = curObj ? curObj[spec.key] : undefined;
+			var row = el("div", MCE_CLS.row);
+			row.setAttribute("data-mce-key", "quick:" + path);
+			row.appendChild(el("span", MCE_CLS.rowLbl, spec.zh + "（当前 " + (typeof cur === "number" ? cur : "—") + "）"));
+			var inp = el("input", MCE_CLS.inp);
+			inp.type = "text"; inp.inputmode = "decimal";
+			inp.value = (typeof cur === "number") ? String(cur) : "0";
+			inp.placeholder = "+N / -N 相对";
+			var rangeTxt = "；合理范围 " + spec.min + "–" + spec.max;
+			inp.title = "支持相对调整：+100 / -20；直接输入数字为绝对值" + rangeTxt + "（" + spec.hint + "）";
+			var b = el("button", "", "应用"); b.type = "button";
+			b.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeSetField(type, spec.key, inp.value);
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			var und = el("button", "", "回退"); und.type = "button";
+			und.title = "还原该项留痕并解除锁定";
+			und.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeFieldUndo(type, spec.key);
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			var locked = (typeof mbCELockHas === "function") ? !!mbCELockHas(path) : false;
+			var lk = el("button", locked ? "mce-btn mce-gold" : "", locked ? "已锁定" : "锁定"); lk.type = "button";
+			lk.title = locked ? "该值已锁定，每 1 秒写回；点击取消" : "锁定输入框目标值（支持 +N / -N 相对写法），每 1 秒写回";
+			lk.addEventListener("click", function () {
+				var r = mbCEVanillaCrimeFieldLock(type, spec.key, inp.value);
+				setStatus(r.message || "操作完成", r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				if (r.ok) { redraw(); }
+			});
+			row.appendChild(inp); row.appendChild(b); row.appendChild(und); row.appendChild(lk);
+			parent.appendChild(row);
+		};
 		var redrawCrime = function () {
 			clearBody(cBody);
 			var st = mbCEVanillaCrimeStats();
@@ -114,7 +151,7 @@
 			var grid = mceBtnGrid(cBody);
 			var b = el("button", "mce-btn mce-gold", "一键清空全部犯罪记录（含案底）");
 			b.type = "button";
-			b.title = "current / count / daily / history / countHistory 全归零，事件日志清空";
+			b.title = "当前证据、历史案底、当日新增与次数全归零，事件日志清空";
 			b.addEventListener("click", function () {
 				var r = mbCEVanillaCrimeClear();
 				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
@@ -123,6 +160,33 @@
 			grid.appendChild(b);
 			cBody.appendChild(mceFoldHint("原版自己的清犯罪按钮只写 current / count / daily + clearEvents，history 与 countHistory 清不掉——那两项就是警方看到的「案底」。本项补齐后，犯罪界面与案底判定都归零。"));
 			undoBtn(cBody, "crime", redrawCrime);
+			var types = mbCEVanillaCrimeTypes();
+			if (!types.length) { return; }
+			if (!crimeSel || types.indexOf(crimeSel) === -1) { crimeSel = types[0]; }
+			var typeBody = mceNewGroup(cBody, "按罪名编辑（10 类）", "单独改写某一类罪名的证据；直写 $crime[罪名] 字段，不联动改 count", true);
+			var selRow = el("div", MCE_CLS.row);
+			selRow.appendChild(el("span", MCE_CLS.rowLbl, "选择罪名"));
+			var sel = el("select", MCE_CLS.inp);
+			sel.setAttribute("data-mce-role", "crime-type");
+			types.forEach(function (t) {
+				var o = document.createElement("option");
+				o.value = t; o.textContent = mbCEVanillaCrimeTypeZh(t) + "（" + t + "）";
+				if (t === crimeSel) { o.selected = true; }
+				sel.appendChild(o);
+			});
+			sel.addEventListener("change", function () { crimeSel = sel.value; redrawCrime(); });
+			selRow.appendChild(sel);
+			typeBody.appendChild(selRow);
+			var Vc = getV();
+			var curObj = (Vc && Vc.crime && Vc.crime[crimeSel]) ? Vc.crime[crimeSel] : null;
+			MCE_VANILLA_CRIME_FIELDS.forEach(function (spec) {
+				if (!spec.advanced) { appendCrimeFieldRow(typeBody, crimeSel, spec, curObj, redrawCrime); }
+			});
+			typeBody.appendChild(mceFoldHint("主字段：当前证据（0–10000）/ 历史案底（无官方硬上限）。写入直走 $crime[罪名].字段，不走 C.crime 的 Count setter（会联动改 count）；回退会一并解除锁定。"));
+			var advBody = mceNewGroup(typeBody, "高级字段（当日新增 / 当前次数 / 案底次数）", "当日新增、当前次数、案底次数（非负整数）", true);
+			MCE_VANILLA_CRIME_FIELDS.forEach(function (spec) {
+				if (spec.advanced) { appendCrimeFieldRow(advBody, crimeSel, spec, curObj, redrawCrime); }
+			});
 		};
 		redrawCrime();
 

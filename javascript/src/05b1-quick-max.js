@@ -73,6 +73,8 @@
 		var p = String(path || "");
 		if (p === "purity") { return mbCEQuickPurityCap(V); }
 		if (p.indexOf("prof.") === 0) { return mbCEQuickProfCap(V); }
+		var vanillaCap = (typeof mbCEQuickVanillaCap === "function") ? mbCEQuickVanillaCap(V, p) : 0;
+		if (vanillaCap) { return vanillaCap; }
 		var core = mbCEQuickCoreCap(V, p);
 		if (core) { return core; }
 		var own = mbCEQuickOwnCap(V, p);
@@ -85,6 +87,7 @@
 		MB_CE_QUICK_OWNED = {};
 		try {
 			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
+				if (!g || g.title === "更多原版属性") { return; }
 				(g.items || []).forEach(function (it) { if (it && it.path) { MB_CE_QUICK_OWNED[it.path] = 1; } });
 			});
 		} catch (e) { /* 数据表未就绪时等下次 */ }
@@ -107,7 +110,7 @@
 		});
 		try {
 			(PANEL_QUICK_GROUPS || []).forEach(function (g) {
-				if (!g || g.title === "核心属性" || g.title === "负面状态" || g.title === "名声（fame）") { return; }
+				if (!g || g.title === "核心属性" || g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 				(g.items || []).forEach(function (it) {
 					if (it && it.path && it.path !== "money" && mbCEQuickDirectMax(V, it.path)) { changed = true; }
 				});
@@ -133,21 +136,28 @@
 				map.money = 5000; map.purity = mbCEQuickCap(V, "purity");
 			} else {
 				PANEL_QUICK_GROUPS.forEach(function (g) {
-					if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
+					if (g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 					g.items.forEach(function (it) { map[it.path] = mbCEQuickCap(V, it.path); });
 				});
 			}
 			var skillVal = kind === "fresh" ? 100 : 0;
 			PANEL_QUICK_GROUPS.forEach(function (g) {
-				if (g.title === "负面状态" || g.title === "名声（fame）") { return; }
+				if (g.title === "负面状态" || g.title === "名声（fame）" || g.title === "更多原版属性") { return; }
 				g.items.forEach(function (it) {
 					if (map[it.path] !== undefined) { return; }
 					map[it.path] = skillVal;
 				});
 			});
-			["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk",
-			 "fame.prostitution", "fame.sex", "fame.rape", "fame.exhibitionism", "fame.bestiality", "fame.good"].forEach(function (p) {
+			["stress", "trauma", "pain", "arousal", "tiredness", "anxiety", "delinquency", "drugged", "drunk"].forEach(function (p) {
 				map[p] = 0;
+			});
+			PANEL_QUICK_GROUPS.forEach(function (g) {
+				if (g.title !== "名声（fame）") { return; }
+				g.items.forEach(function (it) {
+					if (!it || !it.path) { return; }
+					if (typeof mbCEQuickItemVisible === "function" && !mbCEQuickItemVisible(it)) { return; }
+					map[it.path] = 0;
+				});
 			});
 			var done = 0, fails = 0;
 			Object.keys(map).forEach(function (path) {

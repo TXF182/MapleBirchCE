@@ -6,7 +6,7 @@
 		try {
 			if (typeof PANEL_QUICK_GROUPS !== "undefined" && Array.isArray(PANEL_QUICK_GROUPS)) {
 				PANEL_QUICK_GROUPS.forEach(function (g) {
-					if (!g || ["核心属性", "负面状态", "名声（fame）"].indexOf(g.title) !== -1) { return; }
+					if (!g || ["核心属性", "负面状态", "名声（fame）", "更多原版属性"].indexOf(g.title) !== -1) { return; }
 					(g.items || []).forEach(function (it) {
 						if (it && it.path) { out.push({ path: it.path, name: it.label || it.path }); }
 					});

@@ -201,7 +201,10 @@ const TESTS = [
   /* 2026-12-13 绝望轮回（原版 Hopeless Cycle）：$hc / $prisoner 数值写入与钳制、留痕与回退、
      挑战 26 开关 / 23 完成键、结局 7 值 + Trials of Faith、一键进线骨架、Ending 跳转、
      localStorage 合并、全局页四组渲染。取证字段见 tests 文件头。 */
-  "tests/hopeless_cycle_state.js"
+  "tests/hopeless_cycle_state.js",
+  /* 2026-12-17 原版属性扩展（05b3 / 07l-vanilla-crime / 07d 5.14 补洞）：三版名声与动态上限、
+     按罪名编辑与锁定回退、0.5.14 高塔/酒吧直达补壳、言灵怀孕上限 7 次。 */
+  "tests/vanilla_quick_crime_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

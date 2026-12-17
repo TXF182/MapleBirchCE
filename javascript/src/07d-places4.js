@@ -360,6 +360,7 @@ function mbCEEnsureEntryState(nm, V) {
 			/* 原版 SV Pub Fame Intro：<<set $pubfame to {seen: [], tasksDone: []}>> */
 			V.pubfame = mbCEFillShapeV(V.pubfame, { seen: [], tasksDone: [] });
 		}
+		/* 0.5.14 剧情直达补洞见 ensureSceneStateFor（$avery_tower 壳 / Avery Pub Winter 代词初值）。 */
 	} catch (e) { /* 兜底失败不阻断直达：段落自身仍按原版逻辑渲染 */ }
 }
 

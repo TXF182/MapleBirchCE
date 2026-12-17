@@ -210,7 +210,7 @@ if (pregTrait) {
   api.renderPlayerEdit();
   const pregRowTxt = [].slice.call(modsPane.querySelectorAll(".mce-row")).filter(function (row) {
     const lbl = row.querySelector(".mce-row-lbl");
-    return lbl && lbl.textContent.indexOf("怀孕") !== -1;
+    return lbl && lbl.textContent.indexOf("怀孕") !== -1 && lbl.textContent.indexOf("怀孕名声") === -1;
   })[0];
   assert(!!pregRowTxt && pregRowTxt.textContent.indexOf("移除") !== -1, "重新渲染后怀孕行显示 移除（强制获得生效），实际 " + (pregRowTxt ? pregRowTxt.textContent.slice(0, 40) : "无"));
   api.revokeTrait(pregTrait, V);
@@ -1118,10 +1118,20 @@ assert(lockTxtSm.indexOf("自由添加") !== -1, "数值固定区含自由添加
 delete V.mbCE_lock;
 /* v2.0.9 全局页 ⑧ 区块：原版档案 · 收藏 · 头衔（需求②③④：犯罪不留案底 / 古董只收集+成就 / 雷米疤面）
    直测区块渲染函数本体（不经 api.refresh，避免节流重建导致断言作用在旧 pane 上） */
-function vcBtn(scope, txt) {
-  const list = [].slice.call(scope.querySelectorAll("button"));
+function vcGroup(scope, title) {
+  const list = [].slice.call(scope.querySelectorAll(".mce-group"));
   for (let i = 0; i < list.length; i++) {
-    if ((list[i].textContent || "").indexOf(txt) !== -1) { return list[i]; }
+    const h = list[i].querySelector(".mce-group-h");
+    if (h && (h.textContent || "").indexOf(title) !== -1) { return list[i]; }
+  }
+  return scope;
+}
+function vcBtn(scope, txt, groupTitle) {
+  const root = groupTitle ? vcGroup(scope, groupTitle) : scope;
+  const list = [].slice.call(root.querySelectorAll("button"));
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].textContent || "";
+    if (groupTitle ? t === txt : t.indexOf(txt) !== -1) { return list[i]; }
   }
   return null;
 }
@@ -1149,7 +1159,7 @@ assert(V.crime.assault.current === 0 && V.crime.assault.history === 0 && V.crime
   && Object.keys(V.crime.events).length === 0,
   "点「一键清空」→ current / history / countHistory / 事件日志全归零（只剩原版能清的，等于没清），实际 history=" + V.crime.assault.history);
 assert(!!(V.mbCE_wrote && V.mbCE_wrote["vcore:crime"]), "⑧ 犯罪清空写入 vcore:crime 留痕（回退中心可见）");
-const uCrime = vcBtn(vcPane, "回退");
+const uCrime = vcBtn(vcPane, "回退", "犯罪档案");
 assert(!!uCrime, "⑧ 清空后组内出现「回退」按钮（有留痕才显示）");
 uCrime.click();
 assert(V.crime.assault.history === 40 && V.crime.assault.countHistory === 2 && !V.mbCE_wrote["vcore:crime"],
@@ -1169,7 +1179,7 @@ assert(V.museumAntiques.antiques.a1 === "found" && V.museumAntiques.paintings.p1
 assert(V.museumAntiques.museumCount === 0, "⑧ 不上交：museumCount 保持 0（不占柜位、不结算奖金），实际 " + V.museumAntiques.museumCount);
 assert(V.feats.currentSave["It Belongs in a Museum"] !== undefined, "⑧ 成就「It Belongs in a Museum」直写解锁（绕开 earnFeat 的 cheatsEnabled 门控）");
 assert(!!V.mbCE_wrote["vcore:antique"], "⑧ 古董写入 vcore:antique 留痕");
-const uAnt = vcBtn(vcPane, "回退");
+const uAnt = vcBtn(vcPane, "回退", "博物馆收藏");
 assert(!!uAnt, "⑧ 收藏组出现「回退」按钮");
 uAnt.click();
 assert(V.museumAntiques.antiques.a1 === "notFound" && V.feats.currentSave["It Belongs in a Museum"] === undefined,
@@ -1187,7 +1197,7 @@ assert(V.NPCName[2].title === "scarred", "点「雷米头衔 → 疤面」→ Re
 assert(V.NPCName[1].title === "silver fox" && V.NPCName[0].title === "crimson hound",
   "⑧ 飞升线同步补 Harper=silver fox / Avery=crimson hound（让原版幂等守卫不成立，防覆盖回 high elk）");
 assert(!!V.mbCE_wrote["vcore:title"], "⑧ 头衔写入 vcore:title 留痕");
-const uTitle = vcBtn(vcPane, "回退");
+const uTitle = vcBtn(vcPane, "回退", "NPC 头衔");
 assert(!!uTitle, "⑧ 头衔组出现「回退」按钮");
 uTitle.click();
 assert(V.NPCName[2].title === "high elk" && V.NPCName[1].title === "high elk", "点「回退」→ Remy / Harper 头衔还原");
@@ -1202,7 +1212,7 @@ assert(!!bFeats, "⑧-4 成就组含「一键解锁全部成就」按钮");
 bFeats.click();
 assert(V.feats.currentSave["Feat B"] !== undefined && !!V.mbCE_wrote["vcore:feats"], "点「一键解锁全部成就」→ 缺的成就写入 + vcore:feats 留痕");
 assert(/本档已解锁 2 \/ 2/.test(vcPane.textContent), "点后局部刷新：本档已解锁 2 / 2");
-const uFeats = vcBtn(vcPane, "回退");
+const uFeats = vcBtn(vcPane, "回退", "成就");
 assert(!!uFeats, "⑧-4 成就组出现「回退」按钮");
 uFeats.click();
 assert(V.feats.currentSave["Feat B"] === undefined && V.feats.currentSave["Feat A"] !== undefined, "点「回退」→ 只删本次新增的成就");
@@ -1692,7 +1702,7 @@ setTimeout(function () {
   api.renderPlayerEdit();
   const lpane = document.querySelector('[data-pane="mods"]');
   const lazyRows0 = lpane.querySelectorAll(".mce-row").length;
-  assert(lazyRows0 < 60, "懒渲染：收起组不建行（初始行数 " + lazyRows0 + " < 60，旧行为全量 157）");
+  assert(lazyRows0 < 100, "懒渲染：收起组不建行（初始行数 " + lazyRows0 + " < 100，旧行为全量 157）");
   const headsL = [].slice.call(lpane.querySelectorAll(".mce-collapse-head"));
   assert(headsL.length >= 1, "存在可折叠分类标题（共 " + headsL.length + " 个）");
   /* 点击第一个「收起状态」且「count>0」的分类 → 该组补建行（标题格式 ▸ 分类（N）·备注，按数字计数精确过滤空组） */

@@ -266,6 +266,9 @@
 		var recPath = (rec && typeof rec.path === "string") ? rec.path : "";
 		var name = mbCEUndoAdapterItemName((typeof CHEAT_ADAPTERS === "object" && CHEAT_ADAPTERS) ? (CHEAT_ADAPTERS[modId] || {}).entry : null, itemKey, op, recPath);
 		if (!name && modId === "player-self") { name = mbCEUndoZh(MB_CE_UNDO_PLAYER, itemKey) || mbCEUndoZh(MB_CE_UNDO_PLAYER, (op ? op + ":" : "") + itemKey); }
+		if (!name && recPath && recPath.indexOf("crime.") === 0 && typeof mbCEVanillaCrimeItemLabel === "function") {
+			name = mbCEVanillaCrimeItemLabel(recPath);
+		}
 		if (!name) { name = mbCEUndoCheatOpName(itemKey); }
 		if (!name) {
 			try { if (typeof zhKey === "function") { name = zhKey(recPath || itemKey); } } catch (e) { name = ""; }

@@ -164,6 +164,11 @@
       "layer": "ui"
     },
     {
+      "file": "05b3-quick-vanilla.js",
+      "layer": "ui",
+      "note": "快速面板原版扩展：名声 12/13 项 + 更多原版属性组（条件隐藏、版本动态上限、旧版 pimp）"
+    },
+    {
       "file": "06a-traits-data.js",
       "layer": "ui"
     },
@@ -413,6 +418,11 @@
     {
       "file": "07l-vanilla-ext.js",
       "layer": "ui"
+    },
+    {
+      "file": "07l-vanilla-crime.js",
+      "layer": "ui",
+      "note": "按罪名编辑数据层：类型/字段中文、直写 $crime[type][field]、回退解锁定"
     },
     {
       "file": "07l-vanilla-ext-special.js",
