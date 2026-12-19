@@ -13,7 +13,7 @@
 | 依赖 | 版本要求 | 说明 |
 |---|---|---|
 | [SugarCube 2 ModLoader](https://github.com/Lyoko-Jeremie/sugarcube-2-ModLoader) | ≥ 2.0.0 | 模组装载器本体 |
-| [maplebirchFramework](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework) | ≥ 5.4.2（实测兼容 5.6.x） | 本模组基于其注册池工作 |
+| [maplebirchFramework](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework) | ≥ 5.4.2（0.5.14 用 5.7.3；0.5.13.8 用 5.6.7；0.5.13.7 / 0.5.12.13 用 5.6.2） | 本模组基于其注册池工作 |
 | Degrees of Lewdity | ≥ 0.5.12.13 | 游戏本体 |
 
 ## 安装

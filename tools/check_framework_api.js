@@ -26,9 +26,10 @@ const APIS = [
   ["window.maplebirch 全局导出", /window\.maplebirch\s*=|maplebirch\s*=\s*\{|globalThis\.maplebirch|\.maplebirch=/],
   /* src/04a-01-revelation.js / 04a-04-deadwood.js 探测键：window.maplebirch.get("RobinTemple"/"DeadwoodReblooms"/"TempleChoir") */
   ["maplebirch.get 模块状态读取", /maplebirch\.get\s*=|\.get\s*=\s*function|get\(\s*["']?[A-Za-z_]/],
-  /* 02-romance.js:16/288/305 maplebirch.npc 注册池（.data 为 Map / 按名索引） */
+  /* 02-romance.js:16/288/305 maplebirch.npc 注册池（.data 为 Map / 按名索引）；
+     5.7.2 起打包压缩用类字段 `data=new Map` 形态，不再有 `.npc.data` 字面量，补类字段正则 */
   ["maplebirch.npc 注册池", /maplebirch\.npc|\.npc\s*=|npc:\s*\{/],
-  ["npc.data Map 结构", /\.npc\.data|npc\.data|\.data\s*=\s*new Map/],
+  ["npc.data Map 结构", /\.npc\.data|npc\.data|\bdata\s*=\s*new\s+Map\s*(?:\(\s*\))?/],
   /* 06b-traits-eval.js:263 运行时模组特质：框架内部把注入表写到 SugarCube temporary
      （fw562 inject_early.js 实证：aX.temporary.traitLists = r）；根对象 maplebirch 无 .temporary
      （core.d.ts:63-131 属性表），CE 已改读 window.T / State.temporary，host.dol.temporary 兜底 */
