@@ -39,12 +39,6 @@
 			var hi = Number.isFinite(Number(max)) ? Number(max) : Infinity;
 			/* 地点页是阶段/档位语义：钳制到 [lo, hi]（用户澄清：仅"直接填数值"放开上限，阶段保留） */
 			var final = Math.max(lo, Math.min(hi, Math.round(Number(target) || 0)));
-			/* v2.0.7 D1：地点阶段 / 世界入口（阶段表 + 岛屿 + 地下）写入原先完全绕过 diff 预览 */
-			if (!replay && typeof mbCEPreviewGate === "function" &&
-				mbCEPreviewGate(path, cur[leaf], final,
-					function () { return placeStageWrite(path, target, min, max, true); })) {
-				return { ok: false, pending: true, message: "待确认写入：" + label };
-			}
 			cur[leaf] = final;
 			if (!Vp.mbCE_wrote || typeof Vp.mbCE_wrote !== "object") { Vp.mbCE_wrote = {}; }
 			Vp.mbCE_wrote["place:" + path] = { type: "place", path: path, before: before, after: final, t: Date.now() };

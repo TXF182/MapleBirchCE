@@ -74,7 +74,7 @@
 			{ key: "lv_horse_rep", name: "马匹声誉", path: "livestock.horse.reputation", max: 2, note: "0-2；≥1 友好、2 高档（旧档马匹数据迁移）" }
 		]}
 	];
-	/* 阶段路径 → 中文显示名：状态栏、宿主拒绝、diff 预览不得露出裸路径。 */
+	/* 阶段路径 → 中文显示名：状态栏与宿主拒绝文案不得露出裸路径。 */
 	var PLACE_STAGE_LABELS = Object.create(null);
 	PLACE_STAGE_GROUPS.forEach(function (g) {
 		if (!g || !Array.isArray(g.items)) { return; }

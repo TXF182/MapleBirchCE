@@ -236,7 +236,7 @@ function mbCEMineFmt(v) {
 /* 原版写入器在“值本来就等于目标值”时返回 ok=true + “值未变化”；
    这里统一改成中文“未变化”，不要伪装成刚写入。 */
 function mbCEMineNoChange(r) {
-	return !!(r && r.ok && !r.pending && /值未变化|未变化/.test(String(r.message || "")));
+	return !!(r && r.ok && /值未变化|未变化/.test(String(r.message || "")));
 }
 function mbCEMineDone(name, value, r) {
 	if (mbCEMineNoChange(r)) {
@@ -250,15 +250,8 @@ function mbCEMineSameValue(path, final) {
 	return now !== undefined && now !== null && Number(now) === final;
 }
 
-/* 预览门控前置：先按当前值入队，确认后才建壳/写入；取消预览时存档保持不变。 */
-function mbCEMineGate(path, value, replay, run) {
-	if (replay || typeof mbCEPreviewGate !== "function") { return false; }
-	return mbCEPreviewGate(path, mbCEMineReadRaw(path), value, run);
-}
-
 function mbCEMineFriendly(r, path, value) {
 	if (!r || typeof r !== "object") { return r; }
-	if (r.pending) { r.message = "待确认写入：" + mbCEMineLabel(path); return r; }
 	if (r.ok) { r.message = mbCEMineDone(mbCEMineLabel(path), mbCEMineFmt(value), r); }
 	return r;
 }
@@ -270,9 +263,6 @@ function mbCEMineRawWrite(path, value, replay) {
 		if (blocked) { return { ok: false, message: "不可直写：" + blocked.name + "（" + blocked.why + "）" }; }
 		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构，不能写 $mine" }; }
 		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondWrite(path, value, replay); }
-		if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
-		}
 		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
 		var r = mbCEPlaceWriteRaw(path, value, !!replay);
 		return mbCEMineFriendly(r, path, value);
@@ -280,7 +270,6 @@ function mbCEMineRawWrite(path, value, replay) {
 }
 
 function mbCEMineNumResult(r, it) {
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
 	return r;
 }
@@ -294,9 +283,6 @@ function mbCEMineNumWrite(path, value, replay) {
 		if (mbCEMineSameValue(path, final)) {
 			return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
 		}
-		if (mbCEMineGate(path, final, replay, function () { return mbCEMineNumWrite(path, final, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + it.name };
-		}
 		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
 		return mbCEMineNumResult(placeStageWrite(path, final, 0, it.max, !!replay), it);
 	} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
@@ -306,7 +292,6 @@ function mbCEMineFlagWrite(path, on, replay) {
 	var it = mbCEMineFind(MB_CE_MINE_FLAGS, path);
 	if (!it) { return { ok: false, message: "未知矿场开关字段" }; }
 	var r = mbCEMineRawWrite(path, on ? 1 : 0, replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
 	return r;
 }
@@ -315,7 +300,7 @@ function mbCEMinePrepWrite(path, on, replay) {
 	var it = mbCEMineFind(MB_CE_MINE_PREPS, path);
 	if (!it) { return { ok: false, message: "未知矿场准备字段" }; }
 	var r = mbCEMineRawWrite(path, on ? it.onVal : 0, replay);
-	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, on ? it.onVal : 0, r); }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? it.onVal : 0, r); }
 	return r;
 }
 
@@ -343,7 +328,7 @@ function mbCEMineEnumWrite(path, value, replay) {
 	}
 	if (!valid) { return { ok: false, message: "非法档位（未写入）" }; }
 	var r = mbCEMineRawWrite(path, chosen, replay);
-	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, mbCEMineEnumLabel(it, chosen), r); }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, mbCEMineEnumLabel(it, chosen), r); }
 	return r;
 }
 
@@ -363,7 +348,6 @@ function mbCEMineLegacyNumWrite(path, value, replay) {
 		return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
 	}
 	var r = placeStageWrite(path, final, 0, it.max, !!replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
 	return r;
 }
@@ -373,7 +357,6 @@ function mbCEMineLegacyFlagWrite(path, on, replay) {
 	if (!it) { return { ok: false, message: "未知旧版矿场开关字段" }; }
 	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
 	var r = mbCEPlaceWriteRaw(path, on ? 1 : 0, !!replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
 	return r;
 }

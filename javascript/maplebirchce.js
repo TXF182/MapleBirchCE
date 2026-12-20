@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.5";
+	var MCE_VERSION = "2.5.6";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -5140,17 +5140,6 @@ function mbCEFertRenderChildren(container) {
 			/* 留痕语义与地点通道一致：before 始终保留「首次面板写入前」状态（含 undefined=原本无字段），
 			   用 in 判断避免二次写入把 before 覆盖成当前值、回退丢失删除语义 */
 			if (prev && "before" in prev) { before = prev.before; }
-			/* v2.0.3 P4-2：写入前 diff 预览（默认关闭；开启时本函数不落档，改由确认条重放） */
-			var curNow = r.parent[r.leaf];
-			if (typeof mbCEPreviewGate === "function" && mbCEPreviewGate(path, curNow, val, function () {
-				return cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla);
-			}, {
-				/* P1：刷新后重建重放闭包所需的最小可序列化元数据（不存函数） */
-				kind: "cheat", modId: modId, itemKey: itemKey, op: op, path: path, raw: raw,
-				type: type, min: min, max: max, syncData: syncData, allowVanilla: allowVanilla
-			})) {
-				return { ok: false, pending: true, message: "待确认写入：" + path + "（" + mbCEPreviewFmt(curNow) + " → " + mbCEPreviewFmt(val) + "）" };
-			}
 			r.parent[r.leaf] = val;
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
 			var recKey = "cheat:" + modId + ":" + itemKey;
@@ -5212,12 +5201,6 @@ function mbCEFertRenderChildren(container) {
 			if (on && idx === -1) { arr.push(value); }
 			if (!on && idx !== -1) { arr.splice(idx, 1); }
 			var before = Array.isArray(cur) ? cur.slice() : undefined;
-			/* v2.0.7 D1：列表写入（05a-modcheat-rows.js:75 的勾选项）原先完全绕过 diff 预览——现在同走门控 */
-			if (!replay && typeof mbCEPreviewGate === "function" &&
-				mbCEPreviewGate(path, Array.isArray(cur) ? cur.slice() : "（无此字段）", arr,
-					function () { return cheatWriteListValue(modId, itemKey, op, path, value, on, true); })) {
-				return { ok: false, pending: true, message: "待确认写入：" + path };
-			}
 			var prev = V.mbCE_wrote && V.mbCE_wrote["cheat:" + modId + ":" + itemKey];
 			if (prev && "before" in prev) { before = prev.before; }
 			/* v2.4.3：整表回退的基线必须钉在「该表第一次面板写入前」，不能跟着逐项 before 漂移。
@@ -6370,7 +6353,7 @@ function renderCheatActions(m, grpFor, buildModGrpRows) {
 				msgs.push(r3 && r3.ok ? "弹药 " + cap : "弹药写入失败");
 			}
 		}
-		/* v2.3.4：失败/待确认时不再以「已获得」开头（原先误导为成功） */
+		/* v2.3.4：失败时不再以「已获得」开头（原先误导为成功） */
 		if (!allOk) {
 			return { ok: false, message: "获得「" + WEAPON_LABEL[w] + "」未完成：" + msgs.join("，") };
 		}
@@ -8520,9 +8503,6 @@ function renderPlayerEdit() {
 		".mce-status{min-height:18px;padding:6px 10px;border-top:1px solid var(--mce-border-quiet);background:var(--mce-bg-deep);color:var(--mce-txt-muted);font-size:var(--mce-fs-btn)}" +
 		/* v2.0.12 修特异性倒挂：.mce-ok/.mce-err 与 .mce-status 同为 (0,1,0) 且 .mce-status 定义在后 → 状态栏绿/红被灰色覆盖（146 处 setStatus 调用全无颜色）；组合选择器 (0,2,0) 拿优先权，面板内独立 .mce-ok/.mce-err 文本节点不受影响 */
 		".mce-status.mce-ok{color:var(--mce-green)}.mce-status.mce-err{color:var(--mce-red)}" +
-		/* v2.0.3 P4-2：写入前 diff 预览确认条（吸在面板底部不遮挡列表）；v2.0.7 D3：原先只有注释说「吸底」、CSS 无 sticky，实际挂在滚动内容最末尾玩家永远看不到 → 改 position:sticky + bottom:0（挂活动 pane 内，滚动容器 .mce-body）+ 顶部分隔阴影 */
-		".mce-preview-bar{position:sticky;bottom:0;z-index:12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid var(--mce-accent);background:var(--mce-gold-bg);color:var(--mce-gold-txt);font-size:var(--mce-fs-btn);box-shadow:0 -6px 14px rgba(0,0,0,.45)}" +
-		".mce-preview-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
 		/* P1：自定义锁定项的来源徽标（角色页 / Mod作弊 / 手动） */
 		".mce-badge.mce-src{background:var(--mce-bg-ctl);color:var(--mce-txt-faint);border:1px solid var(--mce-border-soft);border-radius:var(--mce-radius-sm);padding:1px 6px;font-size:11px;white-space:nowrap}" +
 		".mce-build{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:var(--mce-space-sm) 0}" +
@@ -8614,7 +8594,7 @@ function renderPlayerEdit() {
 		".mce-anchor-prompt.mce-theme-starry .mce-anchor-go{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent-dark)}" +
 		".mce-anchor-prompt.mce-theme-starry .mce-anchor-go:hover{background:var(--mce-accent-hover)}" +
 		/* v2.0.7 P5：窄屏（≤560px，原 520——2026-11-22 撤底部抽屉后与旧抽屉门槛对齐，避免 521-560 落回 430px 侧栏）
-		   控件拥挤——面板转全屏、行内 label 独占一行、按钮网格保持两列（长标签自动换行）、预览条说明换行，避免 84-90px 输入框 + 两个按钮挤在同一行而溢出错位 */
+		   控件拥挤——面板转全屏、行内 label 独占一行、按钮网格保持两列（长标签自动换行），避免 84-90px 输入框 + 两个按钮挤在同一行而溢出错位 */
 		"@media (max-width:560px){" +
 		"#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100vh;border-radius:0;border:none}" +
 		".mce-body{padding:8px}" +
@@ -8626,8 +8606,6 @@ function renderPlayerEdit() {
 		".mce-inp.mce-path{width:100%}" +
 		".mce-btn-grid{grid-template-columns:1fr 1fr}" +
 		".mce-cards{grid-template-columns:1fr}" +
-		".mce-preview-bar{gap:6px}" +
-		".mce-preview-lbl{flex:1 1 100%;white-space:normal;overflow:visible}" +
 		".mce-anchor-prompt{padding:6px 8px;font-size:calc(13px * var(--dgu-font-scale,1))}" +
 		"}";
 
@@ -8959,8 +8937,6 @@ function renderPlayerEdit() {
 		};
 		var fn = renders[name];
 		if (typeof fn === "function") { mbCESafeRender(name, fn); }
-		/* P1：切换页签后按新活动 pane 重新挂确认条，避免旧 DOM 被清后条目“消失”。 */
-		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
 	}
 	function mbCESafeRender(name, fn) {
 		try { fn(); }
@@ -8969,7 +8945,7 @@ function renderPlayerEdit() {
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */
 	/** @type {any} */
-	var mbCEUiState = { tab: "char", filter: "", collapsed: {}, curName: "", innerTab: "romance", placesTab: "direct", theme: "gold", charFilter: "", diffPreview: "0", placeOpen: {}, fx: "1", tex: "1", orn: "1" };
+	var mbCEUiState = { tab: "char", filter: "", collapsed: {}, curName: "", innerTab: "romance", placesTab: "direct", theme: "gold", charFilter: "", placeOpen: {}, fx: "1", tex: "1", orn: "1" };
 	var mbCEUiStateKey = "mbCE_ui_state_v1";
 	var mbCEUiSavedRaw = null; /* v2.2.1 上次实际写入 localStorage 的串化值（同值跳过） */
 	/* v2.2.1 UI 精修：折叠类标志逐键过滤（mceFilterFlags）——损坏/外源写入的脏键按条丢弃，
@@ -9016,11 +8992,7 @@ function renderPlayerEdit() {
 				/* v1.9.29 主题与角色页搜索词持久化 */
 				if (mbCEThemeValid(obj.theme)) { mbCEUiState.theme = obj.theme; } /* v2.0.23 白名单扩到四主题 */
 				if (typeof obj.charFilter === "string") { mbCEUiState.charFilter = obj.charFilter; charSearch = obj.charFilter; }
-				/* v2.0.7：diff 预览开关持久化（此前 mbCEUiLoad 无此分支，刷新页面后开关丢失 →
-				   玩家体感「预览没啥作用」）。只有明确存过 "1"/"0" 才恢复。 */
-				if (obj.diffPreview === "1" || obj.diffPreview === "0" || obj.diffPreview === "true" || obj.diffPreview === "false") {
-					mbCEUiState.diffPreview = (obj.diffPreview === "1" || obj.diffPreview === "true") ? "1" : "0";
-				}
+				/* 2026-12-20：旧版写入前 diff 预览已移除，历史存档里的 diffPreview 键直接忽略。 */
 				/* v2.0.16：场景直达子入口折叠状态（组 id → 1 展开 / 0 收起）。此前无此键，
 				   加子入口后若不持久化，切页签或重开面板就会全部收回折叠态。 */
 				if (obj.placeOpen && typeof obj.placeOpen === "object") { mbCEUiState.placeOpen = mceFilterFlags(obj.placeOpen); }
@@ -9041,11 +9013,7 @@ function renderPlayerEdit() {
 				if (partial.placesTab === "stage" || partial.placesTab === "direct") { mbCEUiState.placesTab = partial.placesTab; }
 				if (mbCEThemeValid(partial.theme)) { mbCEUiState.theme = partial.theme; } /* v2.0.23 白名单扩到四主题 */
 				if (typeof partial.charFilter === "string") { mbCEUiState.charFilter = partial.charFilter; }
-				/* v2.0.7：diff 预览开关（"1"/"0"）与布尔入参都接受 */
-				if (partial.diffPreview === "1" || partial.diffPreview === "0" || partial.diffPreview === "true" || partial.diffPreview === "false" ||
-					partial.diffPreview === true || partial.diffPreview === false) {
-					mbCEUiState.diffPreview = (partial.diffPreview === "1" || partial.diffPreview === "true" || partial.diffPreview === true) ? "1" : "0";
-				}
+				/* 2026-12-20：旧版 diffPreview 参数静默忽略，不再持久化。 */
 				/* v2.0.16：场景直达子入口折叠状态（组 id → 1/0），与 collapsed 同款白名单合并 */
 				if (partial.placeOpen && typeof partial.placeOpen === "object") { mbCEUiState.placeOpen = partial.placeOpen; }
 				/* v2.2.1 外观三开关（同载入白名单） */
@@ -10149,7 +10117,7 @@ function mbCEShell4Init() {
 			return;
 		}
 		/** @type {any} */ var w = mbCEStageStatWrite(name, npc, def, val);
-		if (w && w.ok === false && !w.pending) { setStatus(w.message, MCE_CLS.err); }
+		if (w && w.ok === false) { setStatus(w.message, MCE_CLS.err); }
 	}
 
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */
@@ -10692,12 +10660,6 @@ function teleportTo(name) {
 			var hi = Number.isFinite(Number(max)) ? Number(max) : Infinity;
 			/* 地点页是阶段/档位语义：钳制到 [lo, hi]（用户澄清：仅"直接填数值"放开上限，阶段保留） */
 			var final = Math.max(lo, Math.min(hi, Math.round(Number(target) || 0)));
-			/* v2.0.7 D1：地点阶段 / 世界入口（阶段表 + 岛屿 + 地下）写入原先完全绕过 diff 预览 */
-			if (!replay && typeof mbCEPreviewGate === "function" &&
-				mbCEPreviewGate(path, cur[leaf], final,
-					function () { return placeStageWrite(path, target, min, max, true); })) {
-				return { ok: false, pending: true, message: "待确认写入：" + label };
-			}
 			cur[leaf] = final;
 			if (!Vp.mbCE_wrote || typeof Vp.mbCE_wrote !== "object") { Vp.mbCE_wrote = {}; }
 			Vp.mbCE_wrote["place:" + path] = { type: "place", path: path, before: before, after: final, t: Date.now() };
@@ -11063,7 +11025,7 @@ function teleportTo(name) {
 			{ key: "lv_horse_rep", name: "马匹声誉", path: "livestock.horse.reputation", max: 2, note: "0-2；≥1 友好、2 高档（旧档马匹数据迁移）" }
 		]}
 	];
-	/* 阶段路径 → 中文显示名：状态栏、宿主拒绝、diff 预览不得露出裸路径。 */
+	/* 阶段路径 → 中文显示名：状态栏与宿主拒绝文案不得露出裸路径。 */
 	var PLACE_STAGE_LABELS = Object.create(null);
 	PLACE_STAGE_GROUPS.forEach(function (g) {
 		if (!g || !Array.isArray(g.items)) { return; }
@@ -11431,7 +11393,7 @@ function mbCEMineFmt(v) {
 /* 原版写入器在“值本来就等于目标值”时返回 ok=true + “值未变化”；
    这里统一改成中文“未变化”，不要伪装成刚写入。 */
 function mbCEMineNoChange(r) {
-	return !!(r && r.ok && !r.pending && /值未变化|未变化/.test(String(r.message || "")));
+	return !!(r && r.ok && /值未变化|未变化/.test(String(r.message || "")));
 }
 function mbCEMineDone(name, value, r) {
 	if (mbCEMineNoChange(r)) {
@@ -11445,15 +11407,8 @@ function mbCEMineSameValue(path, final) {
 	return now !== undefined && now !== null && Number(now) === final;
 }
 
-/* 预览门控前置：先按当前值入队，确认后才建壳/写入；取消预览时存档保持不变。 */
-function mbCEMineGate(path, value, replay, run) {
-	if (replay || typeof mbCEPreviewGate !== "function") { return false; }
-	return mbCEPreviewGate(path, mbCEMineReadRaw(path), value, run);
-}
-
 function mbCEMineFriendly(r, path, value) {
 	if (!r || typeof r !== "object") { return r; }
-	if (r.pending) { r.message = "待确认写入：" + mbCEMineLabel(path); return r; }
 	if (r.ok) { r.message = mbCEMineDone(mbCEMineLabel(path), mbCEMineFmt(value), r); }
 	return r;
 }
@@ -11465,9 +11420,6 @@ function mbCEMineRawWrite(path, value, replay) {
 		if (blocked) { return { ok: false, message: "不可直写：" + blocked.name + "（" + blocked.why + "）" }; }
 		if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构，不能写 $mine" }; }
 		if (mbCEMineIsDiamondTalk(path)) { return mbCEMineDiamondWrite(path, value, replay); }
-		if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
-		}
 		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
 		var r = mbCEPlaceWriteRaw(path, value, !!replay);
 		return mbCEMineFriendly(r, path, value);
@@ -11475,7 +11427,6 @@ function mbCEMineRawWrite(path, value, replay) {
 }
 
 function mbCEMineNumResult(r, it) {
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
 	return r;
 }
@@ -11489,9 +11440,6 @@ function mbCEMineNumWrite(path, value, replay) {
 		if (mbCEMineSameValue(path, final)) {
 			return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
 		}
-		if (mbCEMineGate(path, final, replay, function () { return mbCEMineNumWrite(path, final, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + it.name };
-		}
 		if (!mbCEMineEnsure()) { return { ok: false, message: "存档变量不可用" }; }
 		return mbCEMineNumResult(placeStageWrite(path, final, 0, it.max, !!replay), it);
 	} catch (e) { return { ok: false, message: "操作异常：" + mbCEErr(e) }; }
@@ -11501,7 +11449,6 @@ function mbCEMineFlagWrite(path, on, replay) {
 	var it = mbCEMineFind(MB_CE_MINE_FLAGS, path);
 	if (!it) { return { ok: false, message: "未知矿场开关字段" }; }
 	var r = mbCEMineRawWrite(path, on ? 1 : 0, replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
 	return r;
 }
@@ -11510,7 +11457,7 @@ function mbCEMinePrepWrite(path, on, replay) {
 	var it = mbCEMineFind(MB_CE_MINE_PREPS, path);
 	if (!it) { return { ok: false, message: "未知矿场准备字段" }; }
 	var r = mbCEMineRawWrite(path, on ? it.onVal : 0, replay);
-	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, on ? it.onVal : 0, r); }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? it.onVal : 0, r); }
 	return r;
 }
 
@@ -11538,7 +11485,7 @@ function mbCEMineEnumWrite(path, value, replay) {
 	}
 	if (!valid) { return { ok: false, message: "非法档位（未写入）" }; }
 	var r = mbCEMineRawWrite(path, chosen, replay);
-	if (r && r.ok && !r.pending) { r.message = mbCEMineDone(it.name, mbCEMineEnumLabel(it, chosen), r); }
+	if (r && r.ok) { r.message = mbCEMineDone(it.name, mbCEMineEnumLabel(it, chosen), r); }
 	return r;
 }
 
@@ -11558,7 +11505,6 @@ function mbCEMineLegacyNumWrite(path, value, replay) {
 		return { ok: true, message: "未变化：" + it.name + " 已是目标值" };
 	}
 	var r = placeStageWrite(path, final, 0, it.max, !!replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, r.after, r); }
 	return r;
 }
@@ -11568,7 +11514,6 @@ function mbCEMineLegacyFlagWrite(path, on, replay) {
 	if (!it) { return { ok: false, message: "未知旧版矿场开关字段" }; }
 	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
 	var r = mbCEPlaceWriteRaw(path, on ? 1 : 0, !!replay);
-	if (r && r.pending) { r.message = "待确认写入：" + it.name; return r; }
 	if (r && r.ok) { r.message = mbCEMineDone(it.name, on ? 1 : 0, r); }
 	return r;
 }
@@ -11583,63 +11528,40 @@ function mbCEMineStep(p, v, kind, replay) {
 }
 
 function mbCEMineTally(state, r) {
-	if (r && r.pending) { state.pending++; }
-	else if (r && r.ok) { state.ok++; state.same += Number(mbCEMineNoChange(r)); }
+	if (r && r.ok) { state.ok++; state.same += Number(mbCEMineNoChange(r)); }
 	else { state.fail++; }
-}
-
-function mbCEMineBatchGate(path, afterText, message, run) {
-	if (typeof mbCEPreviewGate !== "function" || typeof mbCEPreviewEnabled !== "function" || !mbCEPreviewEnabled()) { return null; }
-	if (typeof mbCEPreviewCount === "function" && mbCEPreviewCount() >= 8) {
-		return { ok: false, message: "待确认写入已满 8 项，请先确认或取消后再一键" };
-	}
-	if (!mbCEPreviewGate(path, "未执行", afterText, run)) { return null; }
-	return { ok: false, pending: true, message: message };
 }
 
 function mbCEMineOneClick(replay) {
 	if (mbCEMineMode() !== "513") { return { ok: false, message: "当前不是 0.5.13 矿场结构" }; }
-	/* 12 项若逐项入预览队列会超过队列上限（8），这里合成一笔批次确认。 */
-	if (!replay) {
-		var batch = mbCEMineBatchGate("mine.oneclick", "写入 12 项", "待确认写入：越狱前置 12 项",
-			function () { return mbCEMineOneClick(true); });
-		if (batch) { return batch; }
-	}
 	var steps = [
 		["mine.setup.map", 1, "flag"], ["mine.setup.weapons", 1, "flag"], ["mine.setup.lantern", 1, "flag"],
 		["mine.setup.food", 5, "prep"], ["mine.setup.dust", 5, "prep"], ["mine.song", 1, "flag"],
 		["mine.job.mining.shackle", 0, "num"], ["mine.bomb.parts", 0, "num"], ["mine.bomb.progress", 10, "num"],
 		["mine.distraction.mining", 0, "num"], ["mine.distraction.minecarts", 0, "num"], ["mine.distraction.night", 0, "enum"]
 	];
-	var state = { ok: 0, same: 0, pending: 0, fail: 0 };
+	var state = { ok: 0, same: 0, fail: 0 };
 	for (var i = 0; i < steps.length; i++) {
 		mbCEMineTally(state, mbCEMineStep(steps[i][0], steps[i][1], steps[i][2], replay));
 	}
 	return {
-		ok: state.fail === 0 && state.pending === 0,
+		ok: state.fail === 0,
 		message: "已写入 " + (state.ok - state.same) + " 项" + (state.same ? "，未变化 " + state.same + " 项" : "") +
-			(state.pending ? "，待确认 " + state.pending + " 项" : "") +
 			(state.fail ? "，失败 " + state.fail + " 项" : "")
 	};
 }
 
 function mbCEMineLegacyOneClick(replay) {
 	if (mbCEMineMode() !== "512") { return { ok: false, message: "当前不是 0.5.12 旧矿场结构" }; }
-	if (!replay) {
-		var batch = mbCEMineBatchGate("mine.legacy.oneclick", "写入 4 项", "待确认写入：旧矿场清场 4 项",
-			function () { return mbCEMineLegacyOneClick(true); });
-		if (batch) { return batch; }
-	}
 	var steps = [["mines_suspicion", 0], ["mines_crystals", 10], ["mines_guards_dig", 20]];
-	var state = { ok: 0, same: 0, pending: 0, fail: 0 };
+	var state = { ok: 0, same: 0, fail: 0 };
 	for (var i = 0; i < steps.length; i++) {
 		mbCEMineTally(state, mbCEMineLegacyNumWrite(steps[i][0], steps[i][1], !!replay));
 	}
 	mbCEMineTally(state, mbCEMineLegacyFlagWrite("mines_entrance_drains", true, !!replay));
 	return {
-		ok: state.fail === 0 && state.pending === 0,
+		ok: state.fail === 0,
 		message: "已写入 " + (state.ok - state.same) + " 项" + (state.same ? "，未变化 " + state.same + " 项" : "") +
-			(state.pending ? "，待确认 " + state.pending + " 项" : "") +
 			(state.fail ? "，失败 " + state.fail + " 项" : "")
 	};
 }
@@ -11661,9 +11583,6 @@ function mbCEMineDiamondRead() {
 	return (wm && wm.has(MB_CE_MINE_WINTER_DIAMOND_TOKEN)) ? 1 : 0;
 }
 function mbCEMineDiamondWrite(path, value, replay) {
-	if (mbCEMineGate(path, value, replay, function () { return mbCEMineRawWrite(path, value, true); })) {
-		return { ok: false, pending: true, message: "待确认写入：" + mbCEMineLabel(path) };
-	}
 	var wm = mbCEMineWinterMem();
 	if (!wm) { return { ok: false, message: "Winter 记忆对象不可用" }; }
 	var before = wm.has(MB_CE_MINE_WINTER_DIAMOND_TOKEN) ? 1 : 0;
@@ -11937,8 +11856,7 @@ function renderMineSec(pane) {
 		"只写数值、档位与开关标记；迷宫实例、宝石池队列、工作队列、宝石携带状态不直写。");
 	if (!m) {
 		sec.appendChild(el("div", MCE_CLS.hint,
-			"当前存档还没有新版矿场状态（没进过矿场）：点任一写入会按原版初始化建空壳，已有进度不会被覆盖；" +
-			"预览待确认时不会提前建壳。"));
+			"当前存档还没有新版矿场状态（没进过矿场）：点任一写入会按原版初始化建空壳，已有进度不会被覆盖。"));
 	} else {
 		sec.appendChild(el("div", MCE_CLS.hint, mbCEMineSummary(m)));
 	}
@@ -13871,7 +13789,7 @@ function mbCELockTarget(path) {
 	for (var i = 0; i < list.length; i++) { if (list[i] && list[i].path === path) { return list[i].target; } }
 	return undefined;
 }
-/* replay=true：由 08d 的「确认写入」回调重放，跳过预览门控（防递归） */
+/* 2026-12-20：写入直接生效（旧版预览门控已移除，replay 参数保留仅为兼容调用签名） */
 function mbCELockSet(path, target, replay) {
 	var Vp = getV();
 	if (!Vp || !path) { return { ok: false, message: "存档变量不可用或路径为空" }; }
@@ -13880,15 +13798,6 @@ function mbCELockSet(path, target, replay) {
 	for (var pi = 0; pi < pParts.length; pi++) { if (!pParts[pi]) { return { ok: false, message: "路径格式无效（存在空段）：" + path }; } }
 	var num = Number(target);
 	if (!isFinite(num)) { return { ok: false, message: "锁定目标必须是有限数值" }; }
-	/* v2.0.7（D4）：锁定同样走 diff 预览——此前 mbCELockSet 直写 setPathVal + 写锁表，完全绕过 gate，
-	   导致「锁定」这类最常在面板里做的写入，开预览时反而看不到确认条。 */
-	if (!replay && typeof mbCEPreviewGate === "function") {
-		var curNow = mbCELockRead(Vp, path);
-		if (mbCEPreviewGate(path, curNow === undefined ? "（无此字段）" : curNow, num,
-			function () { return mbCELockSet(path, target, true); })) {
-			return { ok: false, pending: true, message: "待确认锁定：" + mbCELockLabel(path) + " = " + num };
-		}
-	}
 	var list = mbCELockData();
 	if (!list) { return { ok: false, message: "存档变量不可用" }; }
 	for (var i = 0; i < list.length; i++) {
@@ -20617,10 +20526,6 @@ function mbCEPlaceWriteRaw(path, value, replay) {
 		var leaf = parts[parts.length - 1];
 		var now = cur[leaf];
 		if (JSON.stringify(now) === JSON.stringify(value)) { return { ok: true, message: "值未变化（" + path + " 已是目标值）" }; }
-		if (!replay && typeof mbCEPreviewGate === "function" &&
-			mbCEPreviewGate(path, now, value, function () { return mbCEPlaceWriteRaw(path, value, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + path };
-		}
 		var before = now;
 		var prev = V.mbCE_wrote && V.mbCE_wrote["place:" + path];
 		if (prev && "before" in prev) { before = prev.before; }
@@ -32842,7 +32747,7 @@ function mbCEUndoOutfitType(key, rec, V) {
    归一化分发与展示。不可逐条回退的类型（batch 审计 / yanling 页内撤销 / state 关系状态）显式禁用按钮并说明原因。
    v2.2.4 结构治理：单条回退分发 mbCEUndoOne（原 102 复杂度 / 130 行）已拆到 08c-undo-center-handlers.js
    （按类型独立处理器 + 注册表）；本段保留标签/清单/批量入口，渲染侧原 mbCEUndoCenterRender（100 行深嵌套）
-   按块拆成 6 个函数（预览开关行 / 操作行 / 骨架 / 分组 / 单组 / 单行）。 */
+   按块拆成 5 个函数（操作行 / 骨架 / 分组 / 单组 / 单行）。 */
 
 	var MCE_UNDO_LABELS = {		cheat: "作弊项写入",
 		world: "世界入口解锁",
@@ -32931,24 +32836,6 @@ function mbCEUndoOutfitType(key, rec, V) {
 			return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 		} catch (e) { return "—"; }
 	}
-	/* v2.0.3 P4-2：写入前 diff 预览开关行（门控在 04b 执行器，见 08d-diff-preview.js） */
-	function mbCEUndoPreviewRow(sec) {
-		var pvRow = el("div", MCE_CLS.row);
-		var pvOn = mbCEPreviewEnabled();
-		var pvBtn = el("button", MCE_CLS.btn + (pvOn ? " mce-gold" : ""), pvOn ? "写入前 diff 预览：已开启" : "写入前 diff 预览：已关闭");
-		pvBtn.type = "button";
-		pvBtn.title = pvOn
-			? "当前每次写入都会先弹出「键 旧值 → 新值」确认条，点「确认写入」才落档；点此关闭直接写入"
-			: "开启后每次写入先显示「键 旧值 → 新值」确认条，确认才落档（防手滑改错数值）";
-		pvBtn.addEventListener("click", function () {
-			mbCEUiState.diffPreview = pvOn ? "0" : "1";
-			try { mbCEUiSave({ diffPreview: mbCEUiState.diffPreview }); } catch (e) {}
-			setStatus("写入前 diff 预览已" + (pvOn ? "关闭（恢复直接写入）" : "开启（写入前先确认）"), MCE_CLS.ok);
-			renderGlobal();
-		});
-		pvRow.appendChild(pvBtn);
-		sec.appendChild(pvRow);
-	}
 	/* 顶部操作行：全部回退 + 刷新清单；返回可回退条数（供下方提示文案复用） */
 	function mbCEUndoActionRow(sec, list) {
 		var undoable = list.filter(function (it) { return !mbCEUndoBlocked(it.type); }).length;
@@ -32979,7 +32866,6 @@ function mbCEUndoOutfitType(key, rec, V) {
 			"回退只还原「面板写入前」的状态，玩家真实进度（原版达成的恋爱阶段、关系状态）一律不动；" +
 			"批量操作与言灵改写只保留审计记录，需在对应页面撤销。");
 		var list = mbCEUndoList();
-		mbCEUndoPreviewRow(sec);
 		var undoable = mbCEUndoActionRow(sec, list);
 		sec.appendChild(el("div", MCE_CLS.hint, "当前留痕 " + list.length + " 条，其中可回退 " + undoable + " 条。留痕上限 400 条，超出按时间升序删最旧一半（旧操作的回退窗口随之关闭）。"));
 		if (!list.length) {
@@ -33046,109 +32932,18 @@ function mbCEUndoOutfitType(key, rec, V) {
 		}
 		body.appendChild(row);
 	}
-/* 职责：写入前 diff 预览（v2.0.3 P4-2）——面板写入执行前先给出「键 / 旧值 → 新值」，
-	   玩家点「确认写入」才真正落档。默认关闭（与旧行为完全一致），开关在「全局」页 统一回退中心 上方。
-	   v2.0.7 修 A（玩家：「df 预览似乎没啥作用」）——六条缺陷一次收口：
-	   D1 覆盖不全：gate 原来只挂在 cheatWriteValue。现在 cheatWriteListValue（列表写入）、
-	      placeStageWrite（地点阶段/世界入口）、mbCELockSet（锁定）、mbCEPlaceWriteRaw（岛屿/地下字符串写入）
-	     全部走同一个 mbCEPreviewGate，任何面板写入都能被预览拦下。
-	   D2 单槽覆盖：`var mbCEPendingPreview = null` 直接覆盖，连续两次写入第一笔的 run 闭包被顶掉、
-	      既不落档也不提示。改为队列 mbCEPendingQueue（最多 8 项，超出丢最旧并在条上提示）。
-	   D3 确认条在滚动内容最底部（root.appendChild，无 sticky）→ 改为挂到**当前活动 pane** 内并 sticky 贴底。
-	   D4 锁定绕开预览 → mbCELockSet 加 replay 参数并接 gate。
-	   D5 确认后只刷 Mod作弊页 → mbCEPaneRefresh() 按当前活动页签重渲染。
-	   D6 条上显示英文裸 varPath → 复用 mbCELockLabel 的三级中文回落，中文名 + 小字 path。
-	   另：mbCEUiState.diffPreview 的持久化缺口（mbCEUiLoad 无此白名单分支）在 07a-shell2.js 一并补。
-	   实现要点：
-	   - 待确认记录只存内存（含重放闭包）；2026-11-30 P1 起：cheat 型写入额外带可序列化 replay 元数据，
-	     队列同步 sessionStorage，刷新后可重建闭包并确认；非 cheat 的旧闭包刷新后保留条目但明确提示
-	     「刷新前记录，请重新执行原操作」，不再静默消失；
-	   - 确认时置 mbCEPreviewReplay=true 重放，避免二次触发门控。 */
-
-	var mbCEPendingQueue = [];
-	var mbCEPendingPreview = null; /* 兼容旧引用：始终等于队首（不再作为唯一存储） */
-	var mbCEPreviewReplay = false;
+/* 职责：旧版「写入前 diff 预览 / 待确认写入」已移除（2026-12-20）。
+   所有写操作点击即直接落档，并继续写 mbCE_wrote 留痕，可在统一回退中心回退。
+   本段仅保留旧导出名的空实现与旧 sessionStorage 队列清理，避免遗留确认条/待确认状态复活。 */
 	var mbCEPreviewBarId = "mce-preview-bar";
-	var MB_CE_PREVIEW_MAX = 8;
 	var mbCEPreviewStoreKey = "mbCE_pending_preview_v1";
-
-	function mbCEPreviewSerial(v) {
-		try {
-			var s = JSON.stringify(v);
-			if (s === undefined) { return null; }
-			return JSON.parse(s);
-		} catch (e) { return null; }
-	}
-	function mbCEPreviewPack() {
-		return mbCEPendingQueue.map(function (p) {
-			return {
-				path: String(p.path || ""),
-				before: mbCEPreviewSerial(p.before),
-				after: mbCEPreviewSerial(p.after),
-				t: Number(p.t) || Date.now(),
-				label: mbCEPreviewLabel(p.path),
-				replay: p.replay ? mbCEPreviewSerial(p.replay) : null
-			};
-		});
-	}
-	/* 队列持久化：只存可序列化描述，绝不把函数塞进存档/存储。 */
-	function mbCEPreviewPersist() {
-		try {
-			if (typeof window === "undefined" || !window.sessionStorage) { return; }
-			var arr = mbCEPreviewPack();
-			if (!arr.length) { window.sessionStorage.removeItem(mbCEPreviewStoreKey); return; }
-			window.sessionStorage.setItem(mbCEPreviewStoreKey, JSON.stringify(arr));
-		} catch (e) { /* 隐私模式 / 配额满：退回纯内存，不让写入失败影响面板 */ }
-	}
-	function mbCEPreviewRunFromMeta(meta) {
-		return function () {
-			if (!meta || meta.kind !== "cheat" || typeof cheatWriteValue !== "function") {
-				return { ok: false, message: "该待确认项来自刷新前，无法直接确认；请重新执行原操作" };
-			}
-			return cheatWriteValue(meta.modId, meta.itemKey, meta.op, meta.path, meta.raw, meta.type, meta.min, meta.max, meta.syncData, meta.allowVanilla);
-		};
-	}
-	function mbCEPreviewText(v) { return v ? String(v) : ""; }
-	function mbCEPreviewTime(v) { var n = Number(v); return n || Date.now(); }
-	function mbCEPreviewRestoreItem(d) {
-		d = d || {};
-		var replay = d.replay || null;
-		var run = replay ? mbCEPreviewRunFromMeta(replay) : null;
-		return {
-			path: mbCEPreviewText(d.path),
-			before: d.before === undefined ? null : d.before,
-			after: d.after === undefined ? null : d.after,
-			t: mbCEPreviewTime(d.t),
-			label: mbCEPreviewText(d.label),
-			replay: replay,
-			stale: !run,
-			run: run
-		};
-	}
-	/* 刷新恢复：cheat 型重建闭包；其余保留显示但标记 stale，确认时明确拒绝。 */
-	function mbCEPreviewRestore() {
-		try {
-			if (mbCEPendingQueue.length) { return mbCEPendingQueue.length; }
-			if (typeof window === "undefined" || !window.sessionStorage) { return 0; }
-			var raw = window.sessionStorage.getItem(mbCEPreviewStoreKey);
-			if (!raw) { return 0; }
-			var arr = JSON.parse(raw);
-			if (!Array.isArray(arr)) { return 0; }
-			mbCEPendingQueue = arr.slice(-MB_CE_PREVIEW_MAX).map(mbCEPreviewRestoreItem);
-			mbCEPendingPreview = mbCEPendingQueue[0] || null;
-			return mbCEPendingQueue.length;
-		} catch (e) { return 0; }
-	}
-	function mbCEPreviewClearMemory() {
-		mbCEPendingQueue = [];
-		mbCEPendingPreview = null;
-	}
-
-	function mbCEPreviewEnabled() {
-		try { return !!(mbCEUiState && mbCEUiState.diffPreview === "1"); } catch (e) { return false; }
-	}
+	function mbCEPreviewGate() { return false; }
+	function mbCEPreviewCount() { return 0; }
+	function mbCEPreviewConfirm() { return { ok: false, message: "写入前确认已移除，写入直接生效" }; }
+	function mbCEPreviewConfirmAll() { return { ok: false, message: "写入前确认已移除，写入直接生效" }; }
+	function mbCEPreviewCancel() { return { ok: false, message: "没有待确认的写入" }; }
 	function mbCEPreviewFmt(v) {
-		if (v === undefined) { return "未初始化（确认后创建）"; }
+		if (v === undefined) { return "未初始化"; }
 		if (v === null) { return "空值"; }
 		try {
 			var s = JSON.stringify(v);
@@ -33156,118 +32951,25 @@ function mbCEUndoOutfitType(key, rec, V) {
 			return s.length > 48 ? s.slice(0, 48) + "…" : s;
 		} catch (e) { return String(v); }
 	}
-	/* 中文名：复用 07f-lock 的三级回落（快速面板索引 label → zhKey(path) → zhKey(leaf) → path 原文） */
-	function mbCEPreviewLabel(path) {
-		if (path === "mine.oneclick") { return "矿场 · 越狱前置（12 项）"; }
-		if (path === "mine.legacy.oneclick") { return "矿场 · 旧版清场（4 项）"; }
-		try {
-			if (typeof placeStageLabel === "function") {
-				var stageLabel = placeStageLabel(path);
-				if (stageLabel) { return stageLabel; }
-			}
-		} catch (e) {}
-		try {
-			if (typeof mbCELockLabel === "function") { return mbCELockLabel(path); }
-		} catch (e) {}
-		return String(path);
-	}
-	/* v2.1.20：无变化判定扩展——列表写入传 before/after 两个新数组引用，=== 恒不相等，
-	   导致「勾选已存在项」这类无变化操作也弹确认条。数组逐项比较（对象元素 JSON 序化），
-	   内容相同视为无变化直接放行。 */
-	function mbCEPreviewSame(a, b) {
-		if (a === b) { return true; }
-		if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
-			for (var i = 0; i < a.length; i++) {
-				if (a[i] === b[i]) { continue; }
-				if (a[i] !== null && b[i] !== null && typeof a[i] === "object" && typeof b[i] === "object") {
-					try { if (JSON.stringify(a[i]) === JSON.stringify(b[i])) { continue; } } catch (e) {}
-				}
-				return false;
-			}
-			return true;
-		}
-		return false;
-	}
-	/* 返回 true = 本次被拦下（已入队待确认），false = 放行。
-	   replay 仅由 cheatWriteValue 传入（可序列化重建闭包）；其他写入不传，刷新后按 stale 处理。 */
-	function mbCEPreviewGate(path, beforeVal, afterVal, run, replay) {
-		if (mbCEPreviewReplay || !mbCEPreviewEnabled()) { return false; }
-		if (mbCEPreviewSame(beforeVal, afterVal)) { return false; }
-		mbCEPendingQueue.push({ path: path, before: beforeVal, after: afterVal, run: run, replay: replay || null, t: Date.now() });
-		if (mbCEPendingQueue.length > MB_CE_PREVIEW_MAX) { mbCEPendingQueue.shift(); }
-		mbCEPendingPreview = mbCEPendingQueue[0];
-		mbCEPreviewPersist();
-		mbCEPreviewShow();
-		return true;
-	}
-	function mbCEPreviewCount() { return mbCEPendingQueue.length; }
-	/* 确认队首（逐条） */
-	function mbCEPreviewConfirm() {
-		if (!mbCEPendingQueue.length) { mbCEPreviewHide(); return { ok: false, message: "没有待确认的写入" }; }
-		var p = mbCEPendingQueue[0];
-		if (!p || typeof p.run !== "function") {
-			mbCEPreviewShow();
-			return { ok: false, message: "该待确认项来自刷新前，无法直接确认；请重新执行原操作" };
-		}
-		mbCEPendingQueue.shift();
-		mbCEPendingPreview = mbCEPendingQueue[0];
-		mbCEPreviewPersist();
-		mbCEPreviewReplay = true;
-		var r;
-		try { r = p.run(); } finally { mbCEPreviewReplay = false; }
-		mbCEPreviewPersist();
-		mbCEPreviewShow();
-		if (r && typeof r === "object") { return r; }
-		return { ok: true, message: "已写入 " + mbCEPreviewLabel(p.path) };
-	}
-	/* 全部确认（玩家诉求②） */
-	function mbCEPreviewConfirmAll() {
-		if (!mbCEPendingQueue.length) { mbCEPreviewHide(); return { ok: false, message: "没有待确认的写入" }; }
-		if (mbCEPendingQueue.some(function (p) { return !p || typeof p.run !== "function"; })) {
-			mbCEPreviewShow();
-			return { ok: false, message: "队列含刷新前记录，无法全部确认；请逐条处理或全部取消后重新执行" };
-		}
-		var okN = 0, failN = 0;
-		mbCEPreviewReplay = true;
-		try {
-			while (mbCEPendingQueue.length) {
-				var p = mbCEPendingQueue.shift();
-				if (!p || typeof p.run !== "function") { failN++; continue; }
-				try {
-					var r = p.run();
-					if (r && r.ok === false) { failN++; } else { okN++; }
-				} catch (e) { failN++; }
-			}
-		} finally { mbCEPreviewReplay = false; }
-		mbCEPendingPreview = null;
-		mbCEPreviewPersist();
-		mbCEPreviewHide();
-		return {
-			ok: okN > 0,
-			message: "已确认写入 " + okN + " 项" + (failN ? "，失败 " + failN + " 项（详见状态栏/控制台）" : "")
-		};
-	}
-	/* 取消：清空整个待确认队列（存档未改动） */
-	function mbCEPreviewCancel() {
-		var had = mbCEPendingQueue.length;
-		mbCEPendingQueue = [];
-		mbCEPendingPreview = null;
-		mbCEPreviewPersist();
-		mbCEPreviewHide();
-		return { ok: had > 0, message: had > 0 ? ("已取消 " + had + " 笔待确认写入（存档未改动）") : "没有待确认的写入" };
-	}
+	function mbCEPreviewSame(a, b) { return a === b; }
 	function mbCEPreviewHide() {
 		try {
 			var b = document.getElementById(mbCEPreviewBarId);
 			if (b && b.parentNode) { b.parentNode.removeChild(b); }
 		} catch (e) {}
 	}
-	/* 确认/撤销后按「当前活动页签」重渲染（D5：原先只 renderModCheats，在角色/地点/全局页确认完看不到变化） */
+	function mbCEPreviewShow() { mbCEPreviewHide(); }
+	function mbCEPreviewPersist() {
+		try {
+			if (typeof window !== "undefined" && window.sessionStorage) { window.sessionStorage.removeItem(mbCEPreviewStoreKey); }
+		} catch (e) {}
+	}
+	function mbCEPreviewRestore() { mbCEPreviewPersist(); return 0; }
+	function mbCEPreviewClearMemory() { /* 队列已移除，无内存可清 */ }
 	function mbCEPaneRefresh() {
-		var name = "";
 		try {
 			var pane = root && root.querySelector(".mce-pane.mce-active");
-			name = pane ? (pane.getAttribute("data-pane") || "") : "";
+			var name = pane ? (pane.getAttribute("data-pane") || "") : "";
 			if (name === "mods") { renderModCheats(); }
 			else if (name === "global") { renderGlobal(); }
 			else if (name === "places") { renderPlaces(); }
@@ -33277,75 +32979,11 @@ function mbCEUndoOutfitType(key, rec, V) {
 			else if (name === "yanling") { renderYanling(); }
 			else if (name === "outfit") { if (typeof renderOutfit === "function") { renderOutfit(); } }
 			else { renderModCheats(); }
-			/* P1：pane 重渲染会把旧确认条连同旧 DOM 一起删掉；这里按新 DOM 重新挂回队列队首。 */
-			if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); }
-		} catch (e) { if (typeof mbCECatch === "function") { mbCECatch("pane:refresh:" + name, e); } }
-		return name;
+			return name;
+		} catch (e) { return ""; }
 	}
-	/* 面板底部确认条（sticky 贴底，挂在当前活动 pane 内）：确认队首 / 全部确认 / 取消全部 */
-	function mbCEPreviewShowLabel(p, n, stale) {
-		var lbl = el("span", "mce-preview-lbl",
-			(stale ? "待确认（刷新前记录，无法直接确认，请重新执行原操作）" : "待确认") +
-			(n > 1 ? "（共 " + n + " 项，下方为第 1 项）" : "") + "：" +
-			(p.label || mbCEPreviewLabel(p.path)) + "　" + mbCEPreviewFmt(p.before) + " → " + mbCEPreviewFmt(p.after));
-		lbl.title = "varPath：" + p.path + "\n旧值：" + mbCEPreviewFmt(p.before) + "\n新值：" + mbCEPreviewFmt(p.after) +
-			(n > 1 ? "\n队列：" + mbCEPendingQueue.map(function (x) { return x.path; }).join(" ｜ ") : "");
-		return lbl;
-	}
-	function mbCEPreviewAppendConfirm(bar, stale) {
-		var okBtn = el("button", "mce-btn mce-gold", "确认写入");
-		okBtn.type = "button";
-		okBtn.disabled = stale;
-		okBtn.title = stale ? "该记录来自页面刷新前，重放闭包已丢失；请重新执行原操作" : "确认后按此 diff 落档（同时保留回退留痕）";
-		okBtn.addEventListener("click", function () {
-			var r = mbCEPreviewConfirm();
-			setStatus(r && r.message ? r.message : "已写入", (r && r.ok) ? MCE_CLS.ok : MCE_CLS.err);
-			mbCEPaneRefresh();
-		});
-		bar.appendChild(okBtn);
-	}
-	function mbCEPreviewAppendAll(bar, n) {
-		if (n <= 1) { return; }
-		var allBtn = el("button", "mce-btn mce-gold", "全部确认（" + n + "）");
-		allBtn.type = "button";
-		allBtn.disabled = mbCEPendingQueue.some(function (x) { return !x || typeof x.run !== "function"; });
-		allBtn.title = allBtn.disabled ? "队列含刷新前记录，无法全部确认；请逐条处理或全部取消" : "按队列顺序一次性落档全部待确认写入（每一项仍各自留痕、可单独回退）";
-		allBtn.addEventListener("click", function () {
-			var r = mbCEPreviewConfirmAll();
-			setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
-			mbCEPaneRefresh();
-		});
-		bar.appendChild(allBtn);
-	}
-	function mbCEPreviewAppendCancel(bar, n) {
-		var cancelBtn = el("button", MCE_CLS.btn, n > 1 ? "全部取消" : "取消");
-		cancelBtn.type = "button";
-		cancelBtn.addEventListener("click", function () {
-			var r = mbCEPreviewCancel();
-			setStatus(r.message, MCE_CLS.ok);
-		});
-		bar.appendChild(cancelBtn);
-	}
-	function mbCEPreviewShow() {
-		try {
-			mbCEPreviewHide();
-			if (!mbCEPendingQueue.length || !root) { return; }
-			var p = mbCEPendingQueue[0];
-			var n = mbCEPendingQueue.length;
-			var stale = !(p && typeof p.run === "function");
-			var host = root.querySelector(".mce-pane.mce-active") || root;
-			var bar = el("div", "mce-preview-bar");
-			bar.id = mbCEPreviewBarId;
-			bar.appendChild(mbCEPreviewShowLabel(p, n, stale));
-			mbCEPreviewAppendConfirm(bar, stale);
-			mbCEPreviewAppendAll(bar, n);
-			mbCEPreviewAppendCancel(bar, n);
-			host.appendChild(bar);
-		} catch (e) {}
-	}
-
-	/* P1：模块加载即恢复 sessionStorage 里的待确认队列；cheat 型重建闭包，非 cheat 型标记 stale。 */
-	try { mbCEPreviewRestore(); } catch (ePR) { /* 恢复失败退回空队列，不影响面板启动 */ }
+	try { mbCEPreviewHide(); mbCEPreviewPersist(); } catch (ePR) { /* 清理失败不影响面板启动 */ }
+/* 兼容层结束 */
 /* 职责：回退中心的「留痕键 → 中文名」解析层（v2.0.4）。
    回退中心原先直接渲染原始键（cheat:player-self:p:prof.spray / place:town_projects.green /
    maint:temple_quarters / yanling:purge_cross …），玩家看不懂。本段只做展示层翻译，不改键本身、
@@ -33731,8 +33369,8 @@ function mbCEUndoOutfitType(key, rec, V) {
 		};
 		var doRender = paneRenders[activeTab];
 		if (doRender) { doRender(); }
-		/* P1：panel 内重渲染同样会削掉确认条；重绘后统一按当前活动 pane 挂回。 */
-		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
+		/* 旧版确认条已移除；打开面板时顺手清理可能残留的同名 DOM，避免复用旧页面时继续显示。 */
+		try { if (typeof mbCEPreviewHide === "function") { mbCEPreviewHide(); } } catch (ePv) {}
 		setStatus("就绪：" + chars.length + " 个角色", MCE_CLS.ok);
 	}
 

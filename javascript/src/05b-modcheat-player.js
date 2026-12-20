@@ -213,7 +213,7 @@
 				msgs.push(r3 && r3.ok ? "弹药 " + cap : "弹药写入失败");
 			}
 		}
-		/* v2.3.4：失败/待确认时不再以「已获得」开头（原先误导为成功） */
+		/* v2.3.4：失败时不再以「已获得」开头（原先误导为成功） */
 		if (!allOk) {
 			return { ok: false, message: "获得「" + WEAPON_LABEL[w] + "」未完成：" + msgs.join("，") };
 		}

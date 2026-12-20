@@ -5,7 +5,7 @@
    归一化分发与展示。不可逐条回退的类型（batch 审计 / yanling 页内撤销 / state 关系状态）显式禁用按钮并说明原因。
    v2.2.4 结构治理：单条回退分发 mbCEUndoOne（原 102 复杂度 / 130 行）已拆到 08c-undo-center-handlers.js
    （按类型独立处理器 + 注册表）；本段保留标签/清单/批量入口，渲染侧原 mbCEUndoCenterRender（100 行深嵌套）
-   按块拆成 6 个函数（预览开关行 / 操作行 / 骨架 / 分组 / 单组 / 单行）。 */
+   按块拆成 5 个函数（操作行 / 骨架 / 分组 / 单组 / 单行）。 */
 
 	var MCE_UNDO_LABELS = {		cheat: "作弊项写入",
 		world: "世界入口解锁",
@@ -94,24 +94,6 @@
 			return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 		} catch (e) { return "—"; }
 	}
-	/* v2.0.3 P4-2：写入前 diff 预览开关行（门控在 04b 执行器，见 08d-diff-preview.js） */
-	function mbCEUndoPreviewRow(sec) {
-		var pvRow = el("div", MCE_CLS.row);
-		var pvOn = mbCEPreviewEnabled();
-		var pvBtn = el("button", MCE_CLS.btn + (pvOn ? " mce-gold" : ""), pvOn ? "写入前 diff 预览：已开启" : "写入前 diff 预览：已关闭");
-		pvBtn.type = "button";
-		pvBtn.title = pvOn
-			? "当前每次写入都会先弹出「键 旧值 → 新值」确认条，点「确认写入」才落档；点此关闭直接写入"
-			: "开启后每次写入先显示「键 旧值 → 新值」确认条，确认才落档（防手滑改错数值）";
-		pvBtn.addEventListener("click", function () {
-			mbCEUiState.diffPreview = pvOn ? "0" : "1";
-			try { mbCEUiSave({ diffPreview: mbCEUiState.diffPreview }); } catch (e) {}
-			setStatus("写入前 diff 预览已" + (pvOn ? "关闭（恢复直接写入）" : "开启（写入前先确认）"), MCE_CLS.ok);
-			renderGlobal();
-		});
-		pvRow.appendChild(pvBtn);
-		sec.appendChild(pvRow);
-	}
 	/* 顶部操作行：全部回退 + 刷新清单；返回可回退条数（供下方提示文案复用） */
 	function mbCEUndoActionRow(sec, list) {
 		var undoable = list.filter(function (it) { return !mbCEUndoBlocked(it.type); }).length;
@@ -142,7 +124,6 @@
 			"回退只还原「面板写入前」的状态，玩家真实进度（原版达成的恋爱阶段、关系状态）一律不动；" +
 			"批量操作与言灵改写只保留审计记录，需在对应页面撤销。");
 		var list = mbCEUndoList();
-		mbCEUndoPreviewRow(sec);
 		var undoable = mbCEUndoActionRow(sec, list);
 		sec.appendChild(el("div", MCE_CLS.hint, "当前留痕 " + list.length + " 条，其中可回退 " + undoable + " 条。留痕上限 400 条，超出按时间升序删最旧一半（旧操作的回退窗口随之关闭）。"));
 		if (!list.length) {

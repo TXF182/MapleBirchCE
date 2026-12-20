@@ -1985,40 +1985,18 @@ setTimeout(function () {
         assert(!u2.ok && u2.msg.indexOf("批量") !== -1, "P4.1 审计类留痕拒绝逐条回退（" + u2.msg + "）");
         delete V.mbCE_wrote["cheat:global:unlockClothes"];
         const pv0 = api.cheatWriteValuePlayer("p4pv", 11, "number");
-        assert(pv0.ok && V.p4pv === 11, "P4.2 预览默认关闭时写入直接落档（v=" + V.p4pv + "）");
+        assert(pv0.ok && V.p4pv === 11, "P4.2 写入直接落档（v=" + V.p4pv + "）");
         const pvBtn = Array.prototype.slice.call(gp.querySelectorAll(".mce-btn")).filter(function (b) {
           return b.textContent.indexOf("写入前 diff 预览") !== -1;
         })[0];
-        assert(!!pvBtn, "P4.2 全局页存在写入前 diff 预览开关");
-        if (pvBtn) { pvBtn.click(); }
-        const gp2 = document.querySelector('[data-pane="global"]');
-        assert((gp2 ? gp2.textContent : "").indexOf("写入前 diff 预览：已开启") !== -1, "P4.2 开关点击后切换为已开启");
+        assert(!pvBtn, "P4.2 全局页不再显示写入前 diff 预览开关");
         const g1 = api.cheatWriteValuePlayer("p4pv2", 22, "number");
-        assert(g1.ok === false && g1.pending === true, "P4.2 开启后写入被门控拦下（pending=" + g1.pending + "）");
-        assert(V.p4pv2 === undefined, "P4.2 未确认前不落档（v=" + V.p4pv2 + "）");
-        const bar = document.getElementById("mce-preview-bar");
-        assert(!!bar && bar.textContent.indexOf("p4pv2") !== -1, "P4.2 出现确认条并显示键名与 diff");
-        const okB = bar && Array.prototype.slice.call(bar.querySelectorAll(".mce-btn")).filter(function (b) {
-          return b.textContent === "确认写入";
-        })[0];
-        if (okB) { okB.click(); }
-        assert(V.p4pv2 === 22, "P4.2 确认后按 diff 落档（v=" + V.p4pv2 + "）");
-        assert(!document.getElementById("mce-preview-bar"), "P4.2 确认后确认条自动消失");
+        assert(g1.ok === true && g1.pending !== true && V.p4pv2 === 22, "P4.2 写入不再被待确认拦下（v=" + V.p4pv2 + "）");
+        assert(!document.getElementById("mce-preview-bar"), "P4.2 不渲染待确认条");
         const g2 = api.cheatWriteValuePlayer("p4pv3", 33, "number");
-        assert(g2.pending === true, "P4.2 第二次写入同样被拦下");
-        const bar2 = document.getElementById("mce-preview-bar");
-        const cB = bar2 && Array.prototype.slice.call(bar2.querySelectorAll(".mce-btn")).filter(function (b) {
-          return b.textContent === "取消";
-        })[0];
-        if (cB) { cB.click(); }
-        assert(V.p4pv3 === undefined && !document.getElementById("mce-preview-bar"), "P4.2 取消后不写档且确认条消失");
-        api.cheatWriteValuePlayer("p4pv", 11, "number");
+        assert(g2.ok === true && g2.pending !== true && V.p4pv3 === 33, "P4.2 连续写入都直接落档（v=" + V.p4pv3 + "）");
         const g3 = api.cheatWriteValuePlayer("p4pv", 11, "number");
-        assert(g3.ok === true && V.p4pv === 11, "P4.2 同值写入不触发确认（直接返回成功）");
-        const pvBtn2 = Array.prototype.slice.call(document.querySelectorAll('[data-pane="global"] .mce-btn')).filter(function (b) {
-          return b.textContent.indexOf("写入前 diff 预览") !== -1;
-        })[0];
-        if (pvBtn2) { pvBtn2.click(); }
+        assert(g3.ok === true && V.p4pv === 11, "P4.2 同值写入直接返回成功");
         delete V.p4pv;
         delete V.p4pv2;
         delete V.p4pv3;
@@ -3077,8 +3055,8 @@ setTimeout(function () {
       "21.4 窄屏面板转全屏（100vw + 去圆角，96vw 边缘留白消失）");
     assert(seg21.indexOf(".mce-inp{width:84px}") !== -1 && seg21.indexOf(".mce-inp.mce-path{width:100%}") !== -1,
       "21.5 窄屏输入框收窄 / 路径框占满，与按钮同排不溢出");
-    assert(seg21.indexOf(".mce-preview-lbl{flex:1 1 100%") !== -1,
-      "21.6 窄屏确认条说明换行显示（不再 ellipsis 截断关键键名）");
+    assert(mceCss.indexOf(".mce-preview-bar") === -1 && mceCss.indexOf(".mce-preview-lbl") === -1,
+      "21.6 旧待确认条及其窄屏样式已移除（不再占屏或遮挡按钮）");
     const bw21 = mceCss.indexOf(".mce-bw-grid{grid-template-columns:1fr 1fr}");
     assert(bw21 !== -1 && bw21 > at21,
       "21.7 涂鸦区显式两列声明仍在窄屏媒体块之后（防止后续全局规则回退）");

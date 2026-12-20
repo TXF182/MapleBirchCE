@@ -273,9 +273,6 @@
 		".mce-status{min-height:18px;padding:6px 10px;border-top:1px solid var(--mce-border-quiet);background:var(--mce-bg-deep);color:var(--mce-txt-muted);font-size:var(--mce-fs-btn)}" +
 		/* v2.0.12 修特异性倒挂：.mce-ok/.mce-err 与 .mce-status 同为 (0,1,0) 且 .mce-status 定义在后 → 状态栏绿/红被灰色覆盖（146 处 setStatus 调用全无颜色）；组合选择器 (0,2,0) 拿优先权，面板内独立 .mce-ok/.mce-err 文本节点不受影响 */
 		".mce-status.mce-ok{color:var(--mce-green)}.mce-status.mce-err{color:var(--mce-red)}" +
-		/* v2.0.3 P4-2：写入前 diff 预览确认条（吸在面板底部不遮挡列表）；v2.0.7 D3：原先只有注释说「吸底」、CSS 无 sticky，实际挂在滚动内容最末尾玩家永远看不到 → 改 position:sticky + bottom:0（挂活动 pane 内，滚动容器 .mce-body）+ 顶部分隔阴影 */
-		".mce-preview-bar{position:sticky;bottom:0;z-index:12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid var(--mce-accent);background:var(--mce-gold-bg);color:var(--mce-gold-txt);font-size:var(--mce-fs-btn);box-shadow:0 -6px 14px rgba(0,0,0,.45)}" +
-		".mce-preview-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
 		/* P1：自定义锁定项的来源徽标（角色页 / Mod作弊 / 手动） */
 		".mce-badge.mce-src{background:var(--mce-bg-ctl);color:var(--mce-txt-faint);border:1px solid var(--mce-border-soft);border-radius:var(--mce-radius-sm);padding:1px 6px;font-size:11px;white-space:nowrap}" +
 		".mce-build{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:var(--mce-space-sm) 0}" +
@@ -367,7 +364,7 @@
 		".mce-anchor-prompt.mce-theme-starry .mce-anchor-go{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent-dark)}" +
 		".mce-anchor-prompt.mce-theme-starry .mce-anchor-go:hover{background:var(--mce-accent-hover)}" +
 		/* v2.0.7 P5：窄屏（≤560px，原 520——2026-11-22 撤底部抽屉后与旧抽屉门槛对齐，避免 521-560 落回 430px 侧栏）
-		   控件拥挤——面板转全屏、行内 label 独占一行、按钮网格保持两列（长标签自动换行）、预览条说明换行，避免 84-90px 输入框 + 两个按钮挤在同一行而溢出错位 */
+		   控件拥挤——面板转全屏、行内 label 独占一行、按钮网格保持两列（长标签自动换行），避免 84-90px 输入框 + 两个按钮挤在同一行而溢出错位 */
 		"@media (max-width:560px){" +
 		"#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100vh;border-radius:0;border:none}" +
 		".mce-body{padding:8px}" +
@@ -379,8 +376,6 @@
 		".mce-inp.mce-path{width:100%}" +
 		".mce-btn-grid{grid-template-columns:1fr 1fr}" +
 		".mce-cards{grid-template-columns:1fr}" +
-		".mce-preview-bar{gap:6px}" +
-		".mce-preview-lbl{flex:1 1 100%;white-space:normal;overflow:visible}" +
 		".mce-anchor-prompt{padding:6px 8px;font-size:calc(13px * var(--dgu-font-scale,1))}" +
 		"}";
 

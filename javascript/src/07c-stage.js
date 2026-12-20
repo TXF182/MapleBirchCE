@@ -52,7 +52,7 @@
 			return;
 		}
 		/** @type {any} */ var w = mbCEStageStatWrite(name, npc, def, val);
-		if (w && w.ok === false && !w.pending) { setStatus(w.message, MCE_CLS.err); }
+		if (w && w.ok === false) { setStatus(w.message, MCE_CLS.err); }
 	}
 
 	/* ---- 阶段页：数据卡 + 双层内层标签 ---- */

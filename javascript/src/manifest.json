@@ -736,7 +736,7 @@
     {
       "file": "09-exports8-preview.js",
       "layer": "export",
-      "note": "2026-11-30 P1 diff 预览持久化 3 键导出（追加/恢复/清空内存；mountApi 后调用，幂等）"
+      "note": "2026-12-20 旧版 diff 预览已移除；保留 3 个兼容导出（队列清理/恒 0，幂等）"
     },
     {
       "file": "09-exports9-mine.js",

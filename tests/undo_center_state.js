@@ -196,7 +196,7 @@ V.mbCE_wrote = {
 clickTab("mods"); clickTab("global"); /* 二次进入触发重渲染，确保读到最新留痕 */
 const rootText = document.body.textContent;
 assert(/统一回退中心/.test(rootText), "全局页出现「统一回退中心」区块");
-assert(/写入前 diff 预览/.test(rootText), "区块含 diff 预览开关");
+assert(!/写入前 diff 预览/.test(rootText), "区块不再包含 diff 预览开关");
 /* 点「全部回退（N 项可回退）」 */
 const allBtn = btnByText(/全部回退/);
 assert(!!allBtn, "找到「全部回退」按钮（" + (allBtn && allBtn.textContent) + "）");
@@ -216,15 +216,10 @@ const rBtn = btnByText(/刷新清单/);
 assert(!!rBtn, "存在「刷新清单」按钮");
 if (rBtn) { rBtn.click(); }
 assert(/留痕清单已刷新/.test(document.body.textContent), "点刷新后状态栏报出条数");
-/* 点 diff 预览开关（状态翻转 + 持久化调用不抛） */
+/* 旧 diff 预览开关应已移除 */
 clickTab("mods"); clickTab("global");
 const pvBtn = btnByText(/diff 预览/);
-assert(!!pvBtn, "存在 diff 预览开关按钮");
-const pvBefore = /已开启/.test(pvBtn.textContent);
-pvBtn.click();
-clickTab("mods"); clickTab("global");
-const pvAfter = btnByText(/diff 预览/);
-assert(/已开启/.test(pvAfter.textContent) !== pvBefore, "点开关后状态真翻转（" + pvBefore + " → " + /已开启/.test(pvAfter.textContent) + "）");
+assert(!pvBtn, "全局页不再出现 diff 预览开关按钮");
 /* 单条「回退」按钮 */
 V.mbCE_wrote = { "set:r1": { type: "set", path: "romanceR1", t: t0 }, "set:r2": { type: "set", path: "romanceR2", t: t0 + 1 } };
 clickTab("mods"); clickTab("global");

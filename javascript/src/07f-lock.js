@@ -80,7 +80,7 @@ function mbCELockTarget(path) {
 	for (var i = 0; i < list.length; i++) { if (list[i] && list[i].path === path) { return list[i].target; } }
 	return undefined;
 }
-/* replay=true：由 08d 的「确认写入」回调重放，跳过预览门控（防递归） */
+/* 2026-12-20：写入直接生效（旧版预览门控已移除，replay 参数保留仅为兼容调用签名） */
 function mbCELockSet(path, target, replay) {
 	var Vp = getV();
 	if (!Vp || !path) { return { ok: false, message: "存档变量不可用或路径为空" }; }
@@ -89,15 +89,6 @@ function mbCELockSet(path, target, replay) {
 	for (var pi = 0; pi < pParts.length; pi++) { if (!pParts[pi]) { return { ok: false, message: "路径格式无效（存在空段）：" + path }; } }
 	var num = Number(target);
 	if (!isFinite(num)) { return { ok: false, message: "锁定目标必须是有限数值" }; }
-	/* v2.0.7（D4）：锁定同样走 diff 预览——此前 mbCELockSet 直写 setPathVal + 写锁表，完全绕过 gate，
-	   导致「锁定」这类最常在面板里做的写入，开预览时反而看不到确认条。 */
-	if (!replay && typeof mbCEPreviewGate === "function") {
-		var curNow = mbCELockRead(Vp, path);
-		if (mbCEPreviewGate(path, curNow === undefined ? "（无此字段）" : curNow, num,
-			function () { return mbCELockSet(path, target, true); })) {
-			return { ok: false, pending: true, message: "待确认锁定：" + mbCELockLabel(path) + " = " + num };
-		}
-	}
 	var list = mbCELockData();
 	if (!list) { return { ok: false, message: "存档变量不可用" }; }
 	for (var i = 0; i < list.length; i++) {

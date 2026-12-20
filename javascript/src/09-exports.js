@@ -32,8 +32,8 @@
 		};
 		var doRender = paneRenders[activeTab];
 		if (doRender) { doRender(); }
-		/* P1：panel 内重渲染同样会削掉确认条；重绘后统一按当前活动 pane 挂回。 */
-		try { if (typeof mbCEPreviewShow === "function") { mbCEPreviewShow(); } } catch (ePv) {}
+		/* 旧版确认条已移除；打开面板时顺手清理可能残留的同名 DOM，避免复用旧页面时继续显示。 */
+		try { if (typeof mbCEPreviewHide === "function") { mbCEPreviewHide(); } } catch (ePv) {}
 		setStatus("就绪：" + chars.length + " 个角色", MCE_CLS.ok);
 	}
 

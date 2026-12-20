@@ -239,8 +239,7 @@ function renderMineSec(pane) {
 		"只写数值、档位与开关标记；迷宫实例、宝石池队列、工作队列、宝石携带状态不直写。");
 	if (!m) {
 		sec.appendChild(el("div", MCE_CLS.hint,
-			"当前存档还没有新版矿场状态（没进过矿场）：点任一写入会按原版初始化建空壳，已有进度不会被覆盖；" +
-			"预览待确认时不会提前建壳。"));
+			"当前存档还没有新版矿场状态（没进过矿场）：点任一写入会按原版初始化建空壳，已有进度不会被覆盖。"));
 	} else {
 		sec.appendChild(el("div", MCE_CLS.hint, mbCEMineSummary(m)));
 	}

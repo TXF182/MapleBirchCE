@@ -5846,31 +5846,22 @@ try {
   assert(!!hu && hu.ok === false, "58.55 R1/R2 无隐藏快照时外观回退如实拒绝");
 
   api58.mbCEUiSave({ diffPreview: "1" });
-  assert(api58.mbCEPreviewCount() === 0, "58.56 D2 初始预览队列为空");
-  let rA = 0; let rB = 0;
-  const gA = api58.mbCEPreviewGate("zz.v207.a", 0, 1, function () { rA++; return { ok: true, message: "a" }; });
-  const gB = api58.mbCEPreviewGate("zz.v207.b", 10, 20, function () { rB++; return { ok: true, message: "b" }; });
-  assert(gA === true && gB === true && api58.mbCEPreviewCount() === 2,
-    "58.57 D2 连续两次写入都入队（不再单槽覆盖）, 实际 " + api58.mbCEPreviewCount());
-  const allR = api58.mbCEPreviewConfirmAll();
-  assert(allR.ok === true && api58.mbCEPreviewCount() === 0 && rA === 1 && rB === 1,
-    "58.58 D2「全部确认」一次落两笔（A/B 各重放一次）");
+  assert(api58.mbCEPreviewCount() === 0, "58.56 旧预览队列已移除（恒 0）");
   const gEq58 = api58.mbCEPreviewGate("zz.v207.arreq", ["x", "y"], ["x", "y"], function () { return {}; });
   const gNe58 = api58.mbCEPreviewGate("zz.v207.arrne", ["x", "y"], ["x", "z"], function () { return {}; });
-  assert(gEq58 === false && gNe58 === true && api58.mbCEPreviewCount() === 1,
-    "58.58b v2.1.20 数组内容相同放行（不入队）、内容不同入队");
-  api58.mbCEPreviewCancel();
-  assert(api58.mbCEPreviewCount() === 0, "58.58b 数组入队项可取消");
+  assert(gEq58 === false && gNe58 === false && api58.mbCEPreviewCount() === 0,
+    "58.57 预览门控恒放行且不入队");
+  const allR = api58.mbCEPreviewConfirmAll();
+  assert(allR.ok === false && /已移除/.test(allR.message), "58.58 旧确认入口提示已移除");
   assert(typeof api58.mbCEPaneRefresh === "function", "58.59 D5 提供按当前页签重渲染的分发器");
 
   V8.zzv207lock = 3;
-  const gl = api58.mbCELockSet("zzv207lock", 8);
-  assert(gl.ok === false && gl.pending === true && V8.zzv207lock === 3 && api58.mbCEPreviewCount() === 1,
-    "58.60 D4 锁定同样走预览（未确认前不改值、不写锁表）");
+  const gl = api58.mbCELockSet("zzv207lock", 5);
+  assert(gl.ok === true && gl.pending !== true && V8.zzv207lock === 5 && api58.mbCELockHas("zzv207lock") === true,
+    "58.60 保存旧 diffPreview=1 时锁定仍点击即写（3→5）");
   api58.mbCEPreviewCancel();
   api58.mbCEUiSave({ diffPreview: "0" });
 
-  api58.mbCELockSet("zzv207lock", 5);
   V8.mbCE_wrote["cheat:player-self:p:zzv207lock"] = { type: "cheat", modId: "player-self", op: "value_set", path: "zzv207lock", before: 3, after: 5, t: 901 };
   const u207 = api58.undoOne("cheat:player-self:p:zzv207lock");
   assert(u207.ok === true && V8.zzv207lock === 3 && api58.mbCELockHas("zzv207lock") === false,
@@ -6199,9 +6190,8 @@ try {
   assert(numClamp60.ok === true && V60.island.hide === 30, "60.33 超上限钳制到 max=30");
   api60.mbCEUiSave({ diffPreview: "1" });
   const gated60 = api60.mbCEPlaceWriteRaw("island.walnut", 7, false);
-  assert(gated60.ok === false && gated60.pending === true && V60.island.walnut === 0,
-    "60.34 D1 裸写（岛屿/地下字符串）同样受预览门控");
-  api60.mbCEPreviewCancel();
+  assert(gated60.ok === true && gated60.pending !== true && V60.island.walnut === 7,
+    "60.34 保存旧 diffPreview=1 时裸写仍直接落档");
   api60.mbCEUiSave({ diffPreview: "0" });
 
   // 60.35~60.36 目标枚举的空输入 / 空物种字段
@@ -6220,17 +6210,18 @@ try {
     api60.renderNpcUndergroundSec(undefined); paneGuard60++;
   } catch (eR60) { paneGuard60 = -1; }
   assert(paneGuard60 === 3, "60.37 三个渲染入口传空 pane 均安全早退（不抛错）");
-  assert(api60.mbCEPreviewConfirmAll().ok === false, "60.38 队列空时「全部确认」返回失败文案（不写档）");
+  assert(api60.mbCEPreviewConfirmAll().ok === false, "60.38 旧确认入口提示已移除");
   const failPrev60 = api60.mbCEPlaceWriteRaw("zz.missing.host", 5);
-  assert(failPrev60.ok === false && failPrev60.pending !== true, "60.39 父链缺失的裸写直接被拒（不进预览队列）");
-  api60.mbCEUiSave({ diffPreview: "1" });
+  assert(failPrev60.ok === false && failPrev60.pending !== true, "60.39 父链缺失的裸写直接被拒");
   const pendFail60 = api60.mbCEPlaceWriteRaw("island.hide", 4);
-  assert(pendFail60.pending === true && api60.mbCEPreviewCount() === 1, "60.40 开启预览后写入进待确认队列（1 笔，值未落档）");
-  assert(V60.island.hide === 30, "60.41 待确认期间原值不动（仍为 30）");
+  assert(pendFail60.ok === true && pendFail60.pending !== true && V60.island.hide === 4,
+    "60.40 旧偏好下写入直接落档（30→4）");
   delete V60.island;
+  const noHost60 = api60.mbCEPlaceWriteRaw("island.hide", 4);
+  assert(noHost60.ok === false && noHost60.pending !== true, "60.41 宿主消失后写入直接拒绝");
   const allFail60 = api60.mbCEPreviewConfirmAll();
-  assert(allFail60.ok === false && allFail60.message.indexOf("失败 1 项") !== -1,
-    "60.42 确认时宿主已消失 → 计入失败项（" + allFail60.message + "）");
+  assert(allFail60.ok === false && allFail60.message.indexOf("已移除") !== -1,
+    "60.42 旧确认入口返回已移除（" + allFail60.message + "）");
   api60.mbCEUiSave({ diffPreview: "0" });
 
   // 60.43~60.49 隐藏时锁魅力/诱惑（v2.2.9）
@@ -7399,23 +7390,23 @@ try {
   V.mbCE_wrote = {};
   api67.mbCEUiSave({ diffPreview: "1" });
   const pShell67 = api67.mbCEMineFlagWrite("mine.setup.map", true, false);
-  assert(pShell67.pending === true && V.mine === undefined,
-    "67.69 预览待确认时不提前创建 $mine 壳");
-  api67.mbCEPreviewCancel();
+  assert(pShell67.ok === true && pShell67.pending !== true && V.mine && V.mine.setup.map === 1,
+    "67.69 旧 diffPreview=1 时矿场开关直接写入并建壳");
 
   delete V.mine;
   V.mbCE_wrote = {};
   const pOne67 = api67.mbCEMineOneClick();
-  assert(pOne67.ok === false && /待确认/.test(String(pOne67.message)),
-    "67.70 一键越狱前置有待确认项时不报成功，实际 " + pOne67.message);
-  api67.mbCEPreviewCancel();
+  assert(pOne67.ok === true && pOne67.pending !== true && V.mine && V.mine.setup.map === 1 &&
+    V.mine.setup.weapons === 1 && V.mine.setup.lantern === 1 && V.mine.setup.food === 5 &&
+    V.mine.setup.dust === 5 && V.mine.song === 1 && V.mine.bomb.progress === 10,
+    "67.70 一键越狱前置直接落档 12 项，实际 " + pOne67.message);
 
   win67.StartConfig = { version_numeric: 51213 };
   V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
   const pLegacy67 = api67.mbCEMineLegacyOneClick();
-  assert(pLegacy67.ok === false && /待确认/.test(String(pLegacy67.message)),
-    "67.71 旧版一键清场有待确认项时不报成功，实际 " + pLegacy67.message);
-  api67.mbCEPreviewCancel();
+  assert(pLegacy67.ok === true && pLegacy67.pending !== true && V.mines_suspicion === 0 &&
+    V.mines_crystals === 10 && V.mines_guards_dig === 20 && V.mines_entrance_drains === 1,
+    "67.71 旧版一键清场直接落档 4 项，实际 " + pLegacy67.message);
   api67.mbCEUiSave({ diffPreview: "0" });
   win67.StartConfig = { version_numeric: 51307 };
 
@@ -7446,9 +7437,9 @@ try {
   V.mines_entrance_drains = 0;
   api67.mbCEUiSave({ diffPreview: "1" });
   const pLegacyFlag67 = api67.mbCEMineLegacyFlagWrite("mines_entrance_drains", true, false);
-  assert(pLegacyFlag67.pending === true && !/[A-Za-z_]/.test(String(pLegacyFlag67.message)),
-    "67.76 旧版排水口待确认消息不露字段名，实际 " + pLegacyFlag67.message);
-  api67.mbCEPreviewCancel();
+  assert(pLegacyFlag67.ok === true && pLegacyFlag67.pending !== true && V.mines_entrance_drains === 1 &&
+    !/[A-Za-z_]/.test(String(pLegacyFlag67.message)),
+    "67.76 旧 diffPreview=1 时旧版排水口直接写入且文案不露字段名，实际 " + pLegacyFlag67.message);
   api67.mbCEUiSave({ diffPreview: "0" });
 
   win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
@@ -7464,24 +7455,21 @@ try {
   V.mbCE_wrote = {};
   api67.mbCEUiSave({ diffPreview: "1" });
   const batch67 = api67.mbCEMineOneClick();
-  assert(batch67.pending === true && /12 项/.test(String(batch67.message)) && api67.mbCEPreviewCount() === 1,
-    "67.78 预览模式下越狱前置合成一笔批次确认，不挤爆 8 项队列，实际 " + batch67.message);
-  const batchOk67 = api67.mbCEPreviewConfirmAll();
-  assert(batchOk67.ok === true && V.mine && V.mine.setup.map === 1 && V.mine.setup.weapons === 1 &&
+  assert(batch67.ok === true && batch67.pending !== true && !/待确认/.test(String(batch67.message)) &&
+    V.mine && V.mine.setup.map === 1 && V.mine.setup.weapons === 1 &&
     V.mine.setup.lantern === 1 && V.mine.setup.food === 5 && V.mine.setup.dust === 5 && V.mine.song === 1 &&
     V.mine.job.mining.shackle === 0 && V.mine.bomb.parts === 0 && V.mine.bomb.progress === 10 &&
     V.mine.distraction.mining === 0 && V.mine.distraction.minecarts === 0 && V.mine.distraction.night === 0,
-    "67.79 批次确认后 12 项全部落档");
+    "67.78 旧 diffPreview=1 时一键越狱前置直接落档 12 项，实际 " + batch67.message);
+  assert(api67.mbCEPreviewCount() === 0, "67.79 不再产生待确认队列");
 
   win67.StartConfig = { version_numeric: 51213 };
   V.mines_suspicion = 61; V.mines_crystals = 3; V.mines_guards_dig = 0; V.mines_entrance_drains = 0;
   const lbatch67 = api67.mbCEMineLegacyOneClick();
-  assert(lbatch67.pending === true && api67.mbCEPreviewCount() === 1,
-    "67.80 旧版一键清场同样合成一笔批次确认");
-  const lbatchOk67 = api67.mbCEPreviewConfirmAll();
-  assert(lbatchOk67.ok === true && V.mines_suspicion === 0 && V.mines_crystals === 10 &&
+  assert(lbatch67.ok === true && lbatch67.pending !== true && V.mines_suspicion === 0 && V.mines_crystals === 10 &&
     V.mines_guards_dig === 20 && V.mines_entrance_drains === 1,
-    "67.81 旧版批次确认后 4 项落档");
+    "67.80 旧版一键清场直接落档 4 项");
+  assert(api67.mbCEPreviewCount() === 0, "67.81 旧版一键清场同样不产生待确认队列");
 
   /* 67.83 全同值批次：只报未变化，不虚报「已写入 12 项」 */
   win67.StartConfig = { version: "0.5.13.7", version_numeric: 51307 };
@@ -7493,13 +7481,12 @@ try {
   assert(sameBatch67.ok === true && /未变化 12 项/.test(String(sameBatch67.message)),
     "67.83 全同值批次只报未变化，实际 " + sameBatch67.message);
 
-  /* 67.84 预览队列满 8 项时一键直接拒绝，不再静默丢最旧项 */
+  /* 67.84 旧 diffPreview 偏好不影响连续一键，不积压待确认队列 */
   api67.mbCEUiSave({ diffPreview: "1" });
   for (var q67 = 0; q67 < 8; q67++) { api67.mbCEMineOneClick(); }
   const full67 = api67.mbCEMineOneClick();
-  assert(full67.ok === false && /已满 8 项/.test(String(full67.message)) && api67.mbCEPreviewCount() === 8,
-    "67.84 预览队列满时一键拒绝且不丢项，实际 " + full67.message);
-  api67.mbCEPreviewCancel();
+  assert(full67.ok === true && full67.pending !== true && /未变化 12 项/.test(String(full67.message)) &&
+    api67.mbCEPreviewCount() === 0, "67.84 连续一键不积压待确认队列，实际 " + full67.message);
   api67.mbCEUiSave({ diffPreview: "0" });
 
   win67.StartConfig = oldSC67;

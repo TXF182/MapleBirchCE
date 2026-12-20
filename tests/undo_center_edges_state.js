@@ -203,8 +203,7 @@ const refresh = Array.prototype.slice.call(pane.querySelectorAll("button")).filt
 refresh.click();
 assert(/留痕清单已刷新/.test(document.getElementById('mce-root').textContent), "「刷新清单」回显条数");
 const pv = Array.prototype.slice.call(document.querySelectorAll('#mce-root [data-pane="global"] button')).filter(function (b) { return /diff 预览/.test(b.textContent); })[0];
-pv.click();
-assert(/diff 预览已(开启|关闭)/.test(document.getElementById('mce-root').textContent), "「写入前 diff 预览」开关可切换并回显");
+assert(!pv, "旧「写入前 diff 预览」开关已移除");
 const allBtn = Array.prototype.slice.call(document.querySelectorAll('#mce-root [data-pane="global"] button')).filter(function (b) { return /^全部回退/.test(b.textContent); })[0];
 assert(!!allBtn, "「全部回退（N 项可回退）」按钮存在（可回退数已统计）");
 

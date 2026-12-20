@@ -115,10 +115,6 @@ function mbCEPlaceWriteRaw(path, value, replay) {
 		var leaf = parts[parts.length - 1];
 		var now = cur[leaf];
 		if (JSON.stringify(now) === JSON.stringify(value)) { return { ok: true, message: "值未变化（" + path + " 已是目标值）" }; }
-		if (!replay && typeof mbCEPreviewGate === "function" &&
-			mbCEPreviewGate(path, now, value, function () { return mbCEPlaceWriteRaw(path, value, true); })) {
-			return { ok: false, pending: true, message: "待确认写入：" + path };
-		}
 		var before = now;
 		var prev = V.mbCE_wrote && V.mbCE_wrote["place:" + path];
 		if (prev && "before" in prev) { before = prev.before; }

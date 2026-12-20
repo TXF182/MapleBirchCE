@@ -186,9 +186,8 @@ const TESTS = [
   "tests/outfit_type.js",
   /* v2.3.10 P0：剧情页残留 $replayScene 横幅、结束当前剧情后直达恢复、无残留不显示。 */
   "tests/replay_stale_banner.js",
-  /* v2.3.10 P1：确认条重渲染重挂、sessionStorage 恢复 cheat 闭包并落档、
-     非 cheat 旧闭包标记 stale 且拒绝确认。 */
-  "tests/preview_persist_state.js",
+  /* 2026-12-20：写入前待确认/diff 预览已移除——旧偏好与旧队列不复活条，地点/cheat/锁定写入即落档并留痕。 */
+  "tests/direct_write_no_confirm_state.js",
   /* v2.3.0 玩家的游戏（07y）：63 项注册/唯一 id/7 分组、默认状态、逐项与子开关、全开全关恢复默认、
      四套预设、特质注册、财神 ×4/×0.5/×16、tick 全属性/技能/状态/战斗/三形/每日成长、真实页面 62 卡。 */
   "tests/player_game_state.js",
