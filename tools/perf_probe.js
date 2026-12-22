@@ -86,8 +86,9 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 /* 1. open 首帧 */
 rec("open 首帧（ensureDom + 当前页）", timeIt(function () { api.open(); }).toFixed(2), "ms");
 
-/* 2. 7 页切换 */
-const tabs = ["char", "stage", "scenes", "places", "global", "mods", "yanling"];
+/* 2. 全部页签切换（从 DOM 动态取，新增页签自动纳入） */
+const tabBtnEls = root().querySelectorAll(".mce-tabs button[data-tab]");
+const tabs = Array.prototype.slice.call(tabBtnEls).map(function (b) { return b.getAttribute("data-tab"); });
 tabs.forEach(function (t) {
   const btn = root().querySelector('.mce-tabs button[data-tab="' + t + '"]');
   rec("切页 " + t, timeIt(function () { if (btn) { btn.click(); } }).toFixed(2), "ms");

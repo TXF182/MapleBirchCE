@@ -64,6 +64,7 @@
 		var on = st.on[entry.id] === 1;
 		var card = el("div", "mce-pg-card" + (on ? " on" : ""));
 		card.setAttribute("data-pg-id", entry.id);
+		card.setAttribute("data-pg-fav", (st.fav && st.fav[entry.id] === 1) ? "1" : "0");
 		card.setAttribute("data-search", (entry.name + " " + entry.desc + " " + (entry.tags || []).join(" ")).toLowerCase());
 		var head = el("div", "mce-pg-card-h");
 		head.appendChild(el("span", "mce-pg-ico mce-pg-ico-" + entry.group, entry.icon));
@@ -86,52 +87,28 @@
 		mbCEPGMakeSubs(entry, st, card);
 		return card;
 	}
-	function mbCEPlayerGameFilter(pane, q) {
-		var hits = 0;
-		var needle = String(q || "").trim().toLowerCase();
-		var groups = pane.querySelectorAll(".mce-group");
-		var cards = pane.querySelectorAll(".mce-pg-card");
-		cards.forEach(function (card) {
-			var hit = !needle || (card.getAttribute("data-search") || "").indexOf(needle) !== -1;
-			card.style.display = hit ? "" : "none";
-			if (hit) { hits++; }
-		});
-		groups.forEach(function (g) {
-			var body = g.querySelector(".mce-group-b");
-			if (!body) { return; }
-			var visible = body.querySelectorAll(".mce-pg-card:not([style*='display: none'])").length;
-			g.style.display = visible ? "" : "none";
-			if (needle && visible) { body.setAttribute("data-collapsed", "0"); }
-		});
-		var c = pane.querySelector(".mce-pg-count");
-		if (c) { c.textContent = needle ? ("匹配 " + hits + " / " + MB_CE_PG_REGISTRY.length) : ("已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length); }
-	}
 	function mbCEPGRenderToolbar(sec, st, pane) {
 		var bar = el("div", "mce-pg-toolbar");
 		var act = el("div", "mce-pg-actions");
-		var bOn = el("button", "mce-btn mce-gold", "一键全开");
-		bOn.type = "button"; bOn.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全开；不改变爽玩/原版模式";
-		bOn.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(true)); renderPlayerGame(); });
-		var bOff = el("button", "mce-btn mce-red", "一键全关");
-		bOff.type = "button"; bOff.title = MB_CE_PG_REGISTRY.length + " 项 + 特质被动全关；特质保留";
-		bOff.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGAll(false)); renderPlayerGame(); });
-		var bReset = el("button", "mce-btn", "恢复默认");
-		bReset.type = "button"; bReset.title = MB_CE_PG_REGISTRY.length + " 项关 + 特质被动开 + 爽玩；特质保留";
-		bReset.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGReset()); renderPlayerGame(); });
-		var bPass = el("button", "mce-btn" + (st.passive ? " mce-btn-active" : ""), "特质被动" + (st.passive ? "：开" : "：关"));
-		bPass.type = "button"; bPass.title = "特质被动：全属性 +10%，可单独关；特质本体永久保留";
-		bPass.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGSetPassive(!st.passive)); renderPlayerGame(); });
-		[bOn, bOff, bReset, bPass].forEach(function (b) { act.appendChild(b); });
+		/* 2026-12-22 P2：玩家的游戏作为统一动作层样板——页面按钮与命令面板共用 mbCEAction。 */
+		var bOn = mbCEActionBtn("pg.all-on", { label: "一键全开" });
+		var bOff = mbCEActionBtn("pg.all-off", { label: "一键全关" });
+		var bReset = mbCEActionBtn("pg.reset");
+		var bPass = mbCEActionBtn("pg.passive", { label: "特质被动" + (st.passive ? "：开" : "：关") });
+		[bOn, bOff, bReset, bPass].forEach(function (b) { if (b) { act.appendChild(b); } });
 		bar.appendChild(act);
+		bar.appendChild(el("div", "mce-danger-note", "危险层级：一键全关为红色按钮，点击立即生效并写入留痕，可在「全局 → 统一回退中心」审计。"));
 		var mode = el("div", "mce-pg-mode");
 		[["fun", "爽玩"], ["vanilla", "原版"]].forEach(function (p) {
-			var mb = el("button", "mce-btn" + (st.mode === p[0] ? " mce-gold" : ""), p[1]);
-			mb.type = "button";
+			var mb = mbCEActionBtn("pg.mode." + p[0], { label: p[1] });
+			if (!mb) { return; }
+			if (st.mode === p[0]) { mb.classList.remove("mce-btn-secondary"); mb.classList.add("mce-gold", "mce-btn-primary"); }
 			mb.title = p[0] === "vanilla" ? "运行时钩子暂停；静态数值卡仍按开关生效" : "运行时钩子按开关生效";
-			mb.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGSetMode(p[0])); renderPlayerGame(); });
 			mode.appendChild(mb);
 		});
 		bar.appendChild(mode);
+		var filter = el("div", "mce-pg-filter");
+		filter.appendChild(mbCEPGFavOnlyBtn(st));
 		var search = el("input", "mce-search-inp mce-pg-search");
 		search.type = "search";
 		search.placeholder = "搜索能力 / 效果 / 标签…";
@@ -141,20 +118,94 @@
 			cur.filter = String(search.value || "");
 			mbCEPlayerGameFilter(pane, cur.filter);
 		});
-		bar.appendChild(search);
+		filter.appendChild(search);
+		bar.appendChild(filter);
 		sec.appendChild(bar);
+	}
+	function mbCEPGProfileDoApply(name) {
+		var r = mbCEPGProfileApply(name);
+		setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		if (r.ok) { renderPlayerGame(); }
+	}
+	function mbCEPGProfileDoDelete(name) {
+		var r = mbCEPGProfileDelete(name);
+		setStatus(r.message, MCE_CLS.ok);
+		renderPlayerGame();
+	}
+	function mbCEPGProfileDoSave(inp) {
+		var r = mbCEPGProfileSaveCurrent(inp ? inp.value : "");
+		setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		if (r.ok) { renderPlayerGame(); }
+	}
+	function mbCEPGProfileDoExport(io) {
+		io.value = mbCEPGProfilesExport();
+		setStatus("已导出当前方案 JSON，可复制保存", MCE_CLS.ok);
+	}
+	function mbCEPGProfileDoPreview(io, confirmBtn) {
+		var v = mbCEPGProfileValidateText(io.value);
+		confirmBtn.disabled = !v.ok;
+		if (!v.ok) { setStatus("方案校验失败：" + v.error, MCE_CLS.err); return; }
+		var prof = /** @type {any} */ (v.profile);
+		confirmBtn.title = "确认导入方案「" + prof.name + "」并写入留痕";
+		setStatus("已校验方案「" + prof.name + "」，请点击「确认导入」", MCE_CLS.ok);
+	}
+	function mbCEPGProfileDoConfirm(io) {
+		var r = mbCEPGProfilesImport(io.value, true);
+		setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+		if (r.ok) { renderPlayerGame(); }
+	}
+	function mbCEPGProfileSavedNode(pr) {
+		var item = el("span", "mce-pg-profile-item");
+		var b = el("button", "mce-btn mce-btn-secondary mce-pg-profile-btn", pr.name);
+		b.type = "button";
+		b.setAttribute("data-pg-profile", pr.name);
+		b.title = "应用自定义方案「" + pr.name + "」（写入留痕可回退）";
+		b.addEventListener("click", function () { mbCEPGProfileDoApply(pr.name); });
+		var del = el("button", "mce-btn mce-pg-profile-del", "×");
+		del.type = "button";
+		del.setAttribute("data-pg-profile-del", pr.name);
+		del.setAttribute("aria-label", "删除自定义方案：" + pr.name);
+		del.title = "删除自定义方案「" + pr.name + "」";
+		del.addEventListener("click", function () { mbCEPGProfileDoDelete(pr.name); });
+		item.appendChild(b);
+		item.appendChild(del);
+		return item;
+	}
+	function mbCEPGProfileEditor(sec) {
+		var box = el("div", "mce-pg-profile-box");
+		var saveRow = el("div", "mce-pg-profile-row");
+		var inp = el("input", "mce-search-inp mce-pg-profile-name");
+		inp.type = "text"; inp.maxLength = 24; inp.placeholder = "自定义方案名（1-24 字）";
+		var saveBtn = el("button", "mce-btn mce-btn-secondary mce-pg-profile-save", "存为方案");
+		saveBtn.type = "button"; saveBtn.addEventListener("click", function () { mbCEPGProfileDoSave(inp); });
+		saveRow.appendChild(inp); saveRow.appendChild(saveBtn);
+		box.appendChild(saveRow);
+		var io = el("textarea", "mce-pg-profile-io");
+		io.rows = 2; io.placeholder = "导出显示 JSON；导入粘贴方案 JSON 后先校验再确认";
+		var ioBtns = el("div", "mce-pg-profile-row");
+		var expBtn = el("button", "mce-btn mce-btn-secondary mce-pg-profile-export", "导出方案");
+		expBtn.type = "button"; expBtn.addEventListener("click", function () { mbCEPGProfileDoExport(io); });
+		var preBtn = el("button", "mce-btn mce-btn-secondary mce-pg-profile-preview", "校验导入");
+		preBtn.type = "button"; preBtn.addEventListener("click", function () { mbCEPGProfileDoPreview(io, confirmBtn); });
+		var confirmBtn = el("button", "mce-btn mce-red mce-pg-profile-confirm", "确认导入");
+		confirmBtn.type = "button"; confirmBtn.disabled = true;
+		confirmBtn.setAttribute("aria-label", "确认导入方案（写入留痕）");
+		confirmBtn.addEventListener("click", function () { mbCEPGProfileDoConfirm(io); });
+		[expBtn, preBtn, confirmBtn].forEach(function (b) { ioBtns.appendChild(b); });
+		box.appendChild(io); box.appendChild(ioBtns);
+		sec.appendChild(box);
 	}
 	function mbCEPGRenderPresets(sec, st) {
 		if (st.on.presets !== 1) { return; }
 		var pre = el("div", "mce-pg-presets");
 		pre.appendChild(el("span", "mce-pg-pre-label", "预设方案："));
 		[["full", "全开"], ["library", "图书馆"], ["battle", "战斗"], ["life", "生活"]].forEach(function (p) {
-			var pb = el("button", "mce-btn", p[1]);
-			pb.type = "button";
-			pb.addEventListener("click", function () { mbCEPGSetStatusSafe(mbCEPGPreset(p[0])); renderPlayerGame(); });
-			pre.appendChild(pb);
+			var pb = mbCEActionBtn("pg.preset." + p[0], { label: p[1] });
+			if (pb) { pre.appendChild(pb); }
 		});
+		mbCEPGProfilesLoad().forEach(function (pr) { pre.appendChild(mbCEPGProfileSavedNode(pr)); });
 		sec.appendChild(pre);
+		mbCEPGProfileEditor(sec);
 	}
 	function mbCEPGRenderGroups(sec, st) {
 		MB_CE_PG_GROUPS.forEach(function (g) {

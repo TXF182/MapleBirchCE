@@ -252,6 +252,7 @@ function mbCEShell4Init() {
 		if (mbCEShell4Bound) { return; }
 		mbCEShell4Bound = true;
 		mbCEApplyUiOpts();
+		try { if (typeof mbCECmdMountHeader === "function") { mbCECmdMountHeader(); } } catch (eCmd0) {}
 		if (root) {
 			root.setAttribute("role", "complementary");
 			root.setAttribute("aria-label", "Maplebirch CE 剧情条件解锁面板");
@@ -263,6 +264,9 @@ function mbCEShell4Init() {
 			tabsEl.addEventListener("click", mbCETabSyncA11y);
 			tabsEl.addEventListener("keydown", mbCETabsKey);
 			tabsEl.addEventListener("wheel", mbCETabsWheel, { passive: false });
+			tabsEl.addEventListener("scroll", function () { if (typeof mbCETabsOverflowSync === "function") { mbCETabsOverflowSync(); } }, { passive: true });
+			try { window.addEventListener("resize", function () { if (typeof mbCETabsOverflowSync === "function") { mbCETabsOverflowSync(); } }); } catch (eRs) {}
+			try { if (typeof mbCETabsOverflowSync === "function") { mbCETabsOverflowSync(); } } catch (eOv0) {}
 			var btns = tabsEl.querySelectorAll("button[data-tab]");
 			for (var i = 0; i < btns.length; i++) {
 				btns[i].setAttribute("role", "tab");
@@ -294,7 +298,18 @@ function mbCEShell4Init() {
 			mbCEEscBound = true;
 			doc.addEventListener("keydown", function (ev) {
 				try {
-					if (!openFlag || !(ev.key === "Escape" || ev.keyCode === 27)) { return; }
+					if (!openFlag) { return; }
+					var isEsc = (ev.key === "Escape" || ev.keyCode === 27);
+					var isK = ((ev.ctrlKey || ev.metaKey) && (ev.key === "k" || ev.key === "K" || ev.keyCode === 75));
+					if (isK && typeof mbCECmdOpen === "function") {
+						ev.preventDefault();
+						if (typeof mbCECmdIsOpen === "function" && mbCECmdIsOpen()) { mbCECmdClose(); } else { mbCECmdOpen(); }
+						return;
+					}
+					if (!isEsc) { return; }
+					if (typeof mbCECmdIsOpen === "function" && mbCECmdIsOpen()) {
+						ev.preventDefault(); mbCECmdClose(); return;
+					}
 					/* 灯台档案面板（#ml-panel，hidden 属性=关闭态）开着时让出 Esc：它自己会处理，
 					 * 否则一次 Esc 会把 CE 与对方一起关掉（v2.2.0 共存修，2026-11-22） */
 					if (doc && doc.querySelector("#ml-panel:not([hidden])")) { return; }

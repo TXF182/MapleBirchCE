@@ -56,16 +56,16 @@ const CHANNELS = [
     /* 框架本体（非适配器）：declOverride = 本地实测兼容版本。升版前必须跑
        `node tools/check_framework_api.js <新版 inject_early.js>` 核对 CE 依赖的
        API（maplebirch.get / .npc / .temporary.traitLists / window.maplebirch）
-       全部保留后再更新此值。5.7.3 已核对兼容（2026-12-18，定时适配轮）：
+       全部保留后再更新此值。5.7.4 已核对兼容（2026-12-21，定时适配轮）：
        9 项存在（window.maplebirch / get / npc(.data Map) / temporary / traitLists /
        define / frameworkNotice），setup.MapleBirch / maplebirch.patch 缺失均为
        非 CE 依赖（CE 0 次调用 patch；setup.MapleBirch 仅 01-core.js resolveMB()
-       的兜底分支，window.maplebirch 主路径存在时永不触发），缺失无害。
-       5.7.0 起人物资料改为直接读写 C.npc[name]，npc.romanceConditions 移除；
-       CE 走 npc.data Map 的 Config.romance 回退读取，5.7.3 仍保留该结构。
+       的兜底分支，window.maplebirch 主路径存在时永不触发），与 5.7.3 核对结果一致，
+       缺失无害。5.7.0 起人物资料改为直接读写 C.npc[name]，npc.romanceConditions
+       移除；CE 走 npc.data Map 的 Config.romance 回退读取，5.7.4 仍保留该结构。
        注意 5.7.x 包 boot 依赖 GameVersion >=0.5.14.0（0.5.13.8 用 5.6.7；
        0.5.13.7 / 0.5.12.13 仍用 5.6.2 包）。 */
-    declOverride: "5.7.3", gameGlob: "maplebirch-*.mod.zip" }
+    declOverride: "5.7.4", gameGlob: "maplebirch-*.mod.zip" }
 ];
 
 function declaredVersion(modId) {

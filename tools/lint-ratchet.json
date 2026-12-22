@@ -1,9 +1,9 @@
 {
   "note": "复杂度 / 遮蔽 / 未使用变量的存量基线（棘轮：只减不增）。由 tools/check_lint_ratchet.js --write-baseline 生成；上调必须在评审中说明原因。",
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-22",
   "target": "javascript/maplebirchce.js",
   "baseline": {
-    "complexity": 155,
+    "complexity": 154,
     "no-shadow": 18,
     "no-unused-vars": 6,
     "max-lines-per-function": 9

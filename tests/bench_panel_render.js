@@ -162,9 +162,9 @@ assert(!!document.querySelector("#mce-root"), "面板根 #mce-root 已建立");
 assert(tOpen <= LIMIT.open, "open() 首帧 " + tOpen + "ms <= " + LIMIT.open + "ms");
 
 /* ---------- 4. 逐页签切换 ---------- */
-section("页签切换（7 个）");
+section("页签切换（动态全部页签）");
 const tabBtns = Array.prototype.slice.call(document.querySelectorAll("#mce-root .mce-tabs button"));
-assert(tabBtns.length === 8, "页签数 8（v2.2.8 新增日历页，实测 " + tabBtns.length + "）");
+assert(tabBtns.length >= 10, "页签数 >= 10（v2.3.10 / v2.2.8 共十页，实测 " + tabBtns.length + "）");
 
 const tabTimes = [];
 tabBtns.forEach(function (b) {

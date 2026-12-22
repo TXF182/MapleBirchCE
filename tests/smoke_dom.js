@@ -681,7 +681,7 @@ const gTopTitles = gTopGroups.map(function (g) {
   const h = g.querySelector(".mce-group-h"), s = h ? h.querySelector("span") : null;
   return s ? s.textContent.trim() : "";
 });
-const gExpectTitles = ["外观与面板", "玩家的游戏", "批量与速成", "防护", "原版扩展", "态度与回退", "绝望轮回"];
+const gExpectTitles = ["外观与面板", "玩家的游戏", "批量与速成", "防护", "原版扩展", "已修改 / 已锁定", "态度与回退", "绝望轮回"];
 assert(gTopTitles.length === gExpectTitles.length && gExpectTitles.every(function (t) { return gTopTitles.indexOf(t) >= 0; }), "全局页顶层语义组齐全（" + gExpectTitles.join(" / ") + "），实际 " + gTopTitles.join(" / "));
 const gCollapsedCount = gTopGroups.filter(function (g) { var b = g.querySelector(".mce-group-b"); return b && b.getAttribute("data-collapsed") === "1"; }).length;
 assert(gCollapsedCount === gTopGroups.length - 2, "全局页除「外观与面板」「玩家的游戏」外其余顶层组默认收起（应收起 " + (gTopGroups.length - 2) + "），实际收起 " + gCollapsedCount + " / " + gTopGroups.length);

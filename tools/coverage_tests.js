@@ -203,7 +203,20 @@ const TESTS = [
   "tests/hopeless_cycle_state.js",
   /* 2026-12-17 原版属性扩展（05b3 / 07l-vanilla-crime / 07d 5.14 补洞）：三版名声与动态上限、
      按罪名编辑与锁定回退、0.5.14 高塔/酒吧直达补壳、言灵怀孕上限 7 次。 */
-  "tests/vanilla_quick_crime_state.js"
+  "tests/vanilla_quick_crime_state.js",
+  /* 2026-12-22 UI 优化：全局命令面板（页签/当前页条目/快捷跳转/最近访问）与写后快捷撤销条。 */
+  "tests/command_palette_state.js",
+  "tests/quick_undo_state.js",
+  /* 2026-12-22 P1/P2 优化：面板注册表/快捷卡/动作层/诊断中心/状态视图。 */
+  "tests/shell_center_state.js",
+  /* 2026-12-22 P1：玩家自定义方案保存/导入导出/白名单/留痕回退与 UI。 */
+  "tests/player_profiles_state.js",
+  /* 2026-12-22 P2：内嵌资源瘦身（体积/尺寸/无外链）与玩家页冒烟。 */
+  "tests/player_art_slim.js",
+  /* 2026-12-22 P2：new_adapter 脚手架生成/登记/自动校验/失败回滚。 */
+  "tests/tools_new_adapter.js",
+  /* 2026-12-22 迭代优化：命令面板键盘/ARIA、玩家动作补全与仅收藏筛选、诊断摘要复制、回退动作。 */
+  "tests/ux_polish_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

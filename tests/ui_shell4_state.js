@@ -131,6 +131,8 @@ assert(pressRule.indexOf("scale(.96)") !== -1, "4.4 追加规则保留统一缩�
 
 section("5. ≤560 窄屏全屏（撤除底部抽屉）");
 assert(hasCss("#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100vh;border-radius:0;border:none}"), "5.1 窄屏全屏几何存在（铺满视口）");
+assert(domCss().indexOf("max-height:calc(100dvh - 16px)") !== -1, "5.1a 桌面根容器使用 100dvh 视口高度（避免移动浏览器地址栏裁切）");
+assert(domCss().indexOf("padding-top:env(safe-area-inset-top,0px)") !== -1 && domCss().indexOf("max-height:100dvh") !== -1, "5.1b 窄屏全屏尊重刘海 / 底部安全区并保留 dvh 回退");
 assert(!hasCss("62vh") && !hasCss("mce-drawer-in") && !hasCss("mce-drawer-out"), "5.2 抽屉几何与进出动画已撤除（无 62vh / 无 mce-drawer）");
 toggle.style.top = "300px"; toggle.style.left = "100px"; toggle.style.right = "auto"; toggle.style.bottom = "auto";
 api.open();
@@ -234,6 +236,13 @@ calTab.scrollIntoView = function (opts) { revealOpts = opts || {}; };
 calTab.click();
 assert(!!revealOpts && revealOpts.inline === "nearest", "8.19 切到日历页时自动滚入可视区（inline=nearest）");
 assert(domCss().indexOf(".mce-tabs{scrollbar-width:thin") !== -1, "8.20 桌面页签条保留可见细滚动条（不再全局隐藏）");
+assert(tabs.classList.contains("mce-tabs-over"), "8.21 页签右侧仍有隐藏内容时挂 mce-tabs-over 渐隐提示");
+tabs.scrollLeft = 330;
+tabs.dispatchEvent(new window.Event("scroll"));
+assert(!tabs.classList.contains("mce-tabs-over"), "8.22 滚到末尾后撤掉右侧渐隐提示");
+tabs.scrollLeft = 0;
+tabs.dispatchEvent(new window.Event("scroll"));
+assert(tabs.classList.contains("mce-tabs-over"), "8.23 滚回左侧后渐隐提示恢复");
 
 section("10. 宿主 token 快照协议 + 手动主题优先（先于 S9：picker 点击即 manual 语义）");
 window.DoLGameUI = { ui: { getTheme: function () { return { tokens: { ocean: "--dgu-accent", card: "--dgu-card", mist: "--dgu-secondary", radius: "--dgu-radius" } }; } } };

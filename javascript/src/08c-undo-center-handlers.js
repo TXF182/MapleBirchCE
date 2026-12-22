@@ -272,6 +272,7 @@ var MCE_UNDO_HANDLERS = {
 	set: mbCEUndoSet,
 	clear: mbCEUndoClear,
 	append: mbCEUndoAppend,
+	pgprofile: mbCEUndoPGProfile,
 	outfit: mbCEUndoOutfit,
 	outfitcat: mbCEUndoOutfitCat,
 	outfittype: mbCEUndoOutfitType

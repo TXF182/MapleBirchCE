@@ -44,13 +44,14 @@
 		st.mode = (st.mode === "vanilla") ? "vanilla" : "fun";
 		st.trait = (st.trait === 1) ? 1 : 0;
 		st.filter = (typeof st.filter === "string") ? st.filter : "";
+		st.favOnly = (st.favOnly === 1 || st.favOnly === true) ? 1 : 0;
 		MB_CE_PG_REGISTRY.forEach(function (e) {
 			if (st.on[e.id] !== 0 && st.on[e.id] !== 1) { st.on[e.id] = 0; }
 		});
 	}
 	function mbCEPGState() {
 		var V = mbCEPGV();
-		var fallback = { v: 1, on: {}, subs: {}, fav: {}, flags: {}, meta: {}, passive: 1, mode: "fun", trait: 0, filter: "" };
+		var fallback = { v: 1, on: {}, subs: {}, fav: {}, flags: {}, meta: {}, passive: 1, mode: "fun", trait: 0, filter: "", favOnly: 0 };
 		if (!V) { return fallback; }
 		if (!V.mbCE_playerGame || typeof V.mbCE_playerGame !== "object") { V.mbCE_playerGame = {}; }
 		var st = V.mbCE_playerGame;

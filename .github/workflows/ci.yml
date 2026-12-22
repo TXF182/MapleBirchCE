@@ -72,8 +72,11 @@ jobs:
       - name: "[2/10] 产物语法检查"
         run: node --check javascript/maplebirchce.js
 
-      - name: "[3/10] ESLint 十规则"
-        run: npx eslint javascript/maplebirchce.js
+      - name: "[3/10] ESLint 十规则 + 纯函数隔离单测"
+        run: |
+          npx eslint javascript/maplebirchce.js
+          node tests/unit_core.js
+          node tests/unit_modcheat_write.js
 
       - name: "[4/10] 适配器声明门禁（schema + 矩阵幂等）"
         run: |
@@ -101,8 +104,10 @@ jobs:
           npx tsc -p tsconfig.json
           node tools/check_src_types.js
 
-      - name: "[9/10] 键注册表一致性"
-        run: node tools/gen_key_registry.js
+      - name: "[9/10] 键注册表一致性 + lint 棘轮"
+        run: |
+          node tools/gen_key_registry.js
+          node tools/check_lint_ratchet.js
 
       - name: "[10/10] 覆盖率门禁 + 全部功能测试（lines 90 / branches 78 / functions 95）"
         run: npm run coverage:gate

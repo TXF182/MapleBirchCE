@@ -11,7 +11,10 @@
 const fs = require("fs");
 const path = require("path");
 
-const SRC_DIR = path.join(__dirname, "..", "javascript", "src");
+const _srcIdx = process.argv.indexOf("--src");
+const SRC_DIR = _srcIdx !== -1 && process.argv[_srcIdx + 1]
+	? path.resolve(process.argv[_srcIdx + 1])
+	: (process.env.MCE_SRC_DIR ? path.resolve(process.env.MCE_SRC_DIR) : path.join(__dirname, "..", "javascript", "src"));
 
 function blockOf(text, pos) {
 	let depth = 0;

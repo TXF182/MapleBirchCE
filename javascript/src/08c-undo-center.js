@@ -27,7 +27,8 @@
 		lock: "数值锁定写回",
 		outfit: "衣装操作",
 		outfitcat: "服装库获取",
-		outfittype: "服装类型改写"
+		outfittype: "服装类型改写",
+		pgprofile: "玩家游戏方案"
 	};
 	function mbCEUndoLabel(type) {
 		if (!type) { return "未知类型"; }
@@ -98,15 +99,8 @@
 	function mbCEUndoActionRow(sec, list) {
 		var undoable = list.filter(function (it) { return !mbCEUndoBlocked(it.type); }).length;
 		var top = mceBtnGrid(sec);
-		var allBtn = el("button", "mce-btn mce-gold", "全部回退（" + undoable + " 项可回退）");
-		allBtn.type = "button";
-		allBtn.title = "按时间倒序回退所有可回退的留痕；审计类（批量 / 言灵 / 关系状态）自动跳过";
-		allBtn.addEventListener("click", function () {
-			var r = mbCEUndoAll();
-			setStatus(r.msg, r.ok ? MCE_CLS.ok : MCE_CLS.err);
-			renderGlobal();
-		});
-		top.appendChild(allBtn);
+		var allBtn = mbCEActionBtn("undo.all", { label: "全部回退（" + undoable + " 项可回退）" });
+		if (allBtn) { top.appendChild(allBtn); }
 		var refreshBtn = el("button", MCE_CLS.btn, "刷新清单");
 		refreshBtn.type = "button";
 		refreshBtn.addEventListener("click", function () {
@@ -170,6 +164,7 @@
 	/* 单条明细行：中文名（08e-undo-labels 解析）+ 时间 + 回退按钮；原始键留在 label 的 tooltip 里便于排障 */
 	function mbCEUndoRenderRow(body, it, blocked) {
 		var row = el("div", MCE_CLS.row);
+		row.setAttribute("data-undo-key", it.key);
 		var nm = mbCEUndoItemName(it.key, it);
 		var lbl = el("span", MCE_CLS.rowLbl, nm.length > 58 ? nm.slice(0, 58) + "…" : nm);
 		lbl.title = it.key;

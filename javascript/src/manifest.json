@@ -217,6 +217,46 @@
       "note": "v2.2.1 P0-P2 面板装饰精修：主题边饰 4 套 SVG 帧（MapleLantern ornaments.css 取形改色）/ 外观三开关 fx·tex·orn（data-* gate，结构约束常开）/ 按压只缩放不下沉（后写覆盖 07a 旧 translateY）/ ≤560 底部抽屉（悬浮球让位快照/恢复）/ 滚动摘 backdrop-filter / 星空手机降载 / complementary+roving tabindex+Esc"
     },
     {
+      "file": "07a-shell-panels.js",
+      "note": "2026-12-22 P2 面板元数据注册表：十页签标题/关键词/渲染器单源派生（页签按钮、懒渲染分发、命令面板）",
+      "layer": "ui"
+    },
+    {
+      "file": "07a-shell-actions.js",
+      "note": "2026-12-22 P2 统一动作/事务层：mbCEAction 描述对象 + 命令面板共用执行 + 按钮层级（主/次/危险）",
+      "layer": "ui"
+    },
+    {
+      "file": "07a-shell-quickcards.js",
+      "note": "2026-12-22 P1 上下文快捷卡：最近写入 + 固定入口，空记录不占位，点击定位展开高亮",
+      "layer": "ui"
+    },
+    {
+      "file": "07a-shell-diag.js",
+      "note": "2026-12-22 P1 状态条与诊断中心：健康状态/最近写入/留痕/锁定/错误/框架 API，错误箱与诊断命令入口",
+      "layer": "ui"
+    },
+    {
+      "file": "07a-shell-hub.js",
+      "note": "2026-12-22 P1 快捷卡与诊断中心挂载入口",
+      "layer": "ui"
+    },
+    {
+      "file": "07a-shell-cmd.js",
+      "layer": "ui",
+      "note": "2026-12-22 全局命令面板 + 页签溢出提示 + 写后快捷撤销 + 移动端安全区/dvh"
+    },
+    {
+      "file": "07a-shell-cmd-keys.js",
+      "layer": "ui",
+      "note": "2026-12-22 迭代优化：命令面板弹窗级键盘导航（Home/End/PageUp/PageDown）、Tab 焦点陷阱与 ARIA activedescendant"
+    },
+    {
+      "file": "07a-shell-quick.js",
+      "layer": "ui",
+      "note": "2026-12-22 写后快捷撤销条 + 页签溢出渐隐提示"
+    },
+    {
       "file": "07b-char.js",
       "layer": "ui"
     },
@@ -560,6 +600,11 @@
       "note": "v2.3.0 玩家的游戏 · 引擎：V.mbCE_playerGame 存档状态、63 项开关/子开关、全开全关恢复默认、四套预设、战斗/状态 tick、基础 traits 注册"
     },
     {
+      "file": "07y-player-game-profiles.js",
+      "note": "2026-12-22 P1 自定义方案与 JSON 导入导出：schema/白名单校验、显式确认、pgprofile 留痕回退",
+      "layer": "ui"
+    },
+    {
       "file": "07y-player-game-caps.js",
       "layer": "ui",
       "note": "全属性拉满 · 玩家的游戏数值写入口：接管期间让位，未接管时按当前上限封顶"
@@ -598,6 +643,11 @@
       "file": "07y-player-game-ui.js",
       "layer": "ui",
       "note": "v2.3.0 玩家的游戏 · 页面：顶层 player 页 hero + 工具条 + 搜索 + 收藏 + 七组 62 卡 + 子开关折叠 + 全局页入口卡"
+    },
+    {
+      "file": "07y-player-game-filters.js",
+      "layer": "ui",
+      "note": "2026-12-22 迭代优化：玩家的游戏筛选拆段——关键词搜索 + 仅收藏筛选（favOnly 持久化），空收藏计数引导"
     },
     {
       "file": "07y-player-game-art.js",
@@ -690,6 +740,11 @@
       "file": "08c-undo-center.js",
       "layer": "ui",
       "note": "统一回退中心标签 / 清单 / 批量入口 + 渲染（原 100 行渲染拆 6 函数）"
+    },
+    {
+      "file": "08c-state-view.js",
+      "note": "2026-12-22 P1 已修改/已锁定状态视图：中文名/当前值/首次前值/时间，锁定单列，点击跳回高亮",
+      "layer": "ui"
     },
     {
       "file": "08d-diff-preview.js",

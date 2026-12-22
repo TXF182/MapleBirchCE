@@ -38,5 +38,14 @@ function mbCEExportPlayerGame() {
 		a.MB_CE_FERT_MOD_SKIN = MB_CE_FERT_MOD_SKIN;
 		a.mbCEPlayerGameRenderEntry = mbCEPlayerGameRenderEntry;
 		a.renderPlayerGame = renderPlayerGame;
+		a.mbCEPGProfilesExport = mbCEPGProfilesExport;
+		a.mbCEPGProfilesImport = mbCEPGProfilesImport;
+		a.mbCEPGProfileValidate = mbCEPGProfileValidate;
+		a.mbCEPGProfileValidateText = mbCEPGProfileValidateText;
+		a.mbCEPGProfileSaveCurrent = mbCEPGProfileSaveCurrent;
+		a.mbCEPGProfileApply = mbCEPGProfileApply;
+		a.mbCEPGProfileDelete = mbCEPGProfileDelete;
+		a.mbCEPGProfilesLoad = mbCEPGProfilesLoad;
+		a.mbCEPGProfileSnapshot = mbCEPGProfileSnapshot;
 	} catch (e) {}
 }

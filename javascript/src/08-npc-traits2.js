@@ -34,6 +34,7 @@
 			mbCERenderVanillaFood, mbCERenderAveryKeep, mbCERenderAveryInjury
 		].forEach(function (f) { f(gExt); });
 
+		mbCEStateViewRender(pane);
 		var gAudit = mceNewGroup(pane, "态度与回退", "原版态度 · 统一回退中心", true);
 		[renderAttitudesGroup, mbCEUndoCenterRender].forEach(function (f) { f(gAudit); });
 		/* 2026-12-13 绝望轮回：原版 Hopeless Cycle 单开顶层折叠组（与模组适配器无关） */

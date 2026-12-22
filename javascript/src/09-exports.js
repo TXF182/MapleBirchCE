@@ -313,20 +313,18 @@
 		header.appendChild(closeBtn);
 
 		var tabs = el("div", "mce-tabs");
-		var names = [["player", "玩家的游戏"], ["char", "角色"], ["stage", "阶段"], ["scenes", "剧情"], ["places", "场景"], ["global", "全局"], ["mods", "Mod作弊"], ["yanling", "言灵"], ["outfit", "衣装"], ["calendar", "日历"]];
-		names.forEach(function (pair) {
-			var b = el("button", pair[0] === mbCEUiState.tab ? "mce-active" : "", pair[1]);
+		/* 2026-12-22 P2：页签与面板壳统一从 MCE_PANELS 派生（单一真源）。 */
+		MCE_PANELS.forEach(function (panel) {
+			var b = el("button", panel.id === mbCEUiState.tab ? "mce-active" : "", panel.title);
 			b.type = "button";
-			b.setAttribute("data-tab", pair[0]);
+			b.setAttribute("data-tab", panel.id);
 			tabs.appendChild(b);
 		});
 
 		var body = el("div", "mce-body");
-		var panes = [["player", "mce-pane"], ["char", "mce-pane mce-active"], ["stage", "mce-pane"], ["scenes", "mce-pane"],
-			["places", "mce-pane"], ["global", "mce-pane"], ["mods", "mce-pane"], ["yanling", "mce-pane"], ["outfit", "mce-pane"], ["calendar", "mce-pane"]];
-		panes.forEach(function (pair) {
-			var p = el("div", pair[0] === mbCEUiState.tab ? "mce-pane mce-active" : "mce-pane");
-			p.setAttribute("data-pane", pair[0]);
+		MCE_PANELS.forEach(function (panel) {
+			var p = el("div", panel.id === mbCEUiState.tab ? "mce-pane mce-active" : "mce-pane");
+			p.setAttribute("data-pane", panel.id);
 			body.appendChild(p);
 		});
 
@@ -337,6 +335,7 @@
 		root.appendChild(body);
 		root.appendChild(status);
 		document.body.appendChild(root);
+		if (typeof mbCEShellHubMount === "function") { mbCEShellHubMount(); }
 
 		/* v1.8.12 错误列表箱（header 红点下方） + 复制全部 */
 		var errBox = el("div", "mce-errbox");

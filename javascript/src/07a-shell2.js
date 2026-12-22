@@ -26,21 +26,10 @@
 				activeTab.scrollIntoView({ block: "nearest", inline: "nearest" });
 			}
 		} catch (eTab) { /* 滚动失败不影响切页 */ }
+		try { if (typeof mbCETabsOverflowSync === "function") { mbCETabsOverflowSync(); } } catch (eOv) {}
 		mbCEUiSave({ tab: name }); /* v1.8.12 持久化：记录当前页签 */
-		/* 页签 → 渲染器分发表（v2.2.8 由 8 条 if 链改为查表：加页签只加一项，不再把 switchOuterTab 的
-		   圈复杂度往上顶；函数引用在调用时求值，届时所有段都已加载） */
-		var renders = {
-			player: renderPlayerGame,
-			char: renderCards,
-			stage: renderStagePane,
-			scenes: renderScenes,
-			places: renderPlaces,
-			global: renderGlobal,
-			mods: renderModCheats,
-			yanling: renderYanling, /* v2.0.0.006 言灵页（07i-yanling.js） */
-			outfit: renderOutfit, /* 2026-11-30 衣装页（07z-outfit-*） */
-			calendar: renderCalendar /* v2.2.8 事件日历页（07x-calendar.js） */
-		};
+		/* 2026-12-22 P2：渲染分发表从 MCE_PANELS 派生，新增页签只改注册表一处。 */
+		var renders = mbCEPanelRenders();
 		var fn = renders[name];
 		if (typeof fn === "function") { mbCESafeRender(name, fn); }
 	}
@@ -242,6 +231,7 @@
 			if (mbCEErrBtn.classList) { mbCEErrBtn.classList.toggle("mce-on", n > 0); }
 			else if (mbCEErrBtn.style) { mbCEErrBtn.style.display = n > 0 ? "inline-block" : "none"; }
 			mbCEErrBtn.title = "面板内错误收集：" + n + " 条（点击查看 / 一键复制）" + (mbCEInFuseAll() ? " ⚠ 高频错误已熔断" : "");
+			if (typeof mbCEDiagRefresh === "function") { mbCEDiagRefresh(); }
 		} catch (e) {}
 	}
 	function mbCEFmtTime(t) {

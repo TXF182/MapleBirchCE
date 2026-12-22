@@ -392,4 +392,5 @@
 		if (!st) { return; }
 		st.textContent = text;
 		st.className = "mce-status" + (cls ? " " + cls : "");
+		try { if (typeof mbCEQuickUndoRefresh === "function") { mbCEQuickUndoRefresh(); } if (typeof mbCEQuickCardsRefresh === "function") { mbCEQuickCardsRefresh(); } if (typeof mbCEDiagRefresh === "function") { mbCEDiagRefresh(); } if (typeof mbCEStateViewRefresh === "function") { mbCEStateViewRefresh(); } } catch (eQ) {}
 	}
