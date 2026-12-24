@@ -32,7 +32,7 @@ MB_CSS +=
 MB_CSS +=
 	"@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){" +
 	"#mce-root{-webkit-backdrop-filter:blur(var(--mce-blur)) saturate(1.1);backdrop-filter:blur(var(--mce-blur)) saturate(1.1)}}" +
-	".mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	".mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	".mce-group{background-image:var(--mce-tex-card)}" +
 	"#mce-press-ring{position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;border:2px solid var(--mce-press-glow);" +
 	"background:transparent;box-shadow:0 0 0 1px var(--mce-press-ripple),0 0 26px var(--mce-press-glow),inset 0 0 12px var(--mce-press-ripple);" +
@@ -60,7 +60,7 @@ var MCE_PRESS_SEL = ".mce-btn,.mce-tabs button,.mce-card,.mce-data-card,.mce-seg
 
 function mbCEPressRing(ev) {
 	try {
-		if (!ev || ev.button > 0) { return; }
+		if (!ev || ev.button > 0 || ev.pointerType === "touch") { return; }
 		if (mbCEAnimOff()) { return; }
 		var t = ev.target;
 		if (!t || !t.closest || !t.closest(MCE_PRESS_SEL)) { return; }
@@ -121,7 +121,7 @@ MB_CSS +=
 	"--mce-press-glow:rgba(0,229,255,.56);--mce-press-ripple:rgba(125,249,255,.24);--mce-shadow-panel:0 24px 64px rgba(0,0,0,.62),0 0 0 1px rgba(255,61,154,.12),0 0 34px rgba(0,229,255,.12)}" +
 	"#mce-root.mce-theme-cyberpunk{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(0,229,255,.36);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(214,255,255,.12),inset 0 0 32px rgba(0,229,255,.06),inset 0 0 0 1px rgba(255,61,154,.05)}" +
-	"#mce-root.mce-theme-cyberpunk .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-cyberpunk .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-cyberpunk .mce-header{background-image:linear-gradient(90deg,#FF3D9A,#00E5FF 34%,#00E5FF 68%,#FF3D9A);" +
 	"background-size:100% 2px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-cyberpunk .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#FF3D9A,#00E5FF);box-shadow:0 0 10px rgba(0,229,255,.42)}" +
@@ -157,7 +157,7 @@ MB_CSS +=
 	"--mce-press-glow:rgba(127,214,197,.5);--mce-press-ripple:rgba(200,255,242,.22);--mce-shadow-panel:0 24px 64px rgba(0,0,0,.55),0 0 0 1px rgba(95,191,172,.1),0 0 30px rgba(95,191,172,.08)}" +
 	"#mce-root.mce-theme-jade{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(95,191,172,.34);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(220,255,247,.13),inset 0 0 32px rgba(95,191,172,.07),inset 0 0 0 1px rgba(95,191,172,.06)}" +
-	"#mce-root.mce-theme-jade .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-jade .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-jade .mce-header{background-image:linear-gradient(90deg,rgba(95,191,172,.15),#5FBFAC 50%,rgba(95,191,172,.15));" +
 	"background-size:100% 1px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-jade .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#5FBFAC,rgba(200,255,242,.5));box-shadow:0 0 8px rgba(127,214,197,.4)}" +
@@ -205,7 +205,7 @@ MB_CSS +=
 	"--mce-shadow-panel:0 24px 64px rgba(0,0,0,.6),0 0 0 1px rgba(143,166,255,.1),0 0 34px rgba(111,90,255,.12)}" +
 	"#mce-root.mce-theme-starry{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(143,166,255,.36);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(215,226,255,.14),inset 0 0 40px rgba(111,90,255,.14)}" +
-	"#mce-root.mce-theme-starry .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-starry .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-starry .mce-header{background-image:linear-gradient(90deg,rgba(111,90,255,.2),#8FA6FF 50%,rgba(111,90,255,.2));" +
 	"background-size:100% 1px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-starry .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#8FA6FF,rgba(205,218,255,.6));box-shadow:0 0 10px rgba(143,166,255,.4)}" +

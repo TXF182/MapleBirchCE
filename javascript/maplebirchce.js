@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.8";
+	var MCE_VERSION = "2.5.9";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -9351,7 +9351,7 @@ MB_CSS +=
 MB_CSS +=
 	"@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){" +
 	"#mce-root{-webkit-backdrop-filter:blur(var(--mce-blur)) saturate(1.1);backdrop-filter:blur(var(--mce-blur)) saturate(1.1)}}" +
-	".mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	".mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	".mce-group{background-image:var(--mce-tex-card)}" +
 	"#mce-press-ring{position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;border:2px solid var(--mce-press-glow);" +
 	"background:transparent;box-shadow:0 0 0 1px var(--mce-press-ripple),0 0 26px var(--mce-press-glow),inset 0 0 12px var(--mce-press-ripple);" +
@@ -9379,7 +9379,7 @@ var MCE_PRESS_SEL = ".mce-btn,.mce-tabs button,.mce-card,.mce-data-card,.mce-seg
 
 function mbCEPressRing(ev) {
 	try {
-		if (!ev || ev.button > 0) { return; }
+		if (!ev || ev.button > 0 || ev.pointerType === "touch") { return; }
 		if (mbCEAnimOff()) { return; }
 		var t = ev.target;
 		if (!t || !t.closest || !t.closest(MCE_PRESS_SEL)) { return; }
@@ -9440,7 +9440,7 @@ MB_CSS +=
 	"--mce-press-glow:rgba(0,229,255,.56);--mce-press-ripple:rgba(125,249,255,.24);--mce-shadow-panel:0 24px 64px rgba(0,0,0,.62),0 0 0 1px rgba(255,61,154,.12),0 0 34px rgba(0,229,255,.12)}" +
 	"#mce-root.mce-theme-cyberpunk{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(0,229,255,.36);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(214,255,255,.12),inset 0 0 32px rgba(0,229,255,.06),inset 0 0 0 1px rgba(255,61,154,.05)}" +
-	"#mce-root.mce-theme-cyberpunk .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-cyberpunk .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-cyberpunk .mce-header{background-image:linear-gradient(90deg,#FF3D9A,#00E5FF 34%,#00E5FF 68%,#FF3D9A);" +
 	"background-size:100% 2px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-cyberpunk .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#FF3D9A,#00E5FF);box-shadow:0 0 10px rgba(0,229,255,.42)}" +
@@ -9476,7 +9476,7 @@ MB_CSS +=
 	"--mce-press-glow:rgba(127,214,197,.5);--mce-press-ripple:rgba(200,255,242,.22);--mce-shadow-panel:0 24px 64px rgba(0,0,0,.55),0 0 0 1px rgba(95,191,172,.1),0 0 30px rgba(95,191,172,.08)}" +
 	"#mce-root.mce-theme-jade{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(95,191,172,.34);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(220,255,247,.13),inset 0 0 32px rgba(95,191,172,.07),inset 0 0 0 1px rgba(95,191,172,.06)}" +
-	"#mce-root.mce-theme-jade .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-jade .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-jade .mce-header{background-image:linear-gradient(90deg,rgba(95,191,172,.15),#5FBFAC 50%,rgba(95,191,172,.15));" +
 	"background-size:100% 1px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-jade .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#5FBFAC,rgba(200,255,242,.5));box-shadow:0 0 8px rgba(127,214,197,.4)}" +
@@ -9524,7 +9524,7 @@ MB_CSS +=
 	"--mce-shadow-panel:0 24px 64px rgba(0,0,0,.6),0 0 0 1px rgba(143,166,255,.1),0 0 34px rgba(111,90,255,.12)}" +
 	"#mce-root.mce-theme-starry{background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);" +
 	"border-color:rgba(143,166,255,.36);box-shadow:var(--mce-shadow-panel),inset 0 1px 0 rgba(215,226,255,.14),inset 0 0 40px rgba(111,90,255,.14)}" +
-	"#mce-root.mce-theme-starry .mce-body{background-image:var(--mce-tex-body);background-attachment:local}" +
+	"#mce-root.mce-theme-starry .mce-body{background-image:var(--mce-tex-body);background-attachment:scroll}" +
 	"#mce-root.mce-theme-starry .mce-header{background-image:linear-gradient(90deg,rgba(111,90,255,.2),#8FA6FF 50%,rgba(111,90,255,.2));" +
 	"background-size:100% 1px;background-repeat:no-repeat;background-position:center bottom}" +
 	"#mce-root.mce-theme-starry .mce-tabs button.mce-active::after{background:linear-gradient(90deg,#8FA6FF,rgba(205,218,255,.6));box-shadow:0 0 10px rgba(143,166,255,.4)}" +
@@ -9685,10 +9685,9 @@ MB_CSS +=
 	"#mce-root .mce-actions .mce-btn,#mce-root .mce-btn-grid .mce-btn{min-height:44px}" +
 	"}";
 
-/* ---- 滚动摘 backdrop-filter + 星空手机降载（窄屏媒体块；2026-11-22 撤底部抽屉，几何见 07a-shell.js 全屏段） ---- */
+/* ---- 滚动降载（窄屏媒体块；2026-11-22 撤底部抽屉，几何见 07a-shell.js 全屏段） ---- */
 MB_CSS +=
 	"@media (max-width:560px){" +
-	"#mce-root[data-mce-scroll=\"1\"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" +
 	"#mce-root.mce-theme-starry{--mce-tex-panel:radial-gradient(90% 65% at 18% 0%,rgba(111,90,255,.18),transparent 58%)," +
 	"radial-gradient(1.5px 1.5px at 20% 12%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 2px)," +
 	"radial-gradient(1.5px 1.5px at 74% 26%,rgba(196,208,255,.45) 0,rgba(196,208,255,0) 2px)}" +
@@ -9762,20 +9761,6 @@ function mceRenderUiOpts(pane) {
 	return row;
 }
 
-/* ---- 滚动摘 backdrop-filter（160ms 恢复；属性常设，CSS 只在窄屏媒体查询内生效） ---- */
-var mbCEScrollTimer = 0;
-function mbCEOnBodyScroll() {
-	try {
-		if (!root || !root.setAttribute) { return; }
-		root.setAttribute("data-mce-scroll", "1");
-		if (mbCEScrollTimer) { clearTimeout(mbCEScrollTimer); }
-		mbCEScrollTimer = setTimeout(function () {
-			mbCEScrollTimer = 0;
-			try { if (root) { root.removeAttribute("data-mce-scroll"); } } catch (e2) { /* 面板已卸载 */ }
-		}, 160);
-	} catch (e) { /* 滚动监听自身失败静默 */ }
-}
-
 /* ---- 无障碍：complementary 语义 + 页签 roving tabindex + Esc 关闭 ----
  * 面板是非模态常驻侧栏（打开时游戏正文仍可交互），用 role=complementary 而非 dialog+aria-modal；
  * aria-expanded 由 open/close 维护（09-exports.js）。 */
@@ -9826,7 +9811,6 @@ function mbCETabsKey(ev) {
 /* 一次性初始化（init 链调用，热重载守卫） */
 var mbCEShell4Bound = false;
 var mbCEEscBound = false;
-var mbCEScrollBound = false;
 /* 2026-12-01 桌面页签横向滚动：纵向滚轮在页签条上转成横向位移。
  * 只在确实溢出时接管；到两端放行，避免把正文滚动永久卡死。
  * 拆成 can/step/clamp 三个纯 helper，避免把 wheel 处理器的圈复杂度顶过棘轮。 */
@@ -9894,11 +9878,6 @@ function mbCEShell4Init() {
 		if (toggleBtn && toggleBtn.setAttribute) {
 			toggleBtn.setAttribute("aria-label", "开关 Maplebirch CE 剧情条件解锁面板");
 			toggleBtn.setAttribute("aria-expanded", openFlag ? "true" : "false");
-		}
-		var bodyEl = root ? root.querySelector(".mce-body") : null;
-		if (bodyEl && !mbCEScrollBound) {
-			mbCEScrollBound = true;
-			bodyEl.addEventListener("scroll", mbCEOnBodyScroll, { passive: true });
 		}
 		var doc = (typeof document !== "undefined" && document) ? document : null;
 		if (doc && !mbCEEscBound) {
@@ -10294,29 +10273,31 @@ function mbCEShell4Init() {
 		"#mce-root .mce-card{background-color:var(--mce-surface-2);border-color:var(--mce-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.12)}" +
 		"#mce-root .mce-group{background-color:var(--mce-surface-3);border-color:var(--mce-border-quiet);box-shadow:none}" +
 		"#mce-root .mce-group .mce-group{border:1px solid var(--mce-border-quiet);background:transparent;padding:8px 10px;margin-top:6px}" +
-		"#mce-root .mce-pane{overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}" +
-		"#mce-root .mce-tabs-body{scrollbar-gutter:stable}" +
+		"#mce-root .mce-body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}" +
+		"#mce-root .mce-pane{overflow:visible}" +
 		"#mce-root .mce-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:18px 14px;border:1px dashed var(--mce-border-ctl);border-radius:var(--mce-radius-md);background:var(--mce-surface-3);color:var(--mce-txt-mid);text-align:center;line-height:1.55}" +
 		"#mce-root .mce-empty-icon{font-size:20px;line-height:1;color:var(--mce-accent)}" +
 		"#mce-root .mce-empty-title{font-weight:700;color:var(--mce-txt-strong);font-size:var(--mce-fs-body)}" +
 		"#mce-root .mce-empty-desc{font-size:var(--mce-fs-sm);color:var(--mce-txt-weak);max-width:34em}" +
 		"#mce-root .mce-empty-action{min-height:32px;padding:4px 12px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);color:var(--mce-txt);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
 		"#mce-root .mce-empty-action:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
-		"#mce-root .mce-pg-toolbar{position:sticky;top:0;z-index:6;background:var(--mce-bg-panel);backdrop-filter:blur(6px);box-shadow:0 1px 0 var(--mce-border-soft)}" +
+		"#mce-root .mce-pg-toolbar{position:sticky;top:0;z-index:6;background:var(--mce-bg-base);box-shadow:0 1px 0 var(--mce-border-soft)}" +
 		"#mce-root .mce-pg-hero{background:linear-gradient(115deg,var(--mce-pg-hero-1),var(--mce-pg-hero-2) 52%,var(--mce-pg-hero-3));border:1px solid var(--mce-border-soft)}" +
 		"#mce-root .mce-resizer{position:absolute;left:-5px;top:0;width:10px;height:100%;cursor:col-resize;touch-action:none;z-index:20;background:transparent}" +
 		"#mce-root .mce-resizer::after{content:\"\";position:absolute;left:4px;top:16%;bottom:16%;width:2px;border-radius:2px;background:var(--mce-border-soft);opacity:.55;transition:background .16s,opacity .16s}" +
 		"#mce-root .mce-resizer:hover::after,#mce-root .mce-resizer.mce-dragging::after,#mce-root .mce-resizer:focus-visible::after{background:var(--mce-accent);opacity:1}" +
 		"#mce-root .mce-resizer:focus-visible{outline:2px solid var(--mce-accent);outline-offset:-2px}" +
 		"@media (pointer:coarse){#mce-root button,#mce-root a.mce-btn,#mce-root select,#mce-root input[type=\"text\"],#mce-root input[type=\"search\"],#mce-root .mce-tab,#mce-root .mce-theme-pick,#mce-root .mce-theme-mode-btn,#mce-root .mce-opt-chip,#mce-root .mce-font-btn{min-height:44px}#mce-root button,#mce-root .mce-tab,#mce-root .mce-opt-chip{padding-left:12px;padding-right:12px}#mce-root input,#mce-root select,#mce-root textarea{font-size:16px}}" +
-		"@media (max-width:560px){#mce-root{top:8px;right:8px;bottom:8px;max-width:calc(100vw - 16px)}#mce-root .mce-theme-pick{flex-basis:calc(50% - 4px)}#mce-root .mce-resizer{width:14px;left:-7px}}";
+		"@media (max-width:560px){#mce-root .mce-resizer{display:none}#mce-root .mce-theme-pick{flex-basis:calc(50% - 4px)}}" +
+		"@media (max-width:560px), (pointer:coarse){#mce-root{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}" +
+		"@media (max-width:560px){#mce-root#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;border:none}#mce-root#mce-root{background-color:var(--mce-bg-base)}#mce-root#mce-root .mce-body{background-image:none}}";
 	/* 高对比：加粗边界、关闭纹理、面板完全不透明；可由面板开关或系统设置触发 */
 	MB_CSS +=
 		"html[data-mce-contrast=\"1\"] #mce-root{--mce-tex-panel:none;--mce-tex-body:none;--mce-tex-card:none;--mce-bg-panel:var(--mce-surface-1);--mce-border:var(--mce-txt-mid);--mce-border-soft:var(--mce-txt-mid);--mce-border-quiet:var(--mce-border-ctl);--mce-border-ctl:var(--mce-txt);--mce-txt-weak:var(--mce-txt-mid);--mce-txt-faint:var(--mce-txt-mid);--mce-txt-star:var(--mce-txt-mid)}" +
 		"html[data-mce-contrast=\"1\"] #mce-root button,html[data-mce-contrast=\"1\"] #mce-root select,html[data-mce-contrast=\"1\"] #mce-root input,html[data-mce-contrast=\"1\"] #mce-root .mce-card,html[data-mce-contrast=\"1\"] #mce-root .mce-group{border-width:2px}" +
 		"html[data-mce-contrast=\"1\"] #mce-root button:focus-visible,html[data-mce-contrast=\"1\"] #mce-root input:focus-visible,html[data-mce-contrast=\"1\"] #mce-root select:focus-visible{outline-width:3px;box-shadow:0 0 0 5px var(--mce-focus-ring-soft)}" +
 		"@media (prefers-contrast:more){#mce-root{--mce-tex-panel:none;--mce-tex-body:none;--mce-tex-card:none;--mce-bg-panel:var(--mce-surface-1);--mce-border-ctl:var(--mce-txt)}#mce-root button,#mce-root .mce-card,#mce-root .mce-group{border-width:2px}}" +
-		"@media (prefers-reduced-transparency: reduce){#mce-root{--mce-bg-panel:var(--mce-surface-1);backdrop-filter:none!important}#mce-root .mce-pg-toolbar{backdrop-filter:none}}" +
+		"@media (prefers-reduced-transparency: reduce){#mce-root{--mce-bg-panel:var(--mce-surface-1);backdrop-filter:none!important}}" +
 		"@media (prefers-reduced-motion: reduce){#mce-root *,#mce-root *::before,#mce-root *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}#mce-root button:active{transform:none!important}}";
 	var MCE_PANEL_MIN_W = 360, MCE_PANEL_MAX_W = 600, MCE_PANEL_DEF_W = 430;
 	var MCE_PANEL_W_KEY = "mce_panel_w_v1";

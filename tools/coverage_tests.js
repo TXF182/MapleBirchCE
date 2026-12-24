@@ -222,7 +222,11 @@ const TESTS = [
   "tests/ux_polish_state.js",
   /* 2026-12-24 迭代优化二轮：live region、折叠头 aria-expanded、帮助提示单开/外点/Esc、
      主题方向键、拖宽 ARIA/钳制、玩家页仅已开启+清除筛选+焦点保持、命令面板具体最近记录、统一空态。 */
-  "tests/iteration2_a11y_state.js"
+  "tests/iteration2_a11y_state.js",
+  /* 2026-12-25 移动端修复：单层滚动容器（移除 .mce-pane 内层 overflow/overscroll trap）、
+     touch-action/惯性滚动、手机触屏关闭 backdrop-filter 与吸顶模糊、窄屏满宽与隐藏拖宽把手、
+     触摸不生成按压涟漪。 */
+  "tests/mobile_scroll_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

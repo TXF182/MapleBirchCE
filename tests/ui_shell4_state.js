@@ -6,7 +6,7 @@
  *   3. 外观三开关（动效 fx / 纹理 tex / 边饰 orn，data 属性 gate + 持久化）
  *   4. 按压反馈只缩放不下沉（后写覆盖 07a 的 translateY 规则）
  *   5. ≤560 窄屏全屏（2026-11-22 撤除底部抽屉：长列表操作不便，回归铺满视口）
- *   6. 滚动摘 backdrop-filter（160ms 恢复）
+ *   6. 滚动不再写入属性或动态切模糊（手机/触屏永久关闭根模糊）
  *   7. Esc 关闭 + aria-expanded 同步
  *   8. 无障碍结构（complementary / tablist / roving tabindex / Home/End）
  *   9. 主题切换零重建（选档不重绘全局页，业务 DOM 保持身份）
@@ -151,14 +151,13 @@ api.close();
 await sleep(220);
 mqNarrow = true;
 
-section("6. 滚动摘 backdrop-filter");
+section("6. 滚动不再写入属性或动态切模糊");
 const bodyEl = root.querySelector(".mce-body");
 assert(!!bodyEl, "6.1 .mce-body 存在");
 bodyEl.dispatchEvent(new window.Event("scroll"));
-assert(root.getAttribute("data-mce-scroll") === "1", "6.2 滚动即挂 data-mce-scroll=1");
 await sleep(220);
-assert(root.getAttribute("data-mce-scroll") === null, "6.3 停滚 160ms 后摘除");
-assert(domCss().indexOf('data-mce-scroll="1"') !== -1 && domCss().indexOf("backdrop-filter:none!important") !== -1, "6.4 CSS 有滚动摘模糊规则（运行时 style）");
+assert(root.getAttribute("data-mce-scroll") === null, "6.2 滚动不再写入 data-mce-scroll");
+assert(domCss().indexOf('data-mce-scroll="1"') === -1, "6.3 CSS 已移除运行时滚动摘模糊规则（改由手机/触屏媒体查询永久关闭）");
 
 section("7. Esc 关闭");
 api.open();

@@ -82,10 +82,9 @@ MB_CSS +=
 	"#mce-root .mce-actions .mce-btn,#mce-root .mce-btn-grid .mce-btn{min-height:44px}" +
 	"}";
 
-/* ---- 滚动摘 backdrop-filter + 星空手机降载（窄屏媒体块；2026-11-22 撤底部抽屉，几何见 07a-shell.js 全屏段） ---- */
+/* ---- 滚动降载（窄屏媒体块；2026-11-22 撤底部抽屉，几何见 07a-shell.js 全屏段） ---- */
 MB_CSS +=
 	"@media (max-width:560px){" +
-	"#mce-root[data-mce-scroll=\"1\"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" +
 	"#mce-root.mce-theme-starry{--mce-tex-panel:radial-gradient(90% 65% at 18% 0%,rgba(111,90,255,.18),transparent 58%)," +
 	"radial-gradient(1.5px 1.5px at 20% 12%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 2px)," +
 	"radial-gradient(1.5px 1.5px at 74% 26%,rgba(196,208,255,.45) 0,rgba(196,208,255,0) 2px)}" +
@@ -159,20 +158,6 @@ function mceRenderUiOpts(pane) {
 	return row;
 }
 
-/* ---- 滚动摘 backdrop-filter（160ms 恢复；属性常设，CSS 只在窄屏媒体查询内生效） ---- */
-var mbCEScrollTimer = 0;
-function mbCEOnBodyScroll() {
-	try {
-		if (!root || !root.setAttribute) { return; }
-		root.setAttribute("data-mce-scroll", "1");
-		if (mbCEScrollTimer) { clearTimeout(mbCEScrollTimer); }
-		mbCEScrollTimer = setTimeout(function () {
-			mbCEScrollTimer = 0;
-			try { if (root) { root.removeAttribute("data-mce-scroll"); } } catch (e2) { /* 面板已卸载 */ }
-		}, 160);
-	} catch (e) { /* 滚动监听自身失败静默 */ }
-}
-
 /* ---- 无障碍：complementary 语义 + 页签 roving tabindex + Esc 关闭 ----
  * 面板是非模态常驻侧栏（打开时游戏正文仍可交互），用 role=complementary 而非 dialog+aria-modal；
  * aria-expanded 由 open/close 维护（09-exports.js）。 */
@@ -223,7 +208,6 @@ function mbCETabsKey(ev) {
 /* 一次性初始化（init 链调用，热重载守卫） */
 var mbCEShell4Bound = false;
 var mbCEEscBound = false;
-var mbCEScrollBound = false;
 /* 2026-12-01 桌面页签横向滚动：纵向滚轮在页签条上转成横向位移。
  * 只在确实溢出时接管；到两端放行，避免把正文滚动永久卡死。
  * 拆成 can/step/clamp 三个纯 helper，避免把 wheel 处理器的圈复杂度顶过棘轮。 */
@@ -291,11 +275,6 @@ function mbCEShell4Init() {
 		if (toggleBtn && toggleBtn.setAttribute) {
 			toggleBtn.setAttribute("aria-label", "开关 Maplebirch CE 剧情条件解锁面板");
 			toggleBtn.setAttribute("aria-expanded", openFlag ? "true" : "false");
-		}
-		var bodyEl = root ? root.querySelector(".mce-body") : null;
-		if (bodyEl && !mbCEScrollBound) {
-			mbCEScrollBound = true;
-			bodyEl.addEventListener("scroll", mbCEOnBodyScroll, { passive: true });
 		}
 		var doc = (typeof document !== "undefined" && document) ? document : null;
 		if (doc && !mbCEEscBound) {

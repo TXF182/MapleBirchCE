@@ -24,29 +24,31 @@
 		"#mce-root .mce-card{background-color:var(--mce-surface-2);border-color:var(--mce-border-soft);box-shadow:0 1px 2px rgba(0,0,0,.12)}" +
 		"#mce-root .mce-group{background-color:var(--mce-surface-3);border-color:var(--mce-border-quiet);box-shadow:none}" +
 		"#mce-root .mce-group .mce-group{border:1px solid var(--mce-border-quiet);background:transparent;padding:8px 10px;margin-top:6px}" +
-		"#mce-root .mce-pane{overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}" +
-		"#mce-root .mce-tabs-body{scrollbar-gutter:stable}" +
+		"#mce-root .mce-body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}" +
+		"#mce-root .mce-pane{overflow:visible}" +
 		"#mce-root .mce-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:18px 14px;border:1px dashed var(--mce-border-ctl);border-radius:var(--mce-radius-md);background:var(--mce-surface-3);color:var(--mce-txt-mid);text-align:center;line-height:1.55}" +
 		"#mce-root .mce-empty-icon{font-size:20px;line-height:1;color:var(--mce-accent)}" +
 		"#mce-root .mce-empty-title{font-weight:700;color:var(--mce-txt-strong);font-size:var(--mce-fs-body)}" +
 		"#mce-root .mce-empty-desc{font-size:var(--mce-fs-sm);color:var(--mce-txt-weak);max-width:34em}" +
 		"#mce-root .mce-empty-action{min-height:32px;padding:4px 12px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);color:var(--mce-txt);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
 		"#mce-root .mce-empty-action:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
-		"#mce-root .mce-pg-toolbar{position:sticky;top:0;z-index:6;background:var(--mce-bg-panel);backdrop-filter:blur(6px);box-shadow:0 1px 0 var(--mce-border-soft)}" +
+		"#mce-root .mce-pg-toolbar{position:sticky;top:0;z-index:6;background:var(--mce-bg-base);box-shadow:0 1px 0 var(--mce-border-soft)}" +
 		"#mce-root .mce-pg-hero{background:linear-gradient(115deg,var(--mce-pg-hero-1),var(--mce-pg-hero-2) 52%,var(--mce-pg-hero-3));border:1px solid var(--mce-border-soft)}" +
 		"#mce-root .mce-resizer{position:absolute;left:-5px;top:0;width:10px;height:100%;cursor:col-resize;touch-action:none;z-index:20;background:transparent}" +
 		"#mce-root .mce-resizer::after{content:\"\";position:absolute;left:4px;top:16%;bottom:16%;width:2px;border-radius:2px;background:var(--mce-border-soft);opacity:.55;transition:background .16s,opacity .16s}" +
 		"#mce-root .mce-resizer:hover::after,#mce-root .mce-resizer.mce-dragging::after,#mce-root .mce-resizer:focus-visible::after{background:var(--mce-accent);opacity:1}" +
 		"#mce-root .mce-resizer:focus-visible{outline:2px solid var(--mce-accent);outline-offset:-2px}" +
 		"@media (pointer:coarse){#mce-root button,#mce-root a.mce-btn,#mce-root select,#mce-root input[type=\"text\"],#mce-root input[type=\"search\"],#mce-root .mce-tab,#mce-root .mce-theme-pick,#mce-root .mce-theme-mode-btn,#mce-root .mce-opt-chip,#mce-root .mce-font-btn{min-height:44px}#mce-root button,#mce-root .mce-tab,#mce-root .mce-opt-chip{padding-left:12px;padding-right:12px}#mce-root input,#mce-root select,#mce-root textarea{font-size:16px}}" +
-		"@media (max-width:560px){#mce-root{top:8px;right:8px;bottom:8px;max-width:calc(100vw - 16px)}#mce-root .mce-theme-pick{flex-basis:calc(50% - 4px)}#mce-root .mce-resizer{width:14px;left:-7px}}";
+		"@media (max-width:560px){#mce-root .mce-resizer{display:none}#mce-root .mce-theme-pick{flex-basis:calc(50% - 4px)}}" +
+		"@media (max-width:560px), (pointer:coarse){#mce-root{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}" +
+		"@media (max-width:560px){#mce-root#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;border:none}#mce-root#mce-root{background-color:var(--mce-bg-base)}#mce-root#mce-root .mce-body{background-image:none}}";
 	/* 高对比：加粗边界、关闭纹理、面板完全不透明；可由面板开关或系统设置触发 */
 	MB_CSS +=
 		"html[data-mce-contrast=\"1\"] #mce-root{--mce-tex-panel:none;--mce-tex-body:none;--mce-tex-card:none;--mce-bg-panel:var(--mce-surface-1);--mce-border:var(--mce-txt-mid);--mce-border-soft:var(--mce-txt-mid);--mce-border-quiet:var(--mce-border-ctl);--mce-border-ctl:var(--mce-txt);--mce-txt-weak:var(--mce-txt-mid);--mce-txt-faint:var(--mce-txt-mid);--mce-txt-star:var(--mce-txt-mid)}" +
 		"html[data-mce-contrast=\"1\"] #mce-root button,html[data-mce-contrast=\"1\"] #mce-root select,html[data-mce-contrast=\"1\"] #mce-root input,html[data-mce-contrast=\"1\"] #mce-root .mce-card,html[data-mce-contrast=\"1\"] #mce-root .mce-group{border-width:2px}" +
 		"html[data-mce-contrast=\"1\"] #mce-root button:focus-visible,html[data-mce-contrast=\"1\"] #mce-root input:focus-visible,html[data-mce-contrast=\"1\"] #mce-root select:focus-visible{outline-width:3px;box-shadow:0 0 0 5px var(--mce-focus-ring-soft)}" +
 		"@media (prefers-contrast:more){#mce-root{--mce-tex-panel:none;--mce-tex-body:none;--mce-tex-card:none;--mce-bg-panel:var(--mce-surface-1);--mce-border-ctl:var(--mce-txt)}#mce-root button,#mce-root .mce-card,#mce-root .mce-group{border-width:2px}}" +
-		"@media (prefers-reduced-transparency: reduce){#mce-root{--mce-bg-panel:var(--mce-surface-1);backdrop-filter:none!important}#mce-root .mce-pg-toolbar{backdrop-filter:none}}" +
+		"@media (prefers-reduced-transparency: reduce){#mce-root{--mce-bg-panel:var(--mce-surface-1);backdrop-filter:none!important}}" +
 		"@media (prefers-reduced-motion: reduce){#mce-root *,#mce-root *::before,#mce-root *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}#mce-root button:active{transform:none!important}}";
 	var MCE_PANEL_MIN_W = 360, MCE_PANEL_MAX_W = 600, MCE_PANEL_DEF_W = 430;
 	var MCE_PANEL_W_KEY = "mce_panel_w_v1";

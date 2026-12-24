@@ -2,6 +2,12 @@
 
 版本线记录（v1.8.4 起；更早版本历史见会话存档）。版本双源：`javascript/src/01-core.js` 的 `MCE_VERSION` 与 `boot.json` 的 `version` 字段。
 
+## v2.5.9（2026-12-25，移动端触摸滚动修复与滚动性能优化）
+
+- 修复手机端面板无法手指上下滑动、只能拖动滚动条的问题：移除 `.mce-pane` 内层 `overflow-y:auto + overscroll-behavior:contain` 滚动陷阱，统一由 `.mce-body` 单层滚动，补充 `touch-action:pan-y pinch-zoom` 与惯性滚动；窄屏恢复满屏铺开并隐藏拖宽把手。
+- 滚动性能优化：手机与触屏永久关闭根面板及吸顶工具栏 `backdrop-filter`，吸顶工具栏统一改为不透明底色，正文纹理改为 `scroll` 附着；移除滚动时动态写入 `data-mce-scroll` 与 160ms 定时器，触摸不再生成按压涟漪。
+- 新增 `tests/mobile_scroll_state.js` 并纳入覆盖率测试序列；桌面实测滚轮、滚动条拖拽、`PageDown` 与窄窗口滚动正常，手机触摸滑动、按钮起滑、反向滑动与轻点点击正常。
+
 ## v2.5.8（2026-12-24，UI 全面优化与无障碍增强）
 
 - 新增五套主题（黑金 / 星空蓝 / 赛博朋克 / 青瓷 / 浅色云白）与三态主题模式（跟随主 UI / 跟随系统 / 手动），主题色板统一为单一数据源，并通过 WCAG 对比度门禁。
