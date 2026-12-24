@@ -107,6 +107,7 @@ function mbCEApplyUiOpts() {
 			var k = MCE_UI_OPTS[i];
 			de.setAttribute("data-mce-" + k, mbCEUiOpt(k) === "1" ? "1" : "off");
 		}
+		if (typeof mbCEApplyAppearance === "function") { mbCEApplyAppearance(); }
 	} catch (e) { /* 无 DOM 环境（纯逻辑测试）静默 */ }
 }
 function mbCEUiOptToggle(kind) {
@@ -134,24 +135,27 @@ MB_CSS +=
 	".mce-opt-chip.mce-on{border-color:var(--mce-accent);color:var(--mce-accent);background:var(--mce-bg-sel)}";
 function mceRenderUiOpts(pane) {
 	if (!pane) { return null; }
-	var body = mceNewGroup(pane, "面板特效", "三档开关 · 只影响外观，不动布局");
+	var body = mceNewGroup(pane, "外观与可读性", "动效 / 纹理 / 边饰 / 字号 / 高对比 · 只影响外观，不动布局");
 	var row = el("div", "mce-opt-row");
 	MCE_UI_OPTS.forEach(function (kind) {
 		var on = mbCEUiOpt(kind) === "1";
 		var b = el("button", "mce-opt-chip" + (on ? " mce-on" : ""), MCE_UI_OPT_LABEL[kind][0]);
 		b.type = "button";
 		b.setAttribute("data-opt", kind);
+		b.setAttribute("aria-pressed", on ? "true" : "false");
 		b.title = (on ? "开 · " : "关 · ") + MCE_UI_OPT_LABEL[kind][1];
 		b.addEventListener("click", function () {
 			var nv = mbCEUiOptToggle(kind);
 			if (nv !== null) {
 				b.classList.toggle("mce-on", nv === "1");
+				b.setAttribute("aria-pressed", nv === "1" ? "true" : "false");
 				b.title = (nv === "1" ? "开 · " : "关 · ") + MCE_UI_OPT_LABEL[kind][1];
 			}
 		});
 		row.appendChild(b);
 	});
 	body.appendChild(row);
+	if (typeof mbCEAppearanceExtras === "function") { mbCEAppearanceExtras(body); }
 	return row;
 }
 

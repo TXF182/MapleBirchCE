@@ -217,6 +217,26 @@
       "note": "v2.2.1 P0-P2 面板装饰精修：主题边饰 4 套 SVG 帧（MapleLantern ornaments.css 取形改色）/ 外观三开关 fx·tex·orn（data-* gate，结构约束常开）/ 按压只缩放不下沉（后写覆盖 07a 旧 translateY）/ ≤560 底部抽屉（悬浮球让位快照/恢复）/ 滚动摘 backdrop-filter / 星空手机降载 / complementary+roving tabindex+Esc"
     },
     {
+      "file": "07a-shell5-theme.js",
+      "layer": "ui",
+      "note": "v2.6 UI 优化 P0/P1：主题单一数据源 MCE_THEME_DEFS（黑金/星空蓝/赛博朋克/青瓷/云白 paper）· 三态主题模式 host/system/manual · 色票选择器与 aria 语义 · 字号三档与高对比状态 · 旧 --mce-gold-* 语义别名"
+    },
+    {
+      "file": "07a-shell6-layout.js",
+      "layer": "ui",
+      "note": "v2.6 UI 优化 P1/P2：全局 focus-visible 2px 焦点环+3px 输入光晕 · 按钮按压/禁用态 · 触屏 44px 与 16px 输入 · 字体角色/间距圆角 token · 表面层级与嵌套容器降噪 · 玩家 hero 变量化 · 吸顶工具栏 · 高对比/减少透明/减少动效 · scrollbar-gutter · 原生控件 accent-color · 面板拖宽 360–600px"
+    },
+    {
+      "file": "07a-shell7-help.js",
+      "layer": "ui",
+      "note": "v2.6 UI 优化 P1/P2：无文本图标按钮自动 aria-label · 输入 title 转可见 ? 帮助按钮与可展开说明 · 统一空态 mbCEEmptyState（.mce-empty）"
+    },
+    {
+      "file": "07a-shell8-a11y.js",
+      "layer": "ui",
+      "note": "2026-12-24 迭代优化二轮：状态 live region · 折叠头 aria-expanded 批量同步 · 通用焦点捕获/恢复（重绘后焦点不丢）"
+    },
+    {
       "file": "07a-shell-panels.js",
       "note": "2026-12-22 P2 面板元数据注册表：十页签标题/关键词/渲染器单源派生（页签按钮、懒渲染分发、命令面板）",
       "layer": "ui"
@@ -245,6 +265,11 @@
       "file": "07a-shell-cmd.js",
       "layer": "ui",
       "note": "2026-12-22 全局命令面板 + 页签溢出提示 + 写后快捷撤销 + 移动端安全区/dvh"
+    },
+    {
+      "file": "07a-shell-cmd-recent.js",
+      "layer": "ui",
+      "note": "2026-12-24 迭代优化二轮：命令面板最近记录记住具体跳转/动作（兼容旧页签字符串）"
     },
     {
       "file": "07a-shell-cmd-keys.js",

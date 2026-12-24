@@ -362,8 +362,11 @@
 		mbCEErrPoolRows = errPoolRows;
 		mbCEUpdateErrBadge();
 
-		/* v1.9.29 主题恢复：mbCEUiLoad 已把持久化主题读入 state，ensureDom 后应用类（silent 不重复写） */
-		setTheme(mbCEThemeValid(mbCEUiState.theme) ? mbCEUiState.theme : "gold", true); /* v2.0.23 四主题恢复 */
+		/* v1.9.29 主题恢复：mbCEUiLoad 已把持久化主题/模式读入 state；优先走新三态入口 */
+		if (typeof mbCEInitTheme === "function") { mbCEInitTheme(); }
+		else { setTheme(mbCEThemeValid(mbCEUiState.theme) ? mbCEUiState.theme : "gold", true); }
+		if (typeof mbCEPanelResizeInit === "function") { mbCEPanelResizeInit(root); }
+		if (typeof mbCEEnhanceScope === "function") { mbCEEnhanceScope(root); }
 
 		closeBtn.addEventListener("click", close);
 		tabs.addEventListener("click", function (e) {

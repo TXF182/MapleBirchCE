@@ -363,6 +363,12 @@
 				/* v2.0.23 四主题：setTheme 直设 / cycleTheme 循环（gold→starry→cyberpunk→jade，自动持久化）；showAnchorPrompt 供测试触发确认条 */
 				setTheme: setTheme, cycleTheme: cycleTheme, renderGlobal: renderGlobal,
 				getTheme: getTheme, showAnchorPrompt: showAnchorPrompt, hideAnchorPrompt: hideAnchorPrompt,
+				/* v2.6 UI 优化：主题单一数据源/三态模式/字号/高对比/面板调宽/统一空态/无障碍增强 */
+				mbCEThemePalette: mbCEThemePalette, mbCESetThemeMode: mbCESetThemeMode, mbCEThemeMode: mbCEThemeMode,
+				mbCESetFontScale: mbCESetFontScale, mbCESetHighContrast: mbCESetHighContrast,
+				mbCEPanelResizeSet: mbCEPanelResizeSet, mbCEPanelResizeReset: mbCEPanelResizeReset, mbCEPanelResizeInit: mbCEPanelResizeInit,
+				mbCEEmptyState: mbCEEmptyState, mbCEEnhanceScope: mbCEEnhanceScope,
+				mbCEFocusKeyOf: mbCEFocusKeyOf, mbCEFocusRestore: mbCEFocusRestore,
 				auditAdapters: auditAdapters /* v1.8.12 功能12：适配器工作流审计 */
 			};
 			mbCEExportPlayerGame();

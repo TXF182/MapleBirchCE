@@ -76,6 +76,7 @@
 		head.setAttribute("role", "button");
 		head.setAttribute("tabindex", "0");
 		head.title = open ? "点击收起本组" : "点击展开本组";
+		head.setAttribute("aria-expanded", open ? "true" : "false");
 		head.appendChild(el("span", "mce-sec-n", mceSecMark(idx)));
 		head.appendChild(el("span", "mce-sec-t", title));
 		var arrow = el("span", "mce-sec-arrow", open ? "▾" : "▸");
@@ -89,6 +90,7 @@
 			sec.setAttribute("data-open", nowOpen ? "1" : "0");
 			arrow.textContent = nowOpen ? "▾" : "▸";
 			head.title = nowOpen ? "点击收起本组" : "点击展开本组";
+			head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
 			mceSecFold(key, nowOpen);
 		}
 		head.addEventListener("click", toggle);
@@ -392,5 +394,5 @@
 		if (!st) { return; }
 		st.textContent = text;
 		st.className = "mce-status" + (cls ? " " + cls : "");
-		try { if (typeof mbCEQuickUndoRefresh === "function") { mbCEQuickUndoRefresh(); } if (typeof mbCEQuickCardsRefresh === "function") { mbCEQuickCardsRefresh(); } if (typeof mbCEDiagRefresh === "function") { mbCEDiagRefresh(); } if (typeof mbCEStateViewRefresh === "function") { mbCEStateViewRefresh(); } } catch (eQ) {}
+		try { if (typeof mbCEQuickUndoRefresh === "function") { mbCEQuickUndoRefresh(); } if (typeof mbCEQuickCardsRefresh === "function") { mbCEQuickCardsRefresh(); } if (typeof mbCEDiagRefresh === "function") { mbCEDiagRefresh(); } if (typeof mbCEStateViewRefresh === "function") { mbCEStateViewRefresh(); } if (typeof mbCESyncLive === "function") { mbCESyncLive(text); } } catch (eQ) {}
 	}

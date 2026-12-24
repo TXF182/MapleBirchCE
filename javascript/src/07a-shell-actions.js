@@ -86,6 +86,7 @@ function mbCEActionBtn(id, opts) {
 	var b = el("button", mbCEActionClass(def), label);
 	b.type = "button";
 	b.setAttribute("data-action-id", def.id);
+	b.setAttribute("data-mce-focus-key", "action:" + def.id);
 	b.setAttribute("aria-label", def.ariaLabel);
 	b.title = def.confirmText || def.label;
 	b.disabled = !mbCEActionIsEnabled(def);

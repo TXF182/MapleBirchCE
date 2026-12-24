@@ -115,19 +115,15 @@ function mbCECmdIndex(query) {
 	var tabs = defs.map(function (d) {
 		return { kind: "tab", tab: d.id, label: d.label, match: "", kw: d.kw, sub: "页签" };
 	});
-	var byTab = {};
-	tabs.forEach(function (t) { byTab[t.tab] = t; });
 	if (!q) {
 		/** @type {any[]} */
-		var out = [];
-		mceCmdState.recent.forEach(function (id) {
-			if (byTab[id]) {
-				out.push({ kind: "tab", tab: id, label: byTab[id].label, match: "", kw: byTab[id].kw, sub: "最近" });
-			}
+		var out = (typeof mbCECmdRecentResolve === "function") ? mbCECmdRecentResolve(mceCmdState.recent) : [];
+		var recentTabs = {};
+		mceCmdState.recent.forEach(function (k) {
+			if (typeof k !== "string" || k.indexOf("jump:") === 0 || k.indexOf("action:") === 0 || k.indexOf("cmd:") === 0) { return; }
+			recentTabs[k.indexOf("tab:") === 0 ? k.slice(4) : k] = 1;
 		});
-		tabs.forEach(function (t) {
-			if (mceCmdState.recent.indexOf(t.tab) === -1) { out.push(t); }
-		});
+		tabs.forEach(function (t) { if (!recentTabs[t.tab]) { out.push(t); } });
 		return out.slice(0, 20);
 	}
 	var tokens = q.split(" ");
@@ -373,11 +369,11 @@ function mbCECmdRunSpecial(res) {
 function mbCECmdActivate(res) {
 	if (!res) { return false; }
 	mbCECmdClose();
-	if (mbCECmdRunSpecial(res)) { return true; }
+	if (mbCECmdRunSpecial(res)) { mbCECmdRemember(mbCECmdRecentKeyFor(res)); return true; }
 	if (!res.tab) { return true; }
 	var cur = root && root.querySelector(".mce-tabs button.mce-active");
 	if (!cur || cur.getAttribute("data-tab") !== res.tab) { switchOuterTab(res.tab); }
-	mbCECmdRemember(res.tab);
+	mbCECmdRemember(mbCECmdRecentKeyFor(res));
 	if (res.kind === "item" || res.kind === "jump") { mbCECmdRevealText(res.tab, res.match || res.label); }
 	return true;
 }

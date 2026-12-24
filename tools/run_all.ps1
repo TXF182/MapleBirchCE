@@ -125,6 +125,10 @@ Write-Host "[13/13] 复杂度/遮蔽/未使用变量 棘轮（tools/check_lint_r
 node tools/check_lint_ratchet.js
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL: lint 棘轮（复杂度/遮蔽/未使用变量超存量基线，见上方明细）" -ForegroundColor Red; exit 1 }
 
+Write-Host "[13b/13] 视觉回归基线（五主题预览页 SHA256 + 主题 CSS 关键片段；有意 UI 改动后 node tools/visual_regression.js --update）"
+node tools/visual_regression.js
+if ($LASTEXITCODE -ne 0) { Write-Host "FAIL: visual regression（预览页与视觉基线漂移，见上方提示）" -ForegroundColor Red; exit 1 }
+
 Write-Host "ALL CHECKS PASSED" -ForegroundColor Green
 
 # 全绿后自动同步 CodeGraph 图谱（辅助步骤，失败不阻塞交付）

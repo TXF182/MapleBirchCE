@@ -171,7 +171,7 @@ try {
   inp6.value = "";
   inp6.dispatchEvent(new window.Event("input", { bubbles: true }));
   const recentTexts = rowTexts(mask);
-  assert(recentTexts.length >= 10 && recentTexts[0].indexOf("全局") !== -1, "5.7 空查询时最近访问的全局页排在前面");
+  assert(recentTexts.length >= 10 && recentTexts[0].indexOf("主题与外观") !== -1, "5.7 空查询时最近访问的具体跳转（主题与外观）排在前面");
   mask.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
   const gpane = root.querySelector('[data-pane="global"]');
   assert((gpane.textContent || "").indexOf("外观与面板") !== -1, "5.8 快捷跳转已渲染全局页并定位到外观区");

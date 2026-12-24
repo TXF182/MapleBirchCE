@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "tool": "tools/visual_regression.js",
+  "preview": "docs/theme-preview.html",
+  "themes": [
+    "gold",
+    "starry",
+    "cyberpunk",
+    "jade",
+    "paper"
+  ],
+  "previewBytes": 161909,
+  "previewSha256": "aa4efd985f9670e767993e7b6e39279823d2bbd646420ae3003622f1aaa92bae"
+}

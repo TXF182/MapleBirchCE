@@ -1,4 +1,4 @@
-/* 四主题视觉对照页生成器（v2.0.23）
+/* 五主题视觉对照页生成器（v2.6，2026-12-24 加浅色云白 paper）
  *
  * 为什么要有它：CSS 里的 token 对不对，自动化断言只能证明"字符串在"，
  * 证明不了"看起来是赛博朋克/青瓷/星空"。这个脚本从构建产物里取出真实的 MB_CSS，
@@ -46,13 +46,13 @@ if (!root) { console.error("FAIL: 没有 #mce-root"); process.exit(1); }
    v2.1.0 起主题选择器是「全局」页第一块，所以对照页第一块也画它，顺带验证 .mce-on 高亮色对不对。 */
 /* 字形与 07a-shell3-fx.js 的 MCE_THEME_ICON 保持一致（✦ 在雅黑下是豆腐块，已换成 ◇/★/⚡/◆） */
 const PICKS = [
-  ["gold", "◇ 黑金"], ["starry", "★ 星空蓝"], ["cyberpunk", "⚡ 赛博朋克"], ["jade", "◆ 青瓷"]
+  ["gold", "◇ 黑金"], ["starry", "★ 星空蓝"], ["cyberpunk", "⚡ 赛博朋克"], ["jade", "◆ 青瓷"], ["paper", "☀ 云白"]
 ];
 function demoTimerPicker(theme) {
   const row = PICKS.map(function (p) {
     return '<button class="mce-theme-pick' + (p[0] === theme ? " mce-on" : "") + '" data-theme="' + p[0] + '" type="button">' + p[1] + "</button>";
   }).join("");
-  return '<div class="mce-group"><div class="mce-group-h"><span>外观主题</span><span class="mce-group-n">四档 · 点一下立刻换，自动记住</span></div>' +
+  return '<div class="mce-group"><div class="mce-group-h"><span>外观主题</span><span class="mce-group-n">五档 · 深色四套 + 浅色云白</span></div>' +
     '<div class="mce-group-b"><div class="mce-theme-pick-row">' + row + "</div></div></div>";
 }
 const DEMO_BODY = [
@@ -68,16 +68,17 @@ const DEMO_BODY = [
 ].join("");
 
 const THEMES = [
-  ["gold", "黑金 gold（未改动，作为对照基线）"],
-  ["starry", "星空蓝 starry v2（银河带 + 15 星点 + 双流星线）"],
+  ["gold", "黑金 gold（默认对照基线）"],
+  ["starry", "星空蓝 starry（银河带 + 星点 + 流星线）"],
   ["cyberpunk", "赛博朋克 cyberpunk（#00E5FF 青 / #FF3D9A 品红）"],
-  ["jade", "青瓷 jade（#5FBFAC 青釉 + 七层开片）"]
+  ["jade", "青瓷 jade（#5FBFAC 青釉 + 开片）"],
+  ["paper", "云白 paper（#F4F0E8 暖纸 / #4C6B9C 雾蓝 · v2.6 浅色）"]
 ];
 
 function panelHtml(theme) {
   const clone = root.cloneNode(true);
   // 去掉所有主题类，只留当前这一档
-  ["mce-theme-starry", "mce-theme-cyberpunk", "mce-theme-jade"].forEach(function (c) { clone.classList.remove(c); });
+  ["mce-theme-starry", "mce-theme-cyberpunk", "mce-theme-jade", "mce-theme-paper"].forEach(function (c) { clone.classList.remove(c); });
   if (theme !== "gold") { clone.classList.add("mce-theme-" + theme); }
   clone.classList.add("mce-open");
   const body = clone.querySelector(".mce-body");
@@ -89,12 +90,13 @@ const cards = THEMES.map(function (t) {
   return '<section class="pv-cell"><h2>' + t[1] + "</h2>" + panelHtml(t[0]) + "</section>";
 }).join("\n");
 
-const html = '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>MapleBirchCE v2.1.0 四主题对照</title>\n<style>\n' +
+const html = '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>MapleBirchCE v2.6 五主题对照</title>\n<style>\n' +
   css +
   '\n/* 预览页专用：把固定定位面板摆进网格，不改任何主题 token */\n' +
   'html,body{margin:0;background:#0A0C10;font-family:"Microsoft YaHei",system-ui,sans-serif}\n' +
   '.pv-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;box-sizing:border-box}\n' +
   '.pv-cell h2{font-size:13px;color:#8A93A6;margin:0 0 8px;font-weight:400;letter-spacing:.04em}\n' +
+  '.pv-cell:last-child{grid-column:1 / -1;max-width:720px}\n' + +
   '#mce-root,#mce-root.mce-open{position:relative;top:auto;right:auto;bottom:auto;display:flex;width:100%;' +
   'max-width:none;height:660px;max-height:660px;border-right:1px solid var(--mce-border-quiet);border-radius:14px;overflow:hidden}\n' +
   '#mce-toggle{display:none}\n' +

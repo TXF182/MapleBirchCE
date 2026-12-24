@@ -251,6 +251,7 @@ var MCE_THEME_ICON = { gold: "◇", starry: "★", cyberpunk: "⚡", jade: "◆"
    v2.2.1 零重建：点击只换主题 + 刷新高亮，不再 renderGlobal() 整页重绘——
    重绘会清空玩家正在输入的关键字、刚展开的折叠组与滚动位置（P0-5）。 */
 function mceThemePickerSync() {
+	if (typeof mbCEThemePickerSync === "function") { return mbCEThemePickerSync(); }
 	try {
 		var cur = getTheme();
 		var picks = root ? root.querySelectorAll(".mce-theme-pick") : [];
@@ -260,6 +261,7 @@ function mceThemePickerSync() {
 	} catch (e) { /* 面板卸载瞬间同步失败无碍 */ }
 }
 function mceRenderThemePicker(pane) {
+	if (typeof mbCEThemePickerRender === "function") { return mbCEThemePickerRender(pane); }
 	if (!pane) { return null; }
 	var cur = getTheme();
 	var body = mceNewGroup(pane, "外观主题", "四档 · 点一下立刻换，自动记住");

@@ -87,9 +87,9 @@ assert(!hasCls(root, THEME_CLASS.starry) && !hasCls(root, THEME_CLASS.cyberpunk)
 section("3. 循环：gold → starry → cyberpunk → jade → gold");
 api.setTheme("gold");
 var seen = [];
-for (var i = 0; i < 4; i++) { seen.push(api.cycleTheme()); }
-assert(api.getTheme() === "gold", "3.1 cycle 走满一圈（4 次）回到起点 gold");
-assert(seen.join(">") === "starry>cyberpunk>jade>gold", "3.2 循环顺序 starry→cyberpunk→jade→gold（实得 " + seen.join(">") + "）");
+for (var i = 0; i < 5; i++) { seen.push(api.cycleTheme()); }
+assert(api.getTheme() === "gold", "3.1 cycle 走满一圈（5 次，含 v2.6 云白）回到起点 gold");
+assert(seen.join(">") === "starry>cyberpunk>jade>paper>gold", "3.2 循环顺序 starry→cyberpunk→jade→paper→gold（实得 " + seen.join(">") + "）");
 api.cycleTheme();
 assert(api.getTheme() === "starry", "3.3 第二圈第一步仍是 starry（循环不跳档）");
 api.setTheme("gold");
@@ -186,12 +186,12 @@ api.renderGlobal();
 var pane7 = root.querySelector('[data-pane="global"]');
 assert(!!pane7, "7.1 全局页容器存在");
 var picks7 = pane7 ? pane7.querySelectorAll(".mce-theme-pick") : [];
-assert(picks7.length === 4, "7.2 全局页有 4 个主题按钮（实得 " + picks7.length + "）");
+assert(picks7.length === 5, "7.2 全局页有 5 个主题按钮（含 v2.6 云白，实得 " + picks7.length + "）");
 assert(!!(pane7 && pane7.firstElementChild) && pane7.firstElementChild.querySelector(".mce-theme-pick"),
   "7.3 主题选择器是全局页最上面的一块（不是埋在分组中间）");
 var order7 = Array.prototype.map.call(picks7, function (b) { return b.getAttribute("data-theme"); });
-assert(order7.join(">") === "gold>starry>cyberpunk>jade", "7.4 四个按钮顺序 gold>starry>cyberpunk>jade（实得 " + order7.join(">") + "）");
-assert(picks7.length === 4 && picks7[0].classList.contains("mce-on"), "7.5 当前主题 gold 的按钮高亮 mce-on");
+assert(order7.join(">") === "gold>starry>cyberpunk>jade>paper", "7.4 五个按钮顺序 gold>starry>cyberpunk>jade>paper（实得 " + order7.join(">") + "）");
+assert(picks7.length === 5 && picks7[0].classList.contains("mce-on"), "7.5 当前主题 gold 的按钮高亮 mce-on");
 /* 直点赛博朋克：必须是"选中该档"而不是在循环里滚一格 */
 picks7[2].click();
 assert(api.getTheme() === "cyberpunk", "7.6 点第 3 个按钮直接命中 cyberpunk（不是循环滚一格）");

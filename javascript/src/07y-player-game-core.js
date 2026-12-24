@@ -35,6 +35,7 @@
 	function mbCEPGMap(st, key) {
 		if (!st[key] || typeof st[key] !== "object") { st[key] = {}; }
 	}
+	function mbCEPGFlag01(v) { return (v === 1 || v === true) ? 1 : 0; }
 	function mbCEPGNormalize(st) {
 		["on", "subs", "fav", "flags", "meta"].forEach(function (k) { mbCEPGMap(st, k); });
 		if (st.subs["fortune_bless|free"] === undefined) { st.subs["fortune_bless|free"] = 0; }
@@ -44,14 +45,15 @@
 		st.mode = (st.mode === "vanilla") ? "vanilla" : "fun";
 		st.trait = (st.trait === 1) ? 1 : 0;
 		st.filter = (typeof st.filter === "string") ? st.filter : "";
-		st.favOnly = (st.favOnly === 1 || st.favOnly === true) ? 1 : 0;
+		st.favOnly = mbCEPGFlag01(st.favOnly);
+		st.activeOnly = mbCEPGFlag01(st.activeOnly);
 		MB_CE_PG_REGISTRY.forEach(function (e) {
 			if (st.on[e.id] !== 0 && st.on[e.id] !== 1) { st.on[e.id] = 0; }
 		});
 	}
 	function mbCEPGState() {
 		var V = mbCEPGV();
-		var fallback = { v: 1, on: {}, subs: {}, fav: {}, flags: {}, meta: {}, passive: 1, mode: "fun", trait: 0, filter: "", favOnly: 0 };
+		var fallback = { v: 1, on: {}, subs: {}, fav: {}, flags: {}, meta: {}, passive: 1, mode: "fun", trait: 0, filter: "", favOnly: 0, activeOnly: 0 };
 		if (!V) { return fallback; }
 		if (!V.mbCE_playerGame || typeof V.mbCE_playerGame !== "object") { V.mbCE_playerGame = {}; }
 		var st = V.mbCE_playerGame;

@@ -34,13 +34,18 @@
 		if (typeof fn === "function") { mbCESafeRender(name, fn); }
 	}
 	function mbCESafeRender(name, fn) {
-		try { fn(); }
+		try {
+			fn();
+			if (typeof mbCEEnhanceScope === "function" && root) {
+				mbCEEnhanceScope(root.querySelector(".mce-pane.mce-active") || root);
+			}
+		}
 		catch (eRender) { if (typeof mbCECatch === "function") { mbCECatch("tab:" + name, eRender); } }
 	}
 
 	/* ============ v1.8.12 面板状态持久化（localStorage：页签 / 特质搜索词 / 折叠状态 / 当前角色 / 内层页签） ============ */
 	/** @type {any} */
-	var mbCEUiState = { tab: "char", filter: "", collapsed: {}, curName: "", innerTab: "romance", placesTab: "direct", theme: "gold", charFilter: "", placeOpen: {}, fx: "1", tex: "1", orn: "1" };
+	var mbCEUiState = { tab: "char", filter: "", collapsed: {}, curName: "", innerTab: "romance", placesTab: "direct", theme: "gold", themeMode: "host", fontScale: "std", contrast: "0", charFilter: "", placeOpen: {}, fx: "1", tex: "1", orn: "1" };
 	var mbCEUiStateKey = "mbCE_ui_state_v1";
 	var mbCEUiSavedRaw = null; /* v2.2.1 上次实际写入 localStorage 的串化值（同值跳过） */
 	/* v2.2.1 UI 精修：折叠类标志逐键过滤（mceFilterFlags）——损坏/外源写入的脏键按条丢弃，
@@ -64,11 +69,20 @@
 			if (v === "1" || v === "0") { dst[key] = v; }
 		} catch (e) { /* 脏入参 → 跳过 */ }
 	}
+	/* 2026-12-24：主题模式 / 字号档 / 高对比白名单读写，非法值不覆盖默认。 */
+	var MCE_THEME_MODES = ["host", "system", "manual"];
+	var MCE_FONT_SCALES = ["std", "lg", "xl"];
+	function mceUiChoiceApply(src, dst, key, allowed) {
+		try {
+			var v = src && src[key];
+			if (typeof v === "string" && allowed.indexOf(v) !== -1) { dst[key] = v; }
+		} catch (e) { /* 脏入参 → 跳过 */ }
+	}
 	/* v2.0.23 四主题：黑金 gold（默认，不挂类）/ 星空蓝 starry / 赛博朋克 cyberpunk / 青瓷 jade。
 	   设计参考 MapleLantern v1.1.8 src/style.css 的 amber / star / cyberpunk / jade 四套 token 原文；
 	   CE 的 gold 保持不变，只新增两套并把 starry 升级到 MapleLantern 的 star 数值。
 	   类名沿用 mce-theme-<name>，gold 无类（历史兼容：旧存档/旧 localStorage 只有 starry|gold）。 */
-	var MCE_THEMES = ["gold", "starry", "cyberpunk", "jade"];
+	var MCE_THEMES = ["gold", "starry", "cyberpunk", "jade", "paper"];
 	function mbCEThemeValid(name) { return MCE_THEMES.indexOf(name) !== -1; }
 	function mbCEUiLoad() {
 		try {
@@ -85,7 +99,10 @@
 				/* v1.9.0 场景页子页签持久化（场景直达/地点） */
 				if (obj.placesTab === "stage" || obj.placesTab === "direct") { mbCEUiState.placesTab = obj.placesTab; }
 				/* v1.9.29 主题与角色页搜索词持久化 */
-				if (mbCEThemeValid(obj.theme)) { mbCEUiState.theme = obj.theme; } /* v2.0.23 白名单扩到四主题 */
+				if (mbCEThemeValid(obj.theme)) { mbCEUiState.theme = obj.theme; } /* v2.0.23 白名单扩到四主题，v2.6 加 paper */
+				mceUiChoiceApply(obj, mbCEUiState, "themeMode", MCE_THEME_MODES);
+				mceUiChoiceApply(obj, mbCEUiState, "fontScale", MCE_FONT_SCALES);
+				mceUiOptApply(obj, mbCEUiState, "contrast");
 				if (typeof obj.charFilter === "string") { mbCEUiState.charFilter = obj.charFilter; charSearch = obj.charFilter; }
 				/* 2026-12-20：旧版写入前 diff 预览已移除，历史存档里的 diffPreview 键直接忽略。 */
 				/* v2.0.16：场景直达子入口折叠状态（组 id → 1 展开 / 0 收起）。此前无此键，
@@ -106,7 +123,10 @@
 				if (typeof partial.curName === "string") { mbCEUiState.curName = partial.curName; }
 				if (partial.innerTab === "romance" || partial.innerTab === "transform") { mbCEUiState.innerTab = partial.innerTab; }
 				if (partial.placesTab === "stage" || partial.placesTab === "direct") { mbCEUiState.placesTab = partial.placesTab; }
-				if (mbCEThemeValid(partial.theme)) { mbCEUiState.theme = partial.theme; } /* v2.0.23 白名单扩到四主题 */
+				if (mbCEThemeValid(partial.theme)) { mbCEUiState.theme = partial.theme; }
+				mceUiChoiceApply(partial, mbCEUiState, "themeMode", MCE_THEME_MODES);
+				mceUiChoiceApply(partial, mbCEUiState, "fontScale", MCE_FONT_SCALES);
+				mceUiOptApply(partial, mbCEUiState, "contrast");
 				if (typeof partial.charFilter === "string") { mbCEUiState.charFilter = partial.charFilter; }
 				/* 2026-12-20：旧版 diffPreview 参数静默忽略，不再持久化。 */
 				/* v2.0.16：场景直达子入口折叠状态（组 id → 1/0），与 collapsed 同款白名单合并 */
@@ -137,13 +157,13 @@
 	   拿不到 root 的变量继承，只能靠 html 属性这条通道才能让「点击特效」跟着主题换色）。
 	   token 覆盖全在 07a-shell3-fx.js（MB_CSS += 追加，段序在 07a-shell.js 之后 → 同特异度后写生效），
 	   所以本文件不碰 CSS，07a-shell.js 的 400 行顶格约束不受影响。 */
-	var MCE_THEME_CLASSES = ["mce-theme-starry", "mce-theme-cyberpunk", "mce-theme-jade"];
+	var MCE_THEME_CLASSES = ["mce-theme-starry", "mce-theme-cyberpunk", "mce-theme-jade", "mce-theme-paper"];
 	function setTheme(name, silent, manual) {
 		try {
 			/* v2.2.1 第三参 manual：主题选择器/循环切换传 true → 摘宿主 token 并切到手动主题
 			   （mbCEMarkManualTheme 在 07a-host-compat.js，段序更早 → 函数声明同作用域可用）；
 			   ensureDom 的存档恢复仍走 silent（不夺手动优先权）。 */
-			if (manual === true) { mbCEMarkManualTheme(); }
+			if (manual === true) { mbCEMarkManualTheme(); mbCEUiState.themeMode = "manual"; }
 			var t = mbCEThemeValid(name) ? name : "gold"; /* 非法/未知一律回落 gold，不写脏值 */
 			mbCETheme = t;
 			var cls = t === "gold" ? "" : "mce-theme-" + t;
@@ -175,7 +195,7 @@
 		} catch (e) { return "gold"; }
 	}
 	function getTheme() { return mbCETheme; }
-	/* 主题按钮循环顺序：gold → starry → cyberpunk → jade → gold。
+	/* 主题按钮循环顺序：gold → starry → cyberpunk → jade → paper → gold。
 	   顺序有讲究：黑金是默认，星空蓝是玩家最熟悉的第二态（放紧邻第一档，老玩家切一下就到）；
 	   赛博朋克与青瓷是新增的强风格，排在后面不干扰日常使用。 */
 	function cycleTheme() {
@@ -231,8 +251,15 @@
 			if (mbCEErrBtn.classList) { mbCEErrBtn.classList.toggle("mce-on", n > 0); }
 			else if (mbCEErrBtn.style) { mbCEErrBtn.style.display = n > 0 ? "inline-block" : "none"; }
 			mbCEErrBtn.title = "面板内错误收集：" + n + " 条（点击查看 / 一键复制）" + (mbCEInFuseAll() ? " ⚠ 高频错误已熔断" : "");
+			mbCEWriteErrAria(n);
 			if (typeof mbCEDiagRefresh === "function") { mbCEDiagRefresh(); }
 		} catch (e) {}
+	}
+	function mbCEWriteErrAria(n) {
+		var boxOn = !!(mbCEErrBox && mbCEErrBox.classList && mbCEErrBox.classList.contains("mce-on"));
+		var fuse = mbCEInFuseAll() ? "（高频错误已熔断）" : "";
+		mbCEErrBtn.setAttribute("aria-label", "面板内错误 " + n + " 条" + (boxOn ? "，已展开" : "，点击查看") + fuse);
+		mbCEErrBtn.setAttribute("aria-expanded", boxOn ? "true" : "false");
 	}
 	function mbCEFmtTime(t) {
 		var d = new Date(t || Date.now());
@@ -298,6 +325,10 @@
 		if (!mbCEErrBox) { return; }
 		var on = mbCEErrBox.classList.toggle("mce-on");
 		if (on) { mbCERenderErrBox(); }
+		if (mbCEErrBtn) {
+			mbCEErrBtn.setAttribute("aria-expanded", on ? "true" : "false");
+			mbCEWriteErrBadge();
+		}
 	}
 	function mbCECopyErrors() {
 		try {

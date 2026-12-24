@@ -2040,7 +2040,7 @@ setTimeout(function () {
     assert(!document.querySelector(".mce-theme-btn"), "18 header 不再有主题按钮（v2.1.0 已搬到全局页顶）");
     api.renderGlobal();
     const picks18 = document.querySelectorAll('[data-pane="global"] .mce-theme-pick');
-    assert(picks18.length === 4, "18 全局页顶部四档主题选择器齐全（实得 " + picks18.length + "）");
+    assert(picks18.length === 5, "18 全局页顶部五档主题选择器齐全（含 v2.6 云白，实得 " + picks18.length + "）");
     assert(!!document.querySelector('[data-pane="global"]').firstElementChild.querySelector(".mce-theme-pick"),
       "18 主题选择器是全局页第一块（不在业务分组之后）");
     /* 18.1 主题切换：类挂载 + localStorage 持久化 + 恢复 */

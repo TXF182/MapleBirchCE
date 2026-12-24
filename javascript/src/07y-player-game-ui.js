@@ -19,10 +19,11 @@
 			mbCEUiSave({ collapsed: mbCEUiState.collapsed });
 		} catch (e) {}
 	}
-	function mbCEPGMakeSwitch(on, labelOn, labelOff, handler) {
+	function mbCEPGMakeSwitch(on, labelOn, labelOff, handler, focusKey) {
 		var b = el("button", "mce-pg-sw" + (on ? " on" : ""), on ? (labelOn || "开") : (labelOff || "关"));
 		b.type = "button";
 		b.setAttribute("aria-pressed", on ? "true" : "false");
+		if (focusKey) { b.setAttribute("data-mce-focus-key", focusKey); }
 		b.title = on ? "点击关闭" : "点击开启";
 		b.addEventListener("click", handler);
 		return b;
@@ -38,6 +39,7 @@
 		var subWrap = el("div", "mce-pg-subwrap");
 		var subBtn = el("button", "mce-pg-subtog", "");
 		subBtn.type = "button";
+		subBtn.setAttribute("data-mce-focus-key", "pg-subtog:" + entry.id);
 		var panel = el("div", "mce-pg-subs");
 		var expanded = mbCEPGSubOpen(entry.id);
 		panel.setAttribute("data-collapsed", expanded ? "0" : "1");
@@ -53,7 +55,7 @@
 			row.appendChild(mbCEPGMakeSwitch(son, "开", "关", function () {
 				mbCEPGSetStatusSafe(mbCEPGSetSub(entry.id, s.id, !mbCEPGSubOn(entry.id, s.id, st)));
 				renderPlayerGame();
-			}));
+			}, "pg-sw:" + entry.id + ":" + s.id));
 			panel.appendChild(row);
 		});
 		subWrap.appendChild(subBtn);
@@ -64,14 +66,19 @@
 		var on = st.on[entry.id] === 1;
 		var card = el("div", "mce-pg-card" + (on ? " on" : ""));
 		card.setAttribute("data-pg-id", entry.id);
+		card.setAttribute("data-pg-on", on ? "1" : "0");
 		card.setAttribute("data-pg-fav", (st.fav && st.fav[entry.id] === 1) ? "1" : "0");
 		card.setAttribute("data-search", (entry.name + " " + entry.desc + " " + (entry.tags || []).join(" ")).toLowerCase());
 		var head = el("div", "mce-pg-card-h");
 		head.appendChild(el("span", "mce-pg-ico mce-pg-ico-" + entry.group, entry.icon));
 		head.appendChild(el("span", "mce-pg-name", entry.name));
-		var fav = el("button", "mce-pg-fav", (st.fav && st.fav[entry.id] === 1) ? "★" : "☆");
+		var isFav = mbCEPGIsFav(st, entry.id);
+		var fav = el("button", "mce-pg-fav", isFav ? "★" : "☆");
 		fav.type = "button";
+		fav.setAttribute("data-mce-focus-key", "pg-fav:" + entry.id);
 		fav.title = "收藏 / 取消收藏（不授予特质）";
+		fav.setAttribute("aria-label", (isFav ? "取消收藏：" : "收藏：") + entry.name);
+		fav.setAttribute("aria-pressed", String(isFav));
 		fav.addEventListener("click", function () {
 			mbCEPGFav(entry.id);
 			renderPlayerGame();
@@ -80,7 +87,7 @@
 		head.appendChild(mbCEPGMakeSwitch(on, "开", "关", function () {
 			mbCEPGSetStatusSafe(mbCEPGSet(entry.id, !(st.on[entry.id] === 1)));
 			renderPlayerGame();
-		}));
+		}, "pg-sw:" + entry.id));
 		card.appendChild(head);
 		card.appendChild(el("div", "mce-pg-desc", entry.desc));
 		mbCEPGMakeTags(entry, card);
@@ -108,9 +115,15 @@
 		});
 		bar.appendChild(mode);
 		var filter = el("div", "mce-pg-filter");
-		filter.appendChild(mbCEPGFavOnlyBtn(st));
+		var activeOnlyBtn = mbCEPGActiveOnlyBtn(st);
+		activeOnlyBtn.setAttribute("data-mce-focus-key", "pg-activeonly");
+		filter.appendChild(activeOnlyBtn);
+		var favOnlyBtn = mbCEPGFavOnlyBtn(st);
+		favOnlyBtn.setAttribute("data-mce-focus-key", "pg-favonly");
+		filter.appendChild(favOnlyBtn);
 		var search = el("input", "mce-search-inp mce-pg-search");
 		search.type = "search";
+		search.setAttribute("data-mce-focus-key", "pg-search");
 		search.placeholder = "搜索能力 / 效果 / 标签…";
 		search.value = st.filter || "";
 		search.addEventListener("input", function () {
@@ -244,13 +257,14 @@
 		if (!pane) { return; }
 		var bodyEl = root ? root.querySelector(".mce-body") : null;
 		var keepTop = (bodyEl && pane.classList.contains("mce-active")) ? bodyEl.scrollTop : 0;
+		var focusKey = mbCEFocusKeyOf(pane);
 		pane.textContent = "";
 		var st = mbCEPGState();
 		var sec = mceNewSec(pane, 1, "总览", MB_CE_PG_REGISTRY.length + " 项纯增益 · 每项独立开关 · 不依赖任何外部模组");
 		var hero = el("div", "mce-pg-hero");
 		if (typeof MB_CE_PG_ART === "string" && MB_CE_PG_ART) {
 			hero.setAttribute("data-art", "embedded");
-			hero.style.backgroundImage = "linear-gradient(115deg,rgba(8,8,10,.94) 0%,rgba(26,20,8,.82) 46%,rgba(8,8,10,.96) 100%),url(\"" + MB_CE_PG_ART + "\")";
+			hero.style.backgroundImage = "url(\"" + MB_CE_PG_ART + "\")";
 		}
 		var heroText = el("div", "mce-pg-hero-text");
 		heroText.appendChild(el("div", "mce-pg-kicker", "PLAYER'S GAME"));
@@ -275,6 +289,7 @@
 		count.textContent = "已启用 " + mbCEPGStatus().on + " / " + MB_CE_PG_REGISTRY.length;
 		pane.appendChild(count);
 		mbCEPlayerGameFilter(pane, st.filter);
+		mbCEFocusRestore(pane, focusKey);
 		mceRestoreScroll(bodyEl, keepTop);
 	}
 	function mbCEPlayerGameRenderEntry(host) {

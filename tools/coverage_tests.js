@@ -134,6 +134,9 @@ const TESTS = [
      Esc/aria/roving tabindex、切主题零重建、宿主 token 快照协议、同值不写。
      2026-11-22 补入：此前只在手动单跑（覆盖率/CI 双门禁都没跑到新段），属门禁遗漏。 */
   "tests/ui_shell4_state.js",
+  /* v2.6 UI 优化（2026-12-24）：五主题单一数据源 + 云白 paper + 三态主题模式 + WCAG token 对比度门禁、
+     全局焦点/触控 44px/字号档/高对比/面板调宽/统一空态/玩家页去硬编码与吸顶工具栏。 */
+  "tests/ui_polish_state.js",
   /* 2026-11-22 性能轮（07a-shell2 mceRestoreScroll / 08-npc-traits2 renderGlobal / 07f-lurker）：
      重绘保持滚动位（显式写回、顶部不写、非激活 pane 不动共享容器）、潜伏者自动搬运 tick 只刷
      3 行文本不重建全局页（含面板关闭期）、区块子节点身份保持。行为级断言，不测墙钟时间。 */
@@ -216,7 +219,10 @@ const TESTS = [
   /* 2026-12-22 P2：new_adapter 脚手架生成/登记/自动校验/失败回滚。 */
   "tests/tools_new_adapter.js",
   /* 2026-12-22 迭代优化：命令面板键盘/ARIA、玩家动作补全与仅收藏筛选、诊断摘要复制、回退动作。 */
-  "tests/ux_polish_state.js"
+  "tests/ux_polish_state.js",
+  /* 2026-12-24 迭代优化二轮：live region、折叠头 aria-expanded、帮助提示单开/外点/Esc、
+     主题方向键、拖宽 ARIA/钳制、玩家页仅已开启+清除筛选+焦点保持、命令面板具体最近记录、统一空态。 */
+  "tests/iteration2_a11y_state.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

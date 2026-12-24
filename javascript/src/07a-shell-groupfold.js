@@ -17,6 +17,7 @@
 		body.setAttribute("data-collapsed", willClose ? "1" : "0");
 		var arrowEl = head.querySelector(".mce-group-arrow");
 		if (arrowEl) { arrowEl.textContent = willClose ? "▸" : "▾"; }
+		if (typeof mbCESyncFoldHead === "function") { mbCESyncFoldHead(head, !willClose); }
 		if (mbCEUiState && typeof mbCEUiSave === "function") {
 			mbCEUiState.collapsed = mbCEUiState.collapsed || {};
 			mbCEUiState.collapsed[gkey] = willClose ? 1 : 0;
@@ -32,6 +33,7 @@
 		var head = el("div", "mce-group-h mce-group-fold-head");
 		head.setAttribute("role", "button");
 		head.setAttribute("tabindex", "0");
+		head.setAttribute("aria-expanded", isOpen ? "true" : "false");
 		head.title = (sub ? sub + " · " : "") + "点击展开 / 收起";
 		head.appendChild(el("span", "", title));
 		if (sub) { head.appendChild(el("span", "mce-group-n", sub)); }

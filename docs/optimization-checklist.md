@@ -85,6 +85,50 @@
 | 诊断摘要复制 | 诊断中心新增「复制摘要」：`mbCEDiagReportText` 汇总健康状态、最近写入、留痕/锁定/错误数、框架 API；优先 `navigator.clipboard.writeText`，不可用/拒绝时回落 textarea + `execCommand("copy")` 兼容复制，状态栏给出结果提示 | `07a-shell-diag.js`、`09-exports2.js`；`ux_polish_state.js` 4.1~4.4 |
 | 回退动作接入 | 新增 `undo.latest`（按时间倒序回退最近一条可回退写入，跳过仅审计类型）与 `undo.all`（危险层级，全部回退）；全局页「全部回退」按钮由动作层生成，保留原回退语义与提示 | `07a-shell-actions.js`、`08c-undo-center.js`；`ux_polish_state.js` 5.1~5.6、`undo_center_state.js` 56/56 |
 
+## 2.2 UI 专项优化（P0/P1/P2，2026-12-24）
+
+对照 MapleUI（v0.2.3）与公开设计规范（WCAG 对比度、Apple HIG 44pt 触控、Material 暗色 elevation、设计 token 单一数据源）逐项落地：
+
+| 级别 | 项 | 落地做法 | 文件与验证 |
+|---|---|---|---|
+| P0 | 主题单一数据源 | 新增 `MCE_THEME_DEFS` + `mbCEThemePalette`，五主题（黑金 / 星空蓝 / 赛博朋克 / 青瓷 / 云白 paper）的语义 token 统一生成并覆盖旧块；旧 `--mce-gold-*` 保留 `var(--mce-accent-*)` 别名 | `07a-shell5-theme.js`；`ui_polish_state.js` 1.x / 3.x |
+| P0 | 浅色云白主题 | 暖纸底 `#F4F0E8`、卡片 `#FFFCF6`、墨色 `#2F2A24`、雾蓝 accent `#4C6B9C`；确认条 / 悬浮球 / 边饰 / 纹理 / color-scheme 同步 | 同上 |
+| P0 | 三态主题模式 | 跟随主 UI（恢复宿主 token）/ 跟随系统（浅色→云白，深色→上次深色）/ 手动（点色卡）；`setTheme(..., true)` 进入 manual，`mbCESetThemeMode` 可恢复 host | `07a-shell5-theme.js`、`07a-shell2.js`、`09-exports.js` |
+| P0 | WCAG 对比度门禁 | 调色板公开为 API，测试逐主题实算 `txt-weak` / `txt-dim` / `txt-faint` 对三层表面 ≥4.5:1、控件边界 ≥3:1、表面层级 ≥3 档 | `ui_polish_state.js` 3.x（五主题全过） |
+| P0 | 文本可读性 | 清除玩家页 `rgba(212,175,55)` / `rgba(26,20,8)` 硬编码与文字 opacity，改用 `--mce-accent-rgb`、`--mce-pg-hero-*` 与明确文字色阶 | `07y-player-game-art.js`、`07y-player-game-ui.js`；`ui_polish_state.js` 5.x |
+| P1 | 全局焦点环 | 所有按钮 / 链接 / 输入 / `[tabindex]` 统一 `:focus-visible` 2px 焦点环 + 4px 柔光；输入聚焦 3px 光晕 | `07a-shell6-layout.js`；`ui_polish_state.js` 4.1~4.2 |
+| P1 | 按钮状态与触控 | 统一 .16s 过渡、按压缩放反馈、`:disabled` 0.55 透明度 + `not-allowed`；触屏 `pointer:coarse` 关键控件 44px、输入框 16px 防 iOS 放大 | `07a-shell6-layout.js`；4.3~4.5 |
+| P1 | 排版层级 | 正文无衬线 / 标题衬线 / 等宽变量三角色；4/8/12/16 间距与圆角 token；计数与数值 `tabular-nums`；字号三档（标准 / 大 / 特大） | `07a-shell6-layout.js`、`07a-shell5-theme.js`；6.x |
+| P1 | 表面层级与降噪 | header / tabbar / body / card / group 分级取色，嵌套 group 降边框与阴影；玩家 hero 改为浅色/深色自适应半透明 `color-mix` 叠加层 | `07a-shell6-layout.js`、`07y-player-game-art.js` |
+| P1 | 主题选择器 | 五档色票卡（每档 3 个色票、深/浅分组）+ 三态模式按钮 + `aria-pressed` / `role=radio` 语义 | `07a-shell5-theme.js`；7.1~7.5 |
+| P1 | 面板可调宽 | 左缘拖宽把手（指针拖动 / 方向键 ±20px / Home 与双击复位），宽度 360–600px 写入 `--mce-panel-w` 并持久化，外观面板提供复位按钮 | `07a-shell6-layout.js`、`07a-shell5-theme.js`；7.6~7.10 |
+| P1 | 玩家页吸顶工具栏 | `.mce-pg-toolbar` sticky 吸顶 + 半透明背景，搜索/收藏筛选随时可达 | `07a-shell6-layout.js`；7.11 |
+| P1 | 可见帮助 | 无文本图标按钮自动补 `aria-label`（title 兜底 + 语义推断）；输入框 title 转为可点击 `?` 按钮并展开 `.mce-help-tip`（`data-open` / `aria-expanded`） | `07a-shell7-help.js`；4.6~4.9 |
+| P2 | 统一空态 | `mbCEEmptyState(title, desc, opts)` 生成 `.mce-empty`（role=status）；玩家页搜索无匹配 / 无收藏时插入 `.mce-pg-empty`，清空后移除 | `07a-shell7-help.js`、`07y-player-game-filters.js`；8.1~8.5 |
+| P2 | 原生控件适配 | 输入 / 下拉 / 文本域统一主题边框与背景、placeholder 明确色阶、checkbox/radio/range `accent-color`、select option 跟随主题、`color-scheme` 随主题切换 | `07a-shell6-layout.js`、`07a-shell5-theme.js`；1.10、8.7 |
+| P2 | 滚动条稳定 | 页签滚动容器 `scrollbar-gutter:stable` + `overscroll-behavior:contain` | `07a-shell6-layout.js`；8.6 |
+| P2 | 高对比与减少透明 | 界面「高对比」开关（`html[data-mce-contrast="1"]`，加粗边界、关闭纹理、焦点环加粗）与系统 `prefers-contrast:more` / `prefers-reduced-transparency` / `prefers-reduced-motion` 兜底 | `07a-shell6-layout.js`、`07a-shell5-theme.js`；8.8~8.11 |
+| P2 | 视觉回归基线 | `theme_preview.js` 扩为五主题；新增 `visual_regression.js` 生成预览页并比对 `tools/visual-baseline.json` SHA256 + 关键 token 断言，接入全链 13b 步 | `tools/theme_preview.js`、`tools/visual_regression.js`、`tools/visual-baseline.json`、`tools/run_all.ps1` |
+| P2 | 回归接入与旧断言升级 | 新契约 `tests/ui_polish_state.js`（82 断言）并入覆盖率序列；旧 `theme_four` / `ui_shell4_state` / `smoke_dom` 的主题与外观开关断言按五主题、四 chip 同步 | `tools/coverage_tests.js`、`tests/theme_four.js`、`tests/ui_shell4_state.js`、`tests/smoke_dom.js` |
+
+本轮验证（2026-12-24）：`tools/run_all.ps1` 全绿（13 步 + 13b 视觉基线）：build 177 段 / 2,262,150 B / order `54330dd471b7` / SHA256 `c1eb75b27501df38c4fd26f7b72c9330152c5042bc590c5839059a35ff814e10`；ESLint 0 错；覆盖率序列全部通过（Statements 96.24% / Branches 78.42% / Functions 97% / Lines 96.24%）；tsc 0 错；src 类型 0 债务；键注册表 432 条一致；lint 棘轮四项均等于基线（complexity 154 / no-shadow 18 / no-unused-vars 6 / max-lines-per-function 9）；视觉基线一致（`previewSha256=5f234b38949c…`，5 主题，160,705 B）。未升版、未打包、未发布（本轮无相关指令）。
+
+## 2.3 二轮迭代优化（交互 / 无障碍 / 可用性，2026-12-24）
+
+| 项 | 落地做法 | 文件与验证 |
+|---|---|---|
+| 状态播报与焦点管理 | 新增隐藏 live region（`role=status` / `aria-live=polite` / `aria-atomic=true`），`setStatus` 同步播报；新增 `mbCEFocusKeyOf` / `mbCEFocusRestore` 供重绘保持焦点 | `07a-shell8-a11y.js`（新段）、`07a-shell.js`、`09-exports2.js`；`iteration2_a11y_state.js` 1.x / 6.x |
+| 折叠语义 | 折叠头 `mceNewSec` / `mceNewGroup` / `mceToggleGroupFold` 与 `mbCESyncFoldAria` 同步 `aria-expanded`，覆盖分块、分组与旧折叠卡 | `07a-shell8-a11y.js`、`07a-shell-groupfold.js`；2.x |
+| 帮助提示交互 | 无文本按钮/帮助提示单开、点击外部与 capture `Esc` 关闭，关闭时同步 `aria-expanded`；`mbCEEnhanceScope` 挂载 live/折叠同步并绑定折叠监听 | `07a-shell7-help.js`；3.x |
+| 错误徽标无障碍 | 错误徽标写 `aria-label`（条数 / 展开态 / 熔断）与 `aria-expanded`，展开/收起时刷新 | `07a-shell2.js`；4.x |
+| 主题选择器键盘化 | 色卡组 roving tabIndex + `ArrowLeft/Right/Up/Down/Home/End` 循环切换并聚焦/点击，保持 role=radiogroup | `07a-shell5-theme.js`；5.x |
+| 面板拖宽 | 把手补 `aria-valuemin/max/now/valuetext`，窗口 resize 自动钳制宽度并更新持久化与 ARIA，键盘缩放基于当前宽度 | `07a-shell6-layout.js`；7.x |
+| 玩家页筛选 | 新增「仅已开启」筛选（`activeOnly` 持久化/脏值归一化，`aria-pressed`），与关键词、仅收藏叠加；空态统一 `.mce-empty` 并提供「清除筛选」；重绘保持焦点 | `07y-player-game-core.js`、`07y-player-game-filters.js`、`07y-player-game-ui.js`；6.x |
+| 命令面板最近记录 | 最近记录由纯页签升级为具体跳转/动作（`tab:` / `jump:` / `action:`），兼容旧纯页签字符串，未知项跳过，上限 5 条 | `07a-shell-cmd-recent.js`（新段）、`07a-shell-cmd.js`；`command_palette_state.js` 50/50 |
+| 统一空态与动作焦点键 | 回退中心与服装库空态迁移到 `mbCEEmptyState`；动作按钮与玩家页控件加 `data-mce-focus-key`，筛选重绘后焦点不丢 | `08c-undo-center.js`、`07z2-outfit-catalog-page.js`、`07a-shell-actions.js`；43 断言 + 旧专项回归 |
+
+本轮验证：新增 `tests/iteration2_a11y_state.js` 43 条断言全绿并并入覆盖率序列；全链覆盖率 Statements 96.29% / Branches 78.47% / Functions 97.04%；受影响的 9 个旧专项测试全部通过；`tools/run_all.ps1` 全链 13 步 + 13b 全绿；ESLint 0 错；tsc 0 错；src 类型 0 债务；键注册表 432 条一致；lint 棘轮四项均等于基线（complexity 154 / no-shadow 18 / no-unused-vars 6 / max-lines-per-function 9）；视觉基线一致（`previewSha256=aa4efd985f96…`，5 主题，161,909 B）。随后升版至 v2.5.8：产物 179 段 / 2,277,176 B / SHA256 `6822b09132f5885f25497262141118ef756ef84e0f223149aea77730b9f40aa5`；正式包 `MapleBirchCE.mod.zip` 752,288 B / SHA256 `26369872ACBCEE5A258ED5675C5FF82B26C4B7A8E126B4B41B42A930F9E27E8E`（verifier 严格三项通过，已同步消费端 `game\`）。
+
 ## 3. 已评估：暂不做
 
 - **全量迁移 ES Modules**：ModLoader 注入的是单个 IIFE 产物，拆模块会改变加载与作用域契约，收益不抵回归面；继续沿用 manifest 段序 + 单文件构建。

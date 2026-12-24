@@ -244,7 +244,7 @@ function mbCEOutfitCatRenderList(pane, cat, st, owned) {
 	tools.appendChild(sizeSel);
 	tools.appendChild(el("span", "mce-note", "已拥有 " + cat.filter(function (e) { return mbCEOutfitCatIsOwned(e, owned); }).length + " / " + cat.length));
 	body.appendChild(tools);
-	if (!pageItems.length) { body.appendChild(el("div", MCE_CLS.hint, "当前筛选没有条目。")); return; }
+	if (!pageItems.length) { body.appendChild(mbCEEmptyState("当前筛选没有条目", "调整搜索词、分类或拥有状态筛选后再试。", { icon: "◇", cls: "mce-outfit-empty" })); return; }
 	pageItems.forEach(function (e) { mbCEOutfitCatRenderRow(body, e, st, owned); });
 	var foot = el("div", "mce-row");
 	var prev2 = el("button", MCE_CLS.btn, "上一页"); prev2.type = "button"; prev2.disabled = st.page <= 1;

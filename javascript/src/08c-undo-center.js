@@ -121,7 +121,7 @@
 		var undoable = mbCEUndoActionRow(sec, list);
 		sec.appendChild(el("div", MCE_CLS.hint, "当前留痕 " + list.length + " 条，其中可回退 " + undoable + " 条。留痕上限 400 条，超出按时间升序删最旧一半（旧操作的回退窗口随之关闭）。"));
 		if (!list.length) {
-			sec.appendChild(el("div", MCE_CLS.hint, "暂无写入留痕：面板还没有写过任何东西，或已全部回退。"));
+			sec.appendChild(mbCEEmptyState("暂无写入留痕", "面板还没有写过任何东西，或已全部回退。", { icon: "↺", cls: "mce-undo-empty" }));
 			return;
 		}
 		mbCEUndoRenderGroups(sec, list);
