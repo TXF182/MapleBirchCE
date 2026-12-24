@@ -2,6 +2,12 @@
 
 版本线记录（v1.8.4 起；更早版本历史见会话存档）。版本双源：`javascript/src/01-core.js` 的 `MCE_VERSION` 与 `boot.json` 的 `version` 字段。
 
+## v2.5.10（2026-12-25，模组宿主缺失自动剧情初始化）
+
+- 修复枯木逢春「突破特质」等条目因存档缺少模组状态宿主而被拒绝写入、提示“需要模组剧情初始化”的问题；写入前自动补齐宿主状态后重试，不再要求玩家先推进模组剧情。
+- 同类场景统一处理：枯木 / 归途等框架模块通过 `:variable` 事件补全模块默认状态（失败回落 `mod.fill`）；同步补齐 `featsBoosts`、便利店库存、`options` 子对象、DoLSims 四维、猫窝、MoreFarm 农场 / 田块、伊甸 `eden`、DolMod `computer` / `computerApps` / `adian` 等宿主状态，已有数据不覆盖，坏类型仍拒绝。
+- 新增第 68 节自动初始化回归用例；全链验证、类型检查、适配器一致性与覆盖率门禁通过。
+
 ## v2.5.9（2026-12-25，移动端触摸滚动修复与滚动性能优化）
 
 - 修复手机端面板无法手指上下滑动、只能拖动滚动条的问题：移除 `.mce-pane` 内层 `overflow-y:auto + overscroll-behavior:contain` 滚动陷阱，统一由 `.mce-body` 单层滚动，补充 `touch-action:pan-y pinch-zoom` 与惯性滚动；窄屏恢复满屏铺开并隐藏拖宽把手。

@@ -316,3 +316,10 @@
 	   破坏 ===1 判断），故一律走 number 型 values（min 0 max 1），绝不使用 boolean 型；
 	   应用数据类（闹钟/备忘录/相册）为内容对象（结构复杂、改坏易崩），不做数值作弊。
 	   只声明 V.Phone 自建键，不碰原版任何键。 */
+
+	/* 成就加成宿主 featsBoosts 缺失时补标准空结构（原由本体/框架开局初始化） */
+	CHEAT_HOST_INITS["featsBoosts"] = function (V) {
+		if (V.featsBoosts !== undefined && V.featsBoosts !== null) { return false; }
+		V.featsBoosts = { upgrades: {}, upgradeDetails: {}, name: {}, missing: {} };
+		return true;
+	};

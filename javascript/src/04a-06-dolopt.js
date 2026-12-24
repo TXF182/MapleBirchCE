@@ -67,3 +67,27 @@
 	   necklaceThief（偷窃责任枚举，模组自身 Return Necklace 2 写入 "rreturn"（双 r）但约 6 处补丁只认 "return"——
 	   面板如实列出两种取值，写 "return" 覆盖面最全）/ AdmitMR / RefuseWR / SilverConchAsk /
 	   necklaceThiefWR（项链窃案·怨灵侧标记，并入探测）/ stealdailyMR。原版根（wraith.state="forgive"/weekly.wraithDate/dateCount.Wraith）一律不暴露。 */
+
+	/* 父宿主缺失时的定向初始化：options 子对象 / 便利店 12 项默认库存（模组源码初始值） */
+	CHEAT_HOST_INITS["daily.conveniencestoregoods"] = function (V) {
+		if (!V.daily || typeof V.daily !== "object") { return false; }
+		var cur = V.daily.conveniencestoregoods;
+		if (cur !== undefined && cur !== null) { return false; }
+		V.daily.conveniencestoregoods = {
+			"避孕套": 18, "验孕棒": 5, "香烟": 27, "醒酒药": 4, "降火药": 4, "能量饮料": 27,
+			"洗面奶": 6, "洗发水": 6, "鸡蛋": 40, "番茄": 21, "苹果": 21, "橙子": 21
+		};
+		return true;
+	};
+	CHEAT_HOST_INITS["options.opt"] = function (V) {
+		if (!V.options || typeof V.options !== "object") { return false; }
+		if (V.options.opt !== undefined && V.options.opt !== null) { return false; }
+		V.options.opt = {};
+		return true;
+	};
+	CHEAT_HOST_INITS["options.DolOptimization"] = function (V) {
+		if (!V.options || typeof V.options !== "object") { return false; }
+		if (V.options.DolOptimization !== undefined && V.options.DolOptimization !== null) { return false; }
+		V.options.DolOptimization = {};
+		return true;
+	};

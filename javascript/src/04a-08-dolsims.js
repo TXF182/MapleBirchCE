@@ -116,3 +116,12 @@
 	   状态模型：无根对象，全部为顶层标量（$rentingahouse/$pchaveCat/$pcfood_cake/$catArr 等）。
 	   判定方式均为严格比较（is 1 / gte 1），故所有键走数字通道（stages/values），禁用 boolean。
 	   养猫写 1 联动补猫数据（catArr 数组 + 品种），防止模组 catArr[0] 崩。 */
+
+	/* 风纪委员四维对象缺失时按 { value: 0 } 初始化 */
+	["DisciplineSims", "PopularitySims", "HorninessSims", "InfluenceSims"].forEach(function (hostKey) {
+		CHEAT_HOST_INITS[hostKey] = function (V) {
+			if (V[hostKey] !== undefined && V[hostKey] !== null) { return false; }
+			V[hostKey] = { value: 0 };
+			return true;
+		};
+	});

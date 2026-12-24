@@ -60,3 +60,29 @@ CHEAT_ADAPTERS["fertility-expansion"] = {
 		]
 	}
 };
+
+	/* 伊甸状态根缺失时按 eden.twee 默认结构补全（schemaVersion 8 对齐 1.7.0；后续模组 edenSetup 可继续迁移） */
+	CHEAT_HOST_INITS["eden"] = function (V) {
+		if (V.eden !== undefined && V.eden !== null) { return false; }
+		V.eden = {
+			schemaVersion: 8,
+			children: {},
+			settings: {
+				maturityDays: 90, neverAutoAdult: false, resetAgeOnTransfer: false,
+				allowHumanDescendants: false, lifeStoryPrompt: "", immediateLifeStory: false,
+				allowSterilePregnancy: false, showHallHotspots: true,
+				parentTitleSource: "parentage", customParentTitle: "", enableNightVisits: true
+			},
+			facility: {
+				owned: false, expanded: false, capacity: 3, bedAssignments: {}, baileyIntroduced: false,
+				transferIntroduced: { wolf_cave: false, tower: false, alex_cottage: false }
+			},
+			breeding: { dataVersion: 1, parentsByDescription: {}, activeBirthParentId: null, lastBirthResult: null },
+			selectedChildId: null, activeEncounterChildId: null,
+			encounterReturnPassage: "Eden Contacts",
+			encounterContext: { source: null, variant: null, oralTarget: null },
+			bedVisit: { dataVersion: 2, lastTriggeredDay: null, activeChildId: null, variant: null, interruptedSleep: false },
+			returnPassage: "Bedroom"
+		};
+		return true;
+	};

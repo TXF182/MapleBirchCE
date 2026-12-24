@@ -120,6 +120,9 @@
 			var pureNo = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo) { return pureNo; }
 			var r = cheatResolvePath(path, allowVanilla);
+			if (r.ok !== true && r.reason === "parent" && typeof mbCETryInitCheatHost === "function" && mbCETryInitCheatHost(V, path, allowVanilla)) {
+				r = cheatResolvePath(path, allowVanilla);
+			}
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };
@@ -202,6 +205,9 @@
 			var pureNo2 = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo2) { return pureNo2; }
 			var r = cheatResolvePath(path);
+			if (r.ok !== true && r.reason === "parent" && typeof mbCETryInitCheatHost === "function" && mbCETryInitCheatHost(V, path)) {
+				r = cheatResolvePath(path);
+			}
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };

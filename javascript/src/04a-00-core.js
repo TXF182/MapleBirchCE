@@ -8,3 +8,5 @@
    工具脚本（check_mod_updates / audit_adapters / resolve_missing）已改读目录下全部 04a-*.js 拼接解析。 */
 /** @type {Record<string, any>} 注册表容器：modId -> { detect, entry }；各 04a-XX-*.js 块随后赋值 */
 var CHEAT_ADAPTERS = {};
+/** @type {Record<string, (V: any, parts: string[]) => boolean>} 适配器父宿主自动初始化器（按路径前缀注册） */
+var CHEAT_HOST_INITS = {};

@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.9";
+	var MCE_VERSION = "2.5.10";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -2636,6 +2636,8 @@ function mbCEKylarMemToken(tok) {
    工具脚本（check_mod_updates / audit_adapters / resolve_missing）已改读目录下全部 04a-*.js 拼接解析。 */
 /** @type {Record<string, any>} 注册表容器：modId -> { detect, entry }；各 04a-XX-*.js 块随后赋值 */
 var CHEAT_ADAPTERS = {};
+/** @type {Record<string, (V: any, parts: string[]) => boolean>} 适配器父宿主自动初始化器（按路径前缀注册） */
+var CHEAT_HOST_INITS = {};
 /* 职责：归途之书（revelation-the-book-of-return）适配器声明：阶段 / 能力 / 剧情 / 数值键 */
 	CHEAT_ADAPTERS["revelation-the-book-of-return"] = {
 		detect: function () {
@@ -3202,6 +3204,13 @@ var CHEAT_ADAPTERS = {};
 	   破坏 ===1 判断），故一律走 number 型 values（min 0 max 1），绝不使用 boolean 型；
 	   应用数据类（闹钟/备忘录/相册）为内容对象（结构复杂、改坏易崩），不做数值作弊。
 	   只声明 V.Phone 自建键，不碰原版任何键。 */
+
+	/* 成就加成宿主 featsBoosts 缺失时补标准空结构（原由本体/框架开局初始化） */
+	CHEAT_HOST_INITS["featsBoosts"] = function (V) {
+		if (V.featsBoosts !== undefined && V.featsBoosts !== null) { return false; }
+		V.featsBoosts = { upgrades: {}, upgradeDetails: {}, name: {}, missing: {} };
+		return true;
+	};
 /* 职责：SmartPhone 适配器声明 */
 	CHEAT_ADAPTERS["smartphone"] = {
 		detect: function () {
@@ -3313,6 +3322,30 @@ var CHEAT_ADAPTERS = {};
 	   necklaceThief（偷窃责任枚举，模组自身 Return Necklace 2 写入 "rreturn"（双 r）但约 6 处补丁只认 "return"——
 	   面板如实列出两种取值，写 "return" 覆盖面最全）/ AdmitMR / RefuseWR / SilverConchAsk /
 	   necklaceThiefWR（项链窃案·怨灵侧标记，并入探测）/ stealdailyMR。原版根（wraith.state="forgive"/weekly.wraithDate/dateCount.Wraith）一律不暴露。 */
+
+	/* 父宿主缺失时的定向初始化：options 子对象 / 便利店 12 项默认库存（模组源码初始值） */
+	CHEAT_HOST_INITS["daily.conveniencestoregoods"] = function (V) {
+		if (!V.daily || typeof V.daily !== "object") { return false; }
+		var cur = V.daily.conveniencestoregoods;
+		if (cur !== undefined && cur !== null) { return false; }
+		V.daily.conveniencestoregoods = {
+			"避孕套": 18, "验孕棒": 5, "香烟": 27, "醒酒药": 4, "降火药": 4, "能量饮料": 27,
+			"洗面奶": 6, "洗发水": 6, "鸡蛋": 40, "番茄": 21, "苹果": 21, "橙子": 21
+		};
+		return true;
+	};
+	CHEAT_HOST_INITS["options.opt"] = function (V) {
+		if (!V.options || typeof V.options !== "object") { return false; }
+		if (V.options.opt !== undefined && V.options.opt !== null) { return false; }
+		V.options.opt = {};
+		return true;
+	};
+	CHEAT_HOST_INITS["options.DolOptimization"] = function (V) {
+		if (!V.options || typeof V.options !== "object") { return false; }
+		if (V.options.DolOptimization !== undefined && V.options.DolOptimization !== null) { return false; }
+		V.options.DolOptimization = {};
+		return true;
+	};
 /* 职责：Wraith'sReflection 适配器声明 */
 	CHEAT_ADAPTERS["wraiths-reflection"] = {
 		detect: function () {
@@ -3482,6 +3515,15 @@ var CHEAT_ADAPTERS = {};
 	   状态模型：无根对象，全部为顶层标量（$rentingahouse/$pchaveCat/$pcfood_cake/$catArr 等）。
 	   判定方式均为严格比较（is 1 / gte 1），故所有键走数字通道（stages/values），禁用 boolean。
 	   养猫写 1 联动补猫数据（catArr 数组 + 品种），防止模组 catArr[0] 崩。 */
+
+	/* 风纪委员四维对象缺失时按 { value: 0 } 初始化 */
+	["DisciplineSims", "PopularitySims", "HorninessSims", "InfluenceSims"].forEach(function (hostKey) {
+		CHEAT_HOST_INITS[hostKey] = function (V) {
+			if (V[hostKey] !== undefined && V[hostKey] !== null) { return false; }
+			V[hostKey] = { value: 0 };
+			return true;
+		};
+	});
 /* 职责：Cattery 适配器声明 */
 	CHEAT_ADAPTERS["cattery"] = {
 		detect: function () {
@@ -3582,6 +3624,17 @@ var CHEAT_ADAPTERS = {};
 	};
 
 
+
+	/* 猫数据缺失/空数组时自动补默认猫与领养标记；已有猫不覆盖 */
+	CHEAT_HOST_INITS["catArr"] = function (V) {
+		var cur = V.catArr;
+		if (cur !== undefined && cur !== null && !Array.isArray(cur)) { return false; }
+		if (Array.isArray(cur) && cur.length > 0) { return false; }
+		V.catArr = [{ name: "咪咪", love: 0, play: 0 }];
+		if (V.firstCat_variety === undefined) { V.firstCat_variety = "橘猫"; }
+		if (V.pchaveCat === undefined) { V.pchaveCat = 1; }
+		return true;
+	};
 /* 职责：适配器：More Farm Upgrade 1.0.8 —— 11 项设施 / 农夫许可链 / 温室逐块 / 计时键兜底 */
 	/* 适配器：More Farm Upgrade（DOL-More-Farm-Upgrade-Mod v1.0.8，Qsx0391）
 	   功能（boot.json TweeReplacer 注入原版农场 + 源码实证）：新增 11 项设施升级
@@ -3750,6 +3803,41 @@ var CHEAT_ADAPTERS = {};
 			]
 		}
 	};
+
+	/* 农场宿主缺失：farm 走既有基础壳构造；plots.farm 按需扩出空田块（不覆盖已有田块） */
+	CHEAT_HOST_INITS["farm"] = function (V) {
+		if (V.farm !== undefined && V.farm !== null) { return false; }
+		if (typeof ensureFarmState === "function") {
+			try { ensureFarmState(true); } catch (e) { /* 回落下方基础壳 */ }
+			if (V.farm && typeof V.farm === "object") { return true; }
+		}
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) { return false; }
+		V.farm = {
+			beasts: { horses: 0, pigs: 0, cattle: 0, dogs: 0 }, wage: 15, clearing: 100,
+			milking: { caught: false, alexNightEvent: false, catchChance: 0, dayMilking: false },
+			build_finished: [], stock: { truffles: 0, eggs: 0, milk: 0, cream: 0 }
+		};
+		return true;
+	};
+	function mbCEFarmPlotsArray(V) {
+		if (!V.plots) { V.plots = {}; }
+		if (typeof V.plots !== "object" || Array.isArray(V.plots)) { return null; }
+		if (!V.plots.farm) { V.plots.farm = []; }
+		return Array.isArray(V.plots.farm) ? V.plots.farm : null;
+	}
+	function mbCEFillPlotShells(arr, idx) {
+		if (!(idx >= 0) || idx % 1 !== 0) { return false; }
+		while (arr.length <= idx) { arr.push({}); }
+		for (var i = 0; i <= idx; i++) {
+			if (!arr[i] || typeof arr[i] !== "object") { arr[i] = {}; }
+		}
+		return true;
+	}
+	CHEAT_HOST_INITS["plots.farm"] = function (V, parts) {
+		var arr = mbCEFarmPlotsArray(V);
+		if (!arr) { return false; }
+		return mbCEFillPlotShells(arr, Number(parts[2]));
+	};
 /* 职责：适配器：人物附加与生活质量提升 0.2.010 —— 阿电 NPC / 电脑 / 银行 / 转化 / 海上平台 */
 /* 适配器：人物附加与生活质量提升（DolMod-/MyFirstMod v0.2.010，doctor55555-55555/DolMod-）
    0.2.010 复核（2026-12-11）：31 条声明 resolve 全部 KEEP（含 computerApps.game_indie 动态键），
@@ -3908,6 +3996,26 @@ CHEAT_ADAPTERS["dolmod"] = {
 		]
 		}
 	};
+
+	/* 电脑/应用/阿电宿主缺失时补基础空状态（同步写入 parts.clear 等联动依赖父对象存在） */
+	CHEAT_HOST_INITS["computer"] = function (V) {
+		if (V.computer !== undefined && V.computer !== null) { return false; }
+		V.computer = { assembled: false, parts: {}, performance: 0, location: "bedroom" };
+		return true;
+	};
+	CHEAT_HOST_INITS["computerApps"] = function (V) {
+		if (V.computerApps !== undefined && V.computerApps !== null) { return false; }
+		V.computerApps = {};
+		return true;
+	};
+	CHEAT_HOST_INITS["adian"] = function (V) {
+		if (V.adian !== undefined && V.adian !== null) { return false; }
+		V.adian = {
+			_inHospital: 0, _imprisoned: 0, _stockholm: 0, _captiveTrust: 0,
+			_jealousReady: 0, _reported: 0, _loftRadioParts: 0, _loftRadioSet: 0
+		};
+		return true;
+	};
 /* 职责：适配器：FertilityExpansion 1.7.0 声明 + 模组存在性判定 */
 /* ============ v2.0.0.002 新适配：FertilityExpansion 1.7.0（伊甸生育/子女大扩展） ============
    源码实证（GitHub Liliths-Legacy/DOL-FertilityExpansion-MOD@main，对照源码 _modcache/fert_tmp）：
@@ -3970,6 +4078,32 @@ CHEAT_ADAPTERS["fertility-expansion"] = {
 		]
 	}
 };
+
+	/* 伊甸状态根缺失时按 eden.twee 默认结构补全（schemaVersion 8 对齐 1.7.0；后续模组 edenSetup 可继续迁移） */
+	CHEAT_HOST_INITS["eden"] = function (V) {
+		if (V.eden !== undefined && V.eden !== null) { return false; }
+		V.eden = {
+			schemaVersion: 8,
+			children: {},
+			settings: {
+				maturityDays: 90, neverAutoAdult: false, resetAgeOnTransfer: false,
+				allowHumanDescendants: false, lifeStoryPrompt: "", immediateLifeStory: false,
+				allowSterilePregnancy: false, showHallHotspots: true,
+				parentTitleSource: "parentage", customParentTitle: "", enableNightVisits: true
+			},
+			facility: {
+				owned: false, expanded: false, capacity: 3, bedAssignments: {}, baileyIntroduced: false,
+				transferIntroduced: { wolf_cave: false, tower: false, alex_cottage: false }
+			},
+			breeding: { dataVersion: 1, parentsByDescription: {}, activeBirthParentId: null, lastBirthResult: null },
+			selectedChildId: null, activeEncounterChildId: null,
+			encounterReturnPassage: "Eden Contacts",
+			encounterContext: { source: null, variant: null, oralTarget: null },
+			bedVisit: { dataVersion: 2, lastTriggeredDay: null, activeChildId: null, variant: null, interruptedSleep: false },
+			returnPassage: "Bedroom"
+		};
+		return true;
+	};
 /* 职责：FertilityExpansion 自带作弊的等价实现 —— 代理 window.EdenCheats + 面板三块 */
 /* ============ v2.0.0.002 需求④：FertilityExpansion 自带作弊的等价实现 ============
    模组自带作弊的原始清单（逐字读自 _modcache\fert_tmp\...\modules\eden-cheats.js + eden-cheats-ui.js，
@@ -5100,6 +5234,9 @@ function mbCEFertRenderChildren(container) {
 			var pureNo = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo) { return pureNo; }
 			var r = cheatResolvePath(path, allowVanilla);
+			if (r.ok !== true && r.reason === "parent" && typeof mbCETryInitCheatHost === "function" && mbCETryInitCheatHost(V, path, allowVanilla)) {
+				r = cheatResolvePath(path, allowVanilla);
+			}
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };
@@ -5182,6 +5319,9 @@ function mbCEFertRenderChildren(container) {
 			var pureNo2 = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo2) { return pureNo2; }
 			var r = cheatResolvePath(path);
+			if (r.ok !== true && r.reason === "parent" && typeof mbCETryInitCheatHost === "function" && mbCETryInitCheatHost(V, path)) {
+				r = cheatResolvePath(path);
+			}
 			if (r.ok !== true) {
 				if (r.reason === "vanilla") {
 					return { ok: false, message: "目标「" + r.root + "」为 DoL 原版变量，拒绝操作（原版内容请使用对应五大面板）" };
@@ -5334,6 +5474,64 @@ function mbCEFertRenderChildren(container) {
 		} catch (e) {
 			return { ok: false, message: "整表回退异常：" + mbCEErr(e) };
 		}
+	}
+/* 职责：适配器写入前的父宿主自动初始化（模组剧情未推进时直接补齐状态，不再拒绝写入） */
+
+	/* 宿主自动初始化入口：cheatWriteValue / cheatWriteListValue 在父链缺失（reason="parent"）时调用。
+	   1) maplebirch 模块（枯木逢春 / 归途之书等）：确认该根是已注册模块后触发框架公开事件 :variable，
+	      各模块 preInit 注册的 fill(V) 会按自身 StateTemplates 补齐完整默认状态（比手造局部对象安全）；
+	   2) 已知轻量宿主（DOL-Optimization / DoLSims / Cattery / MoreFarm / featsBoosts）：
+	      通过 CHEAT_HOST_INITS 前缀注册表按模组默认结构补齐。
+	   仅补父对象，具体目标叶子仍由调用方写入；初始化后路径仍不可解析或对象类型损坏则返回 false，
+	   保持原拒绝语义，避免写入半截结构把存档改坏。 */
+	function mbCEInvokeMaplebirchFill(mod, V) {
+		if (mod && typeof mod.fill === "function") {
+			try { mod.fill(V); return true; } catch (e) { return false; }
+		}
+		return false;
+	}
+	function mbCETriggerMaplebirchVariable(mb) {
+		if (!mb || typeof mb.trigger !== "function") { return false; }
+		try {
+			var p = mb.trigger(":variable");
+			if (p && typeof p.catch === "function") { p.catch(function () {}); }
+			return true;
+		} catch (e) { return false; }
+	}
+	function mbCETryInitMaplebirch(V, path, allowVanilla) {
+		var mb = (typeof window !== "undefined") ? window.maplebirch : null;
+		if (!mb || typeof mb.get !== "function") { return false; }
+		var rootKey = String(path).split(".")[0];
+		var mod = null;
+		try { mod = mb.get(rootKey); } catch (e1) { mod = null; }
+		if (!mod) { return false; } /* 未注册/已禁用模块不强行造状态 */
+		var triggered = mbCETriggerMaplebirchVariable(mb);
+		if (!triggered) { mbCEInvokeMaplebirchFill(mod, V); }
+		if (cheatResolvePath(path, allowVanilla).ok === true) { return true; }
+		/* 某些静态/早期加载场景监听器未注册：再试模块自身 fill(V) 兜底 */
+		if (triggered) { mbCEInvokeMaplebirchFill(mod, V); }
+		return cheatResolvePath(path, allowVanilla).ok === true;
+	}
+	function mbCETryInitRegisteredHost(V, path, allowVanilla) {
+		if (typeof CHEAT_HOST_INITS !== "object" || !CHEAT_HOST_INITS) { return false; }
+		var raw = String(path);
+		var keys = Object.keys(CHEAT_HOST_INITS).sort(function (a, b) { return b.length - a.length; }); /* 长前缀优先 */
+		for (var i = 0; i < keys.length; i++) {
+			var pre = keys[i];
+			if (raw !== pre && raw.indexOf(pre + ".") !== 0) { continue; }
+			try {
+				var fn = CHEAT_HOST_INITS[pre];
+				if (typeof fn === "function" && fn(V, raw.split(".")) === true && cheatResolvePath(path, allowVanilla).ok === true) { return true; }
+			} catch (e2) { /* 单个初始化器失败不影响后续 */ }
+		}
+		return false;
+	}
+	function mbCETryInitCheatHost(V, path, allowVanilla) {
+		if (!V || !path) { return false; }
+		try {
+			if (mbCETryInitMaplebirch(V, path, allowVanilla)) { return true; }
+		} catch (e3) { /* 框架对象异常时继续尝试已知宿主 */ }
+		try { return mbCETryInitRegisteredHost(V, path, allowVanilla); } catch (e4) { return false; }
 	}
 /* 职责：写入工具 —— 模组对象归一化（normalizeCheatMod）与适配器声明审计（auditAdapters） */
 	function normalizeCheatMod(m) {

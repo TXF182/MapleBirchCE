@@ -3440,11 +3440,12 @@ var wrt3 = api.setCheatStage("wraiths-reflection", "wr_thief", "rreturn");
 assert(wrt3.ok && V.necklaceThief === "rreturn", "41.5 双 r 拼写 rreturn 如实可写（模组自身 bug 取值）");
 /* 2026-10-24：wr_conch（SilverConchWR）已删——1.3.4 对照源码零证据（resolve_missing 人工复核 0 命中），银海螺键不再暴露 */
 delete V.WraithsReflection; delete V.necklaceThief;
-/* 41.6）DoLSims：钳制 + 宿主缺失拒绝 */
+/* 41.6）DoLSims：钳制 + 宿主缺失时自动初始化 */
 api.applyCheatModValue("dolsims", "ds_sin", 5000);
 assert(V.sinSims === 5000, "41.6 sinSims 上限不钳制（写 5000 原样），实际 " + V.sinSims);
+delete V.DisciplineSims;
 var dsd = api.applyCheatModValue("dolsims", "ds_discipline", 30);
-assert(dsd.ok === false && (dsd.message || "").indexOf("宿主") !== -1, "41.6 四维宿主缺失拒绝写入不崩，实际 " + (dsd.message || ""));
+assert(dsd.ok === true && V.DisciplineSims && V.DisciplineSims.value === 30, "41.6 四维宿主缺失自动初始化并写入，实际 " + (dsd.message || ""));
 V.DisciplineSims = { value: 5 };
 api.applyCheatModValue("dolsims", "ds_discipline", 50);
 assert(V.DisciplineSims.value === 50, "41.6 纪律值上限不钳制（写 50 原样，模组自身 clamp 由其源码负责），实际 " + V.DisciplineSims.value);
@@ -4061,10 +4062,12 @@ api.applyCheatModValue("cattery", "cat_cook_gbjd", 5);
 assert(V.cookok_gbjd === 5, "47.7 宫保鸡丁次数写入 5");
 api.applyCheatModValue("cattery", "cat_cook_gbjd", 200);
 assert(V.cookok_gbjd === 200, "47.7 菜品上限不钳制（写 200 原样）");
-/* 47.8 猫数据缺失 → 宿主拒绝（未领养时 catArr 不存在，防崩） */
-delete V.catArr; delete V.firstCat_variety;
+/* 47.8 猫数据缺失 → 自动补默认猫并写入（未领养时 catArr 不存在） */
+delete V.catArr; delete V.firstCat_variety; delete V.pchaveCat;
 var rn42 = api.applyCheatModValue("cattery", "cat_love", 10);
-assert(!rn42.ok, "47.8 catArr 缺失时拒绝写入（防崩）");
+assert(rn42.ok && Array.isArray(V.catArr) && V.catArr[0] && V.catArr[0].name === "咪咪" &&
+  V.catArr[0].love === 10 && V.pchaveCat === 1 && V.firstCat_variety === "橘猫",
+  "47.8 catArr 缺失时自动初始化默认猫并写入，实际 " + (rn42.message || ""));
 /* 47.9 回退（最后一次写入 47.5 写 1 的 before=0） */
 var bu42 = api.undoCheatModValue("cattery", "stage_set:cat_owncat");
 assert(bu42.ok && V.pchaveCat === 0, "47.9 养猫阶段回退到 0");
@@ -7499,6 +7502,201 @@ try {
 } catch (e67) {
   failures++;
   console.error("FAIL: 67 矿场测试异常: " + (e67 && e67.stack ? e67.stack : e67));
+}
+
+/* 68) 适配器宿主缺失自动初始化：枯木/归途走 maplebirch :variable，其余已知宿主按默认状态补齐 */
+try {
+  const api68 = setup.mbStageCE;
+  const V68 = global.V;
+  const oldWin68 = global.window;
+  let triggerCalls68 = 0;
+  const fillCalls68 = [];
+  const mods68 = {
+    DeadwoodReblooms: {},
+    Breakthroughs: {
+      fill: function (V) {
+        fillCalls68.push("Breakthroughs");
+        V.Breakthroughs = {
+          attitudes: {},
+          lock: { willpower: false, physique: false, beauty: false, exhibitionism: false, deviancy: false, promiscuity: false, hand_grip: false, npc_double_penetration: false },
+          traits: { willpower: false, physique: false, beauty: false, exhibitionism: false, deviancy: false, promiscuity: false, hand_grip: false, npc_double_penetration: false },
+          divine_transformations: { beauty_bonus: 0, expunge_used: false, prayer: 0, trinity: false, contact: false, contact_held: false },
+          physique: {}, exhibitionism: {},
+          deviancy: { mirrors: { home: false, property: false, farm: false, tower: false, temple: false, sirris: false, kylar: false } },
+          promiscuity: {}, hand_grip: {}, npc_double_penetration: {},
+          willpower: { pain_shield: false }
+        };
+      }
+    },
+    Romance: {
+      fill: function (V) {
+        fillCalls68.push("Romance");
+        V.Romance = { robin: { shop_stage: "none", balloon: "none", asylum: { status: "home" }, doctor: { stage: 0, count: 0 } } };
+      }
+    }
+  };
+  global.window = Object.assign({}, oldWin68 || {}, {
+    maplebirch: {
+      npc: {}, temporary: {},
+      get: function (n) { return mods68[n]; },
+      trigger: function (ev) {
+        triggerCalls68++;
+        if (ev === ":variable") { Object.keys(mods68).forEach(function (k) { if (mods68[k] && typeof mods68[k].fill === "function") { mods68[k].fill(V68); } }); }
+        return Promise.resolve();
+      }
+    }
+  });
+  /* 68.1 枯木突破特质：宿主缺失 → 触发 :variable 一次补齐全部模块默认状态后写入 */
+  delete V68.Breakthroughs; delete V68.Romance;
+  const tr68 = api68.toggleCheatAbility("deadwood-reblooms", "vp_trait_willpower", true);
+  assert(tr68.ok === true && V68.Breakthroughs && V68.Breakthroughs.traits.willpower === true,
+    "68.1 枯木突破特质宿主缺失时自动初始化并写入，实际 " + (tr68.message || ""));
+  assert(triggerCalls68 === 1 && fillCalls68.indexOf("Breakthroughs") !== -1 && V68.Romance && V68.Romance.robin && V68.Romance.robin.shop_stage === "none",
+    "68.1 :variable 一次补齐全部枯木模块默认状态（含未写入的 Romance）");
+  /* 68.1b 枯木阶段同样可自动初始化 */
+  delete V68.Romance;
+  const st68 = api68.setCheatStage("deadwood-reblooms", "r_shop_stage", "applied");
+  assert(st68.ok === true && V68.Romance && V68.Romance.robin && V68.Romance.robin.shop_stage === "applied",
+    "68.1b 枯木阶段写入宿主缺失时同样自动初始化，实际 " + (st68.message || ""));
+  /* 68.1c 成就加成宿主 featsBoosts 缺失时补标准空结构 */
+  delete V68.featsBoosts;
+  const fb68 = api68.applyCheatModValue("deadwood-reblooms", "fb_willpower", 60);
+  assert(fb68.ok === true && V68.featsBoosts && V68.featsBoosts.upgrades && V68.featsBoosts.upgrades["deadwood-willpower"] === 60 &&
+    V68.featsBoosts.upgradeDetails && V68.featsBoosts.name && V68.featsBoosts.missing,
+    "68.1c featsBoosts 缺失时自动补空结构并写入，实际 " + (fb68.message || ""));
+  /* 68.2 归途之书模块共用同一 :variable 初始化通道 */
+  mods68.RobinTemple = {
+    fill: function (V) {
+      fillCalls68.push("RobinTemple");
+      V.RobinTemple = { stage: "none", secret: { stage: "none", rite_stage: 0 }, vigil_result: "", faith_band: "" };
+    }
+  };
+  mods68.LostLamb = { fill: function (V) { fillCalls68.push("LostLamb"); V.LostLamb = {}; } };
+  mods68.TempleChoir = { fill: function (V) { fillCalls68.push("TempleChoir"); V.TempleChoir = {}; } };
+  mods68.TempleDuties = { fill: function (V) { fillCalls68.push("TempleDuties"); V.TempleDuties = {}; } };
+  delete V68.RobinTemple; delete V68.LostLamb; delete V68.TempleChoir; delete V68.TempleDuties;
+  const rt68 = api68.setCheatStage("revelation-the-book-of-return", "rt_stage", "member");
+  assert(rt68.ok === true && V68.RobinTemple && V68.RobinTemple.stage === "member" &&
+    fillCalls68.indexOf("RobinTemple") !== -1 && fillCalls68.indexOf("LostLamb") !== -1,
+    "68.2 归途之书宿主缺失时触发 :variable 自动初始化并写入，实际 " + (rt68.message || ""));
+  /* 68.3 框架无 trigger 时回落模块 fill(V) */
+  delete V68.Breakthroughs;
+  let fillOnly68 = 0;
+  global.window = Object.assign({}, oldWin68 || {}, {
+    maplebirch: {
+      npc: {}, temporary: {},
+      get: function (n) {
+        if (n === "DeadwoodReblooms") { return {}; }
+        if (n === "Breakthroughs") { return { fill: function (V) { fillOnly68++; mods68.Breakthroughs.fill(V); } }; }
+        return undefined;
+      }
+    }
+  });
+  const fb268 = api68.toggleCheatAbility("deadwood-reblooms", "vp_trait_willpower", true);
+  assert(fb268.ok === true && V68.Breakthroughs.traits.willpower === true && fillOnly68 > 0,
+    "68.3 无 trigger 时回落模块 fill(V) 自动初始化，实际 " + (fb268.message || ""));
+  /* 68.4 初始化后仍缺路径：保持拒绝，不造半截对象 */
+  delete V68.Breakthroughs;
+  global.window = Object.assign({}, oldWin68 || {}, {
+    maplebirch: {
+      npc: {}, temporary: {},
+      get: function (n) { return (n === "DeadwoodReblooms" || n === "Breakthroughs") ? {} : undefined; },
+      trigger: function () { return Promise.resolve(); }
+    }
+  });
+  const nf68 = api68.toggleCheatAbility("deadwood-reblooms", "vp_trait_willpower", true);
+  assert(nf68.ok === false && /宿主不存在/.test(nf68.message) && V68.Breakthroughs === undefined,
+    "68.4 初始化后仍缺路径保持拒绝且不造半截对象，实际 " + (nf68.message || ""));
+  /* 68.5 Dol-Optimization 便利店库存：缺宿主时按 12 项初始库存补齐 */
+  global.window = Object.assign({}, oldWin68 || {}, { DolOptimization: {} });
+  V68.daily = {};
+  const cs68 = api68.applyCheatModValue("dol-optimization", "opt_cs_egg", 12);
+  const cs68m = V68.daily.conveniencestoregoods || {};
+  assert(cs68.ok === true && cs68m.鸡蛋 === 12 && cs68m.避孕套 === 18 && cs68m.验孕棒 === 5 &&
+    cs68m.香烟 === 27 && cs68m.醒酒药 === 4 && cs68m.降火药 === 4 && cs68m.能量饮料 === 27 &&
+    cs68m.洗面奶 === 6 && cs68m.洗发水 === 6 && cs68m.番茄 === 21 && cs68m.苹果 === 21 && cs68m.橙子 === 21,
+    "68.5 便利店库存宿主缺失按 12 项初始值自动初始化并写入，实际 " + (cs68.message || ""));
+  /* 68.6 options 子对象缺失：opt / DolOptimization 自动建空壳 */
+  V68.options = {};
+  const op68a = api68.applyCheatModValue("dol-optimization", "opt_wardrobe", 2345);
+  const op68b = api68.toggleCheatAbility("dol-optimization", "opt_worn", true);
+  assert(op68a.ok === true && op68b.ok === true && V68.options.opt && V68.options.opt.WornStacking === true &&
+    V68.options.DolOptimization && V68.options.DolOptimization.LargerWardrobeValue === 2345,
+    "68.6 options.opt / options.DolOptimization 缺失时自动建壳并写入");
+  /* 68.7 DoLSims 四维对象缺失：自动按 { value: 0 } 初始化，坏类型仍拒绝 */
+  global.window = Object.assign({}, oldWin68 || {}, { MirrorHypnoVariableRefresh: function () {} });
+  ["DisciplineSims", "PopularitySims", "HorninessSims", "InfluenceSims"].forEach(function (k) { delete V68[k]; });
+  const sims68a = api68.applyCheatModValue("dolsims", "ds_discipline", 30);
+  const sims68b = api68.applyCheatModValue("dolsims", "ds_popularity", 31);
+  const sims68c = api68.applyCheatModValue("dolsims", "ds_horniness", 32);
+  const sims68d = api68.applyCheatModValue("dolsims", "ds_influence", 33);
+  assert(sims68a.ok && sims68b.ok && sims68c.ok && sims68d.ok && V68.DisciplineSims.value === 30 &&
+    V68.PopularitySims.value === 31 && V68.HorninessSims.value === 32 && V68.InfluenceSims.value === 33,
+    "68.7 DoLSims 四维宿主缺失自动初始化并写入");
+  V68.DisciplineSims = "bad";
+  const sims68bad = api68.applyCheatModValue("dolsims", "ds_discipline", 10);
+  assert(sims68bad.ok === false && V68.DisciplineSims === "bad",
+    "68.7b DoLSims 宿主类型损坏时保持拒绝，不覆盖坏档");
+  delete V68.DisciplineSims;
+  /* 68.8 Cattery 猫数据缺失/空数组：自动补默认猫；已有猫不覆盖 */
+  global.window = Object.assign({}, oldWin68 || {}, { createCafePC: function () {} });
+  delete V68.catArr; delete V68.pchaveCat; delete V68.firstCat_variety;
+  const cat68 = api68.applyCheatModValue("cattery", "cat_love", 10);
+  assert(cat68.ok === true && Array.isArray(V68.catArr) && V68.catArr[0] && V68.catArr[0].name === "咪咪" &&
+    V68.catArr[0].love === 10 && V68.catArr[0].play === 0 && V68.pchaveCat === 1 && V68.firstCat_variety === "橘猫",
+    "68.8 catArr 缺失自动初始化默认猫并写入，实际 " + (cat68.message || ""));
+  V68.catArr = [];
+  const cat68b = api68.applyCheatModValue("cattery", "cat_play", 9);
+  assert(cat68b.ok === true && V68.catArr[0] && V68.catArr[0].play === 9, "68.8b catArr 空数组时补默认猫");
+  V68.catArr = [{ name: "小橘", love: 5, play: 6 }];
+  const cat68c = api68.applyCheatModValue("cattery", "cat_love", 7);
+  assert(cat68c.ok === true && V68.catArr[0].name === "小橘" && V68.catArr[0].love === 7 && V68.catArr[0].play === 6,
+    "68.8c 已有猫不覆盖名字与其他数值");
+  /* 68.9 MoreFarm：farm / plots.farm 缺失时补完整基础壳与空田块 */
+  global.window = Object.assign({}, oldWin68 || {}, { modUtils: { getModListNameNoAlias: function () { return ["MoreFarmUpgrade"]; } } });
+  delete V68.farm; delete V68.plots;
+  const mf68a = api68.applyCheatModValue("more-farm-upgrade", "mf_harvester", 2);
+  assert(mf68a.ok === true && V68.farm && V68.farm.harvester === 2 && V68.farm.beasts && V68.farm.beasts.horses === 0 &&
+    V68.farm.stock && V68.farm.stock.eggs === 0,
+    "68.9 $farm 缺失时自动补基础壳并写入，实际 " + (mf68a.message || ""));
+  delete V68.plots;
+  const mf68b = api68.toggleCheatAbility("more-farm-upgrade", "mf_gh2", true);
+  assert(mf68b.ok === true && V68.plots && Array.isArray(V68.plots.farm) && V68.plots.farm[1] &&
+    V68.plots.farm[1].greenhouse === true,
+    "68.9b plots.farm 缺失时补空田块并写入温室标记，实际 " + (mf68b.message || ""));
+  /* 68.10 FertilityExpansion：eden 根缺失时补完整默认结构 */
+  global.window = Object.assign({}, oldWin68 || {}, { EdenCheats: {} });
+  delete V68.eden;
+  const ed68 = api68.toggleCheatAbility("fertility-expansion", "fert_owned", true);
+  assert(ed68.ok === true && V68.eden && V68.eden.schemaVersion === 8 && V68.eden.facility.owned === true &&
+    V68.eden.facility.capacity === 3 && V68.eden.settings.maturityDays === 90 &&
+    V68.eden.settings.neverAutoAdult === false && V68.eden.children && typeof V68.eden.children === "object",
+    "68.10 eden 缺失时自动补默认结构并写入，实际 " + (ed68.message || ""));
+  /* 68.11 DolMod：computer / computerApps / adian 缺失时补基础状态 */
+  global.window = Object.assign({}, oldWin68 || {}, { ComputerMod: {} });
+  delete V68.computer; delete V68.computerApps;
+  const dm68a = api68.toggleCheatAbility("dolmod", "dm_pc_full", true);
+  assert(dm68a.ok === true && V68.computer && V68.computer.assembled === 1 &&
+    V68.computer.parts && V68.computer.parts.case === "全塔工作站机箱" && V68.computer.performance === 91 &&
+    V68.computer.location === "bedroom",
+    "68.11 computer 缺失时自动补基础壳并允许 sync 部件落档，实际 " + (dm68a.message || ""));
+  const dm68b = api68.toggleCheatAbility("dolmod", "dm_pc_apps", true);
+  assert(dm68b.ok === true && V68.computerApps && V68.computerApps.game_indie === 1 &&
+    V68.computerApps.game_aaa === true,
+    "68.11b computerApps 缺失时自动补空对象并写入全部应用，实际 " + (dm68b.message || ""));
+  delete V68.adian;
+  const dm68c = api68.applyCheatModValue("dolmod", "dm_stockholm", 55);
+  assert(dm68c.ok === true && V68.adian && V68.adian._stockholm === 55 && V68.adian._imprisoned === 0,
+    "68.11c adian 缺失时自动补基础状态并写入，实际 " + (dm68c.message || ""));
+  global.window = oldWin68;
+  delete V68.eden; delete V68.computer; delete V68.computerApps; delete V68.adian;
+  delete V68.plots; delete V68.farm; delete V68.featsBoosts; delete V68.RobinTemple; delete V68.LostLamb;
+  delete V68.TempleChoir; delete V68.TempleDuties; delete V68.Breakthroughs; delete V68.Romance;
+  delete V68.daily; delete V68.options; delete V68.catArr; delete V68.pchaveCat; delete V68.firstCat_variety;
+  delete V68.PopularitySims; delete V68.HorninessSims; delete V68.InfluenceSims;
+} catch (e68) {
+  failures++;
+  console.error("FAIL: 68 宿主自动初始化测试异常: " + (e68 && e68.stack ? e68.stack : e68));
 }
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURES");

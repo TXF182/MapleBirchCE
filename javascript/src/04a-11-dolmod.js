@@ -156,3 +156,23 @@ CHEAT_ADAPTERS["dolmod"] = {
 		]
 		}
 	};
+
+	/* 电脑/应用/阿电宿主缺失时补基础空状态（同步写入 parts.clear 等联动依赖父对象存在） */
+	CHEAT_HOST_INITS["computer"] = function (V) {
+		if (V.computer !== undefined && V.computer !== null) { return false; }
+		V.computer = { assembled: false, parts: {}, performance: 0, location: "bedroom" };
+		return true;
+	};
+	CHEAT_HOST_INITS["computerApps"] = function (V) {
+		if (V.computerApps !== undefined && V.computerApps !== null) { return false; }
+		V.computerApps = {};
+		return true;
+	};
+	CHEAT_HOST_INITS["adian"] = function (V) {
+		if (V.adian !== undefined && V.adian !== null) { return false; }
+		V.adian = {
+			_inHospital: 0, _imprisoned: 0, _stockholm: 0, _captiveTrust: 0,
+			_jealousReady: 0, _reported: 0, _loftRadioParts: 0, _loftRadioSet: 0
+		};
+		return true;
+	};

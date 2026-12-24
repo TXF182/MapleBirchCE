@@ -98,3 +98,14 @@
 	};
 
 
+
+	/* 猫数据缺失/空数组时自动补默认猫与领养标记；已有猫不覆盖 */
+	CHEAT_HOST_INITS["catArr"] = function (V) {
+		var cur = V.catArr;
+		if (cur !== undefined && cur !== null && !Array.isArray(cur)) { return false; }
+		if (Array.isArray(cur) && cur.length > 0) { return false; }
+		V.catArr = [{ name: "咪咪", love: 0, play: 0 }];
+		if (V.firstCat_variety === undefined) { V.firstCat_variety = "橘猫"; }
+		if (V.pchaveCat === undefined) { V.pchaveCat = 1; }
+		return true;
+	};

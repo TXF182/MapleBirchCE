@@ -166,3 +166,38 @@
 			]
 		}
 	};
+
+	/* 农场宿主缺失：farm 走既有基础壳构造；plots.farm 按需扩出空田块（不覆盖已有田块） */
+	CHEAT_HOST_INITS["farm"] = function (V) {
+		if (V.farm !== undefined && V.farm !== null) { return false; }
+		if (typeof ensureFarmState === "function") {
+			try { ensureFarmState(true); } catch (e) { /* 回落下方基础壳 */ }
+			if (V.farm && typeof V.farm === "object") { return true; }
+		}
+		if (typeof mbCEIs514 === "function" && mbCEIs514()) { return false; }
+		V.farm = {
+			beasts: { horses: 0, pigs: 0, cattle: 0, dogs: 0 }, wage: 15, clearing: 100,
+			milking: { caught: false, alexNightEvent: false, catchChance: 0, dayMilking: false },
+			build_finished: [], stock: { truffles: 0, eggs: 0, milk: 0, cream: 0 }
+		};
+		return true;
+	};
+	function mbCEFarmPlotsArray(V) {
+		if (!V.plots) { V.plots = {}; }
+		if (typeof V.plots !== "object" || Array.isArray(V.plots)) { return null; }
+		if (!V.plots.farm) { V.plots.farm = []; }
+		return Array.isArray(V.plots.farm) ? V.plots.farm : null;
+	}
+	function mbCEFillPlotShells(arr, idx) {
+		if (!(idx >= 0) || idx % 1 !== 0) { return false; }
+		while (arr.length <= idx) { arr.push({}); }
+		for (var i = 0; i <= idx; i++) {
+			if (!arr[i] || typeof arr[i] !== "object") { arr[i] = {}; }
+		}
+		return true;
+	}
+	CHEAT_HOST_INITS["plots.farm"] = function (V, parts) {
+		var arr = mbCEFarmPlotsArray(V);
+		if (!arr) { return false; }
+		return mbCEFillPlotShells(arr, Number(parts[2]));
+	};

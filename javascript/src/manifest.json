@@ -135,6 +135,10 @@
       "layer": "write"
     },
     {
+      "file": "04c-modcheat-host-init.js",
+      "layer": "write"
+    },
+    {
       "file": "04c-modcheat-util.js",
       "layer": "write"
     },
