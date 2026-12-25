@@ -16,12 +16,12 @@
 	     标题栏(0 7px)、网格(6px 8px)、行内(22px) 各自的尺寸语义一起压平。
 	   → 前导 html[data-dgu-buttons-scaled] 保证未装主 UI 时这段零匹配（对无主 UI 用户零影响）。 */
 	MB_CSS +=
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn{padding:3px 9px!important;min-height:0!important}" +
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn-grid .mce-btn{padding:6px 8px!important}" +
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-inner button{padding:3px 10px!important;min-height:0!important}" +
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:3px 8px!important;min-height:22px!important}" +
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:8px 6px!important;min-height:var(--mce-tab-h)!important}" +
-		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-header button{padding:0 7px!important;min-height:0!important}";
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn{padding:2px 8px!important;min-height:0!important}" +
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn-grid .mce-btn{padding:4px 7px!important}" +
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-inner button{padding:2px 8px!important;min-height:0!important}" +
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:2px 7px!important;min-height:20px!important}" +
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:4px 6px!important;min-height:var(--mce-tab-h)!important}" +
+		"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-header button{padding:0 6px!important;min-height:0!important}";
 
 	/* ---- A3：主 UI 主题 token 跟随（路径 B 的本来目的）----
 	   取证（DoL-Game-UI 4.2.0 原始源码，非二手转述）：

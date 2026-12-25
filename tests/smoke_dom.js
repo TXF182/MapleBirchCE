@@ -2071,14 +2071,14 @@ setTimeout(function () {
     assert(mceCss.indexOf("cursor:pointer;font-size:13px;font-family:inherit") !== -1, "18.2b 条内按钮字号保持 13px 硬编码（控件尺寸走 button scale，不随 A1 变）");
     /* 18.2c A2：主 UI 全局按钮规则 (1,3,2) 会把面板按钮撑大 —— 按类逐条封回原值，禁止一刀切；
        前导 html[data-dgu-buttons-scaled] 保证未装主 UI 时这段根本不匹配（零侵入） */
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn{padding:3px 9px!important;min-height:0!important}") !== -1, "18.2c .mce-btn 封回 3px 9px / min-height 0");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn-grid .mce-btn{padding:6px 8px!important}") !== -1, "18.2c 网格按钮封回 6px 8px（块状，比通用按钮厚）");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-inner button{padding:3px 10px!important;min-height:0!important}") !== -1, "18.2c .mce-inner button 封回 3px 10px");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:3px 8px!important;min-height:22px!important}") !== -1, "18.2c 行内按钮封回 3px 8px + min-height 22px（22px 是原值，不能归零）");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:8px 6px!important;min-height:var(--mce-tab-h)!important}") !== -1, "18.2c 页签封回 8px 6px + 保留 --mce-tab-h（一刀切会把页签压塌）");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-header button{padding:0 7px!important;min-height:0!important}") !== -1, "18.2c 标题栏图标按钮封回 0 7px");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn{padding:2px 8px!important;min-height:0!important}") !== -1, "18.2c .mce-btn 封回 2px 8px / min-height 0");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-btn-grid .mce-btn{padding:4px 7px!important}") !== -1, "18.2c 网格按钮封回 4px 7px（紧凑块状，比通用按钮略厚）");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-inner button{padding:2px 8px!important;min-height:0!important}") !== -1, "18.2c .mce-inner button 封回 2px 8px");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:2px 7px!important;min-height:20px!important}") !== -1, "18.2c 行内按钮封回 2px 7px + min-height 20px（20px 是原值，不能归零）");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:4px 6px!important;min-height:var(--mce-tab-h)!important}") !== -1, "18.2c 页签封回 4px 6px + 保留 --mce-tab-h（一刀切会把页签压塌）");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-header button{padding:0 6px!important;min-height:0!important}") !== -1, "18.2c 标题栏图标按钮封回 0 6px");
     assert(mceCss.indexOf("#mce-root#mce-root button{padding:3px 9px") === -1, "18.2c 禁止一刀切 `#mce-root#mce-root button`（会覆盖页签/标题栏/行内各自的尺寸语义）");
-    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:8px 5px!important}") !== -1, "18.2c 窄屏(≤520px)页签内距也有封回（否则窄屏被 8px 6px 覆盖，七个页签总宽多 2px）");
+    assert(mceCss.indexOf("html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:4px 5px!important}") !== -1, "18.2c 窄屏(≤520px)页签内距也有封回（否则窄屏被 4px 6px 覆盖，七个页签总宽多 2px）");
     /* 18.2d A3：主 UI 主题 token 跟随（路径 B 的本来目的）。
        取证：DoL-Game-UI 4.2.0 index.js 的 Cm 是【变量名映射表】不是色值——
          {ocean:"--dgu-accent", card:"--dgu-card", mist:"--dgu-secondary", radius:"--dgu-radius", ...}

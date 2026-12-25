@@ -131,7 +131,10 @@ try {
   section("4. 焦点、控件状态、触控与可见帮助");
   assert(css1.indexOf(":focus-visible") !== -1 && css1.indexOf("outline:2px solid var(--mce-focus-ring)!important") !== -1, "4.1 全局 focus-visible 有 2px 可见焦点环");
   assert(css1.indexOf(".mce-inp:focus") !== -1 && css1.indexOf("box-shadow:0 0 0 3px var(--mce-focus-ring-soft)") !== -1, "4.2 输入类 focus 不再只改 1px 边框，补 3px 光晕");
-  assert(css1.indexOf("@media (pointer:coarse)") !== -1 && css1.indexOf("min-height:44px") !== -1, "4.3 触屏 44px 热区规则存在");
+  assert(css1.indexOf("@media (pointer:coarse)") !== -1 && css1.indexOf("--mce-touch-h:36px") !== -1 && css1.indexOf("min-height:var(--mce-touch-h)") !== -1, "4.3 触屏 36px 紧凑热区规则存在");
+  assert(css1.indexOf("--mce-h-header:38px") !== -1 && css1.indexOf("--mce-tab-h:34px") !== -1 && css1.indexOf("--mce-row-h:30px") !== -1, "4.3a 头部 / 页签 / 行高基准已收紧");
+  assert(css1.indexOf(".mce-btn-grid .mce-btn{width:100%;text-align:center;white-space:normal;line-height:1.3;padding:4px 7px}") !== -1 && css1.indexOf(".mce-row button{background:var(--mce-bg-ctl);color:var(--mce-txt-mid);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius);padding:2px 7px;min-height:20px;") !== -1, "4.3b 网格按钮与行内按钮内边距 / 高度已缩小");
+  assert(css1.indexOf(".mce-theme-pick{flex:1 1 120px;display:flex;align-items:center;gap:6px;min-width:112px;min-height:36px;padding:5px 8px;") !== -1, "4.3c 主题卡按钮已缩小");
   assert(css1.indexOf("font-size:16px") !== -1, "4.4 触屏输入框 16px 防 iOS 聚焦放大");
   assert(css1.indexOf(".mce-btn:disabled") !== -1 && css1.indexOf("cursor:not-allowed") !== -1, "4.5 禁用态有统一视觉与指针语义");
   const helpBox = document.createElement("div");

@@ -43,11 +43,11 @@ MB_CSS +=
 	".mce-list-note-line{display:block;position:relative;padding-left:10px;word-break:break-word}" +
 	".mce-list-note-line::before{content:\"·\";position:absolute;left:0;color:var(--mce-accent)}" +
 	".mce-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:5px;margin-top:6px}" +
-	".mce-list-opt{display:flex;align-items:center;gap:6px;min-width:0;min-height:34px;padding:4px 7px;border:1px solid var(--mce-border-quiet);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);cursor:pointer;font-size:var(--mce-fs-btn);color:var(--mce-txt-hi)}" +
+	".mce-list-opt{display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;padding:3px 7px;border:1px solid var(--mce-border-quiet);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);cursor:pointer;font-size:var(--mce-fs-btn);color:var(--mce-txt-hi)}" +
 	".mce-list-opt:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
-	".mce-list-opt input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--mce-accent)}" +
+	".mce-list-opt input{flex:none;width:15px;height:15px;margin:0;accent-color:var(--mce-accent)}" +
 	".mce-list-name{min-width:0;white-space:normal;word-break:break-word;line-height:1.3}" +
-	"@media (max-width:420px){.mce-list-grid{grid-template-columns:1fr 1fr}.mce-list-opt{min-height:40px;padding:6px}}" +
+	"@media (max-width:420px){.mce-list-grid{grid-template-columns:1fr 1fr}.mce-list-opt{min-height:34px;padding:4px 6px}}" +
 	".mce-subhead{margin:10px 0 4px;padding-left:7px;border-left:3px solid var(--mce-accent);color:var(--mce-txt-hi);font-size:var(--mce-fs-sm);font-weight:600;line-height:1.4}";
 
 /* ---- 外观三开关 gate（结构约束常开：只动装饰层，面板几何/排版不吃开关） ---- */
@@ -64,10 +64,10 @@ MB_CSS +=
 MB_CSS +=
 	"#mce-root .mce-btn:active{transform:scale(.96)}";
 
-/* ---- v2.2.5 UI 体检落地：页签溢出隐藏滚动条 + 触屏主要触控区 ≥44px ----
- * 判据来源：dol-ui-design 视觉基线「主要触控区 ≥44px（手机紧凑排版仍保留）」。
- * 只在 pointer:coarse 生效，桌面 38px 页签保持原密度；与主 UI 的按钮缩放契约（22px）冲突时，
- * 触屏可达性优先——用同强度 !important 覆盖，不影响桌面共存。
+/* ---- v2.2.5 UI 体检落地：页签溢出隐藏滚动条 + 触屏主要触控区 36px（紧凑排版） ----
+ * 判据来源：dol-ui-design 视觉基线原为 ≥44px；v2.5.11 起按玩家反馈整体收紧控件高度，
+ * 触屏热区降为 36px（保留可点性，视觉不再臃肿）；桌面仍保持 30–34px 密度；与主 UI 的
+ * 按钮缩放契约（20px）冲突时，用同强度 !important 覆盖，不影响桌面共存。
  * 2026-12-01：滚动条隐藏原本全局生效，桌面鼠标用户看不到「衣装 / 日历」被裁在右侧；
  * 改为仅触屏隐藏，桌面保留细滚动条，并由 mbCETabsWheel 支持纵向滚轮横推。 */
 MB_CSS +=
@@ -75,11 +75,11 @@ MB_CSS +=
 	"@media (pointer:coarse){" +
 	".mce-tabs{scrollbar-width:none}" +
 	".mce-tabs::-webkit-scrollbar{height:0}" +
-	":root{--mce-tab-h:44px}" +
-	".mce-tabs button{min-height:44px;padding:10px 6px}" +
-	".mce-header button,.mce-close{min-width:44px;min-height:44px;padding:0 8px}" +
-	"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:6px 8px!important;min-height:44px!important}" +
-	"#mce-root .mce-actions .mce-btn,#mce-root .mce-btn-grid .mce-btn{min-height:44px}" +
+	":root{--mce-tab-h:var(--mce-touch-h)}" +
+	".mce-tabs button{min-height:var(--mce-touch-h);padding:5px 6px}" +
+	".mce-header button,.mce-close{min-width:var(--mce-touch-h);min-height:var(--mce-touch-h);padding:0 7px}" +
+	"html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-row button{padding:4px 7px!important;min-height:var(--mce-touch-h)!important}" +
+	"#mce-root .mce-actions .mce-btn,#mce-root .mce-btn-grid .mce-btn{min-height:var(--mce-touch-h)}" +
 	"}";
 
 /* ---- 滚动降载（窄屏媒体块；2026-11-22 撤底部抽屉，几何见 07a-shell.js 全屏段） ---- */

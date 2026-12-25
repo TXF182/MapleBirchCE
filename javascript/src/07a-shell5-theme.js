@@ -98,13 +98,13 @@
 	MB_CSS += mbCEBuildThemeCss();
 	MB_CSS +=
 		".mce-theme-mode-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}" +
-		".mce-theme-mode-btn{flex:1 1 92px;min-height:34px;padding:5px 8px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
+		".mce-theme-mode-btn{flex:1 1 92px;min-height:30px;padding:4px 7px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
 		".mce-theme-mode-btn:hover{border-color:var(--mce-accent);color:var(--mce-txt-strong)}" +
 		".mce-theme-mode-btn.mce-on{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent-dark);font-weight:700}" +
 		".mce-theme-mode-note{font-size:var(--mce-fs-sm);color:var(--mce-txt-weak);line-height:1.55;margin:0 0 8px}" +
 		".mce-theme-group-label{font-size:var(--mce-fs-sm);color:var(--mce-txt-mid);margin:6px 0 4px;font-weight:600}" +
-		".mce-theme-pick-row{display:flex;flex-wrap:wrap;gap:8px}" +
-		".mce-theme-pick{flex:1 1 120px;display:flex;align-items:center;gap:8px;min-width:112px;min-height:42px;padding:7px 10px;cursor:pointer;font:inherit;text-align:left;font-size:var(--mce-fs-btn);border-radius:var(--mce-radius-md);border:1px solid var(--mce-border-ctl);background:var(--mce-bg-ctl);color:var(--mce-txt);transition:background .16s,border-color .16s,box-shadow .16s}" +
+		".mce-theme-pick-row{display:flex;flex-wrap:wrap;gap:6px}" +
+		".mce-theme-pick{flex:1 1 120px;display:flex;align-items:center;gap:6px;min-width:112px;min-height:36px;padding:5px 8px;cursor:pointer;font:inherit;text-align:left;font-size:var(--mce-fs-btn);border-radius:var(--mce-radius-md);border:1px solid var(--mce-border-ctl);background:var(--mce-bg-ctl);color:var(--mce-txt);transition:background .16s,border-color .16s,box-shadow .16s}" +
 		".mce-theme-pick:hover{background:var(--mce-bg-hover);border-color:var(--mce-accent);color:var(--mce-txt-strong)}" +
 		".mce-theme-pick.mce-on{border-color:var(--mce-accent);background:var(--mce-bg-sel);box-shadow:0 0 0 2px var(--mce-focus-ring-soft)}" +
 		".mce-theme-pick.mce-on::after{content:\"✓\";margin-left:auto;color:var(--mce-accent);font-weight:700}" +
@@ -112,10 +112,10 @@
 		".mce-swatch{width:12px;height:12px;border-radius:50%;border:1px solid rgba(128,128,128,.45);display:inline-block}" +
 		".mce-theme-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
 		".mce-font-row,.mce-opt-extra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 0}" +
-		".mce-font-btn{flex:1 1 64px;min-height:32px;padding:4px 8px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
+		".mce-font-btn{flex:1 1 64px;min-height:28px;padding:3px 7px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-sm);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
 		".mce-font-btn.mce-on{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent-dark);font-weight:700}" +
 		".mce-appearance-note{font-size:var(--mce-fs-sm);color:var(--mce-txt-weak);line-height:1.55;margin:6px 0 0}" +
-		".mce-panel-reset-btn{min-height:32px;padding:4px 10px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
+		".mce-panel-reset-btn{min-height:28px;padding:3px 9px;border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-pill);background:var(--mce-bg-ctl);color:var(--mce-txt-mid);cursor:pointer;font:inherit;font-size:var(--mce-fs-btn)}" +
 		".mce-panel-reset-btn:hover{border-color:var(--mce-accent);color:var(--mce-accent)}";
 
 	var MCE_FONT_SCALE_VALID = ["std", "lg", "xl"];

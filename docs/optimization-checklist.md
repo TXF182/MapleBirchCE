@@ -21,7 +21,7 @@
   - 头部新增「搜索」按钮；面板打开时 `Ctrl/Cmd+K` 开关，`Esc` 只关搜索不关整个面板。
   - 空查询显示最近访问（`localStorage` 键 `mbCE_cmd_recent_v1`，最多 5 条，脏数据容错）与全部 10 个页签；非空查询按页签 / 快捷跳转 / 错误日志命令 / 当前激活页分组与条目检索，支持空格多关键词、最多 30 条结果。
   - 条目定位会按文本重新查找目标，自动展开 `.mce-blockfold`、`.mce-group-b`、`.mce-grp-body` 与页签子切换按钮，并 `scrollIntoView({block:"center"})` + `mbCEFlash` 高亮。
-  - 移动端输入框 `font-size:16px`（防 iOS 自动放大）、控件最小高度 44px、遮罩 `overscroll-behavior:contain`。
+  - 移动端输入框 `font-size:16px`（防 iOS 自动放大）、控件最小高度 36px（v2.5.11 紧凑化）、遮罩 `overscroll-behavior:contain`。
 - **文件**：`javascript/src/07a-shell-cmd.js`、`javascript/src/07a-shell4-orn.js`、`javascript/src/manifest.json`、`tests/command_palette_state.js`。
 - **验证**：`node tests/command_palette_state.js`（50/50）；覆盖入口 / 遮罩 / 空查询 / 过滤与键盘 / 最近访问 / 折叠展开 / 命令与空态 / 分组头与分组内条目定位 / 多词检索 / 重复打开。
 
@@ -48,7 +48,7 @@
 - **借鉴做法**：iOS Safari / PWA 的 `100dvh` + `env(safe-area-inset-*)` 布局，避免地址栏伸缩裁切与刘海 / 底部横条遮挡。
 - **实现**：
   - 桌面 `#mce-root` 追加 `max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)`（保留旧值作回退）。
-  - ≤560px 追加 `max-height:100vh;max-height:100dvh;box-sizing:border-box;padding-top/bottom:env(safe-area-inset-*,0px)`；命令面板遮罩、快捷撤销条同步避让安全区，窄屏控件 44px 高。
+  - ≤560px 追加 `max-height:100vh;max-height:100dvh;box-sizing:border-box;padding-top/bottom:env(safe-area-inset-*,0px)`；命令面板遮罩、快捷撤销条同步避让安全区，窄屏控件 36px 高（v2.5.11 紧凑化）。
 - **文件**：`javascript/src/07a-shell-cmd.js`、`javascript/src/07a-shell-quick.js`、`tests/ui_shell4_state.js`。
 - **验证**：`tests/ui_shell4_state.js` 5.1a / 5.1b 断言运行时注入 CSS 包含 `100dvh` 与 safe-area 规则。
 
@@ -97,7 +97,7 @@
 | P0 | WCAG 对比度门禁 | 调色板公开为 API，测试逐主题实算 `txt-weak` / `txt-dim` / `txt-faint` 对三层表面 ≥4.5:1、控件边界 ≥3:1、表面层级 ≥3 档 | `ui_polish_state.js` 3.x（五主题全过） |
 | P0 | 文本可读性 | 清除玩家页 `rgba(212,175,55)` / `rgba(26,20,8)` 硬编码与文字 opacity，改用 `--mce-accent-rgb`、`--mce-pg-hero-*` 与明确文字色阶 | `07y-player-game-art.js`、`07y-player-game-ui.js`；`ui_polish_state.js` 5.x |
 | P1 | 全局焦点环 | 所有按钮 / 链接 / 输入 / `[tabindex]` 统一 `:focus-visible` 2px 焦点环 + 4px 柔光；输入聚焦 3px 光晕 | `07a-shell6-layout.js`；`ui_polish_state.js` 4.1~4.2 |
-| P1 | 按钮状态与触控 | 统一 .16s 过渡、按压缩放反馈、`:disabled` 0.55 透明度 + `not-allowed`；触屏 `pointer:coarse` 关键控件 44px、输入框 16px 防 iOS 放大 | `07a-shell6-layout.js`；4.3~4.5 |
+| P1 | 按钮状态与触控 | 统一 .16s 过渡、按压缩放反馈、`:disabled` 0.55 透明度 + `not-allowed`；触屏 `pointer:coarse` 关键控件 36px（v2.5.11 紧凑化）、输入框 16px 防 iOS 放大 | `07a-shell6-layout.js`；4.3~4.5 |
 | P1 | 排版层级 | 正文无衬线 / 标题衬线 / 等宽变量三角色；4/8/12/16 间距与圆角 token；计数与数值 `tabular-nums`；字号三档（标准 / 大 / 特大） | `07a-shell6-layout.js`、`07a-shell5-theme.js`；6.x |
 | P1 | 表面层级与降噪 | header / tabbar / body / card / group 分级取色，嵌套 group 降边框与阴影；玩家 hero 改为浅色/深色自适应半透明 `color-mix` 叠加层 | `07a-shell6-layout.js`、`07y-player-game-art.js` |
 | P1 | 主题选择器 | 五档色票卡（每档 3 个色票、深/浅分组）+ 三态模式按钮 + `aria-pressed` / `role=radio` 语义 | `07a-shell5-theme.js`；7.1~7.5 |

@@ -157,7 +157,7 @@
 		"--mce-txt-mid:#C4BDB0;--mce-txt-dim:#B0A99C;--mce-txt-faint:#9E9789;--mce-txt-muted:#ADA69A;--mce-txt-weak:#857F75;--mce-txt-star:#6B665D;" +
 		"--mce-fs-xl:calc(16px * var(--dgu-font-scale,1));--mce-fs-lg:calc(15px * var(--dgu-font-scale,1));--mce-fs-tab:calc(14px * var(--dgu-font-scale,1));--mce-fs-base:calc(13px * var(--dgu-font-scale,1));--mce-fs-btn:calc(12px * var(--dgu-font-scale,1));--mce-fs-sm:calc(11px * var(--dgu-font-scale,1));--mce-fs-xs:calc(10px * var(--dgu-font-scale,1));" +
 		"--mce-radius:12px;--mce-radius-sm:6px;--mce-radius-pill:10px;--mce-radius-card:16px;--mce-radius-panel:18px;" +
-		"--mce-space:8px;--mce-space-md:6px;--mce-space-sm:4px;--mce-h-header:42px;--mce-panel-w:430px;--mce-panel-r:8px;--mce-row-h:34px;--mce-tab-h:36px;--mce-border-quiet:rgba(255,255,255,.08);--mce-scroll:8px;" +
+		"--mce-space:8px;--mce-space-md:6px;--mce-space-sm:4px;--mce-h-header:38px;--mce-panel-w:430px;--mce-panel-r:8px;--mce-row-h:30px;--mce-tab-h:34px;--mce-border-quiet:rgba(255,255,255,.08);--mce-scroll:8px;" +
 		"}" +
 		"#mce-root{display:none;position:fixed;top:8px;right:0;bottom:8px;width:var(--mce-panel-w);max-width:96vw;max-height:calc(100vh - 16px);z-index:2147483000;" +
 		"background-color:var(--mce-bg-panel);background-image:var(--mce-tex-panel);border:1px solid var(--mce-border-quiet);border-right:none;border-radius:var(--mce-radius-panel) 0 0 var(--mce-radius-panel);box-shadow:var(--mce-shadow-panel);" +
@@ -175,12 +175,12 @@
 		".mce-header{display:flex;align-items:center;height:var(--mce-h-header);padding:0 10px;background:var(--mce-bg-base);" +
 		"border-bottom:1px solid var(--mce-border-quiet);color:var(--mce-accent);font-weight:700;font-size:var(--mce-fs-lg)}" +
 		".mce-header .mce-title{flex:1;text-align:center}" +
-		".mce-header button{background:transparent;border:none;color:var(--mce-txt-mid);font-size:var(--mce-fs-xl);cursor:pointer;padding:0 7px}" +
+		".mce-header button{background:transparent;border:none;color:var(--mce-txt-mid);font-size:var(--mce-fs-xl);cursor:pointer;padding:0 6px}" +
 		".mce-header button:hover{color:var(--mce-txt-bright)}" +
 		".mce-tabs{display:flex;background:var(--mce-bg-deep);border-bottom:1px solid var(--mce-border-quiet);overflow-x:auto}" +
 		/* v2.0.0.006 页签增至 7 个：改 flex:1 0 auto + nowrap + 横向滚动，避免「Mod作弊」被压窄换行 */
 		".mce-tabs button{position:relative;flex:1 0 auto;background:transparent;border:none;border-bottom:2px solid transparent;white-space:nowrap;" +
-		"color:var(--mce-txt-dim);padding:8px 6px;min-height:var(--mce-tab-h);cursor:pointer;font-size:var(--mce-fs-tab);font-family:inherit}" +
+		"color:var(--mce-txt-dim);padding:4px 6px;min-height:var(--mce-tab-h);cursor:pointer;font-size:var(--mce-fs-tab);font-family:inherit}" +
 		".mce-tabs button.mce-active{color:var(--mce-accent);border-bottom-color:var(--mce-accent)}" +
 		".mce-body{flex:1;overflow-y:auto;padding:10px;min-height:120px;overscroll-behavior:contain}" +
 		/* v1.9.18 容器自适应：面板内滚动条统一（金色系，随 token 主题）+ 分页 sticky 页头（header/tabs 为 flex 固定行，明确防压缩） */
@@ -211,7 +211,7 @@
 		".mce-statrow:hover .mce-label{color:var(--mce-accent)}" +
 		".mce-label{color:var(--mce-txt-label);min-width:56px}" +
 		".mce-value{color:var(--mce-accent);font-weight:700;min-width:44px;text-align:right}" +
-		".mce-btn{background:var(--mce-bg-btn);color:var(--mce-txt-strong);border:1px solid var(--mce-border);border-radius:var(--mce-radius);padding:3px 9px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit;" +
+		".mce-btn{background:var(--mce-bg-btn);color:var(--mce-txt-strong);border:1px solid var(--mce-border);border-radius:var(--mce-radius);padding:2px 8px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit;" +
 		"transition:background .12s ease,transform .12s ease,box-shadow .12s ease}" +
 		".mce-btn:hover{background:var(--mce-bg-hover)}" +
 		".mce-btn:active{transform:translateY(1px) scale(.972);filter:brightness(1.14) saturate(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.3),0 0 22px -7px var(--mce-press-glow)}" +
@@ -233,7 +233,7 @@
 		".mce-group-b[data-collapsed=\"1\"]{display:none}" +
 		".mce-group-b[data-collapsed=\"0\"]{animation:mce-fade-in .2s ease-out}" +
 		".mce-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--mce-space-sm);margin:var(--mce-space-sm) 0 2px}" +
-		".mce-btn-grid .mce-btn{width:100%;text-align:center;white-space:normal;line-height:1.35;padding:6px 8px}" +
+		".mce-btn-grid .mce-btn{width:100%;text-align:center;white-space:normal;line-height:1.3;padding:4px 7px}" +
 		".mce-btn-grid .mce-btn:only-child{grid-column:1 / -1}" +
 		".mce-hint.mce-fold{cursor:pointer;line-height:1.5}" +
 		".mce-hint.mce-fold[data-open=\"0\"]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
@@ -251,7 +251,7 @@
 		".mce-blockfold[data-open=\"1\"] .mce-sec-body{animation:mce-fade-in .2s ease-out}" +
 		/* 内层标签 */
 		".mce-inner{display:flex;gap:var(--mce-space-sm);margin:var(--mce-space) 0;border-bottom:1px solid var(--mce-border-quiet);padding-bottom:6px}" +
-		".mce-inner button{background:var(--mce-bg-ctl);color:var(--mce-txt-faint);border:1px solid var(--mce-border-soft);border-radius:var(--mce-radius-sm);padding:3px 10px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit}" +
+		".mce-inner button{background:var(--mce-bg-ctl);color:var(--mce-txt-faint);border:1px solid var(--mce-border-soft);border-radius:var(--mce-radius-sm);padding:2px 8px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit}" +
 		".mce-inner button.mce-active{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent)}" +
 		/* 阶段列表 */
 		".mce-stages{display:flex;flex-direction:column;gap:var(--mce-space-md)}" +
@@ -292,7 +292,7 @@
 		".mce-row-lbl,.mce-row-name{color:var(--mce-txt-hi);flex:1;min-width:120px;word-break:break-all}" +
 		/* v2.0.12：.mce-btn-active (0,1,0) 被 .mce-row button (0,1,1) 盖掉 → 行内按钮（性别切换）选中金底从没显示过（只剩文字里的 ✓）；抬到 #mce-root 层级 (1,1,0) */
 		"#mce-root .mce-btn-active{background:var(--mce-accent);color:var(--mce-txt-on-accent);border-color:var(--mce-accent);font-weight:700}" +
-		".mce-row button{background:var(--mce-bg-ctl);color:var(--mce-txt-mid);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius);padding:3px 8px;min-height:22px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit}" +
+		".mce-row button{background:var(--mce-bg-ctl);color:var(--mce-txt-mid);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius);padding:2px 7px;min-height:20px;cursor:pointer;font-size:var(--mce-fs-btn);font-family:inherit}" +
 		".mce-row button:hover{border-color:var(--mce-accent);color:var(--mce-accent)}" +
 		".mce-inp{background:var(--mce-bg-deep);color:var(--mce-txt-strong);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius);padding:3px 6px;font-size:var(--mce-fs-btn);width:90px;font-family:Consolas,Menlo,monospace}" +
 		".mce-search-inp{background:var(--mce-bg-deep);color:var(--mce-txt-strong);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius);padding:3px 6px;font-size:var(--mce-fs-btn);width:220px;max-width:100%;font-family:Consolas,Menlo,monospace}" +
@@ -370,7 +370,7 @@
 		"@media (max-width:560px){" +
 		"#mce-root{top:0;right:0;bottom:0;left:0;width:100vw;max-width:100vw;max-height:100vh;border-radius:0;border:none}" +
 		".mce-body{padding:8px}" +
-		".mce-tabs button{padding:8px 5px}html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:8px 5px!important}" +
+		".mce-tabs button{padding:4px 5px}html[data-dgu-buttons-scaled] #mce-root#mce-root .mce-tabs button{padding:4px 5px!important}" +
 		".mce-row{gap:var(--mce-space-sm)}" +
 		".mce-row-lbl,.mce-row-name{flex:1 1 100%;min-width:0}" +
 		".mce-inp{width:84px}" +

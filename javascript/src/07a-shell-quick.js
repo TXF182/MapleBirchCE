@@ -15,7 +15,7 @@ MB_CSS +=
 	".mce-quick-undo{display:none;position:absolute;right:10px;bottom:42px;z-index:15;max-width:calc(100% - 20px);align-items:center;gap:6px;padding:6px 8px;background:var(--mce-bg-base);border:1px solid var(--mce-border-ctl);border-radius:var(--mce-radius-pill);box-shadow:0 8px 22px rgba(0,0,0,.45);font-size:var(--mce-fs-btn);color:var(--mce-txt-mid)}" +
 	".mce-quick-undo[data-open=\"1\"]{display:flex}" +
 	".mce-quick-undo-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}" +
-	".mce-quick-undo-btn{flex:none;min-height:28px;padding:2px 10px;background:var(--mce-gold-bg);color:var(--mce-gold-txt);border:1px solid var(--mce-gold-border);border-radius:var(--mce-radius-pill);font-family:inherit;cursor:pointer}" +
+	".mce-quick-undo-btn{flex:none;min-height:24px;padding:2px 8px;background:var(--mce-gold-bg);color:var(--mce-gold-txt);border:1px solid var(--mce-gold-border);border-radius:var(--mce-radius-pill);font-family:inherit;cursor:pointer}" +
 	"@media (max-width:560px){.mce-quick-undo{right:8px;bottom:calc(42px + env(safe-area-inset-bottom,0px))}}";
 
 /* 写后快捷撤销条：仅展示 15 秒内最新一条可回退留痕，不拦截写入。 */

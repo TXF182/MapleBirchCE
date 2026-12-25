@@ -7,10 +7,10 @@ MB_CSS +=
 	".mce-quick-fixed,.mce-quick-recent{display:flex;align-items:center;gap:5px;flex:none}" +
 	".mce-quick-recent{padding-left:6px;border-left:1px solid var(--mce-border-quiet)}" +
 	".mce-quick-label{font-size:var(--mce-fs-xs);color:var(--mce-txt-faint);white-space:nowrap}" +
-	".mce-quick-card{flex:none;border:1px solid var(--mce-border-soft);background:var(--mce-bg-btn);color:var(--mce-txt);border-radius:var(--mce-radius-pill);padding:3px 8px;font:inherit;font-size:var(--mce-fs-sm);cursor:pointer;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}" +
+	".mce-quick-card{flex:none;border:1px solid var(--mce-border-soft);background:var(--mce-bg-btn);color:var(--mce-txt);border-radius:var(--mce-radius-pill);padding:2px 7px;font:inherit;font-size:var(--mce-fs-sm);cursor:pointer;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}" +
 	".mce-quick-card:hover{border-color:var(--mce-accent);color:var(--mce-txt-bright)}" +
 	".mce-quick-card[data-quick-danger=\"1\"]{border-color:var(--mce-red-bg-b);color:var(--mce-red-soft)}" +
-	"@media (max-width:560px){.mce-quick-card{min-height:32px;padding:5px 10px}}" ;
+	"@media (max-width:560px){.mce-quick-card{min-height:30px;padding:3px 8px}}" ;
 
 /** @type {any} */
 var mceQuickCardsEl = null;
