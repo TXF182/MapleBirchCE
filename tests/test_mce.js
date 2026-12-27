@@ -369,6 +369,7 @@ assert(cn5a.affection === "affection", "未收录自定义属性保持 key 直�
 // 6) 全局批量
 let gRom = api.globalRomance();
 assert(gRom.fixed === 6, "全局恋爱阶段新增解锁 6 个（Sydney/Eden/GreatHawk/BlackWolf 条件1 + Wraith + 阿电原生），实际 " + gRom.fixed);
+assert(typeof gRom.passed === "number" && gRom.passed >= gRom.fixed && gRom.passed <= gRom.total, "全局恋爱返回最终已满足数 passed，实际 " + gRom.passed + "/" + gRom.total);
 let left = 0;
 api.listCharacters().forEach(n => api.getRomanceStages(n).forEach(s => { if (!s.ok) { left++; } }));
 assert(left === 1, "全局后全角色仅剩 hasSexStat 1 条不可自动条件，实际 " + left);
@@ -3275,28 +3276,30 @@ delete V.temple_burden; delete V.mbCE_forcedTraits;
 /* 41.1）庄园自动维护 mcFeedAvery（学 AutoClean AutoCleanFeedAvery）：按喜好→牛排/舒芙蕾/扁意面→最高难度
    v1.9.10 修复：avery_food_select 刷新在所有喂食分支后无条件执行（对齐 AutoClean 函数末尾
    wikifier("avery_food_select")；此前仅最高难度分支内刷新 → 点菜/牛排路径点菜永不轮换） */
-V.avery_fate = "saved"; V.avery_mansion = { food: "steak", rage: {} };
+V.avery_fate = undefined; V.avery_mansion = { food: "steak", rage: { dinner_missed: 0 } };
 V.foodstuff = { steak: { amount: 5 }, souffle: { amount: 2 } };
-var averyFS_calls = 0;
+var averyFS_calls = 0, averyFS_gift = null;
 var hadWindow41 = typeof window !== "undefined";
 if (!hadWindow41) { global.window = {}; }
 var oldSC41 = window.SugarCube;
-window.SugarCube = { Wikifier: function (ignore, code) { if (String(code).indexOf("avery_food_select") !== -1) { averyFS_calls += 1; } } };
+window.SugarCube = { Wikifier: function (ignore, code) { if (String(code).indexOf("avery_food_select") !== -1) { averyFS_calls += 1; averyFS_gift = V.gift; V.avery_mansion.food_last = V.gift; } } };
 var feed1 = api.mcFeedAvery ? api.mcFeedAvery() : (setup.mbStageCE.mcFeedAvery ? setup.mbStageCE.mcFeedAvery() : null);
 if (feed1 === null) { feed1 = { error: "mcFeedAvery 不可达" }; }
-assert(feed1 && feed1.fed === "steak" && V.foodstuff.steak.amount === 4, "41.1 艾弗里投喂按喜好扣 steak，实际 fed=" + (feed1 && feed1.fed) + " amount=" + V.foodstuff.steak.amount);
-assert(averyFS_calls === 1, "41.1 点菜/牛排分支喂食后也刷新 avery_food_select（点菜轮换），实际调用=" + averyFS_calls);
-V.avery_mansion.food = "linguine"; delete V.foodstuff.steak; delete V.foodstuff.souffle;
+assert(feed1 && feed1.fed === "steak" && V.foodstuff.steak.amount === 4, "41.1 未进火灾线（正常庄园）也按喜好扣 steak，实际 fed=" + (feed1 && feed1.fed) + " amount=" + V.foodstuff.steak.amount);
+assert(V.avery_mansion.rage.dinner_done === 1 && V.avery_mansion.rage.dinner_wrong === false, "41.1 正确投喂写 dinner_done=1、dinner_wrong=false");
+assert(averyFS_calls === 1 && averyFS_gift === "steak" && V.gift === undefined, "41.1 刷新点菜时 $gift=所喂菜，调用后还原");
+assert(V.avery_mansion.food_last === "steak", "41.1 food_last 写入所喂菜而非空值");
+V.avery_mansion.food = "linguine"; V.avery_mansion.rage.dinner_done = 0; delete V.foodstuff.steak; delete V.foodstuff.souffle;
 var feed2 = api.mcFeedAvery ? api.mcFeedAvery() : (setup.mbStageCE.mcFeedAvery ? setup.mbStageCE.mcFeedAvery() : { missed: true });
-assert(feed2.missed === true && V.avery_mansion.rage.dinner_missed === 1, "41.1 无菜可喂 → dinner_missed+1，实际 missed=" + feed2.missed + " 计数=" + V.avery_mansion.rage.dinner_missed);
-assert(averyFS_calls === 2, "41.1 无菜可喂（missed）后仍刷新点菜（AutoClean 无条件），实际调用=" + averyFS_calls);
-V.avery_fate = "unknown";
+assert(feed2.missed === true && V.avery_mansion.rage.dinner_missed === 0 && V.avery_mansion.rage.dinner_done === 0, "41.1 无菜可喂 → 不手动累计 dinner_missed、不假装已喂，实际 missed=" + feed2.missed + " 计数=" + V.avery_mansion.rage.dinner_missed);
+assert(averyFS_calls === 1, "41.1 无菜可喂（missed）不轮换点菜，实际调用=" + averyFS_calls);
+V.avery_fate = "fallen";
 var feed3 = api.mcFeedAvery ? api.mcFeedAvery() : (setup.mbStageCE.mcFeedAvery ? setup.mbStageCE.mcFeedAvery() : { missed: true });
-assert(feed3.skipped === true && feed3.missed !== true && V.avery_mansion.rage.dinner_missed === 1, "41.1 未达喂食阶段不操作不计 missed（对齐 AutoClean），实际 skipped=" + feed3.skipped + " 计数=" + V.avery_mansion.rage.dinner_missed);
-assert(averyFS_calls === 2, "41.1 skipped（fate 未确立）不刷新点菜，实际调用=" + averyFS_calls);
+assert(feed3.skipped === true && feed3.skipReason === "fate-locked" && feed3.missed !== true && V.avery_mansion.rage.dinner_missed === 0, "41.1 放逐/坠落结局跳过不操作，实际 skipped=" + feed3.skipped + " 计数=" + V.avery_mansion.rage.dinner_missed);
+assert(averyFS_calls === 1, "41.1 skipped（fate-locked）不刷新点菜，实际调用=" + averyFS_calls);
 if (oldSC41 !== undefined) { window.SugarCube = oldSC41; } else { delete window.SugarCube; }
 if (!hadWindow41) { delete global.window; }
-delete V.avery_fate; delete V.avery_mansion; delete V.foodstuff;
+delete V.avery_fate; delete V.avery_mansion; delete V.foodstuff; delete V.gift;
 
 /* 41.2）农场维护 mcMaintainFarm（学 AutoClean AutoCleanFarm）：塔卫≥1000 锁动物 / 清 aggro / stock 交付后清零
    v2.4.5 修复：cream 也走 tending_give；交付失败或未知键保留库存，不再静默丢货。 */
@@ -3352,12 +3355,12 @@ assert(mr1.soap === true && mr1.salve === false && mr1.wood === false && V.soap 
 V.soap = 15; V.bird = { upgrades: { firepit: 2 }, materials: { wood: 2 } };
 var mr2 = api.mcRestockSupplies ? api.mcRestockSupplies() : (setup.mbStageCE.mcRestockSupplies ? setup.mbStageCE.mcRestockSupplies() : {});
 assert(mr2.soap === false && mr2.wood === false && V.soap === 15 && V.bird.materials.wood === 2, "41.2c 补给：肥皂≥10 不动；火坑<3 不补木材（对齐 AutoClean 前置），实际 soap=" + V.soap + " wood=" + V.bird.materials.wood);
-V.avery_fate = "saved"; V.avery_mansion = { pool: 2, kitchen: 1, lounge: 3, display: 0, bedroom: 2, bathroom: 1, dining: 2, garden: 3, study: 1, garage: 1, days_absent: 3 };
+delete V.avery_fate; V.avery_mansion = { pool: 2, kitchen: 1, lounge: 3, display: 0, bedroom: 2, bathroom: 1, dining: 2, garden: 3, study: 1, garage: 1, days_absent: 3 };
 var mc1 = api.mcCleanMansion ? api.mcCleanMansion() : (setup.mbStageCE.mcCleanMansion ? setup.mbStageCE.mcCleanMansion() : {});
-assert(mc1.rooms === 10 && V.avery_mansion.pool === 0 && V.avery_mansion.bedroom === 0 && V.avery_mansion.days_absent === 0, "41.2c 庄园打扫：fate=saved 时十房间计数归零 + days_absent=0（原版数值结构），实际 rooms=" + mc1.rooms + " days=" + mc1.days);
-V.avery_fate = "none";
+assert(mc1.rooms === 10 && V.avery_mansion.pool === 0 && V.avery_mansion.bedroom === 0 && V.avery_mansion.days_absent === 0, "41.2c 庄园打扫：正常庄园期十房间计数归零 + days_absent=0（原版数值结构），实际 rooms=" + mc1.rooms + " days=" + mc1.days);
+V.avery_fate = "fallen";
 var mc2 = api.mcCleanMansion ? api.mcCleanMansion() : (setup.mbStageCE.mcCleanMansion ? setup.mbStageCE.mcCleanMansion() : {});
-assert(mc2.skipped === true && mc2.rooms === 0, "41.2c 庄园打扫：fate 未确立跳过不操作，实际 skipped=" + mc2.skipped + " rooms=" + mc2.rooms);
+assert(mc2.skipped === true && mc2.skipReason === "fate-locked" && mc2.rooms === 0, "41.2c 庄园打扫：放逐/坠落跳过不操作，实际 skipped=" + mc2.skipped + " rooms=" + mc2.rooms);
 delete V.housekeeping; delete V.tending; delete V.temple_quarters; delete V.temple_garden; delete V.edengarden; delete V.edenshrooms; delete V.edenspring; delete V.soap; delete V.salve; delete V.bird; delete V.avery_mansion; delete V.avery_fate;
 
 /* 41.2d）v1.9.x 每日全自动维护调度：开关持久化（localStorage mbCE_auto）+ Time.days 日更自动执行 */
@@ -3368,9 +3371,12 @@ var oldTime41 = global.Time;
 global.Time = { days: 100 };
 api.mcAutoSet("feed", true);
 var st41 = api.mcAutoState();
-assert(st41.items.feed === true, "41.2d mcAutoSet 开启自动投喂并持久化，实际 " + (st41.items.feed));
+assert(st41.items.feed === true && st41.lastDay === -1, "41.2d mcAutoSet 开启自动投喂并持久化（不提前消耗当日标记），实际 lastDay=" + st41.lastDay);
+var skip41 = api.mcAutoRunOnce("feed");
+assert(skip41.skipped === true && api.mcAutoState().lastDay === -1, "41.2d 即时执行跳过 → 不消耗当日标记，实际 lastDay=" + api.mcAutoState().lastDay);
+assert(api.mcAutoMarkDay().lastDay === 100, "41.2d 执行成功后显式标记当日");
 var t1 = api.mcAutoMaintainTick ? api.mcAutoMaintainTick() : { ran: 0 };
-assert(t1.ran === 0, "41.2d 开启当日（mcAutoSet 已记 lastDay=100，按钮已即时执行）tick 不重复执行，实际 ran=" + t1.ran);
+assert(t1.ran === 0, "41.2d 开启当日（UI 已记 lastDay=100）tick 不重复执行，实际 ran=" + t1.ran);
 var t2 = api.mcAutoMaintainTick ? api.mcAutoMaintainTick() : { ran: 0 };
 assert(t2.ran === 0, "41.2d 同日不重复执行，实际 ran=" + t2.ran);
 global.Time = { days: 101 };

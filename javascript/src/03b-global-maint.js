@@ -63,53 +63,78 @@
 			return { ok: n > 0, n: n, msg: n > 0 ? "已回退 " + n + " 项维护写入" : "无维护写入留痕" };
 		} catch (e) { return { ok: false, n: 0, msg: "回退异常：" + mbCEErr(e) }; }
 	}
-	/* ============ v1.8.8：庄园自动维护（学 AutoClean 0.1.5 原功能，即时一键执行）
-	     AutoClean 原实现：每日 0 点调 AutoCleanFeedAvery()（艾弗里优先吃想吃的菜）+ AutoCleanFarm()
-	     （农场动物锁满/agro 清零/库存收获）。MCE 全局页提供同逻辑的即时按钮，数据逻辑与此处一致。 ============ */
+	/* ============ v1.8.8：庄园自动维护（学 AutoClean 0.1.5，即时一键 + 每日调度） ============ */
+	/* 庄园可用判据对齐原版 hasMansion：$avery_mansion 存在且 fate 非 fallen/kicked（fate 仅火灾结局赋值） */
+	function mbCEAveryMansionStop(V) {
+		if (V.avery_fate === "fallen" || V.avery_fate === "kicked") { return "fate-locked"; }
+		if (!V.avery_mansion || typeof V.avery_mansion !== "object") { return "mansion-missing"; }
+		return "";
+	}
+	function mbCEAveryDeductDish(V, man) {
+		var fs = V.foodstuff || {};
+		if (man.food && fs[man.food] && fs[man.food].amount > 0) { fs[man.food].amount -= 1; return man.food; }
+		var fallbacks = ["steak", "souffle", "linguine"];
+		for (var i = 0; i < fallbacks.length; i++) {
+			var key = fallbacks[i];
+			if (fs[key] && fs[key].amount > 0) { fs[key].amount -= 1; return key; }
+		}
+		return mbCEAveryBestDish(V);
+	}
+	function mbCEAveryBestDish(V) {
+		var fs = V.foodstuff || {}, sf = getSetup().foodstuff, foods = [];
+		if (sf) {
+			Object.keys(sf).forEach(function (k) {
+				var def = sf[k];
+				if (def && def.category === "dish" && def.prop_folder !== "drink" && def.recipe && fs[k] && fs[k].amount > 0) {
+					foods.push([k, def.recipe.difficulty]);
+				}
+			});
+			foods.sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
+		}
+		if (foods.length < 1) { return ""; }
+		fs[foods[0][0]].amount -= 1;
+		return foods[0][0];
+	}
+	function mbCEAveryRefreshOrder(V, fed) {
+		var hadGift = Object.prototype.hasOwnProperty.call(V, "gift");
+		var oldGift = V.gift;
+		V.gift = fed;
+		try {
+			if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
+				new window.SugarCube.Wikifier(null, "<<avery_food_select>>");
+			}
+		} catch (e) {
+		} finally {
+			if (hadGift) { V.gift = oldGift; } else { delete V.gift; }
+		}
+	}
+	/* 对齐原版上菜分支：基础三菜“没点到但非重复”不记 dinner_wrong，重复上一餐且非点单才记 */
+	function mbCEAveryDinnerWrong(fed, wanted, last) {
+		var repeatWrong = last === fed && wanted !== fed;
+		if (fed === "souffle" || fed === "linguine" || fed === "steak") { return repeatWrong; }
+		return repeatWrong || wanted !== fed;
+	}
 	function mcFeedAvery() {
 		var V = getV();
-		/** @type {{fed: string, missed: boolean, skipped?: boolean, error?: string}} */
+		/** @type {{fed: string, missed: boolean, skipped?: boolean, skipReason?: string, error?: string}} */
 		var r = { fed: "", missed: false };
-		var man = V.avery_mansion;
 		try {
-			if (V.avery_fate !== "saved" && V.avery_fate !== "ascended") {
-				/* v1.8.9 对齐 AutoClean 0.1.5：仅 fate=saved/ascended 时喂食；未达喂食阶段不操作（不计 dinner_missed） */
-				r.skipped = true;
+			var stop = mbCEAveryMansionStop(V);
+			if (stop) { r.skipped = true; r.skipReason = stop; return r; }
+			var man = V.avery_mansion;
+			if (!man.rage || typeof man.rage !== "object") { man.rage = {}; }
+			var wanted = (typeof man.food === "string") ? man.food : "";
+			var last = (typeof man.food_last === "string") ? man.food_last : "";
+			r.fed = mbCEAveryDeductDish(V, man);
+			if (!r.fed) {
+				/* 不手动累加 dinner_missed：原版日结会按 dinner_done!==1 自行计数，避免重复惩罚 */
+				r.missed = true;
 				return r;
 			}
-			var fs = V.foodstuff;
-				if (man && man.food && fs && fs[man.food] && fs[man.food].amount > 0) {
-					fs[man.food].amount -= 1; r.fed = man.food;
-				} else if (fs && fs.steak && fs.steak.amount > 0) { fs.steak.amount -= 1; r.fed = "steak"; }
-				else if (fs && fs.souffle && fs.souffle.amount > 0) { fs.souffle.amount -= 1; r.fed = "souffle"; }
-				else if (fs && fs.linguine && fs.linguine.amount > 0) { fs.linguine.amount -= 1; r.fed = "linguine"; }
-				else {
-					/* 其余按菜谱难度降序（与 AutoClean 一致） */
-					var sf = getSetup().foodstuff;
-					var foods = [];
-					if (sf && fs) {
-						Object.keys(sf).forEach(function (k) {
-							var def = sf[k];
-							if (def && def.category === "dish" && def.prop_folder !== "drink" && def.recipe &&
-								fs[k] && fs[k].amount > 0) {
-								foods.push([k, def.recipe.difficulty]);
-							}
-						});
-						foods.sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
-					}
-					if (foods.length < 1) {
-						if (man && man.rage) { man.rage.dinner_missed = (man.rage.dinner_missed || 0) + 1; }
-						r.missed = true;
-					} else { fs[foods[0][0]].amount -= 1; r.fed = foods[0][0]; }
-				}
-				/* v1.9.10 对齐 AutoClean 原文（AutoCleanFeedAvery 末尾无条件 wikifier("avery_food_select")）：
-				   点菜/牛排/舒芙蕾/扁意面/高阶任一分支喂完都刷新艾弗里下一餐点菜（avery_mansion.food 轮换）；
-				   此前仅在最高难度分支内刷新 → 点菜/牛排路径永远吃同一种菜。 */
-				try {
-					if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
-						new window.SugarCube.Wikifier(null, "<<avery_food_select>>");
-					}
-				} catch (e3) {}
+			man.rage.dinner_done = 1;
+			man.rage.dinner_wrong = mbCEAveryDinnerWrong(r.fed, wanted, last);
+			/* 对齐原版：avery_food_select 依赖 $gift 记 food_last，调用后还原临时 $gift */
+			mbCEAveryRefreshOrder(V, r.fed);
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
@@ -241,17 +266,13 @@
 	}
 	function mcCleanMansion() {
 		var V = getV();
-		/** @type {{rooms: number, days: boolean, skipped?: boolean, missing?: boolean, error: string}} */
+		/** @type {{rooms: number, days: boolean, skipped?: boolean, skipReason?: string, missing?: boolean, error: string}} */
 		var r = { rooms: 0, days: false, error: "" };
 		try {
-			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
-			   if(V.avery_fate === "saved" || V.avery_fate === "ascended"){
-			     V.avery_mansion.pool/kitchen/lounge/display/bedroom/bathroom/garden/dining = 0; days_absent = 0; }
-			   —— 仅艾弗里关系确立（saved/ascended）才打扫；房间是数值计数（原版实证 version 5
-			   初始化全部 to 0，含 study/garage），非带 cleaned 布尔的对象（v1.9.x 曾按对象结构
-			   枚举 → 恒 0 间房、打扫从未生效） */
-			if (V.avery_fate !== "saved" && V.avery_fate !== "ascended") {
+			/* 对齐原版 hasMansion：fate 非 fallen/kicked 且 $avery_mansion 存在；房间计数原版初始化全 0 */
+			if (V.avery_fate === "fallen" || V.avery_fate === "kicked") {
 				r.skipped = true;
+				r.skipReason = "fate-locked";
 				return r;
 			}
 			var man = V.avery_mansion;
@@ -266,11 +287,7 @@
 	}
 
 
-	/* ============ 庄园自动维护：每日全自动调度（AutoClean 模式，v1.9.x）
-	   用户诉求：维护应是"全自动服务"而非手点按钮。调度器以游戏内天数 Time.days
-	   （原版实证：Time.days 为开档以来总天数、从 0 起，过夜 +1）为锚，每次段落进入
-	   （mbCEOnPassageInit）时若天数变化且对应开关开启 → 自动执行一次该维护项。
-	   开关与上次执行天数存 localStorage（mbCE_auto），不写 V → 不污染存档、新档不继承。 */
+	/* ============ 每日全自动调度（AutoClean 模式）：按 Time.days 逐项日锚，配置存 localStorage，不写存档 ============ */
 	var AUTO_MAINTAIN_ITEMS = [
 		{ key: "feed", name: "自动投喂艾弗里", run: function () { return mcFeedAvery(); } },
 		{ key: "farm", name: "自动农场维护", run: function () { return mcMaintainFarm(); } },
@@ -293,17 +310,28 @@
 		} catch (e) { /* 脏对象 → 空组 */ }
 		return out;
 	}
+	function mcAutoCleanDays(days) {
+		var out = {};
+		if (days && typeof days === "object") {
+			Object.keys(days).forEach(function (k) {
+				if (typeof days[k] === "number" && isFinite(days[k])) { out[k] = days[k]; }
+			});
+		}
+		return out;
+	}
 	function mcAutoState() {
-		var st = { items: {}, lastDay: -1 };
+		var st = { items: {}, lastDay: -1, days: {} };
 		try {
 			if (typeof localStorage !== "undefined") {
 				var raw = localStorage.getItem("mbCE_auto");
 				if (raw) {
 					var p = JSON.parse(raw);
 					if (p && typeof p === "object") {
-						if (p.items) { st.items = mcAutoCleanItems(p.items); }
+						st.items = mcAutoCleanItems(p.items);
 						/* v2.2.1 lastDay 有限数校验：NaN/Infinity/脏串一律回落 -1（此前 typeof number 放过 NaN） */
 						if (typeof p.lastDay === "number" && isFinite(p.lastDay)) { st.lastDay = p.lastDay; }
+						if (p.days) { st.days = mcAutoCleanDays(p.days); }
+						else if (st.lastDay >= 0) { Object.keys(st.items).forEach(function (k) { st.days[k] = st.lastDay; }); }
 					}
 				}
 			}
@@ -322,14 +350,20 @@
 		var st = mcAutoState();
 		if (on) {
 			st.items[key] = true;
-			/* v1.9.10：开启时 UI 已即时执行一次（mcAutoRunOnce），记录当日 lastDay，
-			   当日 passage tick 不再重复执行（维护动作多数幂等但投喂会重复扣食材）；
-			   次日（Time.days+1）起由调度器自动执行。 */
-			if (typeof Time !== "undefined" && Time && typeof Time.days === "number" && Time.days >= 0) {
-				st.lastDay = Time.days;
-			}
 		} else {
 			delete st.items[key];
+			delete st.days[key];
+		}
+		mcAutoSave(st);
+		return st;
+	}
+	/* 执行成功后显式记当日（UI 开启即时执行时调用）；只记该项，不吞同日其它开启项；跳过/失败不调用 */
+	function mcAutoMarkDay(key) {
+		var st = mcAutoState();
+		if (typeof Time !== "undefined" && Time && typeof Time.days === "number" && Time.days >= 0) {
+			if (key) { st.days[key] = Time.days; }
+			else { Object.keys(st.items).forEach(function (k) { st.days[k] = Time.days; }); }
+			st.lastDay = Time.days;
 		}
 		mcAutoSave(st);
 		return st;
@@ -347,13 +381,13 @@
 			for (k in st.items) { if (st.items[k]) { any = true; break; } }
 			if (!any) { return { day: null, ran: 0 }; }
 			var days = (typeof Time !== "undefined" && Time && typeof Time.days === "number") ? Time.days : -1;
-			if (days < 0 || days === st.lastDay) { return { day: days, ran: 0 }; }
+			if (days < 0) { return { day: days, ran: 0 }; }
 			var ran = 0;
 			AUTO_MAINTAIN_ITEMS.forEach(function (it) {
-				if (st.items[it.key]) { try { it.run(); ran += 1; } catch (e) {} }
+				if (!st.items[it.key] || st.days[it.key] === days) { return; }
+				try { it.run(); ran += 1; st.days[it.key] = days; } catch (e) {}
 			});
-			st.lastDay = days;
-			mcAutoSave(st);
+			if (ran > 0) { st.lastDay = days; mcAutoSave(st); }
 			return { day: days, ran: ran };
 		} catch (e) { return { error: String(mbCEErr(e)) }; }
 	}

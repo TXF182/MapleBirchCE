@@ -102,30 +102,71 @@ assert(rMix.n === 1 && rMix.ok === true, "混合场景：只计成功项（n=1�
 /* ================= 3. 艾弗里投喂 ================= */
 section("3 mcFeedAvery 分支");
 V.mbCE_wrote = {};
-V.avery_fate = "alive";
-assert(api.mcFeedAvery().skipped === true, "关系未确立（非 saved/ascended）→ 跳过，且不计 dinner_missed");
-V.avery_fate = "saved";
+V.avery_fate = "fallen";
+V.avery_mansion = { food: "steak", rage: { dinner_missed: 0 } };
+const fFallen = api.mcFeedAvery();
+assert(fFallen.skipped === true && fFallen.skipReason === "fate-locked" && V.avery_mansion.rage.dinner_missed === 0,
+  "放逐/坠落结局 → 跳过，不扣食材不计 dinner_missed");
+delete V.avery_fate;
 V.avery_mansion = { food: "steak", rage: { dinner_missed: 0 } };
 V.foodstuff = { steak: { amount: 3 } };
+let averyFS_calls = 0, giftSeen = null;
+const prevSC3 = window.SugarCube;
+window.SugarCube = { Wikifier: function (ignore, code) {
+  if (String(code).indexOf("avery_food_select") !== -1) {
+    averyFS_calls += 1;
+    giftSeen = V.gift;
+    V.avery_mansion.food_last = V.gift;
+    V.avery_mansion.food = "souffle";
+  }
+} };
+V.gift = "keep";
 const f1 = api.mcFeedAvery();
-assert(f1.fed === "steak" && V.foodstuff.steak.amount === 2, "点了牛排 → 扣 1 份牛排");
+assert(f1.fed === "steak" && V.foodstuff.steak.amount === 2, "未进火灾线（住庄园）也可喂食：扣 1 份牛排");
+assert(V.avery_mansion.rage.dinner_done === 1 && V.avery_mansion.rage.dinner_wrong === false,
+  "正确投喂 → dinner_done=1、dinner_wrong=false");
+assert(averyFS_calls === 1 && giftSeen === "steak" && V.gift === "keep",
+  "调用 avery_food_select 时临时设置 $gift=所喂菜，结束后还原原 $gift");
+assert(V.avery_mansion.food_last === "steak" && V.avery_mansion.food === "souffle", "点菜轮换拿到真实 food_last");
+delete V.gift;
 V.avery_mansion.food = "souffle";
 V.foodstuff = { souffle: { amount: 2 } };
-assert(api.mcFeedAvery().fed === "souffle", "牛排没了 → 退舒芙蕾");
+V.avery_mansion.rage.dinner_done = 0;
+assert(api.mcFeedAvery().fed === "souffle" && V.avery_mansion.rage.dinner_done === 1, "牛排没了 → 退舒芙蕾并标记已喂");
 V.avery_mansion.food = "linguine";
 V.foodstuff = { linguine: { amount: 2 } };
 assert(api.mcFeedAvery().fed === "linguine", "再没 → 退扁意面");
+/* 原版 dinner_wrong 口径：基础三菜“没点到但非重复”记 false；重复上一餐且非点单才 true */
+V.avery_mansion.food = "steak"; V.avery_mansion.food_last = "linguine";
+V.foodstuff = { steak: { amount: 0 }, souffle: { amount: 1 } };
+V.avery_mansion.rage.dinner_done = 0;
+const fBasicWrong = api.mcFeedAvery();
+assert(fBasicWrong.fed === "souffle" && V.avery_mansion.rage.dinner_wrong === false,
+  "基础三菜没点到但非重复 → dinner_wrong=false（对齐原版分支）");
+V.avery_mansion.food = "steak"; V.avery_mansion.food_last = "souffle";
+V.foodstuff = { steak: { amount: 0 }, souffle: { amount: 1 } };
+const fRepeat = api.mcFeedAvery();
+assert(fRepeat.fed === "souffle" && V.avery_mansion.rage.dinner_wrong === true,
+  "重复上一餐且非点单 → dinner_wrong=true");
 V.avery_mansion.food = "unknown_dish";
+V.avery_mansion.rage.dinner_done = 0;
 V.foodstuff = { steak: { amount: 0 }, souffle: { amount: 0 }, linguine: { amount: 0 }, truffle_dish: { amount: 1 }, drink_wine: { amount: 1 } };
 const f4 = api.mcFeedAvery();
 assert(f4.fed === "truffle_dish" && V.foodstuff.truffle_dish.amount === 0, "前三种为 0 → 按难度降序取最高的 dish（跳过 drink 与无 recipe）");
+assert(V.avery_mansion.rage.dinner_done === 1 && V.avery_mansion.rage.dinner_wrong === true, "没喂到点的菜 → dinner_wrong=true");
 V.foodstuff = {};
 V.avery_mansion.rage = { dinner_missed: 0 };
+const beforeMissCalls = averyFS_calls;
 const f5 = api.mcFeedAvery();
-assert(f5.missed === true && V.avery_mansion.rage.dinner_missed === 1, "厨房全空 → 记 dinner_missed +1");
+assert(f5.missed === true && V.avery_mansion.rage.dinner_missed === 0 && V.avery_mansion.rage.dinner_done === undefined,
+  "厨房全空 → 不手动累计 dinner_missed（留给原版日结），也不假装已喂");
+assert(averyFS_calls === beforeMissCalls, "无菜可喂不轮换点菜");
 V.avery_mansion = null;
 V.foodstuff = { steak: { amount: 1 } };
-assert(api.mcFeedAvery().fed === "steak", "庄园对象缺失（man 为 null）→ 落到牛排兜底不炸");
+const f6 = api.mcFeedAvery();
+assert(f6.skipped === true && f6.skipReason === "mansion-missing" && V.foodstuff.steak.amount === 1,
+  "庄园对象缺失 → 跳过，不消耗食材（不伪造关系）");
+if (prevSC3 !== undefined) { window.SugarCube = prevSC3; } else { delete window.SugarCube; }
 
 /* ================= 4. 农场维护门控 ================= */
 section("4 mcMaintainFarm 门控");
@@ -227,16 +268,22 @@ assert(s2.wood === false && s2.woodReason === "firepit" && V.bird.materials.wood
 delete V.soap;
 const s3 = api.mcRestockSupplies();
 assert(s3.soap === false && s3.soapReason === "missing", "肥皂键未初始化 → 返回 missing，不补壳");
-V.avery_fate = "saved";
+delete V.avery_fate;
 V.avery_mansion = { pool: 5, kitchen: 3, garden: 2, days_absent: 4 };
 const c1 = api.mcCleanMansion();
-assert(c1.rooms === 3 && V.avery_mansion.pool === 0 && V.avery_mansion.kitchen === 0, "只清存在的 3 间房（study/garage 缺失不补壳）");
+assert(c1.rooms === 3 && V.avery_mansion.pool === 0 && V.avery_mansion.kitchen === 0, "住庄园（未进火灾线）即可打扫：只清存在的 3 间房（study/garage 缺失不补壳）");
 assert(c1.days === true && V.avery_mansion.days_absent === 0, "days_absent 一并归零");
 V.avery_mansion = null;
 const c2 = api.mcCleanMansion();
-assert(c2.rooms === 0 && c2.missing === true, "关系已确立但庄园对象缺失 → 返回 missing，不冒充执行完成");
-V.avery_fate = "unknown";
-assert(api.mcCleanMansion().skipped === true, "关系未确立 → 跳过打扫");
+assert(c2.rooms === 0 && c2.missing === true, "庄园对象缺失 → 返回 missing，不冒充执行完成");
+V.avery_fate = "fallen";
+V.avery_mansion = { pool: 4 };
+const c3 = api.mcCleanMansion();
+assert(c3.skipped === true && c3.skipReason === "fate-locked" && V.avery_mansion.pool === 4, "放逐/坠落结局 → 跳过打扫");
+delete V.avery_fate;
+V.avery_mansion = { pool: 2 };
+assert(api.mcCleanMansion().rooms === 1 && V.avery_mansion.pool === 0, "avery_fate 未定义（正常庄园期）照常打扫");
+V.avery_mansion = null;
 
 /* ================= 6. 每日全自动调度状态机 ================= */
 section("6 mcAuto* 状态机");
@@ -247,9 +294,11 @@ localStorage.setItem("mbCE_auto", "not-json{");
 assert(api.mcAutoState().lastDay === -1, "localStorage 里是坏 JSON → 兜底默认值不抛");
 localStorage.setItem("mbCE_auto", JSON.stringify({ items: { feed: true }, lastDay: 3 }));
 assert(api.mcAutoIsOn("feed") === true && api.mcAutoIsOn("farm") === false, "开关读数按 items 项判断");
+localStorage.setItem("mbCE_auto", JSON.stringify({ items: { feed: true }, lastDay: 2 }));
 global.Time = { days: 3 };
 const st1 = api.mcAutoSet("farm", true);
-assert(!!st1.items.farm && st1.lastDay === 3, "开启时把 lastDay 钉成当日（当日不再重复执行）");
+assert(!!st1.items.farm && st1.lastDay === 2, "开启只写开关，不提前把 lastDay 记成当日（跳过时仍可重试）");
+assert(api.mcAutoMarkDay().lastDay === 3, "即时执行成功后显式标记当日");
 const st2 = api.mcAutoSet("farm", false);
 assert(!st2.items.farm, "关闭时删除该项");
 delete global.Time;
@@ -272,6 +321,14 @@ const tickNext = api.mcAutoMaintainTick();
 assert(tickNext.ran === 1 && tickNext.day === 8, "异日 → 执行 1 项");
 assert(V.avery_mansion.pool === 0, "自动打扫真实生效（pool 归零）");
 assert(api.mcAutoState().lastDay === 8, "执行后 lastDay 刷新为 8");
+/* 单项即时成功只记该项当日，不能吞掉同日其它开启项 */
+localStorage.setItem("mbCE_auto", JSON.stringify({ items: { clean: true }, lastDay: 7 }));
+V.avery_mansion.pool = 3;
+global.Time = { days: 8 };
+api.mcAutoSet("feed", true);
+api.mcAutoMarkDay("feed");
+const tickMix = api.mcAutoMaintainTick();
+assert(tickMix.ran === 1 && V.avery_mansion.pool === 0, "开启 feed 并记 feed 当日 → 同日 clean 仍执行，实际 ran=" + tickMix.ran + " pool=" + V.avery_mansion.pool);
 /* tick：无 Time / days<0 → 不执行 */
 delete global.Time;
 V.avery_mansion.pool = 9;

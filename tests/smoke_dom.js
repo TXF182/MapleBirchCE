@@ -394,6 +394,8 @@ assert(!!fillBtn0, "阶段页含「一键补齐全部数值」");
 if (fillBtn0) { fillBtn0.click(); }
 const romAllBtn = [].slice.call(document.querySelector('[data-pane="stage"]').querySelectorAll("button")).filter(function (b) { return b.textContent === "一键解锁全部恋爱阶段"; })[0];
 if (romAllBtn) { romAllBtn.click(); }
+assert((document.querySelector(".mce-status") || {}).textContent.indexOf("已满足") !== -1,
+  "阶段页一键恋爱状态显示「已满足 x / y」，不再只报新解锁 0 误判失败");
 /* 恋爱阶段两区：框架恋爱条件（未达成→一键完成 / 已达成→回退）+ 原版恋爱阶段 */
 stPane0 = document.querySelector('[data-pane="stage"]');
 assert(stPane0.textContent.indexOf("框架恋爱条件") !== -1 || stPane0.textContent.indexOf("不是可确立恋人关系") !== -1,

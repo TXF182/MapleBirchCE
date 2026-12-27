@@ -256,6 +256,7 @@
 				mcAutoState: mcAutoState,
 				mcAutoIsOn: mcAutoIsOn,
 				mcAutoSet: mcAutoSet,
+				mcAutoMarkDay: mcAutoMarkDay,
 				mcAutoRunOnce: mcAutoRunOnce,
 				mcAutoMaintainTick: mcAutoMaintainTick,
 				/* v1.8.9 战斗终结（学 CombatTerminator 0.1 原功能，数据层动作） */

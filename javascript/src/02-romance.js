@@ -294,13 +294,15 @@
 		return { fixed: fixed, ok: ok, parsed: parsed };
 	}
 	function unlockAllRomance(name) {
-		var n = 0, okCount = 0;
+		var n = 0;
 		getRomanceStages(name).forEach(function (st) {
-			if (st.ok) { okCount += 1; return; }
+			if (st.ok) { return; }
 			var r = completeRomanceStage(name, st);
 			if (r.ok) { n += 1; }
 		});
-		return { fixed: n, total: getRomanceStages(name).length, passed: okCount };
+		var after = getRomanceStages(name), passed = 0;
+		after.forEach(function (st) { if (st.ok) { passed += 1; } });
+		return { fixed: n, total: after.length, passed: passed };
 	}
 
 	/* ============ 转化阶段（build/level/levels 门槛 + 自动校验） ============ */

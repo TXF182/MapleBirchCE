@@ -183,6 +183,11 @@ assert(typeof uAll.total === "number" && uAll.total >= 2, "批量返回 total（
 assert(uAll.passed >= 1, "已完成的条件计入 passed 而不重复写（" + uAll.passed + "）");
 assert(uAll.passed === 1 && uAll.total === 2, "已完成 1 条计入 passed，另 1 条（条件函数抛错且不可解析）不计入 fixed（passed=" + uAll.passed + " total=" + uAll.total + "）");
 assert(uAll.fixed + uAll.passed <= uAll.total, "fixed + passed 不超过 total（不夸大）");
+V.alex_stage = 0; V.loveInterest = ["Gwylan"];
+const uAlexFix = api.unlockAllRomance("alex");
+assert(uAlexFix.fixed === 2 && uAlexFix.passed === 2 && uAlexFix.total === 2, "本次新修 2 条后 passed 反映最终达成数（2/2），实际 fixed=" + uAlexFix.fixed + " passed=" + uAlexFix.passed + "/" + uAlexFix.total);
+const uAlex = api.unlockAllRomance("alex");
+assert(uAlex.fixed === 0 && uAlex.passed === 2 && uAlex.total === 2, "条件原本已满足时 passed 反映最终达成数（2/2）、fixed=0，实际 fixed=" + uAlex.fixed + " passed=" + uAlex.passed + "/" + uAlex.total);
 
 /* ================= 5. 转化阶段 ================= */
 section("5 转化阶段 levels 门槛");

@@ -11,7 +11,7 @@
 	}
 	function globalRomance() {
 		var chars = listCharacters();
-		var fixed = 0, total = 0;
+		var fixed = 0, total = 0, passed = 0;
 		chars.forEach(function (name) {
 			var stages = getRomanceStages(name);
 			total += stages.length;
@@ -19,13 +19,15 @@
 				if (st.ok) { return; }
 				if (completeRomanceStage(name, st).ok) { fixed += 1; }
 			});
+			getRomanceStages(name).forEach(function (st) { if (st.ok) { passed += 1; } });
 			if (hasVanillaRomance(name)) {
 				total += VANILLA_STAGES.length;
 				fixed += unlockVanillaAll(name);
+				getVanillaStages(name).forEach(function (st) { if (st.ok) { passed += 1; } });
 			}
 		});
 		ensureFarmState(); /* 一键完成后兜底：若写入了 farm_stage（艾利克斯农场阶段），立即补 $farm 空壳防社交页崩 */
-		return { characters: chars.length, total: total, fixed: fixed };
+		return { characters: chars.length, total: total, fixed: fixed, passed: passed };
 	}
 	function globalTransform() {
 		var chars = listCharacters();

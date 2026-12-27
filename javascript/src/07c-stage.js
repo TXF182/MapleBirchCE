@@ -126,7 +126,8 @@
 		romBtn.addEventListener("click", function () {
 			var r = unlockAllRomance(curName);
 			renderStagePane();
-			setStatus("「" + displayNameEx(curName) + "」恋爱阶段：新解锁 " + r.fixed + " / " + r.total, r.fixed > 0 ? MCE_CLS.ok : MCE_CLS.err);
+			var okAll = r.total > 0 && (r.passed || 0) >= r.total;
+			setStatus("「" + displayNameEx(curName) + "」恋爱阶段：已满足 " + (r.passed || 0) + " / " + r.total + (r.fixed > 0 ? "（本次新解锁 " + r.fixed + "）" : ""), (okAll || r.fixed > 0) ? MCE_CLS.ok : MCE_CLS.err);
 		});
 		var tfBtn = el("button", "mce-btn mce-gold", "一键解锁全部转化阶段");
 		tfBtn.type = "button";

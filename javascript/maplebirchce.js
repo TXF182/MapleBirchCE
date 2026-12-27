@@ -116,7 +116,7 @@
 /* 职责：核心基础层 —— 版本号 / 错误取值池 / 存档对象守卫 / 角色与属性读写（getV·writeStat·fillStats） */
 	/* ============ 基础 ============ */
 	/* 面板版本号（v1.8.3：修复面板标题版本号写死为 v1.2 的遗留问题，随版本自动更新） */
-	var MCE_VERSION = "2.5.11";
+	var MCE_VERSION = "2.6.0";
 	/* v2.1.6 类名常量表：把散在 40+ 分片的高频 "mce-xxx" 字面量收口到一处，改类名只改这里；
 	   新代码一律用 MCE_CLS.xxx，不要再手写字符串（选择器写法 ".mce-x" 带前导点，不在此表）。 */
 	var MCE_CLS = { err: "mce-err", ok: "mce-ok", hint: "mce-hint", row: "mce-row", rowLbl: "mce-row-lbl", btn: "mce-btn", gold: "mce-gold", inp: "mce-inp" };
@@ -1344,13 +1344,15 @@ function mbCEKylarMemToken(tok) {
 		return { fixed: fixed, ok: ok, parsed: parsed };
 	}
 	function unlockAllRomance(name) {
-		var n = 0, okCount = 0;
+		var n = 0;
 		getRomanceStages(name).forEach(function (st) {
-			if (st.ok) { okCount += 1; return; }
+			if (st.ok) { return; }
 			var r = completeRomanceStage(name, st);
 			if (r.ok) { n += 1; }
 		});
-		return { fixed: n, total: getRomanceStages(name).length, passed: okCount };
+		var after = getRomanceStages(name), passed = 0;
+		after.forEach(function (st) { if (st.ok) { passed += 1; } });
+		return { fixed: n, total: after.length, passed: passed };
 	}
 
 	/* ============ 转化阶段（build/level/levels 门槛 + 自动校验） ============ */
@@ -1439,7 +1441,7 @@ function mbCEKylarMemToken(tok) {
 	}
 	function globalRomance() {
 		var chars = listCharacters();
-		var fixed = 0, total = 0;
+		var fixed = 0, total = 0, passed = 0;
 		chars.forEach(function (name) {
 			var stages = getRomanceStages(name);
 			total += stages.length;
@@ -1447,13 +1449,15 @@ function mbCEKylarMemToken(tok) {
 				if (st.ok) { return; }
 				if (completeRomanceStage(name, st).ok) { fixed += 1; }
 			});
+			getRomanceStages(name).forEach(function (st) { if (st.ok) { passed += 1; } });
 			if (hasVanillaRomance(name)) {
 				total += VANILLA_STAGES.length;
 				fixed += unlockVanillaAll(name);
+				getVanillaStages(name).forEach(function (st) { if (st.ok) { passed += 1; } });
 			}
 		});
 		ensureFarmState(); /* 一键完成后兜底：若写入了 farm_stage（艾利克斯农场阶段），立即补 $farm 空壳防社交页崩 */
-		return { characters: chars.length, total: total, fixed: fixed };
+		return { characters: chars.length, total: total, fixed: fixed, passed: passed };
 	}
 	function globalTransform() {
 		var chars = listCharacters();
@@ -1713,53 +1717,78 @@ function mbCEKylarMemToken(tok) {
 			return { ok: n > 0, n: n, msg: n > 0 ? "已回退 " + n + " 项维护写入" : "无维护写入留痕" };
 		} catch (e) { return { ok: false, n: 0, msg: "回退异常：" + mbCEErr(e) }; }
 	}
-	/* ============ v1.8.8：庄园自动维护（学 AutoClean 0.1.5 原功能，即时一键执行）
-	     AutoClean 原实现：每日 0 点调 AutoCleanFeedAvery()（艾弗里优先吃想吃的菜）+ AutoCleanFarm()
-	     （农场动物锁满/agro 清零/库存收获）。MCE 全局页提供同逻辑的即时按钮，数据逻辑与此处一致。 ============ */
+	/* ============ v1.8.8：庄园自动维护（学 AutoClean 0.1.5，即时一键 + 每日调度） ============ */
+	/* 庄园可用判据对齐原版 hasMansion：$avery_mansion 存在且 fate 非 fallen/kicked（fate 仅火灾结局赋值） */
+	function mbCEAveryMansionStop(V) {
+		if (V.avery_fate === "fallen" || V.avery_fate === "kicked") { return "fate-locked"; }
+		if (!V.avery_mansion || typeof V.avery_mansion !== "object") { return "mansion-missing"; }
+		return "";
+	}
+	function mbCEAveryDeductDish(V, man) {
+		var fs = V.foodstuff || {};
+		if (man.food && fs[man.food] && fs[man.food].amount > 0) { fs[man.food].amount -= 1; return man.food; }
+		var fallbacks = ["steak", "souffle", "linguine"];
+		for (var i = 0; i < fallbacks.length; i++) {
+			var key = fallbacks[i];
+			if (fs[key] && fs[key].amount > 0) { fs[key].amount -= 1; return key; }
+		}
+		return mbCEAveryBestDish(V);
+	}
+	function mbCEAveryBestDish(V) {
+		var fs = V.foodstuff || {}, sf = getSetup().foodstuff, foods = [];
+		if (sf) {
+			Object.keys(sf).forEach(function (k) {
+				var def = sf[k];
+				if (def && def.category === "dish" && def.prop_folder !== "drink" && def.recipe && fs[k] && fs[k].amount > 0) {
+					foods.push([k, def.recipe.difficulty]);
+				}
+			});
+			foods.sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
+		}
+		if (foods.length < 1) { return ""; }
+		fs[foods[0][0]].amount -= 1;
+		return foods[0][0];
+	}
+	function mbCEAveryRefreshOrder(V, fed) {
+		var hadGift = Object.prototype.hasOwnProperty.call(V, "gift");
+		var oldGift = V.gift;
+		V.gift = fed;
+		try {
+			if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
+				new window.SugarCube.Wikifier(null, "<<avery_food_select>>");
+			}
+		} catch (e) {
+		} finally {
+			if (hadGift) { V.gift = oldGift; } else { delete V.gift; }
+		}
+	}
+	/* 对齐原版上菜分支：基础三菜“没点到但非重复”不记 dinner_wrong，重复上一餐且非点单才记 */
+	function mbCEAveryDinnerWrong(fed, wanted, last) {
+		var repeatWrong = last === fed && wanted !== fed;
+		if (fed === "souffle" || fed === "linguine" || fed === "steak") { return repeatWrong; }
+		return repeatWrong || wanted !== fed;
+	}
 	function mcFeedAvery() {
 		var V = getV();
-		/** @type {{fed: string, missed: boolean, skipped?: boolean, error?: string}} */
+		/** @type {{fed: string, missed: boolean, skipped?: boolean, skipReason?: string, error?: string}} */
 		var r = { fed: "", missed: false };
-		var man = V.avery_mansion;
 		try {
-			if (V.avery_fate !== "saved" && V.avery_fate !== "ascended") {
-				/* v1.8.9 对齐 AutoClean 0.1.5：仅 fate=saved/ascended 时喂食；未达喂食阶段不操作（不计 dinner_missed） */
-				r.skipped = true;
+			var stop = mbCEAveryMansionStop(V);
+			if (stop) { r.skipped = true; r.skipReason = stop; return r; }
+			var man = V.avery_mansion;
+			if (!man.rage || typeof man.rage !== "object") { man.rage = {}; }
+			var wanted = (typeof man.food === "string") ? man.food : "";
+			var last = (typeof man.food_last === "string") ? man.food_last : "";
+			r.fed = mbCEAveryDeductDish(V, man);
+			if (!r.fed) {
+				/* 不手动累加 dinner_missed：原版日结会按 dinner_done!==1 自行计数，避免重复惩罚 */
+				r.missed = true;
 				return r;
 			}
-			var fs = V.foodstuff;
-				if (man && man.food && fs && fs[man.food] && fs[man.food].amount > 0) {
-					fs[man.food].amount -= 1; r.fed = man.food;
-				} else if (fs && fs.steak && fs.steak.amount > 0) { fs.steak.amount -= 1; r.fed = "steak"; }
-				else if (fs && fs.souffle && fs.souffle.amount > 0) { fs.souffle.amount -= 1; r.fed = "souffle"; }
-				else if (fs && fs.linguine && fs.linguine.amount > 0) { fs.linguine.amount -= 1; r.fed = "linguine"; }
-				else {
-					/* 其余按菜谱难度降序（与 AutoClean 一致） */
-					var sf = getSetup().foodstuff;
-					var foods = [];
-					if (sf && fs) {
-						Object.keys(sf).forEach(function (k) {
-							var def = sf[k];
-							if (def && def.category === "dish" && def.prop_folder !== "drink" && def.recipe &&
-								fs[k] && fs[k].amount > 0) {
-								foods.push([k, def.recipe.difficulty]);
-							}
-						});
-						foods.sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
-					}
-					if (foods.length < 1) {
-						if (man && man.rage) { man.rage.dinner_missed = (man.rage.dinner_missed || 0) + 1; }
-						r.missed = true;
-					} else { fs[foods[0][0]].amount -= 1; r.fed = foods[0][0]; }
-				}
-				/* v1.9.10 对齐 AutoClean 原文（AutoCleanFeedAvery 末尾无条件 wikifier("avery_food_select")）：
-				   点菜/牛排/舒芙蕾/扁意面/高阶任一分支喂完都刷新艾弗里下一餐点菜（avery_mansion.food 轮换）；
-				   此前仅在最高难度分支内刷新 → 点菜/牛排路径永远吃同一种菜。 */
-				try {
-					if (typeof window !== "undefined" && window.SugarCube && window.SugarCube.Wikifier) {
-						new window.SugarCube.Wikifier(null, "<<avery_food_select>>");
-					}
-				} catch (e3) {}
+			man.rage.dinner_done = 1;
+			man.rage.dinner_wrong = mbCEAveryDinnerWrong(r.fed, wanted, last);
+			/* 对齐原版：avery_food_select 依赖 $gift 记 food_last，调用后还原临时 $gift */
+			mbCEAveryRefreshOrder(V, r.fed);
 		} catch (e) { r.error = String(mbCEErr(e)); }
 		return r;
 	}
@@ -1891,17 +1920,13 @@ function mbCEKylarMemToken(tok) {
 	}
 	function mcCleanMansion() {
 		var V = getV();
-		/** @type {{rooms: number, days: boolean, skipped?: boolean, missing?: boolean, error: string}} */
+		/** @type {{rooms: number, days: boolean, skipped?: boolean, skipReason?: string, missing?: boolean, error: string}} */
 		var r = { rooms: 0, days: false, error: "" };
 		try {
-			/* 对齐 AutoClean 0.1.5 boot.json 补丁：
-			   if(V.avery_fate === "saved" || V.avery_fate === "ascended"){
-			     V.avery_mansion.pool/kitchen/lounge/display/bedroom/bathroom/garden/dining = 0; days_absent = 0; }
-			   —— 仅艾弗里关系确立（saved/ascended）才打扫；房间是数值计数（原版实证 version 5
-			   初始化全部 to 0，含 study/garage），非带 cleaned 布尔的对象（v1.9.x 曾按对象结构
-			   枚举 → 恒 0 间房、打扫从未生效） */
-			if (V.avery_fate !== "saved" && V.avery_fate !== "ascended") {
+			/* 对齐原版 hasMansion：fate 非 fallen/kicked 且 $avery_mansion 存在；房间计数原版初始化全 0 */
+			if (V.avery_fate === "fallen" || V.avery_fate === "kicked") {
 				r.skipped = true;
+				r.skipReason = "fate-locked";
 				return r;
 			}
 			var man = V.avery_mansion;
@@ -1916,11 +1941,7 @@ function mbCEKylarMemToken(tok) {
 	}
 
 
-	/* ============ 庄园自动维护：每日全自动调度（AutoClean 模式，v1.9.x）
-	   用户诉求：维护应是"全自动服务"而非手点按钮。调度器以游戏内天数 Time.days
-	   （原版实证：Time.days 为开档以来总天数、从 0 起，过夜 +1）为锚，每次段落进入
-	   （mbCEOnPassageInit）时若天数变化且对应开关开启 → 自动执行一次该维护项。
-	   开关与上次执行天数存 localStorage（mbCE_auto），不写 V → 不污染存档、新档不继承。 */
+	/* ============ 每日全自动调度（AutoClean 模式）：按 Time.days 逐项日锚，配置存 localStorage，不写存档 ============ */
 	var AUTO_MAINTAIN_ITEMS = [
 		{ key: "feed", name: "自动投喂艾弗里", run: function () { return mcFeedAvery(); } },
 		{ key: "farm", name: "自动农场维护", run: function () { return mcMaintainFarm(); } },
@@ -1943,17 +1964,28 @@ function mbCEKylarMemToken(tok) {
 		} catch (e) { /* 脏对象 → 空组 */ }
 		return out;
 	}
+	function mcAutoCleanDays(days) {
+		var out = {};
+		if (days && typeof days === "object") {
+			Object.keys(days).forEach(function (k) {
+				if (typeof days[k] === "number" && isFinite(days[k])) { out[k] = days[k]; }
+			});
+		}
+		return out;
+	}
 	function mcAutoState() {
-		var st = { items: {}, lastDay: -1 };
+		var st = { items: {}, lastDay: -1, days: {} };
 		try {
 			if (typeof localStorage !== "undefined") {
 				var raw = localStorage.getItem("mbCE_auto");
 				if (raw) {
 					var p = JSON.parse(raw);
 					if (p && typeof p === "object") {
-						if (p.items) { st.items = mcAutoCleanItems(p.items); }
+						st.items = mcAutoCleanItems(p.items);
 						/* v2.2.1 lastDay 有限数校验：NaN/Infinity/脏串一律回落 -1（此前 typeof number 放过 NaN） */
 						if (typeof p.lastDay === "number" && isFinite(p.lastDay)) { st.lastDay = p.lastDay; }
+						if (p.days) { st.days = mcAutoCleanDays(p.days); }
+						else if (st.lastDay >= 0) { Object.keys(st.items).forEach(function (k) { st.days[k] = st.lastDay; }); }
 					}
 				}
 			}
@@ -1972,14 +2004,20 @@ function mbCEKylarMemToken(tok) {
 		var st = mcAutoState();
 		if (on) {
 			st.items[key] = true;
-			/* v1.9.10：开启时 UI 已即时执行一次（mcAutoRunOnce），记录当日 lastDay，
-			   当日 passage tick 不再重复执行（维护动作多数幂等但投喂会重复扣食材）；
-			   次日（Time.days+1）起由调度器自动执行。 */
-			if (typeof Time !== "undefined" && Time && typeof Time.days === "number" && Time.days >= 0) {
-				st.lastDay = Time.days;
-			}
 		} else {
 			delete st.items[key];
+			delete st.days[key];
+		}
+		mcAutoSave(st);
+		return st;
+	}
+	/* 执行成功后显式记当日（UI 开启即时执行时调用）；只记该项，不吞同日其它开启项；跳过/失败不调用 */
+	function mcAutoMarkDay(key) {
+		var st = mcAutoState();
+		if (typeof Time !== "undefined" && Time && typeof Time.days === "number" && Time.days >= 0) {
+			if (key) { st.days[key] = Time.days; }
+			else { Object.keys(st.items).forEach(function (k) { st.days[k] = Time.days; }); }
+			st.lastDay = Time.days;
 		}
 		mcAutoSave(st);
 		return st;
@@ -1997,13 +2035,13 @@ function mbCEKylarMemToken(tok) {
 			for (k in st.items) { if (st.items[k]) { any = true; break; } }
 			if (!any) { return { day: null, ran: 0 }; }
 			var days = (typeof Time !== "undefined" && Time && typeof Time.days === "number") ? Time.days : -1;
-			if (days < 0 || days === st.lastDay) { return { day: days, ran: 0 }; }
+			if (days < 0) { return { day: days, ran: 0 }; }
 			var ran = 0;
 			AUTO_MAINTAIN_ITEMS.forEach(function (it) {
-				if (st.items[it.key]) { try { it.run(); ran += 1; } catch (e) {} }
+				if (!st.items[it.key] || st.days[it.key] === days) { return; }
+				try { it.run(); ran += 1; st.days[it.key] = days; } catch (e) {}
 			});
-			st.lastDay = days;
-			mcAutoSave(st);
+			if (ran > 0) { st.lastDay = days; mcAutoSave(st); }
 			return { day: days, ran: ran };
 		} catch (e) { return { error: String(mbCEErr(e)) }; }
 	}
@@ -12277,7 +12315,8 @@ function mbCEQuickUndoRefresh() {
 		romBtn.addEventListener("click", function () {
 			var r = unlockAllRomance(curName);
 			renderStagePane();
-			setStatus("「" + displayNameEx(curName) + "」恋爱阶段：新解锁 " + r.fixed + " / " + r.total, r.fixed > 0 ? MCE_CLS.ok : MCE_CLS.err);
+			var okAll = r.total > 0 && (r.passed || 0) >= r.total;
+			setStatus("「" + displayNameEx(curName) + "」恋爱阶段：已满足 " + (r.passed || 0) + " / " + r.total + (r.fixed > 0 ? "（本次新解锁 " + r.fixed + "）" : ""), (okAll || r.fixed > 0) ? MCE_CLS.ok : MCE_CLS.err);
 		});
 		var tfBtn = el("button", "mce-btn mce-gold", "一键解锁全部转化阶段");
 		tfBtn.type = "button";
@@ -34359,7 +34398,8 @@ function mbCEOutfitTypeRender(pane) {
 		b2.type = "button";
 		b2.addEventListener("click", function () {
 			var r = globalRomance();
-			setStatus("恋爱阶段：" + r.fixed + " / " + r.total + " 已自动解锁", r.fixed > 0 ? MCE_CLS.ok : MCE_CLS.err);
+			var okAll = r.total > 0 && (r.passed || 0) >= r.total;
+			setStatus("恋爱阶段：已满足 " + (r.passed || 0) + " / " + r.total + (r.fixed > 0 ? "（本次新解锁 " + r.fixed + "）" : ""), (okAll || r.fixed > 0) ? MCE_CLS.ok : MCE_CLS.err);
 		});
 		var b3 = el("button", "mce-btn mce-gold", "全部角色：一键解锁全部转化阶段");
 		b3.type = "button";
@@ -34535,14 +34575,14 @@ function mbCEOutfitTypeRender(pane) {
 		   v1.9.x：一键按钮 → 自动开关。点击开关切换开启/关闭；开启即立即执行一次（即时生效），
 		   此后每日（Time.days 变化）由 mbCEOnPassageInit 自动执行。开关持久化 localStorage
 		   （mbCE_auto），不写 V → 不污染存档、新档不继承。 */
-		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；有前置条件的会显示跳过原因。状态存 localStorage，不写存档。艾弗里关系未确立时投喂跳过。");
+		var acsec = mceNewSec(pane, 6, "庄园自动维护", "每个开关独立，开启即执行一次，此后每日自动执行；有前置条件的会显示跳过原因。状态存 localStorage，不写存档。艾弗里庄园可用（非放逐/坠落）时投喂与打扫。");
 		var acItems = [
-			{ key: "feed", name: "自动投喂艾弗里", desc: "按喜好 → 牛排/舒芙蕾/扁意面 → 最高难度菜谱；未达喂食阶段（关系未确立）不操作" },
+			{ key: "feed", name: "自动投喂艾弗里", desc: "按喜好 → 牛排/舒芙蕾/扁意面 → 最高难度菜谱；艾弗里庄园可用时执行" },
 			{ key: "farm", name: "自动农场维护", desc: "塔卫在岗且技能≥1000 才锁四畜 30 / 清 agro；库存松露/蛋/奶/奶油交付成功后清零；锁畜是每日重置，不是永久冻结" },
 			{ key: "temple", name: "自动神殿维护", desc: "housekeeping≥1000 时宿舍=100，tending≥1000 时花园=100（原版顶层技能判定）" },
 			{ key: "eden", name: "自动伊甸维护", desc: "伊甸菜地/菇桶/泉水锁 4" },
 			{ key: "restock", name: "自动补给", desc: "肥皂/药膏不足 10 时补 10；鹰塔火坑≥3 且木材不足 10 时补 10" },
-			{ key: "clean", name: "自动庄园打扫", desc: "艾弗里关系确立后：全部房间计数归零 + days_absent 归零" }
+			{ key: "clean", name: "自动庄园打扫", desc: "艾弗里庄园可用时：全部房间计数归零 + days_absent 归零" }
 		];
 		acItems.forEach(function (it) {
 			var row = el("div", MCE_CLS.row);
@@ -34557,6 +34597,7 @@ function mbCEOutfitTypeRender(pane) {
 				mcAutoSet(it.key, on);
 				if (on) {
 					var r = /** @type {any} */ (mcAutoRunOnce(it.key));
+					if (!r.skipped && !r.error && !r.missing) { mcAutoMarkDay(it.key); }
 					var msg = mcAutoMaintStatusText(it, r);
 					setStatus(msg, r.error ? MCE_CLS.err : MCE_CLS.ok);
 				} else {
@@ -34669,8 +34710,11 @@ function mbCEOutfitTypeRender(pane) {
 	   拆成小函数是为了不新增 >10 复杂度的函数（lint 棘轮只减不增）。 */
 	function mcAutoMaintStatusText(it, r) {
 		if (r.error) { return it.name + "执行失败：" + r.error; }
-		if (r.skipped) { return it.name + "已开启（本次跳过：艾弗里关系未确立）"; }
-		if (it.key === "feed") { return r.missed ? it.name + "已开启，本次无菜可喂（dinner_missed+1）" : it.name + "已开启，本次已喂食：" + r.fed; }
+		if (r.skipped) {
+			var why = r.skipReason === "fate-locked" ? "艾弗里已放逐或坠落" : (r.skipReason === "mansion-missing" ? "艾弗里庄园尚未开启" : "艾弗里关系未确立");
+			return it.name + "已开启（本次跳过：" + why + "）";
+		}
+		if (it.key === "feed") { return r.missed ? it.name + "已开启，本次无菜可喂（未执行投喂）" : it.name + "已开启，本次已喂食：" + r.fed; }
 		if (it.key === "farm") { return mcMaintFarmStatusText(it, r); }
 		if (it.key === "temple") { return mcMaintTempleStatusText(it, r); }
 		if (it.key === "eden") { return mcMaintEdenStatusText(it, r); }
@@ -37055,6 +37099,7 @@ function mbCEExportPlayerGame() {
 				mcAutoState: mcAutoState,
 				mcAutoIsOn: mcAutoIsOn,
 				mcAutoSet: mcAutoSet,
+				mcAutoMarkDay: mcAutoMarkDay,
 				mcAutoRunOnce: mcAutoRunOnce,
 				mcAutoMaintainTick: mcAutoMaintainTick,
 				/* v1.8.9 战斗终结（学 CombatTerminator 0.1 原功能，数据层动作） */

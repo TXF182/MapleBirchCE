@@ -3,8 +3,11 @@
 	   拆成小函数是为了不新增 >10 复杂度的函数（lint 棘轮只减不增）。 */
 	function mcAutoMaintStatusText(it, r) {
 		if (r.error) { return it.name + "执行失败：" + r.error; }
-		if (r.skipped) { return it.name + "已开启（本次跳过：艾弗里关系未确立）"; }
-		if (it.key === "feed") { return r.missed ? it.name + "已开启，本次无菜可喂（dinner_missed+1）" : it.name + "已开启，本次已喂食：" + r.fed; }
+		if (r.skipped) {
+			var why = r.skipReason === "fate-locked" ? "艾弗里已放逐或坠落" : (r.skipReason === "mansion-missing" ? "艾弗里庄园尚未开启" : "艾弗里关系未确立");
+			return it.name + "已开启（本次跳过：" + why + "）";
+		}
+		if (it.key === "feed") { return r.missed ? it.name + "已开启，本次无菜可喂（未执行投喂）" : it.name + "已开启，本次已喂食：" + r.fed; }
 		if (it.key === "farm") { return mcMaintFarmStatusText(it, r); }
 		if (it.key === "temple") { return mcMaintTempleStatusText(it, r); }
 		if (it.key === "eden") { return mcMaintEdenStatusText(it, r); }
