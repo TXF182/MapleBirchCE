@@ -41,7 +41,7 @@
 					{ path: "masochismSavedSims", value: function (V) { return Number(V.masochism) || 0; }, if: { min: 1 } },
 					{ path: "sadismSavedSims", value: function (V) { return Number(V.sadism) || 0; }, if: { min: 1 } },
 					{ path: "usedNotPraySims", value: 1, if: { min: 1 } },
-					{ path: "uncomfortable_Sims_141", value: 1 }
+					{ path: "uncomfortable_Sims_141", value: 1, if: { min: 1 } }
 				  ] } },
 				{ key: "ds_trait_2", name: "奸奇注视（生效）", varPath: "citylibrarybook_14_2_trait", type: "number", numeric: true, min: 0, max: 1,
 				  note: "1=生效/0=封印；学校科目读书双倍、技能书上限 300→600；技能书额外 +2 还要求 14_2 书页标记，开启时一并补写；检定失败有 15% 翻盘。",
@@ -60,7 +60,7 @@
 				  sync: { set: [
 					{ path: "citylibrarybook_14_5", value: 1, if: { min: 1 } },
 					{ path: "willpowerSavedSims", value: function (V) { return Number(V.willpower) || 0; }, if: { min: 1 } },
-					{ path: "uncomfortable_Sims_145", value: 1 }
+					{ path: "uncomfortable_Sims_145", value: 1, if: { min: 1 } }
 				  ] } },
 				{ key: "ds_pray_used", name: "纳垢 · 今日祈祷可用（1=可用/0=已用）", varPath: "usedpraySims", type: "number", numeric: true, min: 0, max: 1,
 				  note: "源码语义：1=今天还没用，0=已用；日结后重置为 1。" },

@@ -27,7 +27,7 @@
 			if (!pane) { return; }
 			var sc = mbCEYanlingScrollSnapshot(pane);
 			pane.textContent = "";
-			var ctx = { V: getV(), st: mbCEYanlingState(), hooked: mbCEYanlingIsHooked() };
+			var ctx = { V: getV(), st: mbCEYanlingRead(), hooked: mbCEYanlingIsHooked() };
 
 			/* ==== v2.0.2 按键重排：8 个平铺区块 → 3 个语义分组 + 统一编号（①~⑧）+ 2 列按钮网格 ====
 			   旧版把"说明与边界"塞在第 4 位却排在最后、区块顺序 s1→s2→s3→s5→s6→s7→s8→s4，编号与文案里的 ①②③ 完全脱节；

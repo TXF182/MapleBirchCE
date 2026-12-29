@@ -35,8 +35,11 @@ function mbCEOnPassageInitTicks(title) {
 	try { mbCEFarmWorkGuard(); } catch (e7) {}
 	/* v2.2.7 贝利扣押拦截：原版脚本可能晚于 CE 注入，逐回合幂等补装（开关关时只保存原引用、不覆盖） */
 	try { mbCEBaileySync(); } catch (e8) {}
-	/* v2.3.0 玩家的游戏：已开启能力逐段复写 + 财神金钱钩子幂等补装（纯增益，不依赖外部模组） */
-	try { mbCEPGTick(); } catch (e9) {}
+	/* v2.3.0 玩家的游戏：已开启能力逐段复写 + 财神金钱钩子幂等补装（纯增益，不依赖外部模组）；
+	   v2.3.5 同块顺带跑解冻副作用观测兜底（冻结解除且重放进行中 → 收尾），不新增 try/catch 分支 */
+	/* 解冻收尾三通道随 passageinit 幂等补装：宿主 window.wikifier / setup.widgets 可能晚到或被重建，
+	   启动 init() 只装一次；这里逐段重武装，各通道按函数自身 __mbCEUnfreezeHooked 幂等，异常静默 */
+	try { hookUnfreezePlayerStats(); mbCEPGTick(); mbCEUnfreezeObserveSideEffect(); } catch (e9) {}
 	/* v2.5.1 类型工坊：原版 <<clothing_data>> 重建 setup.clothes 后，按用户覆盖重放 type；
 	   外部模组改过同一件则标记冲突，不硬覆盖。 */
 	mbCEOutfitTypeTickSafe();}
@@ -80,31 +83,85 @@ function hookPassageInit() {	try {
 		});
 	} catch (e) {}
 }
-/* v1.8.19：播放结束自动清理——包装 window.unfreezePlayerStats。
-   背景（用户实测）：固定 MOD 剧情播放完一次后不自动取消、仍重新播放；手动取消后仍被困播放器。
-   根因：结束判定只认 4 个硬编码段落名（Scene Viewer End / Scene Viewer passages / exitpassage /
-   Farm Work），而 Maplebirch 框架恋爱场景播放器（如「罗宾码头」场景，结束段落为框架自有名，
-   不走原版 Scene Viewer 通道）的结束段落不被识别 → 队列 used 项永不清理 + replayScene 残留 →
-   下次推进剧情再次触发（循环）或拦截后续固定。
-   修复：任何合法 unfreezePlayerStats 调用（原版 Scene Viewer 退出 / 框架播放器结束 / mod 播放器
-   结束都会解冻）都视为"场景播放结束"→ 清理队列 used 项 + 清 replayScene/标记。不再依赖段落名。 */
-function hookUnfreezePlayerStats() {
+/* v2.3.5：真实宿主无全局 window.unfreezePlayerStats（它只是 SugarCube widget，经 wikifier 展开）。
+   收尾通道：遗留全局包装 + wikifier 拦截 + setup.widgets 包装 + 冻结副作用观测，幂等可补装。 */
+function mbCEUnfreezeReplayCleanup() {
+	try {
+		var V = getV();
+		if (V && V.replayScene && V.mbCE_replayOnce) {
+			cleanupUsedPins();
+			try { V.replayScene = undefined; } catch (e) { V.replayScene = undefined; }
+			try { V.mbCE_replayOnce = undefined; V.mbCE_replayPending = undefined; } catch (e) {}
+		}
+	} catch (e) {}
+}
+function mbCEInstallUnfreezeGlobal() {
 	try {
 		if (typeof window === "undefined" || !window) { return; }
 		var orig = window.unfreezePlayerStats;
-		if (typeof orig !== "function" || window.__mbCEUnfreezeHooked) { return; }
+		/* 幂等判据挂在函数自身标记上：宿主把全局函数替换成新裸函数（无标记）时可重新包装；
+		   window.__mbCEUnfreezeHooked 仅作已包装留痕，不再阻断重包新函数。 */
+		if (typeof orig !== "function" || orig.__mbCEUnfreezeHooked) { return; }
 		window.__mbCEUnfreezeHooked = true;
 		window.unfreezePlayerStats = function () {
-			try {
-				var V = getV();
-				if (V && V.replayScene && V.mbCE_replayOnce) {
-					/* MOD 固定触发的重放中收到 unfreeze = 播放结束 → 清理已触发项 + 重放状态 */
-					cleanupUsedPins();
-					try { V.replayScene = undefined; } catch (e) { V.replayScene = undefined; }
-					try { V.mbCE_replayOnce = undefined; V.mbCE_replayPending = undefined; } catch (e) { /* 重放一次性标记清理失败 → 保留原值，不影响本次播放结束流程 */ }
-				}
-			} catch (e) { /* 清理重放状态失败必须静默，避免遮蔽下方 orig 原函数调用 */ }
+			mbCEUnfreezeReplayCleanup();
 			try { return orig.apply(window, arguments); } catch (e) {}
 		};
-	} catch (e) { /* unfreeze 钩子安装失败不阻断面板加载（退化为不接管 unfreeze） */ }
+		window.unfreezePlayerStats.__mbCEUnfreezeHooked = true;
+	} catch (e) {}
+}
+function mbCEInstallUnfreezeWikifier() {
+	try {
+		if (typeof window === "undefined" || !window) { return; }
+		if (typeof window.wikifier !== "function" || window.wikifier.__mbCEUnfreezeHooked) { return; }
+		var orig = window.wikifier;
+		var WIDGET = "unfreezePlayerStats";
+		window.wikifier = function () {
+			var args = Array.prototype.slice.call(arguments);
+			var name = String(args[0] == null ? "" : args[0]);
+			if (name.indexOf(WIDGET) !== -1) { mbCEUnfreezeReplayCleanup(); }
+			return orig.apply(this, args);
+		};
+		window.wikifier.__mbCEUnfreezeHooked = true;
+		window.__mbCEUnfreezeWikifierHooked = true;
+	} catch (e) {}
+}
+function mbCEInstallUnfreezeWidgets() {
+	try {
+		var S = getSetup();
+		var W = S && S.widgets;
+		if (!W || typeof W !== "object") { return; }
+		var def = W.unfreezePlayerStats;
+		if (!def || def.__mbCEUnfreezeHooked) { return; }
+		if (typeof def === "function") {
+			var origF = def;
+			W.unfreezePlayerStats = function () {
+				mbCEUnfreezeReplayCleanup();
+				return origF.apply(this, arguments);
+			};
+			W.unfreezePlayerStats.__mbCEUnfreezeHooked = true;
+		} else if (def && typeof def.handler === "function") {
+			var origH = def.handler;
+			def.handler = function () {
+				mbCEUnfreezeReplayCleanup();
+				return origH.apply(this, arguments);
+			};
+			def.__mbCEUnfreezeHooked = true;
+		}
+	} catch (e) {}
+}
+var mbCEWasFrozen = false;
+function mbCEUnfreezeObserveSideEffect() {
+	try {
+		var V = getV();
+		if (!V) { return; }
+		var frozen = !!(V.statFreeze || (V.frozenValues && typeof V.frozenValues === "object"));
+		if (mbCEWasFrozen && !frozen) { mbCEUnfreezeReplayCleanup(); }
+		mbCEWasFrozen = frozen;
+	} catch (e) {}
+}
+function hookUnfreezePlayerStats() {
+	mbCEInstallUnfreezeGlobal();
+	mbCEInstallUnfreezeWikifier();
+	mbCEInstallUnfreezeWidgets();
 }

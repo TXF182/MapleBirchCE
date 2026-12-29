@@ -3,7 +3,10 @@
 		detect: function () {
 			try {
 				if (typeof window === "undefined" || !window.maplebirch || typeof window.maplebirch.get !== "function") { return false; }
-				return !!(window.maplebirch.get("RobinTemple") || window.maplebirch.get("TempleChoir"));
+				/* 探测根并集：本体神殿值勤 / 迷途羔羊线 / 怨灵项链线任一加载即视为模组在场。
+			   原实现只并 RobinTemple / TempleChoir，剩下三条子线单独加载时 detect 恒 false（整组条目被屏蔽）。 */
+			var mbGet = window.maplebirch.get;
+			return !!(mbGet("RobinTemple") || mbGet("TempleChoir") || mbGet("LostLamb") || mbGet("TempleDuties") || mbGet("RBR"));
 			} catch (e) { return false; }
 		},
 		entry: {

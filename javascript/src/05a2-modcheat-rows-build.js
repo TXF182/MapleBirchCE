@@ -96,6 +96,7 @@
 		var labels = Array.isArray(s.labels) && s.labels.length ? s.labels : levels.map(function (lv) { return String(lv); });
 		var row = el("div", MCE_CLS.row);
 		row.setAttribute("data-mce-key", "stages:" + s.key);
+		row.setAttribute("data-mce-item", s.key);
 		row.appendChild(el("span", MCE_CLS.rowLbl, "阶段 · " + (s.name || s.key)));
 		var sel = el("select", "mce-sel");
 		levels.forEach(function (lv, i) {
@@ -123,6 +124,7 @@ function mceDeclTypeLabel(a) {
 function buildCheatAbilityRow(m, a) {
 		var row = el("div", MCE_CLS.row);
 		row.setAttribute("data-mce-key", "abilities:" + a.key);
+		row.setAttribute("data-mce-item", a.key);
 		var box = el("input", "");
 		box.type = "checkbox";
 		box.checked = !!cheatReadSafe(m.modId, a.varPath);
@@ -227,6 +229,8 @@ function buildCheatAbilityRow(m, a) {
 		opts.forEach(function (opt, idx) {
 			var lab = el("label", "mce-list-opt");
 			lab.setAttribute("data-mce-key", "values:" + it.key + ":" + opt);
+			lab.setAttribute("data-mce-item", it.key);
+			lab.setAttribute("data-mce-opt", opt);
 			lab.title = opt + (it.varPath ? " · " + it.varPath : "");
 			var box = el("input", "");
 			box.type = "checkbox";
@@ -251,6 +255,7 @@ function buildCheatAbilityRow(m, a) {
 		}
 		var row = el("div", MCE_CLS.row);
 		row.setAttribute("data-mce-key", "values:" + it.key);
+		row.setAttribute("data-mce-item", it.key);
 		var vlbl = el("span", MCE_CLS.rowLbl, it.name || it.key);
 		if (it.varPath) { vlbl.title = it.varPath; }
 		row.appendChild(vlbl);

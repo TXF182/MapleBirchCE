@@ -275,7 +275,7 @@ function traitVarLabel(path, op, val) {
 /* 单个可改数值控件组（拆出来是为了不给 renderTraitRow 加复杂度）：
    v2.2.8 每个数值前插一段可见标签「中文名（变量名） ≥ 阈值」，否则玩家只看到裸数字框（翅膀那 5 个框报过） */
 function renderTraitValueInline(row, t, v, V) {
-	var cur = safeGetObj(V, v.path);
+	var cur = mbCEVanillaSafeGet(V, v.path);
 	var num = (typeof cur === "number") ? cur : 0;
 	row.appendChild(el("span", MCE_CLS.hint, traitVarLabel(v.path, v.op, v.val)));
 	var inp = el("input", MCE_CLS.inp);
@@ -323,11 +323,11 @@ function renderTraitRow(grp, t, V, C, isMod) {
 	bG.addEventListener("click", function () {
 		var res;
 		if (owned) {
-			var w = revokeTrait(t, V, C);
-			res = { ok: w.length > 0, message: w.length ? "已移除「" + nameZh + "」：" + w.join("、") : "该特质无可移除的条件变量" };
+			var w = /** @type {any} */ (revokeTrait(t, V, C));
+			res = w.message ? { ok: false, message: w.message } : { ok: w.length > 0, message: w.length ? "已移除「" + nameZh + "」：" + w.join("、") : "该特质无可移除的条件变量" };
 		} else {
-			var w2 = grantTrait(t, V, C);
-			res = { ok: w2.length > 0, message: w2.length ? "已获取「" + nameZh + "」：" + w2.join("、") : "该特质无可写条件（只读展示）" };
+			var w2 = /** @type {any} */ (grantTrait(t, V, C));
+			res = w2.message ? { ok: false, message: w2.message } : { ok: w2.length > 0, message: w2.length ? "已获取「" + nameZh + "」：" + w2.join("、") : "该特质无可写条件（只读展示）" };
 		}
 		actPlayer(res);
 	});
@@ -367,13 +367,13 @@ function toggleFavTrait(t, V) {
 
 function traitWriteValue(t, V, path, raw) {
 	var num = parseFloat(raw);
-	if (isNaN(num)) { return { ok: false, message: "请输入数字（当前值 " + (safeGetObj(V, path) === undefined ? "?" : safeGetObj(V, path)) + "）" }; }
-	var before = safeGetObj(V, path);
+	if (isNaN(num)) { var curErr = mbCEVanillaSafeGet(V, path); return { ok: false, message: "请输入数字（当前值 " + (curErr === undefined ? "?" : curErr) + "）" }; }
+	var before = mbCEVanillaSafeGet(V, path);
 	/* v1.8.12：保留原始字符串传给 cheatWriteValue，使 +N / -N 相对语法生效（parseFloat 仅作合法性校验） */
 	/* v2.3.3：末参 allowVanilla=true —— farm_stage 等原版根此前「获取」能写、「改数值」被 04b 原版保护拒绝，口径统一为都走留痕通道 */
 	var res = cheatWriteValue("player-self", "trait:" + path, "value_set", path, raw, "number", undefined, undefined, undefined, true);
 	if (!res || !res.ok) { return { ok: false, message: "写入失败：" + (res && res.message ? res.message : "未知错误") }; }
-	var after = safeGetObj(V, path);
+	var after = mbCEVanillaSafeGet(V, path);
 	return { ok: true, message: "「" + traitDisplayName(t, V) + "」数值 " + path + "：" + (before === undefined ? "?" : before) + " → " + after + "（可回退）" };
 }
 /* 兼容导出（v1.7.x 老 API 保留，UI 已迁移至特质管理）：模组属性判定（数据层） */

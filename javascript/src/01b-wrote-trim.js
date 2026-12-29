@@ -4,6 +4,10 @@
 	function mbCEWroteTrim(V) {
 		try {
 			if (!V || !V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { return; }
+			/* undefined 占位（delete 失败回退留下的空值）先扫掉，不占裁剪槽位 */
+			Object.keys(V.mbCE_wrote).forEach(function (k) {
+				if (V.mbCE_wrote[k] === undefined) { try { delete V.mbCE_wrote[k]; } catch (eU) {} }
+			});
 			var keys = Object.keys(V.mbCE_wrote);
 			if (keys.length <= 400) { return; }
 			keys.sort(function (a, b) {
@@ -18,7 +22,7 @@
 			while (rm < drop && vi < keys.length) {
 				var vLock = V.mbCE_wrote[keys[vi]];
 				if (vLock && vLock.type === "lock") { vi++; continue; }
-				try { delete V.mbCE_wrote[keys[vi]]; } catch (e) { V.mbCE_wrote[keys[vi]] = undefined; }
+				try { delete V.mbCE_wrote[keys[vi]]; } catch (e) { V.mbCE_wrote[keys[vi]] = undefined; vi++; continue; }
 				rm++; vi++;
 			}
 		} catch (e) { mbCECatch("mbCEWroteTrim", e); }

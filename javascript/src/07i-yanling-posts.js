@@ -32,7 +32,7 @@
 		return !!(x && x.cursed === 1);
 	}
 
-	/* 原颈饰入柜（可入柜时返回名字，否则空串）；独立小函数，控住主流程复杂度 */
+	/* 原颈饰入柜：返回「名字」=已入柜；空串=裸装/跳过名单，无需入柜；"fail"=衣柜不可用或复制异常 */
 	function mbCEYanlingNeckStash(V, cur) {
 		try {
 			var nm = mbCEYanlingNameOf(cur);
@@ -40,11 +40,11 @@
 			var w = mbCEYanlingWardrobePick(V);
 			var arr = w ? mbCEYanlingWardrobeSlot(w, "neck") : null;
 			var put = arr ? mbCEYanlingDeep(cur) : null;
-			if (!put) { return ""; }
+			if (!put) { return "fail"; }
 			put.mbCE_collarStored = 1;
 			arr.push(put);
 			return nm;
-		} catch (e) { return ""; }
+		} catch (e) { return "fail"; }
 	}
 
 	/* 已穿项圈但未锁：只补 cursed，不重穿（保留玩家原本的颜色/耐久） */
@@ -70,14 +70,16 @@
 			}
 			if (locked) { return { ok: false, msg: "当前颈饰是其它诅咒衣物（" + nm + "），原版禁止脱下；请先处理它再上项圈" }; }
 			var stored = mbCEYanlingNeckStash(V, cur);
+			if (stored === "fail") { return { ok: false, msg: "原颈饰入柜失败（衣柜不可用或复制异常）；为避免丢失原衣已取消换装" }; }
+			var storedName = stored || "";
 			var item = mbCEYanlingDeep(hit.item);
 			if (!item) { return { ok: false, msg: "项圈复制失败" }; }
-			var before = { name: nm, cursed: locked ? 1 : 0, stored: stored };
+			var before = { name: nm, cursed: locked ? 1 : 0, stored: storedName };
 			item.cursed = 1;
 			V.worn.neck = item;
-			mbCEYanlingTrace("collar_lock", before, { name: "familiar collar", cursed: 1, stored: stored });
+			mbCEYanlingTrace("collar_lock", before, { name: "familiar collar", cursed: 1, stored: storedName });
 			var msg = "已戴上眷属项圈并锁死（cursed=1，原版换衣/脱衣判定会拒绝；要取下只能改存档或用同页留痕撤销）";
-			if (stored) { msg += "；原颈饰 " + stored + " 已进衣柜"; }
+			if (storedName) { msg += "；原颈饰 " + storedName + " 已进衣柜"; }
 			return { ok: true, msg: msg };
 		} catch (e) { return { ok: false, msg: "项圈写入异常：" + mbCEYanlingErr(e) }; }
 	}

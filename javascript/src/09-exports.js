@@ -1,4 +1,4 @@
-/* 职责：面板 API 与页签注册表 —— render / open / close / toggle、names / panes / paneRenders 八页签、setup.mbStageCE 导出 */
+/* 职责：面板 API 与页签注册表 —— render / open / close / toggle、setup.mbStageCE 导出 */
 
 	function render() {
 		if (!root) { return; }
@@ -24,14 +24,10 @@
 		for (i = 0; i < tabs.length; i++) {
 			if (tabs[i].classList.contains("mce-active")) { activeTab = tabs[i].getAttribute("data-tab"); }
 		}
-		/* 表驱动分发（v1.8.6 review：替代 6 分支 if 链） */
-		var paneRenders = {
-			char: renderCards, stage: renderStagePane, scenes: renderScenes,
-			places: renderPlaces, global: renderGlobal, mods: renderModCheats, yanling: renderYanling,
-			outfit: renderOutfit, calendar: renderCalendar
-		};
-		var doRender = paneRenders[activeTab];
-		if (doRender) { doRender(); }
+		/* v2.6.1 分发走注册表单一真源（mbCEPanelRenders，与 switchOuterTab 同源），并套 mbCESafeRender 错误隔离；
+		   旧本地字面量缺 player 等新页签，删除后新增页签不必再改第二张表。 */
+		var fn = mbCEPanelRenders()[activeTab];
+		if (typeof fn === "function") { mbCESafeRender(activeTab, fn); }
 		/* 旧版确认条已移除；打开面板时顺手清理可能残留的同名 DOM，避免复用旧页面时继续显示。 */
 		try { if (typeof mbCEPreviewHide === "function") { mbCEPreviewHide(); } } catch (ePv) {}
 		setStatus("就绪：" + chars.length + " 个角色", MCE_CLS.ok);
@@ -53,6 +49,10 @@
 		mbCEUpdateErrBadge(true); /* 四巡：面板打开时立即刷新错误徽标（关闭期只记数据不写 DOM） */
 		render();
 	}
+	/* v2.6.1 无障碍：关闭后焦点残留面板/body 时归还悬浮球入口。 */
+	function mbCERestorePanelFocus() {
+		try { var ae = document.activeElement; if ((!ae || ae === document.body || (root && root.contains(ae))) && toggleBtn && toggleBtn.focus) { toggleBtn.focus(); } } catch (eF) {}
+	}
 	function close() {
 		openFlag = false;
 		if (root) {
@@ -67,6 +67,7 @@
 					/* v2.2.1：关面板收尾——aria-expanded 回落（抽屉快照恢复已随抽屉一并撤除） */
 					if (toggleBtn && toggleBtn.setAttribute) { toggleBtn.setAttribute("aria-expanded", "false"); }
 				} catch (e) { /* 装饰层失败不影响面板开关 */ }
+				mbCERestorePanelFocus();
 			}, 130);
 		}
 	}

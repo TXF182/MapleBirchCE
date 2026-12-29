@@ -209,6 +209,19 @@
 		}
 		return null;
 	}
+	/* 按 514 映射路径逐级补壳后写叶子；中间级已是标量则不覆盖，返回 false（不造点号顶层垃圾键） */
+	function mbCERomanceShellSet(root, path, val) {
+		if (!root) { return false; }
+		var parts = mbCEVanillaParts(path), cur = root, i;
+		for (i = 0; i < parts.length - 1; i++) {
+			var node = cur[parts[i]];
+			if (node === undefined || node === null) { cur[parts[i]] = {}; cur = cur[parts[i]]; }
+			else if (typeof node !== "object") { return false; }
+			else { cur = node; }
+		}
+		cur[parts[parts.length - 1]] = val;
+		return true;
+	}
 	function applyRomanceFix(parsed, npcName) {
 		if (!parsed) { return false; }
 		var v = getV();
@@ -227,7 +240,9 @@
 						return true;
 					}
 				}
-				if (!mbCEVanillaSet(v, setPath, setVal)) { v[setPath] = setVal; }
+				if (!mbCEVanillaSet(v, setPath, setVal)) {
+					if (!mbCERomanceShellSet(v, setPath, setVal)) { return false; }
+				}
 				/* 一键完成艾利克斯农场阶段会把 $farm_stage 直接置高（绕过本体农场线初始化），
 				   若不补 $farm 空壳，之后任何含 <<social>> 的段落会崩（读 $farm.beasts/aggro）→ 写入点立即兜底 */
 				if (setPath === "farm_stage") { ensureFarmState(); }
@@ -254,7 +269,9 @@
 					if (!wrote) { arr["0"] = parsed.value; }
 					return true;
 				}
-				arr = []; mbCEVanillaSet(v, parsed.path, arr); arr.push(parsed.value);
+				arr = [];
+				if (!mbCEVanillaSet(v, parsed.path, arr)) { return false; }
+				arr.push(parsed.value);
 				return true;
 			}
 			if (parsed.type === "state") {
@@ -264,8 +281,8 @@
 					var keys = Object.keys(chars);
 					for (var i = 0; i < keys.length; i++) {
 						if (keys[i].toLowerCase() === k) {
-							if (chars[keys[i]] && typeof chars[keys[i]] === "object") { chars[keys[i]].state = "stable"; }
-							return true;
+							if (chars[keys[i]] && typeof chars[keys[i]] === "object") { chars[keys[i]].state = "stable"; return true; }
+							return false;
 						}
 					}
 				}
@@ -287,8 +304,9 @@
 			if (!ok) { ok = addLoveInterest(name); }
 		} else {
 			parsed = parseCondition(stage.text, name);
+			var beforeSnap = parsed && parsed.path ? mbCERomanceSnapshotValue(mbCEVanillaGet(getV(), parsed.path)) : undefined;
 			fixed = applyRomanceFix(parsed, name);
-			if (fixed && parsed) { recordRomanceWrite(parsed, name); }
+			if (fixed && parsed) { recordRomanceWrite(parsed, name, beforeSnap); }
 			try { ok = !!stage.fn(); } catch (e) { ok = false; }
 		}
 		return { fixed: fixed, ok: ok, parsed: parsed };

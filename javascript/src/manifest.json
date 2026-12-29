@@ -181,6 +181,11 @@
       "layer": "ui"
     },
     {
+      "file": "06b2-traits-write.js",
+      "layer": "ui",
+      "note": "特质获取/移除写入通道：includes 段、纯净门控、grant/revoke、满足/反写条件变量、路径写入留痕（06b 拆出）"
+    },
+    {
       "file": "06c-traits-ui.js",
       "layer": "ui"
     },
@@ -592,6 +597,11 @@
       "file": "07u-gwylan-stage.js",
       "layer": "ui",
       "note": "v2.2.8 格威岚阶段线：5 档好感阶段模拟写值（临时增删 $gwylanTalked + stage）→ 进 Gwylan Talk Shop 播段 → 离开自动还原"
+    },
+    {
+      "file": "07u-gwylan-stage-undo.js",
+      "layer": "ui",
+      "note": "v2.3.5 格威岚阶段动作留痕回退：仪式等待/要求完成/催眠冷却三键注册进 MB_CE_ECON_UNDO，按快照还原"
     },
     {
       "file": "07u-gwylan-love.js",

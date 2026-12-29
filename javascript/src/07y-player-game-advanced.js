@@ -132,33 +132,43 @@
 			return true;
 		} catch (e2) { return false; }
 	}
+	/* v2.6.1 失败回流：临时态缺失/foreign getter/不可配置/异常均计入诊断 enemyHook，便于看出未装。 */
+	function mbCEPGEnemyHookFail(reason) { try { mbCEPGDiagHit("enemyHook", { reason: reason }); } catch (eD) {} }
 	function mbCEPGInstallEnemyHealthHook() {
 		try {
-			if (typeof window === "undefined") { return false; }
 			var T = mbCEPGTemporary();
-			if (!T) { return false; }
+			if (!T) { mbCEPGEnemyHookFail("no-temp"); return false; }
 			var desc = Object.getOwnPropertyDescriptor(T, "enemyhealth");
-			if (desc && typeof desc.get === "function") { return true; }
-			if (desc && desc.configurable === false) { return false; }
+			if (desc && typeof desc.get === "function") {
+				/* 自有 getter 带 __mbCEPGAdv 标记才幂等；第三方 getter 不冒充本模组已装。 */
+				if (/** @type {any} */ (desc.get).__mbCEPGAdv === true) { return true; }
+				mbCEPGEnemyHookFail("foreign-getter");
+				return false;
+			}
+			if (desc && desc.configurable === false) { mbCEPGEnemyHookFail("locked"); return false; }
 			var value = Number(T.enemyhealth) || 0;
+			function enemyHealthGetter() { return value; }
+			function enemyHealthSetter(next) {
+				var n = Number(next);
+				try {
+					if (n < value && value > 0 && n > 0) {
+						var mul = mbCEPGWeaponMul(mbCEPGState());
+						if (mul > 1) { n = Math.max(0, Math.floor(value - (value - n) * mul)); }
+					}
+				} catch (e) { /* 钩子异常走原值 */ }
+				value = isFinite(n) ? n : next;
+			}
+			var advGetter = /** @type {any} */ (enemyHealthGetter);
+			advGetter.__mbCEPGAdv = true;
 			Object.defineProperty(T, "enemyhealth", {
 				configurable: true,
 				enumerable: desc ? desc.enumerable : true,
-				get: function () { return value; },
-				set: function (next) {
-					var n = Number(next);
-					try {
-						if (n < value && value > 0 && n > 0) {
-							var mul = mbCEPGWeaponMul(mbCEPGState());
-							if (mul > 1) { n = Math.max(0, Math.floor(value - (value - n) * mul)); }
-						}
-					} catch (e) { /* 钩子异常走原值 */ }
-					value = isFinite(n) ? n : next;
-				}
+				get: enemyHealthGetter,
+				set: enemyHealthSetter
 			});
 			window.__mbCEPGEnemyHook = true;
 			return true;
-		} catch (e2) { return false; }
+		} catch (e2) { mbCEPGEnemyHookFail("exception"); return false; }
 	}
 	function mbCEPGInstallAdvancedHooks() {
 		var ok = mbCEPGInstallCheckHooks();

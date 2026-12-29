@@ -7,6 +7,25 @@
 		}
 		return false;
 	}
+	/* 原型链陷阱键：路径解析下探前拦截，避免沿继承链读到 Object.prototype 后污染原型 */
+	var MBCE_PROTO_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
+	/* 存档可用性口径：优先 hasV() 判真就绪（未读档 getV() 返回空对象，truthy 不能靠 !v 判）；
+	   hasV()=false 时回退 global V/State.variables 可用对象（Node/JSDOM 测试把 V/State 挂在 global，
+	   window.V 可能未挂）；hasV 非函数时退回 getV() 非空对象判定（旧口径）。拆两段控制复杂度。 */
+	function mbCEGlobalSaveReady() {
+		var okV = false, okS = false;
+		try { okV = !!(typeof V !== "undefined" && V && typeof V === "object"); } catch (eV) { okV = false; }
+		try { okS = !!(typeof State !== "undefined" && State && State.variables && typeof State.variables === "object"); } catch (eS) { okS = false; }
+		return okV || okS;
+	}
+	function mbCEHasSave() {
+		if (typeof hasV !== "function") {
+			var v = getV();
+			return !!v && typeof v === "object" && Object.keys(v).length > 0;
+		}
+		if (hasV()) { return true; }
+		return mbCEGlobalSaveReady();
+	}
 	/* v1.9.11 未定版：适配器声明路径豁免——第三方模组会借用原版变量宿主存自己的键
 	   （实证：Dol-Optimization 源码 `<<set $daily.conveniencestoregoods to {}>>` 把便利店库存写进原版 $daily，
 	   opt1121/Source/twee/game.twee:321），凡在已注册适配器 stages/abilities/values 声明中的 varPath
@@ -41,23 +60,31 @@
 	function mbCEVanillaRootBlocked(root, path, allowVanilla) {
 		return !allowVanilla && cheatIsVanillaRoot(root) && !mbCEIsDeclaredAdapterPath(path);
 	}
+	/* 路径逐级下探：拦截原型键与非对象父级；单独成函数以控制主解析器复杂度 */
+	/** @returns {{ok: false, reason: string, path?: string} | {ok: true, parent: any, leaf: string, exists: boolean}} */
+	function mbCEResolveWalk(V, parts) {
+		var cur = V, i;
+		for (i = 0; i < parts.length - 1; i++) {
+			if (MBCE_PROTO_KEYS[parts[i]]) { return { ok: false, reason: "proto", path: parts.slice(0, i + 1).join(".") }; }
+			if (!Object.prototype.hasOwnProperty.call(cur, parts[i]) || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {
+				return { ok: false, reason: "parent", path: parts.slice(0, i + 1).join(".") };
+			}
+			cur = cur[parts[i]];
+		}
+		var leaf = parts[parts.length - 1];
+		if (MBCE_PROTO_KEYS[leaf]) { return { ok: false, reason: "proto", path: leaf }; }
+		return { ok: true, parent: cur, leaf: leaf, exists: cur[leaf] !== undefined };
+	}
 	/** @returns {{ok: false, reason: string, root?: string, path?: string} | {ok: true, parent: any, leaf: string, exists: boolean}} */
 	function cheatResolvePath(path, allowVanilla) {
 		var V = getV();
-		if (!V) { return { ok: false, reason: "存档变量不可用" }; }
+		if (!mbCEHasSave()) { return { ok: false, reason: "存档变量不可用" }; }
 		var parts = String(path || "").split(".");
 		if (!parts.length || !parts[0]) { return { ok: false, reason: "空路径" }; }
 		if (mbCEVanillaRootBlocked(parts[0], path, allowVanilla)) { return { ok: false, reason: "vanilla", root: parts[0] }; }
 		/* 0.5.14：旧原版路径（farm.* / rent* / lurkers_stored / gwylanTalked …）改写为新结构路径 */
 		if (typeof mbCEVanillaPath === "function") { parts = mbCEVanillaPath(path).split("."); }
-		var cur = V, i;
-		for (i = 0; i < parts.length - 1; i++) {
-			if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") {
-				return { ok: false, reason: "parent", path: parts.slice(0, i + 1).join(".") };
-			}
-			cur = cur[parts[i]];
-		}
-		return { ok: true, parent: cur, leaf: parts[parts.length - 1], exists: cur[parts[parts.length - 1]] !== undefined };
+		return mbCEResolveWalk(V, parts);
 	}
 	/* 联动写入（v1.9.6 扩展）：条目可声明 sync 字段，主键写入成功后按序执行联动，
 	   保持模组状态机一致（如写 dress.active 时同步清 proposal / 升 highest / 清试行期）。
@@ -69,7 +96,7 @@
 	   联动失败不影响主写入结果。
 	   v1.9.10 自查扩展：s.ifMissing = true 时仅在目标键不存在（undefined）才写入，
 	   防覆盖玩家已有数据（如 Cattery 养猫联动补 catArr，已有猫不重置）。 */
-	function applyCheatSync(V, syncData, newVal, log) {
+	function applyCheatSync(V, syncData, newVal, log, allowVanilla) {
 		log = log || [];
 		try {
 			if (!syncData || typeof syncData !== "object") { return log; }
@@ -80,13 +107,13 @@
 			};
 			if (Array.isArray(syncData.clear)) {
 				syncData.clear.forEach(function (p) {
-					var r = cheatResolvePath(p);
+					var r = cheatResolvePath(p, allowVanilla);
 					if (r.ok) { snap(p, r); r.parent[r.leaf] = null; }
 				});
 			}
 			if (Array.isArray(syncData.set)) {
 				syncData.set.forEach(function (s) {
-					var r = cheatResolvePath(s.path);
+					var r = cheatResolvePath(s.path, allowVanilla);
 					/* v1.9.9 sync.set 条件扩展：s.if = { min / max } 按「主写入后的新值」判定，
 					   不满足则跳过该联动（如写 shrine.stage=0 重置时不补 feeds/init）。无 if 字段=无条件，兼容旧声明。
 					   v1.9.10：s.ifMissing 时目标已存在（r.exists）则跳过，防覆盖玩家数据。 */
@@ -97,7 +124,7 @@
 				});
 			}
 			if (syncData.copyMax && syncData.copyMax.path && Array.isArray(syncData.copyMax.order)) {
-				var tr = cheatResolvePath(syncData.copyMax.path);
+				var tr = cheatResolvePath(syncData.copyMax.path, allowVanilla);
 				if (tr.ok) {
 					var oi = syncData.copyMax.order.indexOf(newVal);
 					var ci = syncData.copyMax.order.indexOf(tr.parent[tr.leaf]);
@@ -113,7 +140,7 @@
 	function cheatWriteValue(modId, itemKey, op, path, raw, type, min, max, syncData, allowVanilla) {
 		try {
 			var V = getV();
-			if (!V) { return { ok: false, message: "存档变量不可用" }; }
+			if (!mbCEHasSave()) { return { ok: false, message: "存档变量不可用" }; }
 			/* v2.2.8 纯净模式：总开关在「全局 → 防护」，开启时所有适配器写入在入口拒绝（不解析路径、不改值、不留痕）。
 			   判定收进 mbCEPureGuard（恒返回非空对象或 null），返回类型保持「一定给对象」，否则可空会传染到
 			   lurker / attitude / fert 的 res.message（TS18047）。 */
@@ -170,7 +197,7 @@
 			if (allowVanilla) { V.mbCE_wrote[recKey].av = true; }
 			/* v2.2.2：联动键快照并入同一条留痕，undo 才能连带还原；二次写入沿用首次 sync（与 before 同语义） */
 			var syncLog = (prev && Array.isArray(prev.sync)) ? prev.sync.slice() : [];
-			applyCheatSync(V, syncData, val, syncLog); /* 联动修正（主写入成功后） */
+			applyCheatSync(V, syncData, val, syncLog, allowVanilla); /* 联动修正（主写入成功后） */
 			if (syncLog.length) { V.mbCE_wrote[recKey].sync = syncLog; }
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 			return { ok: true, message: "已写入 " + path + " = " + JSON.stringify(val), before: before, after: val };
@@ -183,7 +210,7 @@
 	function mbCETrackValue(modId, itemKey, path, before, after, allowVanilla) {
 		try {
 			var V = getV();
-			if (!V) { return false; }
+			if (!mbCEHasSave()) { return false; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
 			var key = "cheat:" + modId + ":" + itemKey;
 			var prev = V.mbCE_wrote[key];
@@ -200,7 +227,7 @@
 	function cheatWriteListValue(modId, itemKey, op, path, value, on, replay) {
 		try {
 			var V = getV();
-			if (!V) { return { ok: false, message: "存档变量不可用" }; }
+			if (!mbCEHasSave()) { return { ok: false, message: "存档变量不可用" }; }
 			/* v2.2.8 纯净模式：列表写入同走总开关（勾选项也是适配器写入）；返回类型理由同上 */
 			var pureNo2 = (typeof mbCEPureGuard === "function") ? mbCEPureGuard("适配器写入") : null;
 			if (pureNo2) { return pureNo2; }

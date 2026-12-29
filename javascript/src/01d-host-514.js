@@ -3,9 +3,14 @@
    原版顶层变量收拢进对象并改 snake_case → camelCase。
    本段只提供「旧路径 → 新路径」解析与少量列表/记忆读写助手，不改 UI，不改旧版行为。 */
 function mbCEHostParseVer(text) {
-	var p = String(text).replace(/[^0-9.]/g, "").split(".");
-	return (Number(p[0]) || 0) * 1000000 + (Number(p[1]) || 0) * 10000 +
-		(Number(p[2]) || 0) * 100 + (Number(p[3]) || 0);
+	var parts = String(text || "").split(".");
+	var nums = [];
+	for (var i = 0; i < parts.length && i < 4; i++) {
+		var m = /^(\d+)/.exec(parts[i]);
+		nums.push(m ? parseInt(m[1], 10) : 0);
+	}
+	while (nums.length < 4) { nums.push(0); }
+	return nums[0] * 1000000 + nums[1] * 10000 + nums[2] * 100 + nums[3];
 }
 function mbCEHostVerNum() {
 	try {
@@ -212,6 +217,20 @@ function mbCEKylarSeenAdd(V, tok) {
 	if (!Array.isArray(V.kylarSeen)) { V.kylarSeen = []; }
 	if (V.kylarSeen.indexOf(tok) === -1) { V.kylarSeen.push(tok); }
 	return true;
+}
+function mbCEKylarSeenRemove(V, tok) {
+	if (!V) { return false; }
+	if (mbCEIs514()) {
+		var mem = V.npcMemories && V.npcMemories.Kylar;
+		if (!Array.isArray(mem)) { return false; }
+		var i = mem.indexOf(mbCEKylarMemToken(tok));
+		if (i !== -1) { mem.splice(i, 1); return true; }
+		return false;
+	}
+	if (!Array.isArray(V.kylarSeen)) { return false; }
+	var j = V.kylarSeen.indexOf(tok);
+	if (j !== -1) { V.kylarSeen.splice(j, 1); return true; }
+	return false;
 }
 /* 0.5.14 原版记忆标记（$npcMemories.<Npc>）通用读写 */
 function mbCEVanillaMemHas514(V, npc, tok) {

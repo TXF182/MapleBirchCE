@@ -4,7 +4,7 @@
 		var chars = listCharacters();
 		var n = 0;
 		chars.forEach(function (name) {
-			var npc = findNpc(name);
+			var npc = findNpcEx(name);
 			n += mbCEFillStatsTracked(name, npc);
 		});
 		return { characters: chars.length, stats: n };
@@ -120,11 +120,13 @@
 						return;
 					}
 					if (mbCEIs514() && c.key === "syndromekylar") {
-						if (V.kylar && V.kylar.stockholm !== true) { V.kylar.stockholm = true; stories += 1; }
+						if (V.kylar === undefined || V.kylar === null) { V.kylar = {}; }
+						if (V.kylar && typeof V.kylar === "object" && V.kylar.stockholm !== true) { V.kylar.stockholm = true; stories += 1; }
 						return;
 					}
 					if (mbCEIs514() && c.key === "jordan_ritual_dance") {
-						if (V.jordan && V.jordan.missingFlockQuest !== "pcRescuedFlockMember") { V.jordan.missingFlockQuest = "pcRescuedFlockMember"; stories += 1; }
+						if (V.jordan === undefined || V.jordan === null) { V.jordan = {}; }
+						if (V.jordan && typeof V.jordan === "object" && V.jordan.missingFlockQuest !== "pcRescuedFlockMember") { V.jordan.missingFlockQuest = "pcRescuedFlockMember"; stories += 1; }
 						return;
 					}
 					if (mbCEIs514() && c.key === "headdrive") {
@@ -207,7 +209,8 @@
 					if (!def || typeof def !== "object") { return; }
 					if (def.recipe && def.recipe.ingredients && def.recipe.ingredients.length) {
 						if (!V.foodstuff[k] || typeof V.foodstuff[k] !== "object") {
-							V.foodstuff[k] = { amount: 0 };
+							var oldAmt = Number(V.foodstuff[k]);
+							V.foodstuff[k] = { amount: Number.isFinite(oldAmt) ? oldAmt : 0 };
 						}
 						V.foodstuff[k].knows_recipe = true;
 						n += 1;

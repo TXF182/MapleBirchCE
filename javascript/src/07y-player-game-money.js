@@ -3,8 +3,8 @@
    只替换 window.statChange.x 不会影响 774 处 <<money>> 与 1.29 万处状态宏。
    这里直接包装 Macro.get(name).handler，在调用原 handler 前改写 this.args[0]。 */
 var MB_CE_PG_MACRO_STATS = ["pain", "tiredness", "stress", "trauma", "arousal", "suspicion", "delinquency", "spray"];
-/** @type {{macroReady:number, moneyMacro:number, moneyDirect:number, statMacro:number, loot:number, dangerLock:number, lastLoot:Array<{source:string, mult:number, amount:number, at:number}>}} */
-var MB_CE_PG_DIAG = { macroReady: 0, moneyMacro: 0, moneyDirect: 0, statMacro: 0, loot: 0, dangerLock: 0, lastLoot: [] };
+/** @type {{macroReady:number, moneyMacro:number, moneyDirect:number, statMacro:number, loot:number, dangerLock:number, enemyHook:number, lastLoot:Array<{source:string, mult:number, amount:number, at:number}>}} */
+var MB_CE_PG_DIAG = { macroReady: 0, moneyMacro: 0, moneyDirect: 0, statMacro: 0, loot: 0, dangerLock: 0, enemyHook: 0, lastLoot: [] };
 function mbCEPGDiagHit(kind, info) {
 	if (kind === "loot") {
 		MB_CE_PG_DIAG.loot++;
@@ -19,6 +19,7 @@ function mbCEPGDiagSnapshot() {
 		macroReady: MB_CE_PG_DIAG.macroReady, moneyMacro: MB_CE_PG_DIAG.moneyMacro,
 		moneyDirect: MB_CE_PG_DIAG.moneyDirect, statMacro: MB_CE_PG_DIAG.statMacro,
 		loot: MB_CE_PG_DIAG.loot, dangerLock: MB_CE_PG_DIAG.dangerLock,
+		enemyHook: MB_CE_PG_DIAG.enemyHook,
 		lastLoot: MB_CE_PG_DIAG.lastLoot.slice()
 	};
 }

@@ -57,7 +57,13 @@ const EST_MS = {
   "tests/romance_stage_state.js": 2246,
   "tests/test_mce.js": 709,
   "tests/integration_gender.js": 643,
-  "tests/test_adapter_matrix.js": 373
+  "tests/test_adapter_matrix.js": 373,
+  "tests/fix_pkgA_regression.js": 18400,
+  "tests/fix_pkgB_regression.js": 17400,
+  "tests/fix_pkgC_regression.js": 19700,
+  "tests/fix_pkgD_regression.js": 17300,
+  "tests/fix_pkgE_regression.js": 19800,
+  "tests/fix_pkgF_regression.js": 17000
 };
 
 function parseArgs(argv) {

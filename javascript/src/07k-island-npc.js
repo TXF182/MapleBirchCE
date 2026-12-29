@@ -275,6 +275,43 @@ var MB_CE_NPC_REUNION = [
 	{ key: "baileyReunionScene", name: "贝利", need: "原版条件 $baileySold（被卖掉后才有这段重逢）" },
 	{ key: "robinReunionScene", name: "罗宾", need: "原版条件 C.npc.Robin.init is 1 且离家 ≥ 4 小时或 robinGone；Robin 是唯一真被关进牢房的角色" }
 ];
+/* 重逢标记查找（514 路径映射由 mbCEVanillaGet 负责） */
+function mbCENpcReunionEntry(key) {
+	for (var i = 0; i < MB_CE_NPC_REUNION.length; i++) { if (MB_CE_NPC_REUNION[i].key === key) { return MB_CE_NPC_REUNION[i]; } }
+	return null;
+}
+/* 重逢标记读取：kylar 槽无 0.5.14 类型证据（本机仅 0.5.12.13），读兼容布尔 true 与字符串 "dungeon"；写入保持布尔口径。 */
+function mbCENpcReunionMeta(key) {
+	var n = mbCENpcReunionEntry(key);
+	var V = getV();
+	var isK = !!n && mbCEIs514() && n.key === "kylarReunionScene";
+	var raw = n ? mbCEVanillaGet(V, n.key) : undefined;
+	var cur = isK ? ((raw === true || raw === "dungeon") ? "dungeon" : "") : ((typeof raw === "string") ? raw : "");
+	return { n: n, isK: isK, raw: raw, cur: cur };
+}
+/* 写入：主/附带任一失败整体按失败返回，文案指明未写入成功的附带字段；514 凯拉尔槽按布尔 true/false 写入。 */
+function mbCENpcReunionToggle(n) {
+	if (!n) { return { ok: false, message: "未知重逢标记" }; }
+	var V = getV();
+	if (!V) { return { ok: false, message: "存档变量不可用" }; }
+	var meta = mbCENpcReunionMeta(n.key);
+	return meta.cur === "dungeon" ? mbCENpcReunionClear(n, meta) : mbCENpcReunionSet(n, meta);
+}
+function mbCENpcReunionClear(n, meta) {
+	return mbCEPlaceWriteRaw(n.key, meta.isK ? false : "", false);
+}
+function mbCENpcReunionSet(n, meta) {
+	var extraRes = n.extra ? mbCEPlaceWriteRaw(n.extra.path, n.extra.val, false) : null;
+	var r = mbCEPlaceWriteRaw(n.key, meta.isK ? true : "dungeon", false);
+	if (extraRes && !extraRes.ok) {
+		r = { ok: false, message: mbCENpcReunionExtraFailMsg(n, r, extraRes) };
+	}
+	return r || { ok: false, message: "写入失败" };
+}
+function mbCENpcReunionExtraFailMsg(n, r, extraRes) {
+	var mainMsg = (r && r.ok) ? "" : ((r && r.message) || "主标记写入失败");
+	return (mainMsg ? mainMsg + "；" : "") + "附带字段 " + n.extra.path + " 未写入成功：" + (extraRes.message || "");
+}
 function renderNpcUndergroundSec(pane) {
 	if (!pane) { return; }
 	var V = getV();
@@ -299,22 +336,15 @@ function renderNpcUndergroundSec(pane) {
 	var gRe = mceNewGroup(sec, "地下重逢场景（*ReunionScene = \"dungeon\"）", "越狱后原版会按这些标记播放对应角色的地下重逢");
 	MB_CE_NPC_REUNION.forEach(function (n) {
 		var row = el("div", MCE_CLS.row);
-		var isK = mbCEIs514() && n.key === "kylarReunionScene";
-		var raw = mbCEVanillaGet(V, n.key);
-		var cur = isK ? (raw === true ? "dungeon" : "") : ((typeof raw === "string") ? raw : "");
+		var meta = mbCENpcReunionMeta(n.key);
+		var cur = meta.cur;
 		var lbl = el("span", MCE_CLS.rowLbl, n.name + (cur ? "（当前 " + cur + "）" : "（未设置）"));
 		lbl.title = n.need;
 		row.appendChild(lbl);
 		var b = el("button", "mce-btn mce-gold", cur === "dungeon" ? "已设置（点此清除）" : "设为地下重逢");
 		b.type = "button";
 		b.addEventListener("click", function () {
-			var r;
-			if (cur === "dungeon") {
-				r = mbCEPlaceWriteRaw(n.key, isK ? false : "", false);
-			} else {
-				if (n.extra) { mbCEPlaceWriteRaw(n.extra.path, n.extra.val, false); }
-				r = mbCEPlaceWriteRaw(n.key, isK ? true : "dungeon", false);
-			}
+			var r = mbCENpcReunionToggle(n);
 			renderPlaces(); setStatus(r.message + (r.ok && n.need ? "；" + n.need : ""), r.ok ? MCE_CLS.ok : MCE_CLS.err);
 		});
 		row.appendChild(b);

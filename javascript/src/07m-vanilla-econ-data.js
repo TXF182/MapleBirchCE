@@ -221,7 +221,8 @@
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var n = mbCEVanillaEconPoundsToPence(raw);
 		if (n === null) { return { ok: false, message: "欠租金额需为 £0 – £999,999.99（可带两位小数）" }; }
-		var before = { kind: "rent-debt", debt: Number(mbCEVanillaGet(V, "baileyRefusedToPayTotal")) || 0 };
+		var prevDebt = mbCEVanillaGet(V, "baileyRefusedToPayTotal");
+		var before = { kind: "rent-debt", had: prevDebt !== undefined, debt: prevDebt === undefined ? 0 : (Number(prevDebt) || 0) };
 		mbCEVanillaSet(V, "baileyRefusedToPayTotal", n);
 		mbCEVanillaTrace("rent-debt", before, "baileyRefusedToPayTotal", "欠租金额直写（英镑输入转便士）", "vcore-econ");
 		return { ok: true, message: "欠租已设为 " + mbCEVanillaEconFmt(n) };

@@ -219,11 +219,14 @@ const st0 = api.mbCELurkerState();
 assert(st0.ok === true, "7.2 mbCELurkerState 正常返回");
 assert(V.mbCE_lock === undefined, "7.2 只读查询不创建 V.mbCE_lock（查询不产生存档副作用）");
 
-/* 7.3 形态兜底：null / 数值字符串 / 不可解析字符串 */
+/* 7.3 形态兜底：null / 数值字符串 / 不可解析字符串（v2.3.5 口径修正：null 与 undefined 同口径跳过，不覆写） */
 V.mbCE_lock = [];
 V.demoNull = null;
 api.mbCELockSet("demoNull", 0);
-assert(V.demoNull === 0, "7.3 当前 null + 锁 0 → 写回数字 0（旧判据 Number(null)===0 会永不写回）");
+assert(V.demoNull === null, "7.3 当前 null + 锁 0 → null 哨兵保留，不被覆写成数字 0（新口径：null 归入跳过分支）");
+api.mbCELockTick();
+assert(V.demoNull === null, "7.3 再次 tick 后 null 仍保留");
+api.mbCELockRemove("demoNull");
 V.demoStr = "2000";
 api.mbCELockSet("demoStr", 2000);
 assert(V.demoStr === 2000 && typeof V.demoStr === "number", "7.3 数值字符串 \"2000\" → 归一为数字 2000（模组 is 判据才成立）");

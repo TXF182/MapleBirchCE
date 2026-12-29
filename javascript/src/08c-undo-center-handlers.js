@@ -164,26 +164,56 @@ function mbCEUndoVcore(key, rec) {
 	return { ok: !!(rv && rv.ok), msg: (rv && (rv.message || rv.msg)) || "原版档案回退失败" };
 }
 
-/* set：框架恋爱条件·置位（留痕里已存 path，直接删键还原「未设置」） */
+/* 留痕是否带 before 快照（旧记录无该字段 → 退回历史行为） */
+function mbCEUndoHasBefore(rec) { return !!rec && Object.prototype.hasOwnProperty.call(rec, "before"); }
+
+/* set：框架恋爱条件·置位。有 before 快照时按快照还原（undefined=原本无字段才删键）；
+   旧记录无 before → 沿用历史删键行为。读写均走 514 映射适配层（非 514 路径原样，兼容旧断言）。 */
 function mbCEUndoSet(key, rec, V) {
 	if (!rec.path) { return { ok: false, msg: "留痕缺少 path，无法回退" }; }
-	try { delete V[rec.path]; } catch (e) { V[rec.path] = undefined; }
+	if (mbCEUndoHasBefore(rec)) {
+		if (rec.before === undefined) {
+			mbCEVanillaDelete(V, rec.path);
+		} else {
+			mbCEVanillaSet(V, rec.path, mbCESnapClone(rec.before));
+		}
+	} else {
+		mbCEVanillaDelete(V, rec.path);
+	}
 	mbCEUndoDropRecord(V, key);
 	return { ok: true, msg: "已撤销置位（" + rec.path + "）" };
 }
 
-/* clear：框架恋爱条件·清零（原值恒为 1） */
+/* clear：框架恋爱条件·清零。有 before 快照时还原原值；旧记录无 before → 沿用历史恢复 1。 */
 function mbCEUndoClear(key, rec, V) {
 	if (!rec.path) { return { ok: false, msg: "留痕缺少 path，无法回退" }; }
-	V[rec.path] = 1;
+	if (mbCEUndoHasBefore(rec)) {
+		if (rec.before === undefined) {
+			mbCEVanillaDelete(V, rec.path);
+		} else {
+			mbCEVanillaSet(V, rec.path, mbCESnapClone(rec.before));
+		}
+	} else {
+		mbCEVanillaSet(V, rec.path, 1);
+	}
 	mbCEUndoDropRecord(V, key);
-	return { ok: true, msg: "已恢复原值 1（" + rec.path + "）" };
+	return { ok: true, msg: "已恢复原值（" + rec.path + "）" };
 }
 
-/* append：框架恋爱条件·追加（从数组/对象集合里移除 rec.value） */
+/* append：框架恋爱条件·追加。有 before 快照时整表还原（before=undefined 删键，不留 undefined 属性）；
+   旧记录无 before → 从集合移除 rec.value。 */
 function mbCEUndoAppend(key, rec, V) {
 	if (!rec.path) { return { ok: false, msg: "留痕缺少 path，无法回退" }; }
-	var arr = V[rec.path];
+	if (mbCEUndoHasBefore(rec)) {
+		if (rec.before === undefined) {
+			mbCEVanillaDelete(V, rec.path);
+		} else {
+			mbCEVanillaSet(V, rec.path, mbCESnapClone(rec.before));
+		}
+		mbCEUndoDropRecord(V, key);
+		return { ok: true, msg: "已还原 " + rec.path + " 写入前集合" };
+	}
+	var arr = mbCEVanillaGet(V, rec.path);
 	var changed = false;
 	if (Array.isArray(arr)) {
 		var idx = arr.indexOf(rec.value);
@@ -238,10 +268,55 @@ function mbCEUndoOutfitPunishments(b, V) {
 	V.prison.active_punishments = mbCESnapClone(b.punishments);
 	return 1;
 }
+/* 写入后快照（与 before 同槽位集）：供回退前同源比对；深拷贝避免留痕反向污染存档。 */
+function mbCEOutfitAfterSnapshot(V, before) {
+	var after = { worn: {}, wardrobe: {}, flags: {}, flagHads: {} };
+	if (before && before.worn) { Object.keys(before.worn).forEach(function (s) { after.worn[s] = mbCESnapClone(V.worn[s]); }); }
+	if (before && before.wardrobe) { Object.keys(before.wardrobe).forEach(function (s) { after.wardrobe[s] = mbCESnapClone(V.wardrobe && V.wardrobe[s]); }); }
+	if (before && before.flags) { Object.keys(before.flags).forEach(function (k) { after.flags[k] = mbCESnapClone(V[k]); }); }
+	return after;
+}
+/* 衣装冲突检测：after 为写入后快照；当前槽位/标志与 after 不同源（被后续操作改过）时返回冲突槽位名。
+   旧留痕无 after 字段 → 跳过检测，沿用历史行为。 */
+function mbCEOutfitItemKey(it) { return it ? (String(it.name) + "|" + (it.variable || "")) : ""; }
+function mbCEOutfitWardrobeKeys(arr) { return (Array.isArray(arr) ? arr : []).map(mbCEOutfitItemKey).sort().join(","); }
+function mbCEOutfitWornConflict(after, V) {
+	var k;
+	for (k in after.worn) {
+		if (!Object.prototype.hasOwnProperty.call(after.worn, k)) { continue; }
+		if (mbCEOutfitItemKey(V.worn ? V.worn[k] : null) !== mbCEOutfitItemKey(after.worn[k])) { return k; }
+	}
+	return null;
+}
+function mbCEOutfitWardrobeConflict(after, V) {
+	var k;
+	for (k in after.wardrobe) {
+		if (!Object.prototype.hasOwnProperty.call(after.wardrobe, k)) { continue; }
+		var curArr = V.wardrobe && V.wardrobe[k];
+		if (mbCEOutfitWardrobeKeys(curArr) !== mbCEOutfitWardrobeKeys(after.wardrobe[k])) { return k; }
+	}
+	return null;
+}
+function mbCEOutfitFlagsConflict(after, V) {
+	var k;
+	for (k in after.flags) {
+		if (!Object.prototype.hasOwnProperty.call(after.flags, k)) { continue; }
+		if (JSON.stringify(V[k]) !== JSON.stringify(after.flags[k])) { return k; }
+	}
+	return null;
+}
+function mbCEUndoOutfitConflict(after, V) {
+	if (!after || typeof after !== "object") { return null; }
+	return mbCEOutfitWornConflict(after, V) || mbCEOutfitWardrobeConflict(after, V) || mbCEOutfitFlagsConflict(after, V);
+}
 function mbCEUndoOutfit(key, rec, V) {
 	try {
 		var b = rec && rec.before;
 		if (!b || typeof b !== "object") { return { ok: false, msg: "衣装留痕缺少 before 快照，无法回退" }; }
+		var conflict = mbCEUndoOutfitConflict(rec.after, V);
+		if (conflict) {
+			return { ok: false, msg: "槽位「" + conflict + "」已被后续操作改动，为避免覆盖后续修改已取消回退；留痕保留，确认无冲突后可重试" };
+		}
 		var n = mbCEUndoOutfitWorn(b, V) + mbCEUndoOutfitWardrobe(b, V) + mbCEUndoOutfitFlags(b, V) + mbCEUndoOutfitPunishments(b, V);
 		if (n > 0) { mbCEUndoDropRecord(V, key); }
 		return { ok: n > 0, msg: n > 0 ? ("已回退衣装操作（恢复 " + n + " 处状态）") : "衣装留痕没有可恢复内容" };

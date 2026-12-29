@@ -113,9 +113,10 @@
 			var V = getV();
 			if (!V) { return; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+			/* after = 写入后快照：回退时比对当前值是否同源，被后续操作改动过的槽位拒绝覆盖。 */
 			V.mbCE_wrote["outfit:" + op + ":" + viewId] = {
 				type: "outfit", modId: "vanilla", op: op, viewId: viewId,
-				path: "outfit:" + viewId, before: before, t: Date.now()
+				path: "outfit:" + viewId, before: before, after: mbCEOutfitAfterSnapshot(V, before), t: Date.now()
 			};
 		} catch (e) { /* 留痕失败不影响写入 */ }
 	}

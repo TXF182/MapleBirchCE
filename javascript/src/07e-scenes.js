@@ -85,8 +85,10 @@
 		var V = getV();
 		if (!V) { return undefined; }
 		/* v1.4.4：原版 scenes 的 unlocked 全部依赖 $scenePassages.includes(...)（已看段落表），
-		   该 story 变量在部分存档/流程下缺失 → 兜底初始化为空数组，避免 undefined.includes 崩溃导致状态未知 */
-		if (!Array.isArray(V.scenePassages)) { V.scenePassages = V.scenePassages || []; }
+		   该 story 变量在部分存档/流程下缺失 → 兜底初始化为空数组，避免 undefined.includes 崩溃导致状态未知；
+		   v2.3.5：truthy 非数组（字符串/数字/坏对象，第三方 MOD 写坏或旧档残留）也一律重置为空数组，
+		   不再用 `|| []` 短路保留坏类型，否则后续 .includes 抛 TypeError 被 sceneStatus 静默吞掉。 */
+		if (!Array.isArray(V.scenePassages)) { V.scenePassages = []; }
 		var fn = sceneExprFnCache[code];
 		if (!fn) {
 			fn = new Function("V", "return (" + code + ");");

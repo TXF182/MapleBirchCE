@@ -2,13 +2,13 @@
 	/* ============ v1.5.0 誓言修复 + NPC 特质获取（对应游戏「特质」页 · 一般/NPC 特质分组） ============ */
 	// NPC 特质：原版 0.5.12.13 Traits widget「NPC Traits」分组逐项照抄 has 条件与文案（汉化名）
 	var NPC_TRAITS = [
-		{ key: "robin_protector", name: "同舟共济—罗宾", en: "Robin's Protector", desc: "罗宾依赖着你，你需要变强。增加每日创伤恢复。",
+		{ key: "robin_protector", tracePath: "robinpaid", name: "同舟共济—罗宾", en: "Robin's Protector", desc: "罗宾依赖着你，你需要变强。增加每日创伤恢复。",
 			owned: function () { return Number(mbCEVanillaGet(getV(), "robinpaid")) >= 1; },
 			grant: function () { mbCEVanillaSet(getV(), "robinpaid", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「同舟共济—罗宾」条件（robinpaid = 1）" }; } },
-		{ key: "stockholm_eden", name: "斯德哥尔摩综合征：伊甸", en: "Stockholm Syndrome: Eden", desc: "孤身一人住在树林里的滋味一定不好受。",
+		{ key: "stockholm_eden", tracePath: "syndromeeden", name: "斯德哥尔摩综合征：伊甸", en: "Stockholm Syndrome: Eden", desc: "孤身一人住在树林里的滋味一定不好受。",
 			owned: function () { return getV().syndromeeden >= 1; },
 			grant: function () { getV().syndromeeden = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：伊甸」条件（syndromeeden = 1）" }; } },
-		{ key: "stockholm_kylar", name: "斯德哥尔摩综合征：凯拉尔", en: "Stockholm Syndrome: Kylar", desc: "每个人都需要一个朋友。",
+		{ key: "stockholm_kylar", tracePath: "syndromekylar", name: "斯德哥尔摩综合征：凯拉尔", en: "Stockholm Syndrome: Kylar", desc: "每个人都需要一个朋友。",
 			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromekylar")) >= 1; },
 			grant: function () {
 				mbCEVanillaSet(getV(), "syndromekylar", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1);
@@ -20,10 +20,10 @@
 				} catch (e) {}
 				return { ok: true, message: "已满足「斯德哥尔摩综合征：凯拉尔」条件（syndromekylar = 1）" + extra };
 			} },
-		{ key: "stockholm_wolves", name: "斯德哥尔摩综合征：狼群", en: "Stockholm Syndrome: Wolves", desc: "它们只是可爱的动物（或怪物）。",
+		{ key: "stockholm_wolves", tracePath: "syndromewolves", name: "斯德哥尔摩综合征：狼群", en: "Stockholm Syndrome: Wolves", desc: "它们只是可爱的动物（或怪物）。",
 			owned: function () { return Number(mbCEVanillaGet(getV(), "syndromewolves")) >= 1; },
 			grant: function () { mbCEVanillaSet(getV(), "syndromewolves", (typeof mbCEIs514 === "function" && mbCEIs514()) ? true : 1); return { ok: true, message: "已满足「斯德哥尔摩综合征：狼群」条件（syndromewolves = 1）" }; } },
-		{ key: "stockholm_hawk", name: "斯德哥尔摩综合征：巨鹰", en: "Stockholm Syndrome: Great Hawk", desc: "它只是想要一个伴侣。",
+		{ key: "stockholm_hawk", tracePath: "syndromebird", name: "斯德哥尔摩综合征：巨鹰", en: "Stockholm Syndrome: Great Hawk", desc: "它只是想要一个伴侣。",
 			owned: function () { return getV().syndromebird >= 1; },
 			grant: function () { getV().syndromebird = 1; return { ok: true, message: "已满足「斯德哥尔摩综合征：巨鹰」条件（syndromebird = 1）" }; } },
 		{ key: "avery_saviour", name: "艾弗里的救星", en: "Avery's Saviour", desc: "你救了艾弗里的命。愤怒每日衰减。",
@@ -75,10 +75,20 @@
 			brokenVowCount: (v.brokenVowCount && typeof v.brokenVowCount === "object") ? v.brokenVowCount : {}
 		};
 	}
+	/* 直写条件变量补留痕：复用 04b 的 mbCETrackValue，进统一回退中心（type=cheat，可逐条还原）。 */
+	function mbCETraitDeep(v) {
+		if (v === undefined || v === null) { return v; }
+		if (typeof v === "object") { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; } }
+		return v;
+	}
+	function mbCETraitTrace(path, before, after) {
+		try { if (typeof mbCETrackValue === "function") { mbCETrackValue("npc-traits", path, path, mbCETraitDeep(before), mbCETraitDeep(after), true); } } catch (e) { /* 留痕失败不影响本次写入 */ }
+	}
 	// 一键修复誓言：恢复 player.virginity.temple=true（原版破坏点写 NPC 名/false），清空各角色破誓计数；承诺对象保留（恢复后显示 Rite of Promise）
 	function fixVows() {
 		var v = getV();
 		var before = getVowStatus();
+		before.brokenVowCount = mbCETraitDeep(before.brokenVowCount);
 		if (!v.player) { v.player = {}; }
 		if (!v.player.virginity) { v.player.virginity = {}; }
 		v.player.virginity.temple = true;
@@ -87,6 +97,8 @@
 			Object.keys(bvc).forEach(function (k) { bvc[k] = 0; });
 		}
 		var after = getVowStatus();
+		mbCETraitTrace("player.virginity.temple", before.temple, after.temple);
+		mbCETraitTrace("brokenVowCount", before.brokenVowCount, after.brokenVowCount);
 		return {
 			ok: true, before: before, after: after,
 			message: "誓言已修复：Temple Vow = 未破" + (before.templePromised ? "（承诺对象「" + before.templePromised + "」保留，显示为 Rite of Promise）" : "；破誓计数已清零")
@@ -99,11 +111,19 @@
 		});
 	}
 	// 获取指定 NPC 特质：条件不满足时直接把条件变量改为满足；mode 可选（avery_saviour 支持 shelter 庇护模式）
+	function mbCETraitMaybeTrace(t, V, before) {
+		if (!t.tracePath || !V) { return; }
+		mbCETraitTrace(t.tracePath, before, mbCEVanillaGet(V, t.tracePath));
+	}
 	function grantNpcTrait(key, mode) {
 		var t = null, i;
 		for (i = 0; i < NPC_TRAITS.length; i++) { if (NPC_TRAITS[i].key === key) { t = NPC_TRAITS[i]; break; } }
 		if (!t) { return { ok: false, message: "未知特质 " + key }; }
-		return t.grant(mode);
+		var V = getV();
+		var before = t.tracePath ? mbCEVanillaGet(V, t.tracePath) : undefined;
+		var res = t.grant(mode);
+		if (res && res.ok) { mbCETraitMaybeTrace(t, V, before); }
+		return res;
 	}
 	// 撤回指定 NPC 特质：恢复操作前状态（目前 avery_saviour 支持快照回退）
 	function revertNpcTrait(key) {
@@ -148,7 +168,8 @@
 			if (typeof Time === "undefined" || !Time || typeof Time.setTime !== "function") {
 				return { ok: false, message: "时间系统不可用（Time.setTime 缺失）" };
 			}
-			var h = Number(hour) || 0, m = Number(minute) || 0;
+			var h = ((Number(hour) || 0) % 24 + 24) % 24;
+			var m = ((Number(minute) || 0) % 60 + 60) % 60;
 			Time.setTime(h, m);
 			return { ok: true, message: "时间已设为 " + h + ":" + (m < 10 ? "0" : "") + m };
 		} catch (e) {

@@ -204,9 +204,8 @@
 		try {
 			var V = getV();
 			if (!V || !V.worn || typeof V.worn !== "object") { return { ok: false, msg: "存档变量不可用" }; }
-			var st = mbCEYanlingState();
-			if (!st) { return { ok: false, msg: "存档变量不可用" }; }
-			if (st.leaf && typeof st.leaf === "object") {
+			var st = mbCEYanlingRead();
+			if (st && st.leaf && typeof st.leaf === "object") {
 				return { ok: false, msg: "已经变装过一次；请先点「还原：换回原服装」再重复操作（避免衣柜里堆出多份原衣）" };
 			}
 			var up = mbCEYanlingLeafCloth(MB_CE_LEAF_UP);
@@ -277,7 +276,9 @@
 			}
 			/* 3.5) 立刻校正 index（setup 若在本会话之前重建过，查到的既有项 index 可能已是旧值 → 立绘读越界不画） */
 			mbCEYanlingLeafFixRefs(V, { up: up.item, lo: lo.item });
-			/* 5) 记录（回退唯一依据）+ 留痕 */
+			/* 5) 记录（回退唯一依据）+ 留痕；写路径再建壳，渲染/只读分支不碰存档键 */
+			st = mbCEYanlingState();
+			if (!st) { return { ok: false, msg: "存档变量不可用" }; }
 			st.leaf = { slots: backup, stored: stored, copied: copied, ts: Date.now() };
 			mbCEYanlingTrace("leaf_suit", { worn: beforeNames }, { worn: { upper: MB_CE_LEAF_UP, lower: MB_CE_LEAF_LO }, stored: stored.length, copied: copied.length });
 			var msg = "已换上枝叶装（" + up.slot + " → " + MB_CE_LEAF_UP + "，" + lo.slot + " → " + MB_CE_LEAF_LO + "）";
@@ -293,13 +294,15 @@
 		try {
 			var V = getV();
 			if (!V || !V.worn) { return { ok: false, msg: "存档变量不可用" }; }
-			var st = mbCEYanlingState();
+			var st = mbCEYanlingRead();
 			if (!st || !st.leaf || typeof st.leaf !== "object") {
 				return { ok: false, msg: "没有可回退的变装记录（本档没有用过「枝叶变装」，或已经还原过）" };
 			}
 			var rec = st.leaf;
 			var restored = [], pulled = 0;
 			var w = mbCEYanlingWardrobePick(V);
+			/* 与变装（suit）一致：原衣统一存回主衣柜 $wardrobe，多衣柜时回退也必须回主柜回收，不能按地点选柜 */
+			if (V.wardrobe && typeof V.wardrobe === "object") { w = V.wardrobe; }
 			var i, j, slot, b, cp, nk, token, p, sl, nm, arr;
 			/* 先回收衣柜里的原衣副本（趁玩家还没把它穿走） */
 			if (w && Array.isArray(rec.stored)) {

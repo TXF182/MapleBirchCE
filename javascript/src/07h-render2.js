@@ -1,4 +1,62 @@
 /* 职责：剧情页渲染 —— 角色剧情分区 / 场景聚类 / renderScenes */
+	/* v2.4.x：锚定/取消锚定 + 直达触发控件抽取（剧情线/独立场景两份拷贝合并；禁用态文案差异由 opts.missingTitle 传入）。 */
+	function mbCEPinControls(sh, it, def, opts) {
+		var missingTitle = (opts && opts.missingTitle) || "该剧情未标注触发地点，暂不可锚定";
+		var pi = pinQueueIndex(it.key);
+		var anchorMeta = sceneAnchorMeta(it.key, def);
+		if (pi >= 0) {
+			sh.appendChild(el("span", "mce-badge mce-on", "已锚定 第" + (pi + 1) + "位"));
+			var unpinB = el("button", "mce-btn mce-red", "取消锚定");
+			unpinB.type = "button";
+			unpinB.title = "取消该剧情的锚定，恢复原版随机触发";
+			(function (it2) {
+				unpinB.addEventListener("click", function () {
+					var was = unpinScene(it2.key);
+					setStatus(was ? "已取消锚定：「" + (it2.def.name || it2.key) + "」" : "该剧情不在锚定队列中", MCE_CLS.ok);
+					renderScenes();
+				});
+			})(it);
+			sh.appendChild(unpinB);
+		} else {
+			var pinB = el("button", MCE_CLS.btn, "锚定");
+			pinB.type = "button";
+			if (anchorMeta && anchorMeta.location) {
+				pinB.title = "锚定此剧情：走到触发地点「" + locLabel(anchorMeta.location) + "」" + (anchorMeta.timeNote ? "（时间 " + anchorMeta.timeNote + "）" : "") + "并交互时弹确认条，确认后触发，播放完标「已完成 ✓」";
+			} else {
+				pinB.disabled = true;
+				pinB.title = missingTitle;
+			}
+			(function (it2) {
+				pinB.addEventListener("click", function () {
+					var pr = pinScene(it2);
+					setStatus(pr.message, pr.ok ? MCE_CLS.ok : MCE_CLS.err);
+					renderScenes();
+				});
+			})(it);
+			sh.appendChild(pinB);
+		}
+	}
+	function mbCEDirectTrigger(sh, it, replaying) {
+		var dtB = el("button", MCE_CLS.btn, "直达触发");
+		dtB.type = "button";
+		if (replaying) {
+			dtB.disabled = true;
+			dtB.title = "正在播放剧情，请先结束当前播放";
+		} else if (!it.def.startPassage) {
+			dtB.disabled = true;
+			dtB.title = "该剧情无入口段落，无法直达";
+		} else {
+			dtB.title = "直达触发此剧情：立即开始播放，播完自动回原位并标「已完成 ✓」（不改写剧情达成标记）";
+		}
+		(function (it2) {
+			dtB.addEventListener("click", function () {
+				var r = directTriggerScene(it2.key);
+				setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
+				renderScenes();
+			});
+		})(it);
+		sh.appendChild(dtB);
+	}
 	function renderRolePlots(plots) {
 		if (!plots || !Array.isArray(plots.items)) { return null; }
 		/* v2.3.6：surface=stage/yanling 的动作迁到对应页面，剧情页只保留 scenes / 未标记项。 */
@@ -71,7 +129,7 @@
 				row.appendChild(el("span", "mce-note", it.note));
 			}
 			body.appendChild(row);
-			body.appendChild(el("div", "mce-note", it.note));
+			if (it.type !== "info") { body.appendChild(el("div", "mce-note", it.note)); }
 		});
 		block.appendChild(body);
 		return block;
@@ -135,40 +193,9 @@
 				sh.appendChild(el("span", "mce-dot", ""));
 				var nm = it.def.name || it.key;
 				sh.appendChild(el("span", "mce-stage-name", "阶段 " + it.num + "　" + nm));
-				/* 锚定触发 / 取消锚定（v1.9.23）：走到地点交互时弹确认条；无地点元数据暂不可锚定 */
 				var pi = pinQueueIndex(it.key);
 				var anchorMeta = sceneAnchorMeta(it.key, it.def);
-				if (pi >= 0) {
-					sh.appendChild(el("span", "mce-badge mce-on", "已锚定 第" + (pi + 1) + "位"));
-					var unpinB = el("button", "mce-btn mce-red", "取消锚定");
-					unpinB.type = "button";
-					unpinB.title = "取消该剧情的锚定，恢复原版随机触发";
-					(function (it2) {
-						unpinB.addEventListener("click", function () {
-							var was = unpinScene(it2.key);
-							setStatus(was ? "已取消锚定：「" + (it2.def.name || it2.key) + "」" : "该剧情不在锚定队列中", MCE_CLS.ok);
-							renderScenes();
-						});
-					})(it);
-					sh.appendChild(unpinB);
-				} else {
-					var pinB = el("button", MCE_CLS.btn, "锚定");
-					pinB.type = "button";
-					if (anchorMeta && anchorMeta.location) {
-						pinB.title = "锚定此剧情：走到触发地点「" + locLabel(anchorMeta.location) + "」" + (anchorMeta.timeNote ? "（时间 " + anchorMeta.timeNote + "）" : "") + "并交互时弹确认条，确认后触发，播放完标「已完成 ✓」";
-					} else {
-						pinB.disabled = true;
-						pinB.title = "该剧情未标注触发地点，暂不可锚定";
-					}
-					(function (it2) {
-						pinB.addEventListener("click", function () {
-							var pr = pinScene(it2);
-							setStatus(pr.message, pr.ok ? MCE_CLS.ok : MCE_CLS.err);
-							renderScenes();
-						});
-					})(it);
-					sh.appendChild(pinB);
-				}
+				mbCEPinControls(sh, it, it.def, {});
 				if (st.state === "pass") {
 					sh.appendChild(el("span", "mce-badge mce-on", "已达成"));
 				} else if (rec.completed) {
@@ -186,26 +213,7 @@
 					})(it, st);
 					sh.appendChild(btn);
 				}
-				/* v1.9.30 直达触发：跳过地点判定/确认条，点即开始播放（复用 startAnchoredReplay 出口清理） */
-				var dtB = el("button", MCE_CLS.btn, "直达触发");
-				dtB.type = "button";
-				if (replaying) {
-					dtB.disabled = true;
-					dtB.title = "正在播放剧情，请先结束当前播放";
-				} else if (!it.def.startPassage) {
-					dtB.disabled = true;
-					dtB.title = "该剧情无入口段落，无法直达";
-				} else {
-					dtB.title = "直达触发此剧情：立即开始播放，播完自动回原位并标「已完成 ✓」（不改写剧情达成标记）";
-				}
-				(function (it2) {
-					dtB.addEventListener("click", function () {
-						var r = directTriggerScene(it2.key);
-						setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
-						renderScenes();
-					});
-				})(it);
-				sh.appendChild(dtB);
+				mbCEDirectTrigger(sh, it, replaying);
 				srow.appendChild(sh);
 				var note = st.state === "pass" ? "已达成：" : st.state === "fail" ? "要求：" : "状态：";
 				srow.appendChild(el("div", "mce-stage-txt", note + (st.note || "（无说明）")));
@@ -235,40 +243,7 @@
 				var sh = el("div", "mce-stage-head");
 				sh.appendChild(el("span", "mce-dot", ""));
 				sh.appendChild(el("span", "mce-stage-name", it.def.name || it.key));
-				/* 锚定触发 / 取消锚定（v1.9.23）：走到地点交互时弹确认条；无地点元数据暂不可锚定 */
-				var piS = pinQueueIndex(it.key);
-				if (piS >= 0) {
-					sh.appendChild(el("span", "mce-badge mce-on", "已锚定 第" + (piS + 1) + "位"));
-					var unpinS = el("button", "mce-btn mce-red", "取消锚定");
-					unpinS.type = "button";
-					unpinS.title = "取消该剧情的锚定，恢复原版随机触发";
-					(function (it2) {
-						unpinS.addEventListener("click", function () {
-							var was = unpinScene(it2.key);
-							setStatus(was ? "已取消锚定：「" + (it2.def.name || it2.key) + "」" : "该剧情不在锚定队列中", MCE_CLS.ok);
-							renderScenes();
-						});
-					})(it);
-					sh.appendChild(unpinS);
-				} else {
-					var anchorMetaS = sceneAnchorMeta(it.key, it.def);
-					var pinS = el("button", MCE_CLS.btn, "锚定");
-					pinS.type = "button";
-					if (anchorMetaS && anchorMetaS.location) {
-						pinS.title = "锚定此剧情：走到触发地点「" + locLabel(anchorMetaS.location) + "」" + (anchorMetaS.timeNote ? "（时间 " + anchorMetaS.timeNote + "）" : "") + "并交互时弹确认条，确认后触发，播放完标「已完成 ✓」";
-					} else {
-						pinS.disabled = true;
-						pinS.title = "该剧情未标注触发地点（第一批元数据未覆盖），暂不可锚定";
-					}
-					(function (it2) {
-						pinS.addEventListener("click", function () {
-							var pr = pinScene(it2);
-							setStatus(pr.message, pr.ok ? MCE_CLS.ok : MCE_CLS.err);
-							renderScenes();
-						});
-					})(it);
-					sh.appendChild(pinS);
-				}
+				mbCEPinControls(sh, it, it.def, { missingTitle: "该剧情未标注触发地点（第一批元数据未覆盖），暂不可锚定" });
 				if (st.state === "pass") {
 					sh.appendChild(el("span", "mce-badge mce-on", "已达成"));
 				} else {
@@ -283,26 +258,7 @@
 					})(it);
 					sh.appendChild(b2);
 				}
-				/* v1.9.30 直达触发：跳过地点判定/确认条，点即开始播放（复用 startAnchoredReplay 出口清理） */
-				var dtS = el("button", MCE_CLS.btn, "直达触发");
-				dtS.type = "button";
-				if (replaying) {
-					dtS.disabled = true;
-					dtS.title = "正在播放剧情，请先结束当前播放";
-				} else if (!it.def.startPassage) {
-					dtS.disabled = true;
-					dtS.title = "该剧情无入口段落，无法直达";
-				} else {
-					dtS.title = "直达触发此剧情：立即开始播放，播完自动回原位并标「已完成 ✓」（不改写剧情达成标记）";
-				}
-				(function (it2) {
-					dtS.addEventListener("click", function () {
-						var r = directTriggerScene(it2.key);
-						setStatus(r.message, r.ok ? MCE_CLS.ok : MCE_CLS.err);
-						renderScenes();
-					});
-				})(it);
-				sh.appendChild(dtS);
+				mbCEDirectTrigger(sh, it, replaying);
 				/* v1.9.23：锚定播放完成 → 「已完成 ✓」（区别于 scenePassages 达成绿标；可再自由锚定） */
 				if (isSceneCompleted(it.key)) { sh.appendChild(el("span", "mce-badge mce-on", "已完成 ✓")); }
 				srow.appendChild(sh);

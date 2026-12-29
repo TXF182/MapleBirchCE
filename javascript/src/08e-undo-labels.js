@@ -168,10 +168,21 @@
 		"gwylan-wait": "格威岚消失期等待",
 		"sam-away": "Sam 公园驱逐"
 	};
+	/* 食物批量/分组/分类/食谱合成键中文名；查不到返回空串，交回单件食材译名兜底 */
+	function mbCEUndoFoodBatchName(rest) {
+		if (typeof MCE_FOOD_UNDO_ZH === "object" && MCE_FOOD_UNDO_ZH && MCE_FOOD_UNDO_ZH[rest]) { return MCE_FOOD_UNDO_ZH[rest]; }
+		var catMatch = /^food-cat-(.+)$/.exec(rest);
+		if (catMatch && typeof MCE_FOOD_CAT_ZH === "object" && MCE_FOOD_CAT_ZH && MCE_FOOD_CAT_ZH[catMatch[1]]) {
+			return "分类 · " + MCE_FOOD_CAT_ZH[catMatch[1]];
+		}
+		return "";
+	}
 	/* vcore 前缀型条目：food-<食材键>（07p 库存直写）/ antique-<特殊件键>（07l-special 单件收集） */
 	function mbCEUndoVcorePrefixName(rest) {
 		if (rest.indexOf("food-") === 0) {
 			var fk = rest.slice(5);
+			var batch = mbCEUndoFoodBatchName(rest);
+			if (batch) { return "食物 · " + batch; }
 			try { return "食物 · " + (typeof mbCEFoodZh === "function" ? mbCEFoodZh(fk) : fk); } catch (eF) { return "食物库存 · " + fk; }
 		}
 		if (rest.indexOf("antique-") === 0) {

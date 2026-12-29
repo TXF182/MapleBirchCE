@@ -93,14 +93,32 @@ function mbCEGwylanFillTalked(V) {
 	});
 	return n;
 }
+/* v2.3.5：爱意动作留痕键 —— 特装/故事快照回退 + 当日讲故事限制回退（07m EconUndo 链分发） */
+var MCE_GWYLAN_LOVE_KEY = "gwylan-love";
+var MCE_GWYLAN_TALKSKIP_KEY = "gwylan_talk_skip";
+/* 特装快照：只克隆回退需要还原的字段（name/sets/unlocked） */
+function mbCEGwylanSpecialSnap(V) {
+	var out = [];
+	(Array.isArray(V.specialClothes) ? V.specialClothes : []).forEach(function (c) {
+		if (c && typeof c === "object") {
+			out.push({ name: c.name, sets: mbCEVanillaClone(c.sets), unlocked: Number(c.unlocked) || 0 });
+		}
+	});
+	return out;
+}
+function mbCEGwylanTalkedSnap(V) { return mbCEGwylanTalkedArr(V, false).slice(); }
 /* 兴趣拉满：解锁全部森林特装 + 补全故事，然后按原版公式重算 */
 function mbCEGwylanLoveMax() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
+	var before = { kind: MCE_GWYLAN_LOVE_KEY, specialClothes: mbCEGwylanSpecialSnap(V), talked: mbCEGwylanTalkedSnap(V) };
 	var unlocked = mbCEGwylanUnlockClothes(V);
 	var talked = mbCEGwylanFillTalked(V);
 	if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
 	var info = mbCEGwylanLoveInfo();
+	if (typeof mbCEVanillaTrace === "function") {
+		mbCEVanillaTrace(MCE_GWYLAN_LOVE_KEY, before, "specialClothes / gwylanTalked", "格威岚兴趣拉满（特装解锁 + 补全故事）", "vcore-econ");
+	}
 	return {
 		ok: true,
 		message: "格威岚兴趣已拉满：新解锁特装 " + unlocked + " 件、补故事 " + talked + " 项；当前爱意 "
@@ -157,11 +175,15 @@ function mbCEGwylanSetLove(target) {
 	if (!total) { return { ok: false, message: "未读取到森林特装数据（setup.specialClothesSets 不可用）", actual: 0, pct: 0 }; }
 	var want = Math.max(0, Math.round(Number(target) || 0));
 	if (!Array.isArray(V.specialClothes)) { V.specialClothes = []; }
+	var before = { kind: MCE_GWYLAN_LOVE_KEY, specialClothes: mbCEGwylanSpecialSnap(V), talked: mbCEGwylanTalkedSnap(V) };
 	var info = (want > mbCEGwylanLoveInfo().love)
 		? mbCEGwylanRaiseLove(V, sets, want)
 		: mbCEGwylanLowerLove(V, sets, want);
 	if (typeof refreshVanillaStatus === "function") { refreshVanillaStatus(); }
 	info = mbCEGwylanLoveInfo();
+	if (typeof mbCEVanillaTrace === "function") {
+		mbCEVanillaTrace(MCE_GWYLAN_LOVE_KEY, before, "specialClothes / gwylanTalked", "格威岚爱意设定（" + want + "）", "vcore-econ");
+	}
 	var note = info.love === want ? "已写入目标" : (info.love > want
 		? "已解锁套装本身计入爱意，最低只能到 " + info.love
 		: "可用特装/故事不足，最高只能到 " + info.love);
@@ -183,10 +205,10 @@ function mbCEGwylanTalkSkip() {
 	if (!V.daily || typeof V.daily !== "object") { return { ok: false, message: "本存档无 $daily（尚未进入每日循环）" }; }
 	var g = V.daily.gwylan;
 	if (!g || typeof g !== "object") { g = {}; V.daily.gwylan = g; }
-	var before = { clothesTalk: g.clothesTalk, enoughTalk: g.enoughTalk };
+	var before = { kind: MCE_GWYLAN_TALKSKIP_KEY, clothesTalk: g.clothesTalk, enoughTalk: g.enoughTalk };
 	g.clothesTalk = -1000;
 	g.enoughTalk = false;
-	if (typeof mbCEVanillaTrace === "function") { mbCEVanillaTrace("gwylan_talk_skip", before, "daily.gwylan.clothesTalk/enoughTalk", "跳过格威岚今日讲故事限制", "vcore"); }
+	if (typeof mbCEVanillaTrace === "function") { mbCEVanillaTrace(MCE_GWYLAN_TALKSKIP_KEY, before, "daily.gwylan.clothesTalk/enoughTalk", "跳过格威岚今日讲故事限制", "vcore-econ"); }
 	return { ok: true, message: "今日讲故事限制已解除（clothesTalk " + before.clothesTalk + " → -1000、enoughTalk " + before.enoughTalk + " → false）；回店再看即可继续讲，跨日自动恢复原版 3 件限制" };
 }
 /* 面板展示文本：爱意/兴趣 + 解锁与故事计数 */
@@ -194,4 +216,27 @@ function mbCEGwylanLoveText() {
 	var info = mbCEGwylanLoveInfo();
 	return "爱意 P" + info.pct + "%（" + info.love + "/" + (info.total * 2) + "）｜已解锁套装 "
 		+ info.unlocked + "/" + info.total + "｜已讲 " + info.talked + "/" + info.total;
+}
+/* ---- 回退处理器（07m EconUndo 链按 b.kind 分发；与 07r/07v 同口径） ---- */
+function mbCEGwylanLoveUndo(V, b, key) {
+	if (!V || !b || b.kind !== MCE_GWYLAN_LOVE_KEY) { return null; }
+	V.specialClothes = mbCEVanillaClone(b.specialClothes) || [];
+	var talk = mbCEGwylanTalkedArr(V, true);
+	talk.length = 0;
+	(Array.isArray(b.talked) ? b.talked : []).forEach(function (k) { talk.push(k); });
+	if (V.mbCE_wrote) { delete V.mbCE_wrote[key]; }
+	return { ok: true, message: "已还原格威岚特装与已讲套装" };
+}
+function mbCEGwylanTalkSkipUndo(V, b, key) {
+	if (!V || !b) { return null; }
+	if (b.kind !== MCE_GWYLAN_TALKSKIP_KEY) { return null; }
+	mbCEGwylanUndoField(V.daily && V.daily.gwylan, "clothesTalk", b.clothesTalk);
+	mbCEGwylanUndoField(V.daily && V.daily.gwylan, "enoughTalk", b.enoughTalk);
+	if (V.mbCE_wrote) { delete V.mbCE_wrote[key]; }
+	return { ok: true, message: "已还原今日讲故事限制" };
+}
+var MCE_GWYLAN_LOVE_UNDO_REG = /** @type {Object<string, any>} */ (MB_CE_ECON_UNDO);
+if (MCE_GWYLAN_LOVE_UNDO_REG) {
+	MCE_GWYLAN_LOVE_UNDO_REG[MCE_GWYLAN_LOVE_KEY] = mbCEGwylanLoveUndo;
+	MCE_GWYLAN_LOVE_UNDO_REG[MCE_GWYLAN_TALKSKIP_KEY] = mbCEGwylanTalkSkipUndo;
 }

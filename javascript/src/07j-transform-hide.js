@@ -80,9 +80,11 @@ function mbCEHideApply(kind, on) {
 			}
 		});
 		var hs = mbCEHideState();
+		/* v2.3.5：before 取写入前该槽位真实前态（旧码硬编码 true，开启前已开的槽回退会被误还原成 false） */
+		var prevOn = !!(hs && hs[kind]);
 		if (hs) { hs[kind] = !!on; }
 		if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
-		V.mbCE_wrote["part:" + kind] = { type: "part", path: kind, kind: kind, on: !!on, before: true, after: !!on, t: Date.now() };
+		V.mbCE_wrote["part:" + kind] = { type: "part", path: kind, kind: kind, on: !!on, before: prevOn, after: !!on, t: Date.now() };
 		mbCEWroteTrim(V);
 		mbCEHideEnsureTimer();
 		var label = kind === "wings" ? "翅膀" : "内在（traits）";

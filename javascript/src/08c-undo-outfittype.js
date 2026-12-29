@@ -3,8 +3,8 @@
 function mbCEUndoOutfitType(key, rec, V) {
 	try {
 		var r = mbCEOutfitTypeUndo(rec);
-		return { ok: !!r.ok, msg: r.message || (r.ok ? "已回退服装类型改写" : "服装类型回退失败") };
+		return { ok: !!r.ok, msg: r.message || (r.ok ? "已回退服装类型改写" : "服装类型回退失败"), conflicts: r.conflicts || [] };
 	} catch (e) {
-		return { ok: false, msg: "服装类型回退异常：" + mbCEErr(e) };
+		return { ok: false, msg: "服装类型回退异常：" + mbCEErr(e), conflicts: [] };
 	}
 }

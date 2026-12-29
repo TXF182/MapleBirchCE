@@ -11,8 +11,15 @@
 
 	/* 对外 API（立即挂载；init 时补挂，覆盖注入阶段 setup 未就绪的情形） */
 	function mountApi() {
+		var api = getSetup().mbStageCE || (getSetup().mbStageCE = {});
+		/* v2.6.1 P10-03：先取/建 api 对象；逐键写入 try/catch，单键失败不拖垮整张表，错误进 mbCECatch 池。 */
+		function mceMountGroup(src, label) {
+			Object.keys(src).forEach(function (k) {
+				try { api[k] = src[k]; } catch (eK) { mbCECatch("mountApi:" + k, eK); }
+			});
+		}
 		try {
-			getSetup().mbStageCE = {
+			var table = {
 				toggle: toggle,
 				open: open,
 				close: close,
@@ -327,6 +334,8 @@
 				MB_CE_ISLAND_LOCS: MB_CE_ISLAND_LOCS,
 				MB_CE_ISLAND_BUILDS: MB_CE_ISLAND_BUILDS,
 				MB_CE_NPC_REUNION: MB_CE_NPC_REUNION,
+				mbCENpcReunionMeta: mbCENpcReunionMeta,
+				mbCENpcReunionToggle: mbCENpcReunionToggle,
 				renderTransformHideSec: renderTransformHideSec, renderIslandSec: renderIslandSec, renderNpcUndergroundSec: renderNpcUndergroundSec, renderMineSec: renderMineSec,
 				/* 兼容导出（v1.7.x 保留） */
 				isModOnlyRoot: isModOnlyRoot,
@@ -372,8 +381,9 @@
 				mbCEFocusKeyOf: mbCEFocusKeyOf, mbCEFocusRestore: mbCEFocusRestore,
 				auditAdapters: auditAdapters /* v1.8.12 功能12：适配器工作流审计 */
 			};
-			mbCEExportPlayerGame();
-		} catch (e) {}
+			mceMountGroup(table, "mountApi");
+		} catch (e) { mbCECatch("mountApi", e); }
+		try { mbCEExportPlayerGame(); } catch (e) { mbCECatch("mountApi:playerGame", e); }
 	}
 	mountApi(); mbCEExportLeaf(); mbCEExportYanlingQuick(); mbCEExportYanlingPosts(); mbCEExportOutfit(); mbCEExportPreview(); /* 顶层挂表后即补齐枝叶 2 键 + 言灵补丁键 + 贴吧三键 + 衣装键 + 预览持久化键：init() 在无 document 环境下会提前 return，只有此处能兜底；导出函数均幂等 */
 	init();

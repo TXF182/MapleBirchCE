@@ -184,19 +184,24 @@
 			if (!v.mbCE_wrote[key]) { return false; } /* 非面板写入 → 拒绝 */
 			var changed = false;
 			if (parsed.type === "set") {
-				try { delete v[parsed.path]; } catch (e) { v[parsed.path] = undefined; }
-				changed = true;
+				changed = mbCEVanillaDelete(v, parsed.path);
 			} else if (parsed.type === "clear") {
-				v[parsed.path] = 1; changed = true;
+				changed = mbCEVanillaSet(v, parsed.path, 1);
 			} else if (parsed.type === "append") {
-				var arr = v[parsed.path];
-				if (Array.isArray(arr)) {
-					var idx = arr.indexOf(parsed.value);
-					if (idx !== -1) { arr.splice(idx, 1); changed = true; }
-				} else if (arr && typeof arr === "object") {
-					Object.keys(arr).forEach(function (k) {
-						if (arr[k] === parsed.value) { delete arr[k]; changed = true; }
-					});
+				if (parsed.path === "gwylanSeen") {
+					changed = mbCEGwylanSeenRemove(v, parsed.value);
+				} else if (parsed.path === "kylarSeen") {
+					changed = mbCEKylarSeenRemove(v, parsed.value);
+				} else {
+					var arr = mbCEVanillaGet(v, parsed.path);
+					if (Array.isArray(arr)) {
+						var idx = arr.indexOf(parsed.value);
+						if (idx !== -1) { arr.splice(idx, 1); changed = true; }
+					} else if (arr && typeof arr === "object") {
+						Object.keys(arr).forEach(function (k) {
+							if (arr[k] === parsed.value) { delete arr[k]; changed = true; }
+						});
+					}
 				}
 			} else if (parsed.type === "state") {
 				return false; /* 关系状态类不回退（避免破坏真实关系） */

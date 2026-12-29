@@ -226,7 +226,15 @@ const TESTS = [
   /* 2026-12-25 移动端修复：单层滚动容器（移除 .mce-pane 内层 overflow/overscroll trap）、
      touch-action/惯性滚动、手机触屏关闭 backdrop-filter 与吸顶模糊、窄屏满宽与隐藏拖宽把手、
      触摸不生成按压涟漪。 */
-  "tests/mobile_scroll_state.js"
+  "tests/mobile_scroll_state.js",
+  /* 2026-12-29 全量审查修复回归（P2/P3 共 67 条，按包拆分）：
+     A 核心/写入执行器、B 适配器/特质、C 外壳/导出、D 地点/锁定/格威岚、E 言灵/原版扩展、F 服装/回退中心。 */
+  "tests/fix_pkgA_regression.js",
+  "tests/fix_pkgB_regression.js",
+  "tests/fix_pkgC_regression.js",
+  "tests/fix_pkgD_regression.js",
+  "tests/fix_pkgE_regression.js",
+  "tests/fix_pkgF_regression.js"
 ];
 
 /* 读原版 64 MB HTML 的测试：smoke_dom.js / integration_gender.js / pins_state_machine.js。

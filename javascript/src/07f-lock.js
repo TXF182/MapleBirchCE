@@ -34,6 +34,20 @@ function mbCELockData() {
 	if (!Array.isArray(Vp.mbCE_lock)) { Vp.mbCE_lock = []; }
 	return Vp.mbCE_lock;
 }
+/* v2.3.5：路径段校验 —— 拒绝空段（"a..b"）与原型链保留键（__proto__/constructor/prototype），
+   防写回/读取下钻挂到原型链上（污染共享原型、绕过留痕）。返回 {ok, message} 供入口直接复用。 */
+var MB_CE_LOCK_RESERVED_KEYS = ["__proto__", "constructor", "prototype"];
+function mbCELockPathCheck(path) {
+	if (typeof path !== "string" || !path) { return { ok: false, message: "路径格式无效：空路径" }; }
+	var parts = path.split(".");
+	for (var i = 0; i < parts.length; i++) {
+		if (!parts[i]) { return { ok: false, message: "路径格式无效（存在空段）：" + path }; }
+		if (MB_CE_LOCK_RESERVED_KEYS.indexOf(String(parts[i]).trim()) !== -1) {
+			return { ok: false, message: "路径含原型链保留键（__proto__/constructor/prototype），已拒绝：" + path };
+		}
+	}
+	return { ok: true };
+}
 /* v2.0.1：锁定相关文案一律走中文名（原先直接拼 path，状态栏出现「已锁定 history = 1000」这种英文裸 key）。
    取值顺序：快速面板索引的中文 label → 全局键名映射 zhKey → 原 path（三级回落，任何一级缺失都不会显示空串） */
 function mbCELockLabel(path) {
@@ -84,9 +98,8 @@ function mbCELockTarget(path) {
 function mbCELockSet(path, target, replay) {
 	var Vp = getV();
 	if (!Vp || !path) { return { ok: false, message: "存档变量不可用或路径为空" }; }
-	/* 路径段校验：拒绝空段（"a..b"）与纯点串，防建脏键 */
-	var pParts = String(path).split(".");
-	for (var pi = 0; pi < pParts.length; pi++) { if (!pParts[pi]) { return { ok: false, message: "路径格式无效（存在空段）：" + path }; } }
+	var chk = mbCELockPathCheck(path);
+	if (!chk.ok) { return { ok: false, message: chk.message }; }
 	var num = Number(target);
 	if (!isFinite(num)) { return { ok: false, message: "锁定目标必须是有限数值" }; }
 	var list = mbCELockData();
@@ -158,13 +171,13 @@ function mbCELockTick() {
 		if (cur === undefined) { continue; }
 		var tgt = Number(it.target);
 		/* v2.0.8 形态兜底：旧判据 `Number(cur) !== Number(it.target)` 有两个真缺陷——
-		   ① Number(null)===0，让「空值 + 锁 0」被判为已达标、永不写回；
 		   ② 字符串键（如 hookah.drink="wine"）被 Number() 成 NaN 后仍走写回，把原值写成数字。
-		   现判据：number 严格比；null 视为空值写回；可解析有限数的字符串（"5"）形态归一为数字
+		   v2.3.5：null 与 undefined 同口径归入跳过分支——null 是「未设置/无关」哨兵，不凭空覆写成目标数字；
+		   现判据：number 严格比；null/undefined 跳过；可解析有限数的字符串（"5"）形态归一为数字
 		   （模组按 `<<if $X is 5>>` 判，字符串恒假）；其余（布尔 / 对象 / 不可解析字符串 / 空白串）跳过不覆盖。 */
 		var need = false;
 		if (typeof cur === "number") { need = (cur !== tgt); }
-		else if (cur === null) { need = true; }
+		else if (cur == null) { need = false; }
 		else if (typeof cur === "string" && cur.trim() !== "" && isFinite(Number(cur))) { need = true; }
 		if (!need) { continue; }
 		mbCELockTrace(Vp, it.path, cur, tgt);
@@ -258,10 +271,11 @@ function mbCERenderLock(pane) {
 		var val = el("span", "mce-value", String(mbCELockRead(Vg, it.path) === undefined ? "—" : mbCELockRead(Vg, it.path)));
 		lbl.appendChild(val);
 		if (it.note) { lbl.appendChild(el("span", "mce-ab-note", " " + it.note)); }
-		/* v2.0.8：锁了但当前值不是数值形态 → tick 会跳过（不覆盖原值），这里必须明示，不能静默失效 */
+		/* v2.0.8：锁了但当前值不是数值形态 → tick 会跳过（不覆盖原值），这里必须明示，不能静默失效。
+		   v2.3.5：null 与 undefined 同口径跳过，也归入「非数值，不写回」提示。 */
 		if (locked) {
 			var cv0 = mbCELockRead(Vg, it.path);
-			var cvNumOk = (cv0 === null) || (typeof cv0 === "number")
+			var cvNumOk = (typeof cv0 === "number")
 				|| (typeof cv0 === "string" && cv0.trim() !== "" && isFinite(Number(cv0)));
 			if (!cvNumOk && cv0 !== undefined) { lbl.appendChild(el("span", "mce-ab-note", " 当前值非数值，锁定不会写回")); }
 		}

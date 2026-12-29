@@ -120,7 +120,11 @@ function mbCEYanlingQuickRunNpc(e, id) {
 	if (typeof npcBefore !== "number" || !isFinite(npcBefore)) { return { ok: false, msg: "字段不是有效数字：" + field }; }
 	var npcDelta = Number(e.value);
 	if (!isFinite(npcDelta)) { return { ok: false, msg: "增量不是有效数字：" + field }; }
-	npc[field] = npcBefore + npcDelta;
+	/* 字段合法区间：lust 0–100、dom -50–150；增量后按区间钳制，防止越界写脏 NPC 档 */
+	var npcRange = { lust: [0, 100], dom: [-50, 150] }[field];
+	var npcTarget = npcBefore + npcDelta;
+	if (npcRange) { npcTarget = Math.min(npcRange[1], Math.max(npcRange[0], npcTarget)); }
+	npc[field] = npcTarget;
 	mbCEYanlingQuickTrace(id, { kind: "npc", name: e.npc, field: field, value: npcBefore }, { kind: "npc", name: e.npc, field: field, value: npc[field] });
 	return { ok: true, msg: npcName + " " + field + "：" + String(npcBefore) + " → " + String(npc[field]) + "（可撤销）" };
 }

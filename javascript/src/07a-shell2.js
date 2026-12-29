@@ -84,13 +84,19 @@
 	   类名沿用 mce-theme-<name>，gold 无类（历史兼容：旧存档/旧 localStorage 只有 starry|gold）。 */
 	var MCE_THEMES = ["gold", "starry", "cyberpunk", "jade", "paper"];
 	function mbCEThemeValid(name) { return MCE_THEMES.indexOf(name) !== -1; }
+	/* v2.6.1 页签 id 白名单：合法全集来自 MCE_PANELS 注册表；脏值/旧版下线页签不载入、不落盘。 */
+	function mbCEPanelTabValid(name) {
+		if (typeof name !== "string") { return false; }
+		for (var pi = 0; pi < MCE_PANELS.length; pi++) { if (MCE_PANELS[pi].id === name) { return true; } }
+		return false;
+	}
 	function mbCEUiLoad() {
 		try {
 			var raw = (typeof localStorage !== "undefined" && localStorage) ? localStorage.getItem(mbCEUiStateKey) : null;
 			if (!raw) { return; }
 			var obj = JSON.parse(raw);
 			if (obj && typeof obj === "object") {
-				if (typeof obj.tab === "string") { mbCEUiState.tab = obj.tab; }
+				if (mbCEPanelTabValid(obj.tab)) { mbCEUiState.tab = obj.tab; }
 				if (typeof obj.filter === "string") { mbCEUiState.filter = obj.filter; curPlayerFilter = obj.filter; }
 				if (obj.collapsed && typeof obj.collapsed === "object") { mbCEUiState.collapsed = mceFilterFlags(obj.collapsed); }
 				/* v1.8.12 二轮优化：记住上次操作角色与角色页内层页签（切存档/重开面板免重新找） */
@@ -117,7 +123,7 @@
 	function mbCEUiSave(partial) {
 		try {
 			if (partial) {
-				if (typeof partial.tab === "string") { mbCEUiState.tab = partial.tab; }
+				if (mbCEPanelTabValid(partial.tab)) { mbCEUiState.tab = partial.tab; }
 				if (typeof partial.filter === "string") { mbCEUiState.filter = partial.filter; }
 				if (partial.collapsed) { mbCEUiState.collapsed = partial.collapsed; }
 				if (typeof partial.curName === "string") { mbCEUiState.curName = partial.curName; }

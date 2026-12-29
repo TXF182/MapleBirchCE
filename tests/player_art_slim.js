@@ -37,7 +37,9 @@ try {
   assert(src.indexOf("http://") === -1 && src.indexOf("https://") === -1, "1.6 资源未引入外部网络依赖");
   const built = path.join(__dirname, "..", "javascript", "maplebirchce.js");
   const builtSize = fs.statSync(built).size;
-  assert(builtSize < 2300000, "1.7 构建产物字节下降（当前 " + builtSize + " B，原约 2360332 B）");
+  /* 2026-12-29 全量审查修复引入约 32.5KB 新增逻辑（含两段新拆分文件），阈值由 2300000 上调至 2340000；
+     仍显著低于瘦身前基线 2360332 B，保留体积回归监控。 */
+  assert(builtSize < 2340000, "1.7 构建产物字节受控（当前 " + builtSize + " B，瘦身前原约 2360332 B，阈值 2340000）");
 
   section("2. DOM 冒烟");
   const dom = new JSDOM("<!DOCTYPE html><html><body><div id=\"story\"></div></body></html>", { pretendToBeVisual: true, url: "http://localhost/" });

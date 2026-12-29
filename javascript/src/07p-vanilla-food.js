@@ -23,7 +23,7 @@
 	var MCE_FOOD_ZH = {
 		haddock: "黑线鳕", salmon: "鲑鱼", trout: "鳟鱼", herring: "鲱鱼", whiting: "牙鳕", mackerel: "鲭鱼",
 		flounder: "比目鱼", bass: "鲈鱼", roach: "欧鳊", perch: "河鲈", chub: "白鲑", grayling: "茴鱼",
-		truffle: "松露", bottle_of_milk: "牛奶", chicken_egg: "鸡蛋", bottle_of_breast_milk: "母乳瓶"
+		truffle: "松露", bottle_of_milk: "瓶装牛奶", chicken_egg: "鸡蛋", bottle_of_breast_milk: "瓶装母乳"
 	};
 	var MCE_FOOD_FISH = ["haddock", "salmon", "trout", "herring", "whiting", "mackerel",
 		"flounder", "bass", "roach", "perch", "chub", "grayling"];

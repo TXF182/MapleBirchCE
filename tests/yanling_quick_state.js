@@ -155,7 +155,7 @@ assert(rp2.ok === false && /无人示众/.test(rp2.msg) && V.pillory.tenant.endT
 V.pillory.tenant.exists = true;
 /* 怨灵 lust：按 setup.NPCNameList 名字定位，不依赖硬下标 */
 const rn = api.yanlingQuickRun("misc_ivory");
-assert(rn.ok === true && V.NPCName[29].lust === -45, "怨灵 lust -100（55 → -45）");
+assert(rn.ok === true && V.NPCName[29].lust === 0, "怨灵 lust -100 钳到下限 0（55 → 0，不写负值）");
 assert(api.yanlingQuickUndo("misc_ivory").ok === true && V.NPCName[29].lust === 55, "撤销还原 lust 55");
 const savedNames = V.NPCNameList;
 V.NPCNameList = NAMES.filter(n => n !== "Ivory Wraith");

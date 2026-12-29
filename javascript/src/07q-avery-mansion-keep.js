@@ -171,13 +171,18 @@ function mbCEAveryRestoreKey(V, k, val) {
 	if (val === null || val === undefined) { delete V[k]; return; }
 	V[k] = val;
 }
+/* 回退辅助：NPC 状态空值（空串/undefined/null）删键，否则写回 */
+function mbCEAveryRestoreNpcState(npc, val) {
+	if (!npc) { return; }
+	if (val === "" || val === undefined || val === null) { delete npc.state; }
+	else { npc.state = val; }
+}
 /* 回退处理器：还原 fate / NPC 状态 / 解雇标志；本次补建的壳删除 */
 function mbCEAveryUndoKind(V, b, key) {
 	if (!V || !b) { return null; }
 	if (b.kind !== MCE_AVERY_KEEP_KEY) { return null; }
 	mbCEAveryRestoreFate(V, b.fate);
-	var npc = mbCEAveryNpc();
-	if (npc && b.npcState) { npc.state = b.npcState; }
+	mbCEAveryRestoreNpcState(mbCEAveryNpc(), b.npcState);
 	mbCEAveryRestoreKey(V, "averyDismissalScene", b.dismissScene);
 	mbCEAveryRestoreKey(V, "averyDismissalSceneWait", b.dismissWait);
 	if (b.mansionBuilt) { delete V.avery_mansion; }

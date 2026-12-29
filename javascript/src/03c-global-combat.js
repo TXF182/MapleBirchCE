@@ -8,7 +8,7 @@
 		{ key: "extend", name: "延长战斗", desc: "敌方性奋 -500", run: function (V) { V.enemyarousal = (V.enemyarousal || 0) - 500; } },
 		{ key: "calm", name: "息事宁人", desc: "敌方性奋=上限", run: function (V) { V.enemyarousal = V.enemyarousalmax || 0; } },
 		{ key: "knockout", name: "一拳打飞", desc: "写 V.enemyhealth=0", run: function (V) { V.enemyhealth = 0; } },
-		{ key: "struggle", name: "结束挣扎", desc: "挣扎.done=number+1", run: function (V) { if (V.struggle) { V.struggle.done = V.struggle.number + 1; } } },
+		{ key: "struggle", name: "结束挣扎", desc: "挣扎.done=number+1", run: function (V) { if (V.struggle) { V.struggle.done = (Number(V.struggle.number) || 0) + 1; } } },
 		{ key: "tentacle", name: "结束触手", desc: "触手.active=0", run: function (V) { if (V.tentacles) { V.tentacles.active = 0; } } },
 		{ key: "cluster", name: "结束集群", desc: "战斗中生效：吞食计时/阶段/距离清零", run: function (V) { V.timer = 0; V.vorestage = 0; V.swimdistance = 0; } }
 	];
@@ -76,13 +76,21 @@
 	}
 	/* 面板写入痕迹（v1.2）：一键完成成功时记录，回退时只撤记录过的写入，保护真实进度。
 	   key 含 value，避免同路径多条件（如多个 gwylanSeen 事件）互相覆盖痕迹。 */
-	function recordRomanceWrite(parsed, npcName) {
+	/* 恋爱条件写入前快照：对象/数组深拷贝，undefined 表示原本无该字段（回退据此删键）。 */
+	function mbCERomanceSnapshotValue(v) {
+		if (v === undefined || v === null) { return v; }
+		if (typeof v === "object") {
+			try { return JSON.parse(JSON.stringify(v)); } catch (e) { return Array.isArray(v) ? v.slice() : v; }
+		}
+		return v;
+	}
+	function recordRomanceWrite(parsed, npcName, before) {
 		try {
 			var V = getV();
 			if (!V) { return; }
 			if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
 			var key = parsed.type + ":" + (parsed.path || npcName) + ":" + (parsed.value || "");
-			V.mbCE_wrote[key] = { type: parsed.type, path: parsed.path || "", value: parsed.value || "", npc: npcName, t: Date.now() };
+			V.mbCE_wrote[key] = { type: parsed.type, path: parsed.path || "", value: parsed.value || "", npc: npcName, before: before, t: Date.now() };
 			mbCEWroteTrim(V); /* 九巡：留痕有界化 */
 		} catch (e) { /* 留痕失败不影响本次恋爱写入结果（留痕仅供回退） */ }
 	}

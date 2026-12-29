@@ -225,10 +225,31 @@ function mbCEOutfitCatEntry(slotDef, it, skip, sp) {
 	};
 }
 
+/* 目录构建 / 统计缓存：按 setup.clothes 指纹失效；缓存只挂当前 setup 引用与指纹，
+   不跨存档 / 跨测试泄漏。setup 条目增删改后指纹变化，自动重算。 */
+/** @type {{ setupSig: string|null, catalog: any, stats: any, buildHits: number }} */
+var mbCECatCache = { setupSig: null, catalog: null, stats: null, buildHits: 0 };
+function mbCECatSetupSig() {
+	var s = mbCEOutfitSetup();
+	if (!s || !s.clothes) { return ""; }
+	var parts = [];
+	MB_CE_CAT_SLOTS.forEach(function (sd) {
+		var arr = s.clothes[sd.id];
+		if (!Array.isArray(arr)) { parts.push(sd.id + ":0"); return; }
+		var names = [];
+		arr.forEach(function (it) { if (it) { names.push((it.variable || "") + "@" + it.name); } });
+		parts.push(sd.id + ":" + arr.length + ":" + names.join(","));
+	});
+	parts.push("skip:" + ((Array.isArray(s.wardrobeSkip) ? s.wardrobeSkip : []).join(",")));
+	return parts.join("|");
+}
+
 /* 运行时目录：同槽同名不同 variable（gag / gagfetish）各自保留，不做跨槽合并。 */
 function mbCEOutfitCatBuild() {
 	var s = mbCEOutfitSetup();
 	if (!s || !s.clothes) { return []; }
+	var sig = mbCECatSetupSig();
+	if (mbCECatCache.catalog && mbCECatCache.setupSig === sig) { mbCECatCache.buildHits += 1; return mbCECatCache.catalog; }
 	var skip = {};
 	var skipNames = (Array.isArray(s.wardrobeSkip) ? s.wardrobeSkip : []);
 	skipNames.forEach(function (n) { skip[n] = true; });
@@ -243,11 +264,15 @@ function mbCEOutfitCatBuild() {
 			if (e) { out.push(e); }
 		});
 	});
+	mbCECatCache.setupSig = sig;
+	mbCECatCache.catalog = out;
+	mbCECatCache.stats = null;
 	return out;
 }
 
 function mbCEOutfitCatStats(catalog) {
 	var list = catalog || mbCEOutfitCatBuild();
+	if (list === mbCECatCache.catalog && mbCECatCache.stats) { mbCECatCache.buildHits += 1; return mbCECatCache.stats; }
 	var st = {
 		total: list.length, special: 0, cursed: 0, genitals: 0, modder: 0,
 		bySlot: {}, byCat: {}, byType: {}, sets: {}
@@ -264,6 +289,7 @@ function mbCEOutfitCatStats(catalog) {
 		(e.types || []).forEach(function (t) { st.byType[t] = (st.byType[t] || 0) + 1; });
 		if (e.set) { st.sets[e.set] = (st.sets[e.set] || 0) + 1; }
 	});
+	if (list === mbCECatCache.catalog) { mbCECatCache.stats = st; }
 	return st;
 }
 

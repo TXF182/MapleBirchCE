@@ -138,7 +138,12 @@ function renderPlayerEdit() {
 	var V = getV();
 	if (!V) { pane.appendChild(el("div", MCE_CLS.err, "存档变量不可用。")); return; }
 	var C = null;
-	try { if (typeof C !== "undefined" && C) { C = window.C || C; } } catch (e) {}
+	/* 正确读取宿主全局 C：从 window 取宿主 C；无 window / 无 C 的测试宿主环境保持 null 不抛错。
+	   原实现 `var C = null` 先遮蔽全局，再 typeof C 恒为已定义（null），分支永不成立 → C 恒 null。 */
+	try {
+		var hostC = (typeof window !== "undefined") ? window : null;
+		if (hostC && hostC.C) { C = hostC.C; }
+	} catch (e) { C = null; }
 	renderGenderBox(pane, V);
 	renderTraitsSection(pane, V, C);
 	pane.scrollTop = st; /* 五巡：恢复滚动位置 */

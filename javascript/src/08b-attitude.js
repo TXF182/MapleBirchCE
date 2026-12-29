@@ -60,24 +60,64 @@ function mbCEAttitudeSet(key, val) {
 	if (!V.uncomfortable || typeof V.uncomfortable !== "object") { V.uncomfortable = {}; }
 	return cheatWriteValue("vanilla-attitudes", key, "set", "uncomfortable." + key, val, "boolean");
 }
+function mbCEAttitudeSnap(V) {
+	var s = {};
+	MB_CE_ATTITUDE_ITEMS.forEach(function (it) {
+		var k = it.key;
+		s[k] = { had: Object.prototype.hasOwnProperty.call(V.uncomfortable, k), v: V.uncomfortable[k] };
+	});
+	return s;
+}
+function mbCEAttitudeRollback(V, snap, written) {
+	written.forEach(function (k) {
+		var cell = snap[k];
+		if (!cell) { return; }
+		if (cell.had) { V.uncomfortable[k] = cell.v; }
+		else { try { delete V.uncomfortable[k]; } catch (e) { V.uncomfortable[k] = undefined; } }
+	});
+}
+/* 回滚后同步留痕：批量前无留痕 → 删除本次新建留痕；批量前已有留痕 → 保留记录并把 after 同步为恢复值，before 不变。 */
+function mbCEAttitudeSyncTrace(V, hadTrace, written, snap) {
+	written.forEach(function (k) {
+		var recKey = "cheat:vanilla-attitudes:" + k;
+		var rec = V.mbCE_wrote && V.mbCE_wrote[recKey];
+		if (!rec) { return; }
+		if (!hadTrace[k]) {
+			try { delete V.mbCE_wrote[recKey]; } catch (e) { V.mbCE_wrote[recKey] = undefined; }
+			return;
+		}
+		var cell = snap[k];
+		rec.after = cell ? cell.v : undefined;
+	});
+}
+function mbCEAttitudeFailMsg(fails, reasons) {
+	var rk = Object.keys(reasons);
+	if (fails.length === MB_CE_ATTITUDE_ITEMS.length && rk.length === 1) { return "5 项全部未写入：" + rk[0]; }
+	return "部分失败：" + fails.join(" / ");
+}
 function mbCEAttitudeSetAll(val) {
 	if (val !== true && val !== false) { return { ok: false, message: "值必须是 true / false（布尔）" }; }
-	var fails = [], reasons = {};
+	var V = null;
+	try { V = getV(); } catch (e) { V = null; }
+	if (!V) { return { ok: false, message: "存档变量不可用" }; }
+	if (!V.uncomfortable || typeof V.uncomfortable !== "object") { V.uncomfortable = {}; }
+	/* 写入前快照：出现失败时回滚已写项，避免半写状态留在存档里。 */
+	var snap = mbCEAttitudeSnap(V), written = [], fails = [], reasons = {};
+	var hadTrace = {};
+	MB_CE_ATTITUDE_ITEMS.forEach(function (it) {
+		hadTrace[it.key] = !!(V.mbCE_wrote && V.mbCE_wrote["cheat:vanilla-attitudes:" + it.key]);
+	});
 	MB_CE_ATTITUDE_ITEMS.forEach(function (it) {
 		var r = mbCEAttitudeSet(it.key, val);
-		if (!r || !r.ok) {
-			var msg = (r && r.message) ? String(r.message) : "未知原因";
-			fails.push(it.key + "（" + msg + "）");
-			reasons[msg] = (reasons[msg] || 0) + 1;
-		}
+		if (r && r.ok) { written.push(it.key); return; }
+		var msg = (r && r.message) ? String(r.message) : "未知原因";
+		fails.push(it.key + "（" + msg + "）");
+		reasons[msg] = (reasons[msg] || 0) + 1;
 	});
 	if (fails.length) {
-		/* v2.3.3：全部失败且同一原因（典型：纯净模式拦截）→ 一句话说清，不再只报「部分失败」 */
-		var rk = Object.keys(reasons);
-		if (fails.length === MB_CE_ATTITUDE_ITEMS.length && rk.length === 1) {
-			return { ok: false, message: "5 项全部未写入：" + rk[0] };
-		}
-		return { ok: false, message: "部分失败：" + fails.join(" / ") };
+		mbCEAttitudeRollback(V, snap, written);
+		mbCEAttitudeSyncTrace(V, hadTrace, written, snap);
+		return { ok: false, message: mbCEAttitudeFailMsg(fails, reasons) };
 	}
 	return { ok: true, message: "已把 5 项不安全部" + (val ? "恢复（重新勾选）" : "解除（取消勾选）") };
 }

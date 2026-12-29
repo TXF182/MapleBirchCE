@@ -24,6 +24,9 @@
 			a.outfitCatalogStats = mbCEOutfitCatStats;
 			a.outfitCatalogState = mbCEOutfitCatState;
 			a.outfitCatalogFiltered = mbCEOutfitCatFiltered;
+			a.outfitCatalogOwnedMap = mbCEOutfitCatOwnedMap;
+			a.outfitCatalogIsOwned = mbCEOutfitCatIsOwned;
+			a.outfitCatCacheInfo = mbCECatCacheInfo;
 			a.outfitCatalogPlan = mbCEOutfitCatPlan;
 			a.outfitCatalogAdd = mbCEOutfitCatAdd;
 			a.outfitCatalogAddAll = mbCEOutfitCatAddAll;

@@ -977,7 +977,7 @@ V.backgroundTraits = new Set(["crossdresser", "other"]);
 V.crossdressingTrait = 88;
 assert(ylclick("立即清空进度 + 移除特质"), "清空进度按钮存在（Set 容器）");
 assert(V.crossdressingTrait === 0 && V.backgroundTraits.size === 1 && !V.backgroundTraits.has("crossdresser"), "Set 容器走 delete 分支且其它项保留，实际 size=" + V.backgroundTraits.size);
-/* ③ 衣物加固：V.worn 缺失早退 → 有 worn 时无 integrity_max 回落「当前 +1000」、naked 槽跳过、有上限写满 */
+/* ③ 衣物加固：V.worn 缺失早退 → 有 worn 时无 integrity_max 跳过不写、naked 槽跳过、有上限写满 */
 delete V.worn;
 ylclick("衣物加固（耐久回满）");
 assert(V.worn === undefined, "V.worn 缺失时不硬建 $worn 对象");
@@ -988,8 +988,8 @@ V.worn = {
   under_lower: { name: "panties", integrity: 100, integrity_max: 300 }
 };
 ylclick("衣物加固（耐久回满）");
-assert(V.worn.upper.integrity === 1050 && V.worn.lower.integrity === 1 && V.worn.under_lower.integrity === 300,
-  "加固：无上限→+1000（1050）、naked 跳过、有上限→300，实际 " + [V.worn.upper.integrity, V.worn.lower.integrity, V.worn.under_lower.integrity].join("/"));
+assert(V.worn.upper.integrity === 50 && V.worn.lower.integrity === 1 && V.worn.under_lower.integrity === 300,
+  "加固：无上限跳过保留 50、naked 跳过、有上限→300，实际 " + [V.worn.upper.integrity, V.worn.lower.integrity, V.worn.under_lower.integrity].join("/"));
 /* ④ 精液缺键早退 → 补齐后按同序写（amount 补到原 volume，volume +1000） */
 delete V.semen_volume; delete V.semen_amount;
 ylclick("精液补满");

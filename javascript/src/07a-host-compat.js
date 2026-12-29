@@ -102,8 +102,14 @@
 		} catch (e) { return 0; }
 	}
 
+	/* v2.6.1 热重载守卫：window 标记位防重复注入叠加事件监听（setTimeout 回调幂等，不重复挂）。 */
 	function scheduleHostTokenSync() {
-		try { window.addEventListener("dol-ui-runtime-ready", syncHostTokens); } catch (e1) {}
+		try {
+			if (typeof window !== "undefined" && window.addEventListener && !window.__mbCEHostTokenBound) {
+				window.__mbCEHostTokenBound = true;
+				window.addEventListener("dol-ui-runtime-ready", syncHostTokens);
+			}
+		} catch (e1) {}
 		try { setTimeout(syncHostTokens, 0); } catch (e2) {}
 		try { setTimeout(syncHostTokens, 1200); } catch (e3) {}
 	}
@@ -186,9 +192,15 @@
 		} catch (e) {}
 	}
 
+	/* v2.6.1 热重载守卫：同上，resize / runtime-ready 监听不随重复注入叠加。 */
 	function scheduleHostLayoutSync() {
-		try { window.addEventListener("resize", onHostResize); } catch (e1) {}
-		try { window.addEventListener("dol-ui-runtime-ready", syncHostLayout); } catch (e2) {}
+		try {
+			if (typeof window !== "undefined" && window.addEventListener && !window.__mbCEHostLayoutBound) {
+				window.__mbCEHostLayoutBound = true;
+				window.addEventListener("resize", onHostResize);
+				window.addEventListener("dol-ui-runtime-ready", syncHostLayout);
+			}
+		} catch (e1) {}
 		try { setTimeout(syncHostLayout, 0); } catch (e3) {}
 		try { setTimeout(syncHostLayout, 1200); } catch (e4) {}
 	}

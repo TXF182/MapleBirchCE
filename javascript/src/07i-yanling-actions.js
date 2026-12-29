@@ -35,8 +35,8 @@
 			for (i = 0; i < keys.length; i++) {
 				k = keys[i];
 				before[k] = V[k];
-				if (V[k] === undefined) { V[k] = 0; n++; }
-				else if (typeof V[k] === "number" && V[k] !== 0) { V[k] = 0; n++; }
+				if (V[k] === undefined) { continue; }
+				if (typeof V[k] === "number" && V[k] !== 0) { V[k] = 0; n++; }
 			}
 			mbCEYanlingTrace("dry_clothes", before, { wet: 0 });
 			return { ok: true, msg: "已烘干（" + n + " 项湿度归零）" };
@@ -58,7 +58,7 @@
 		try {
 			var V = getV();
 			if (!V || !V.worn || typeof V.worn !== "object") { return { ok: false, msg: "存档变量不可用" }; }
-			var slots = ["upper", "lower", "under_upper", "under_lower"], before = {}, n = 0, i, slot, w, cur, max, target;
+			var slots = ["upper", "lower", "under_upper", "under_lower"], before = {}, n = 0, i, slot, w, cur, max;
 			for (i = 0; i < slots.length; i++) {
 				slot = slots[i];
 				w = V.worn[slot];
@@ -66,9 +66,9 @@
 				cur = Number(w.integrity);
 				if (!isFinite(cur)) { cur = 0; }
 				max = mbCEYanlingWornMax(slot, w);
-				target = (max !== null) ? max : (cur + 1000);
+				if (max === null) { continue; }
 				before[slot] = { name: w.name, integrity: cur, max: max };
-				if (target !== cur) { w.integrity = target; n++; }
+				if (max !== cur) { w.integrity = max; n++; }
 			}
 			mbCEYanlingTrace("repair_clothes", before, { repaired: n });
 			return { ok: true, msg: "衣物加固完成（" + n + " 件耐久回满；穿着的 naked 槽跳过）" };
@@ -198,8 +198,8 @@
 		try {
 			var V = getV();
 			if (!V) { return { ok: false, msg: "存档变量不可用" }; }
-			var farm = mbCEFarmRoot(V), before = { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
-			if (farm && typeof mbCEVanillaGet(V, "farm.clearing") === "number") {
+			var before = { clearing: mbCEVanillaGet(V, "farm.clearing"), fertiliser: (V.fertiliser ? V.fertiliser.current : undefined) }, n = 0;
+			if (typeof mbCEVanillaGet(V, "farm.clearing") === "number") {
 				if (mbCEVanillaGet(V, "farm.clearing") !== 0) { mbCEVanillaSet(V, "farm.clearing", 0); n++; }
 			}
 			if (V.fertiliser && typeof V.fertiliser === "object" && typeof V.fertiliser.current === "number") {

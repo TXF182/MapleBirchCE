@@ -39,13 +39,13 @@ const api = setup.mbStageCE;
 /* ================= 1. 烘干四态 ================= */
 section("1 yanlingDryClothes");
 V.upperwet = 2; V.lowerwet = 0; V.underupperwet = 3;
-delete V.underlowerwet;           /* 缺失键 → 补 0 */
+delete V.underlowerwet;           /* 缺失键 → 跳过，不补建 */
 const dry = api.yanlingDryClothes();
 assert(dry.ok === true && /已烘干/.test(dry.msg), "烘干返回 ok（" + dry.msg + "）");
 assert(V.upperwet === 0 && V.underupperwet === 0, "非零湿度被归零");
 assert(V.lowerwet === 0, "已经是 0 的项保持 0（不计数）");
-assert(V.underlowerwet === 0, "缺失键补 0（不留 undefined）");
-assert(/3 项湿度归零/.test(dry.msg), "统计只数真正改动项（upperwet / underupperwet / 缺失补 0 共 3 项）");
+assert(V.underlowerwet === undefined, "缺失键不补 0（保持 undefined）");
+assert(/2 项湿度归零/.test(dry.msg), "统计只数真正改动项（upperwet / underupperwet 共 2 项）");
 const dry2 = api.yanlingDryClothes();
 assert(/0 项湿度归零/.test(dry2.msg), "再跑一次 → 0 项改动（幂等）");
 V.upperwet = "wet";                 /* 字符串形态：按原版语义不写 */
@@ -61,18 +61,18 @@ V.worn = {
   upper: { name: "shirt", integrity: 10, integrity_max: 100 },
   lower: { name: "naked", integrity: 5 },
   under_upper: undefined,
-  under_lower: { name: "skirt", integrity: "abc" }   /* 非数字 → 归 0 再 +1000 */
+  under_lower: { name: "skirt", integrity: "abc" }   /* 上限取不到 → 跳过，不写 1000 */
 };
 window.clothingData = function (slot, w, prop) {
   if (slot === "lower") { throw new Error("boom"); }
-  return 0;                                        /* 返回非法上限 → 退回 cur+1000 */
+  return 0;                                        /* 返回非法上限 → 跳过该件 */
 };
 const rep = api.yanlingRepairClothes();
 assert(rep.ok === true, "加固返回 ok（" + rep.msg + "）");
 assert(V.worn.upper.integrity === 100, "自带 integrity_max=100 → 直接回满");
 assert(V.worn.lower.integrity === 5, "naked 槽跳过（不加固）");
-assert(V.worn.under_lower.integrity === 1000, "非数字耐久归 0 后按「当前+1000」补到 1000");
-assert(/2 件耐久回满/.test(rep.msg), "统计 2 件（naked 与空槽不计）");
+assert(V.worn.under_lower.integrity === "abc", "上限取不到的衣物原样保留，不自造 cur+1000");
+assert(/1 件耐久回满/.test(rep.msg), "统计 1 件（naked / 空槽 / 上限缺失不计）");
 /* clothingData 返回有效上限的路径 */
 window.clothingData = function () { return 250; };
 V.worn.under_lower = { name: "skirt", integrity: 3 };

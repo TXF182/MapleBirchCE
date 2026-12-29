@@ -81,17 +81,14 @@ function mbCEFertOptions(k, api, child) {
 	}
 	return arr;
 }
-/* 身份单行：下拉 + 首项「保持当前值」。当前值不在选项里（旧版本遗留值）时补一条，
-   否则 select 会静默落到第一个选项，玩家一保存就把值改掉。 */
-function mbCEFertIdRow(parent, k, cur, opt) {
-	var row = el("div", MCE_CLS.row);
-	row.setAttribute("data-mce-key", "fert.id:" + k);
-	row.appendChild(el("span", MCE_CLS.rowLbl, mbCEFertLabel(k) + "（" + k + "）："));
-	var sel2 = el("select", "mce-sel");
-	if (k === "skinColour") { sel2.title = "模组只支持固定肤色选项；原版 r/g/b/blight 系列会原样保留，不会被改掉"; }
+/* 身份下拉选项填充：清空现有 option → 加「保持当前值」哨兵 → 按新孩子选项集生成 →
+   当前值不在选项内补一条遗留值项 → 设值。行构建与切换孩子重填共用，避免切换孩子后
+   旧选项集残留（模组 choices() 随孩子变化）。 */
+function mbCEFertFillIdOptions(sel2, k, cur, opt) {
+	while (sel2.firstChild) { sel2.removeChild(sel2.firstChild); }
 	var keep = el("option", "", "（保持当前值）"); keep.value = MB_CE_FERT_KEEP; sel2.appendChild(keep);
 	var has = false;
-	opt.forEach(function (v) {
+	(opt || []).forEach(function (v) {
 		var o = el("option", "", mbCEFertValText(k, v)); o.value = String(v);
 		if (String(v) === String(cur)) { has = true; }
 		sel2.appendChild(o);
@@ -104,6 +101,16 @@ function mbCEFertIdRow(parent, k, cur, opt) {
 		sel2.appendChild(co);
 	}
 	sel2.value = cur ? String(cur) : MB_CE_FERT_KEEP;
+}
+/* 身份单行：下拉 + 首项「保持当前值」。当前值不在选项里（旧版本遗留值）时补一条，
+   否则 select 会静默落到第一个选项，玩家一保存就把值改掉。 */
+function mbCEFertIdRow(parent, k, cur, opt) {
+	var row = el("div", MCE_CLS.row);
+	row.setAttribute("data-mce-key", "fert.id:" + k);
+	row.appendChild(el("span", MCE_CLS.rowLbl, mbCEFertLabel(k) + "（" + k + "）："));
+	var sel2 = el("select", "mce-sel");
+	if (k === "skinColour") { sel2.title = "模组只支持固定肤色选项；原版 r/g/b/blight 系列会原样保留，不会被改掉"; }
+	mbCEFertFillIdOptions(sel2, k, cur, opt);
 	row.appendChild(sel2);
 	parent.appendChild(row);
 	return sel2;
@@ -307,12 +314,43 @@ function mbCEFertRender(container) {
 	var training = (rec0 && rec0.training && rec0.training.skills) ? rec0.training.skills : {};
 	MB_CE_FERT_SKILL_KEYS.forEach(function (k) { mbCEFertAddField(skillBox, mbCEFertLabel(k) + "（" + k + "）", k, training[k], "sk_" + k); });
 	container.appendChild(skillBox);
+	/* 切换孩子下拉时按所选孩子重填表单（先天/身份/养成），避免保存时把上一孩子的旧值串写到当前孩子。 */
+	function mbCEFertRefill() {
+		var id = String(sel.value || "");
+		var rec = mbCEFertRecord(id);
+		var child = null;
+		try { child = list.filter(function (e) { return String(e[0]) === id; })[0]; } catch (e) { child = null; }
+		var innate = (rec && rec.innate) ? rec.innate : {};
+		var trainingSel = (rec && rec.training && rec.training.skills) ? rec.training.skills : {};
+		MB_CE_FERT_INNATE_KEYS.forEach(function (k) {
+			var inp = mbCEFertInputs["in_" + k];
+			if (inp) { inp.value = (typeof innate[k] === "number") ? String(innate[k]) : ""; }
+		});
+		MB_CE_FERT_SKILL_KEYS.forEach(function (k) {
+			var inp = mbCEFertInputs["sk_" + k];
+			if (inp) { inp.value = (typeof trainingSel[k] === "number") ? String(trainingSel[k]) : ""; }
+		});
+		var api = mbCEFertApi();
+		var kidRec = child ? child[1] : null;
+		MB_CE_FERT_ID_KEYS.forEach(function (k) {
+			var s2 = mbCEFertInputs["id_" + k];
+			if (!s2) { return; }
+			var cur = "";
+			try { if (kidRec && api && typeof api.identity === "function") { cur = api.identity(kidRec)[k] || ""; } } catch (e) { cur = ""; }
+			/* 选项集按新孩子 choices() 重建（旧孩子残留选项一并清空），再设当前值 */
+			mbCEFertFillIdOptions(s2, k, cur, mbCEFertOptions(k, api, kidRec));
+		});
+	}
+	sel.addEventListener("change", mbCEFertRefill);
 	var bSkills = el("button", "mce-btn mce-gold", "保存养育属性"); bSkills.type = "button";
 	bSkills.addEventListener("click", function () {
 		var patch = {}, missing = [];
+		/* 兜底值按当前所选孩子的记录重取（不再用表单首孩子的闭包 training），留空项沿用所选孩子当前值。 */
+		var recSel = mbCEFertRecord(String(sel.value));
+		var trainingSel = (recSel && recSel.training && recSel.training.skills) ? recSel.training.skills : {};
 		MB_CE_FERT_SKILL_KEYS.forEach(function (k) {
 			var v = String(mbCEFertInputs["sk_" + k].value || "").trim();
-			if (!v) { if (typeof training[k] === "number") { patch[k] = training[k]; } else { missing.push(mbCEFertLabel(k) + "（" + k + "）"); } }
+			if (!v) { if (typeof trainingSel[k] === "number") { patch[k] = trainingSel[k]; } else { missing.push(mbCEFertLabel(k) + "（" + k + "）"); } }
 			else { patch[k] = v; }
 		});
 		if (missing.length) { setStatus("缺少养成属性：" + missing.join(" / ") + "（模组要求四项全填）", MCE_CLS.err); return; }

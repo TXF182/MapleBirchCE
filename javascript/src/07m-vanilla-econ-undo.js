@@ -22,7 +22,8 @@
 			return { ok: true, message: "已还原租期倒计时为 " + (rv === undefined ? "未设置" : rv + " 天") };
 		},
 		"rent-debt": function (V, b, key) {
-			mbCEVanillaSet(V, "baileyRefusedToPayTotal", Number(b.debt) || 0);
+			if (b.had === false) { mbCEVanillaDelete(V, "baileyRefusedToPayTotal"); }
+			else { mbCEVanillaSet(V, "baileyRefusedToPayTotal", Number(b.debt) || 0); }
 			delete V.mbCE_wrote[key];
 			return { ok: true, message: "已还原欠租为 " + mbCEVanillaEconFmt(Number(b.debt) || 0) };
 		},

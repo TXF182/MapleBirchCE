@@ -319,24 +319,28 @@
 			if (!m) { return false; }
 			var parts = String(key).split(":");
 			var kind = parts[0];
+			/* 行节点自带 data-mce-item / data-mce-opt 时优先取属性（键名含冒号时拆分不再错位）；
+			   属性缺失（旧渲染残留）才回退到冒号拆分。 */
+			var itemKey = row.getAttribute("data-mce-item") || parts.slice(1).join(":");
+			var opt = row.getAttribute("data-mce-opt") || parts.slice(2).join(":");
 			if (kind === "stages") {
-				var s = findCheatItem(m.stages, parts.slice(1).join(":"));
+				var s = findCheatItem(m.stages, itemKey);
 				var sel = row.querySelector("select");
 				if (s && sel) { reflectStageSelect(sel, s, modId); }
 				return true;
 			}
 			if (kind === "abilities") {
-				var a = findCheatItem(m.abilities, parts.slice(1).join(":"));
+				var a = findCheatItem(m.abilities, itemKey);
 				var box = row.querySelector('input[type="checkbox"]');
 				if (a && box) { box.checked = !!cheatReadSafe(modId, a.varPath); }
 				return true;
 			}
 			if (kind === "values") {
-				var it = findCheatItem(m.values, parts[1]);
+				var it = findCheatItem(m.values, itemKey);
 				if (it && it.type === "list") {
-					var opt = parts.slice(2).join(":");
 					var lb = row.querySelector('input[type="checkbox"]');
-					var arr = Array.isArray(cheatReadSafe(modId, it.varPath)) ? cheatReadSafe(modId, it.varPath) : [];
+					var curArr = cheatReadSafe(modId, it.varPath);
+					var arr = Array.isArray(curArr) ? curArr : [];
 					if (lb) { lb.checked = arr.indexOf(opt) !== -1; }
 					refreshCheatListBadge(cheatListBlockFromNode(row), it, modId);
 				} else if (it) {

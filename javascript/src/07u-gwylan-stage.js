@@ -182,6 +182,11 @@ function mbCEGwylanRitualTimer(V) {
 	var t = g.timer;
 	return (t && typeof t === "object") ? t : null;
 }
+/* $gwylan.timer 整体快照（回退时按快照整体还原，未动的冷却键保留） */
+function mbCEGwylanTimerSnap(V) {
+	var t = mbCEGwylanRitualTimer(V);
+	return t ? mbCEVanillaClone(t) : undefined;
+}
 function mbCEGwylanRitualSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
@@ -194,6 +199,9 @@ function mbCEGwylanRitualSkip() {
 	if (!V.gwylan || typeof V.gwylan !== "object") { V.gwylan = {}; }
 	if (!V.gwylan.timer || typeof V.gwylan.timer !== "object") { V.gwylan.timer = {}; }
 	V.gwylan.timer.ritual = 0;
+	if (typeof mbCEVanillaTrace === "function") {
+		mbCEVanillaTrace(MCE_GWYLAN_RITUAL_SKIP_KEY, { kind: MCE_GWYLAN_RITUAL_SKIP_KEY, ritual: before }, "gwylan.timer.ritual", "跳过仪式等待", "vcore-econ");
+	}
 	return { ok: true, message: "仪式等待已清零（原 timer.ritual=" + before + "）；回商店即可开始下一次仪式" };
 }
 /* 读/补一个对象字段；返回可写对象，避免主函数里堆 `!x || typeof x !== object` 分支。 */
@@ -248,6 +256,19 @@ function mbCEGwylanRequestRoll(g, req, ev) {
 	}
 	return cool;
 }
+/* 要求完成前快照（独立成函数，避免主流程分支堆叠） */
+function mbCEGwylanRequestBefore(V, g) {
+	return {
+		kind: MCE_GWYLAN_REQUEST_DONE_KEY,
+		requestDone: g.requestDone,
+		requestCount: g.requestCount,
+		request: mbCEVanillaClone(g.request),
+		requestLast: g.requestLast === undefined ? undefined : mbCEVanillaClone(g.requestLast),
+		requestSeed: g.requestSeed,
+		timer: mbCEGwylanTimerSnap(V),
+		requestCompleted: V.daily && V.daily.gwylan ? V.daily.gwylan.requestCompleted : undefined
+	};
+}
 function mbCEGwylanRequestDone() {
 	var V = getV();
 	var g = V.gwylan;
@@ -257,10 +278,14 @@ function mbCEGwylanRequestDone() {
 		return { ok: false, message: "当前没有进行中的要求（$gwylan.request.event 为空）" };
 	}
 	var ev = String(req.event);
+	var before = mbCEGwylanRequestBefore(V, g);
 	g.requestDone = true;
 	g.requestCount = (typeof g.requestCount === "number" ? g.requestCount : 0) + 1;
 	mbCEGwylanEnsureObj(mbCEGwylanEnsureObj(V, "daily"), "gwylan").requestCompleted = true;
 	var cool = mbCEGwylanRequestRoll(g, req, ev);
+	if (typeof mbCEVanillaTrace === "function") {
+		mbCEVanillaTrace(MCE_GWYLAN_REQUEST_DONE_KEY, before, "gwylan.request/requestCount/requestDone/timer + daily.gwylan.requestCompleted", "直接完成格威岚要求", "vcore-econ");
+	}
 	return {
 		ok: true,
 		message: "已完成格威岚的要求「" + ev + "」（第 " + g.requestCount + " 次）" +
@@ -290,6 +315,17 @@ function mbCEGwylanHypnoState(V) {
 	var dg = mbCEGwylanDaily(V), ic = mbCEGwylanInsightCap(V);
 	return { cleared: !!(dg && dg.hypnosis), cap: ic.cap, capNeeded: isFinite(ic.cap) && ic.time > ic.cap };
 }
+/* 催眠跳过前快照（独立成函数，避免主流程分支堆叠） */
+function mbCEGwylanHypnoBefore(V) {
+	var dg0 = mbCEGwylanDaily(V);
+	var timers0 = V.hypnosisTimers;
+	return {
+		kind: MCE_GWYLAN_HYPNO_SKIP_KEY,
+		hypnosis: dg0 ? dg0.hypnosis : undefined,
+		insight: timers0 && timers0.insight && typeof timers0.insight === "object"
+			? { time: timers0.insight.time, max: timers0.insight.max } : undefined
+	};
+}
 function mbCEGwylanHypnoSkip() {
 	var V = getV();
 	if (!V) { return { ok: false, message: "存档不可用" }; }
@@ -297,11 +333,15 @@ function mbCEGwylanHypnoSkip() {
 	if (!st.cleared && !st.capNeeded) {
 		return { ok: true, message: "催眠冷却本来就没在挡（每日标记未设、幻觉计时未过半），未改动" };
 	}
+	var before = mbCEGwylanHypnoBefore(V);
 	var daily = mbCEGwylanEnsureObj(V, "daily");
 	var dg = mbCEGwylanEnsureObj(daily, "gwylan");
 	dg.hypnosis = false;
 	var timers = mbCEGwylanEnsureObj(V, "hypnosisTimers");
 	var note = mbCEGwylanCapTimer(timers.insight);
+	if (typeof mbCEVanillaTrace === "function") {
+		mbCEVanillaTrace(MCE_GWYLAN_HYPNO_SKIP_KEY, before, "daily.gwylan.hypnosis / hypnosisTimers.insight", "跳过催眠冷却", "vcore-econ");
+	}
 	return { ok: true, message: "催眠冷却已跳过（" + (st.cleared ? "每日标记已清" : "每日标记本来未设") + (note ? "；insight " + note : "") + "）；进店可选“解决幻觉”" };
 }
 
@@ -326,3 +366,8 @@ function mbCEGwylanStageRestoreTick(title) {
 		return true;
 	} catch (e) { return false; }
 }
+
+/* v2.3.5：阶段动作留痕键（回退处理器见 07u-gwylan-stage-undo.js） */
+var MCE_GWYLAN_RITUAL_SKIP_KEY = "gwylan-ritual-skip";
+var MCE_GWYLAN_REQUEST_DONE_KEY = "gwylan-request-done";
+var MCE_GWYLAN_HYPNO_SKIP_KEY = "gwylan-hypno-skip";

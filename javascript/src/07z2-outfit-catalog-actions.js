@@ -46,7 +46,20 @@ function mbCEOutfitCatColourZh(c) {
 	return map[c] || c;
 }
 
+/* owned 映射缓存：按 V 引用 + 衣柜指纹失效；衣柜增删副本后指纹变化自动重算。 */
+/** @type {{ V: any, sig: string, map: any, hits: number }} */
+var mbCECatOwnedCache = { V: null, sig: "", map: null, hits: 0 };
+function mbCEWardrobeSig(w) {
+	var parts = [];
+	MB_CE_CAT_SLOTS.forEach(function (sd) {
+		var arr = w && Array.isArray(w[sd.id]) ? w[sd.id] : [];
+		parts.push(sd.id + ":" + arr.map(function (it) { return (it.variable || "") + "@" + (it.name || ""); }).join(","));
+	});
+	return parts.join("|");
+}
 function mbCEOutfitCatOwnedMap(V, w) {
+	var sig = mbCEWardrobeSig(w);
+	if (mbCECatOwnedCache.map && mbCECatOwnedCache.V === V && mbCECatOwnedCache.sig === sig) { mbCECatOwnedCache.hits += 1; return mbCECatOwnedCache.map; }
 	var map = {};
 	MB_CE_CAT_SLOTS.forEach(function (sd) {
 		var arr = w && Array.isArray(w[sd.id]) ? w[sd.id] : [];
@@ -54,14 +67,20 @@ function mbCEOutfitCatOwnedMap(V, w) {
 			if (it && it.name) { map[sd.id + "|" + (it.variable || "") + "|" + it.name] = true; }
 		});
 	});
+	mbCECatOwnedCache.V = V;
+	mbCECatOwnedCache.sig = sig;
+	mbCECatOwnedCache.map = map;
 	return map;
 }
+function mbCECatCacheInfo() { return { buildHits: mbCECatCache.buildHits, ownedHits: mbCECatOwnedCache.hits }; }
 function mbCEOutfitCatIsOwned(entry, owned) {
 	if (!entry) { return false; }
-	var key = entry.slot + "|" + entry.variable + "|" + entry.name;
+	var key = entry.slot + "|" + (entry.variable || "") + "|" + entry.name;
 	if (owned[key]) { return true; }
-	/* 模组可能改写 variable；按槽 + 名兜底，避免已拥有误判为缺失。 */
-	return !!owned[entry.slot + "||" + entry.name];
+	/* 兜底仅当条目自身 variable 也为空时成立：同槽同名、variable 一方缺失/不同的两件
+	   （gag / gagfetish）不允许跨 variable 互相判已拥有。 */
+	if (!entry.variable) { return !!owned[entry.slot + "||" + entry.name]; }
+	return false;
 }
 
 function mbCEOutfitCatFindCompanion(slot, name) {
@@ -143,6 +162,9 @@ function mbCEOutfitCatPlan(entries, opts) {
 	var need = {}, counts = {};
 	MB_CE_CAT_SLOTS.forEach(function (sd) { counts[sd.id] = Array.isArray(w[sd.id]) ? w[sd.id].length : 0; need[sd.id] = 0; });
 	add.forEach(function (p) { if (need[p.slot] !== undefined) { need[p.slot] += 1; } });
+	/** @type {number|undefined} */
+	var spaceBefore = Number(w.space);
+	if (!Number.isFinite(spaceBefore)) { spaceBefore = undefined; }
 	var expanded = [], capacityFail = [];
 	MB_CE_CAT_SLOTS.forEach(function (sd) {
 		var cap = Number(w.space);
@@ -161,7 +183,8 @@ function mbCEOutfitCatPlan(entries, opts) {
 	return {
 		ok: true, add: add, order: order, owned: owned, skippedOwned: skippedOwned,
 		roots: roots, companions: add.length - roots, missing: missing, expanded: expanded,
-		slots: need, stats: { total: (entries || []).length, toAdd: add.length }
+		slots: need, spaceBefore: spaceBefore,
+		stats: { total: (entries || []).length, toAdd: add.length }
 	};
 }
 
@@ -195,11 +218,13 @@ function mbCEOutfitCatApplyOne(V, w, p, batch, unlockCursed) {
 function mbCEOutfitCatRecord(V, plan, batch, op, added, extra) {
 	if (!V) { return; }
 	if (!V.mbCE_wrote || typeof V.mbCE_wrote !== "object") { V.mbCE_wrote = {}; }
+	var planRoots = 0, planComp = 0, planSlots = {}, planSpace = undefined;
+	if (plan) { planRoots = plan.roots; planComp = plan.companions; planSlots = plan.slots; planSpace = plan.spaceBefore; }
 	/** @type {any} */
 	var rec = {
 		type: "outfitcat", op: op, path: "outfitcat:" + op + ":" + batch, batch: batch,
-		count: added.length, roots: plan ? plan.roots : 0, companions: plan ? plan.companions : 0,
-		slots: plan ? plan.slots : {}, t: Date.now()
+		count: added.length, roots: planRoots, companions: planComp,
+		slots: planSlots, spaceBefore: planSpace, t: Date.now()
 	};
 	if (added.length <= 120) { rec.keys = added.map(function (p) { return p.slot + "|" + p.template.variable + "|" + p.template.name; }); }
 	if (extra) { Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; }); }
@@ -224,13 +249,17 @@ function mbCEOutfitCatAdd(entries, opts, label) {
 	if (guard) { return guard; }
 	var V = getV(), w = mbCEOutfitWardrobe(V);
 	if (!V || !w) { return { ok: false, message: "存档或衣柜不可用（尚未读档）" }; }
+	/* 批次开始前先快照原始容量：预检/计划阶段可能已自动扩容，留痕要还原的是入柜前容量。 */
+	/** @type {number|undefined} */
+	var origSpace = Number(w.space);
+	if (!Number.isFinite(origSpace)) { origSpace = undefined; }
 	var plan = mbCEOutfitCatPlan(entries, opts || {});
 	if (!plan.ok) { return plan; }
 	if (!plan.add.length) { return mbCEOutfitCatAddEmpty(label, plan); }
 	var batch = "cat-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36);
 	var added = [];
 	plan.add.forEach(function (p) { if (mbCEOutfitCatApplyOne(V, w, p, batch, !!(opts && opts.unlockCursed))) { added.push(p); } });
-	mbCEOutfitCatRecord(V, plan, batch, "add", added);
+	mbCEOutfitCatRecord(V, plan, batch, "add", added, { spaceBefore: origSpace });
 	return { ok: true, count: added.length, batch: batch, roots: plan.roots, companions: plan.companions, message: mbCEOutfitCatAddMsg(label, added, plan) };
 }
 function mbCEOutfitCatAddAll(opts) {
@@ -319,6 +348,12 @@ function mbCEOutfitCatRestoreSpecial(V, rec) {
 		else { try { delete V[k]; } catch (e) { V[k] = undefined; } }
 	});
 }
+function mbCEOutfitCatRestoreSpace(rec, w) {
+	if (rec.spaceBefore === undefined || !Number.isFinite(Number(rec.spaceBefore))) { return; }
+	var slotCount = 0;
+	MB_CE_CAT_SLOTS.forEach(function (sd) { slotCount += Array.isArray(w[sd.id]) ? w[sd.id].length : 0; });
+	w.space = Math.max(Number(rec.spaceBefore), slotCount);
+}
 function mbCEOutfitCatUndo(rec) {
 	var V = getV(), w = mbCEOutfitWardrobe(V);
 	if (!V || !w || !rec || !rec.batch) { return { ok: false, message: "回退记录不可用" }; }
@@ -331,6 +366,8 @@ function mbCEOutfitCatUndo(rec) {
 		}
 	});
 	if (rec.op === "special") { mbCEOutfitCatRestoreSpecial(V, rec); }
+	/* 还原本批自动扩容前的衣柜容量（仅当本批留有扩容前快照；不低于现有件数下限）。 */
+	mbCEOutfitCatRestoreSpace(rec, w);
 	if (V.mbCE_wrote && rec.path) { delete V.mbCE_wrote[rec.path]; }
 	return { ok: true, removed: removed, restoredStories: rec.op === "special", message: "已回退服装库批次：移除 " + removed + " 件" + (rec.op === "special" ? "，特殊解锁与故事条件已还原" : "") };
 }

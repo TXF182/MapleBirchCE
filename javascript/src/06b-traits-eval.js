@@ -159,158 +159,7 @@ function traitOwned(t, V, C) {
 	if (t.hasFn) { try { return !!t.hasFn(); } catch (e) { return false; } }
 	return traitEval(V, C, t.has);
 }
-/* 获取 includes 段：目标 push 进 $backgroundTraits（数组缺失则建壳；已存在不重复） */
-function mbCEAddTraitIncludes(V, info, wrote) {
-	if (!info.includes) { return; }
-	var arr = safeGetObj(V, "backgroundTraits");
-	if (!Array.isArray(arr)) {
-		try { V.backgroundTraits = []; arr = V.backgroundTraits; } catch (e) { arr = null; }
-	}
-	var before = Array.isArray(arr) ? arr.slice() : undefined;
-	if (arr && arr.indexOf(info.includes) === -1) {
-		arr.push(info.includes); wrote.push("backgroundTraits+" + info.includes);
-		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
-	}
-}
-/* 移除 includes 段：从 $backgroundTraits 数组删掉目标（不存在则不写） */
-function mbCERemoveTraitIncludes(V, info, wrote) {
-	if (!info.includes) { return; }
-	var arr = safeGetObj(V, "backgroundTraits");
-	if (!Array.isArray(arr)) { return; }
-	var before = arr.slice();
-	var idx2 = arr.indexOf(info.includes);
-	if (idx2 !== -1) {
-		arr.splice(idx2, 1); wrote.push("backgroundTraits-" + info.includes);
-		if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:backgroundTraits", "backgroundTraits", before, arr.slice(), true); }
-	}
-}
-/* 获取特质：has 全部比较变量写满足值；includes 目标 push 进数组；无可写条件 → 强制获得标记 */
-function grantTrait(t, V, C) {
-	var info = parseTraitHas(t.has);
-	var wrote = [];
-	mbCEAddTraitIncludes(V, info, wrote);
-	info.primary.forEach(function (v) {
-		var vv = String(v.val).replace(/["']/g, "");
-		/* isnot + 非布尔/数字字符串值（如 "none"/"prospective"）：无法推断满足值，跳过不写（防写坏） */
-		if (v.op === "isnot" && vv !== "true" && vv !== "false" && vv !== "undefined" && isNaN(parseFloat(vv))) { return; }
-		var w = traitWriteSatisfy(V, v.path, v.op, v.val);
-		if (w) { wrote.push(w); }
-	});
-	/* 无可写条件（复杂表达式/函数判定/isnot 字符串值）→ 直接获得：记入强制标记；
-	   v2.3.3：写了仍判未拥有（OR 跨路径 / 嵌套括号等推断失配）同样补强制标记，并在回显里说明 */
-	if (!wrote.length || !traitOwned(t, V, C)) { mbCEMarkForcedTrait(V, t, wrote); }
-	return wrote;
-}
-/* 强制获得标记：写 V.mbCE_forcedTraits；hadWrote=条件变量已写过但仍未判定拥有（回显注明） */
-function mbCEMarkForcedTrait(V, t, wrote) {
-	try {
-		if (!V.mbCE_forcedTraits || !Array.isArray(V.mbCE_forcedTraits)) { V.mbCE_forcedTraits = []; }
-		var fk = forcedTraitKey(t);
-		var before = V.mbCE_forcedTraits.slice();
-		if (V.mbCE_forcedTraits.indexOf(fk) === -1) {
-			V.mbCE_forcedTraits.push(fk);
-			if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", before, V.mbCE_forcedTraits.slice(), true); }
-			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + (wrote.length ? "（条件变量写入后仍未判定拥有，已补强制标记）" : ""));
-		} else {
-			wrote.push("mbCE_forcedTraits+" + (t.name || fk) + "(已有)");
-		}
-	} catch (e) { wrote.push("(强制获得失败) " + mbCEErr(e)); }
-}
-/* 移除特质：先清强制获得标记（若有）；再主变量（首个正向比较变量）写回不满足值 */
-function revokeTrait(t, V, C) {
-	var info = parseTraitHas(t.has);
-	var wrote = [];
-	if (isForcedTrait(V, t)) {
-		try {
-			var fl = V.mbCE_forcedTraits;
-			var idx = fl.indexOf(forcedTraitKey(t));
-			if (idx !== -1) {
-				var beforeFl = fl.slice();
-				fl.splice(idx, 1); wrote.push("mbCE_forcedTraits-" + (t.name || forcedTraitKey(t)));
-				if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:forced", "mbCE_forcedTraits", beforeFl, fl.slice(), true); }
-			}
-		} catch (e) {}
-	}
-	mbCERemoveTraitIncludes(V, info, wrote);
-	var vPick = info.primary.length ? info.primary[0] : (info.vars.length ? info.vars[0] : null);
-	if (vPick) {
-		var w = traitWriteUnsatisfy(V, vPick.path, vPick.op, vPick.val);
-		if (w) { wrote.push(w); }
-	}
-	/* v2.3.3：反写首个正向段后仍判拥有（OR 跨路径等）→ 其余正向段一并反写 */
-	if (traitOwned(t, V, C) && info.primary.length > 1) {
-		info.primary.slice(1).forEach(function (v) {
-			var w2 = traitWriteUnsatisfy(V, v.path, v.op, v.val);
-			if (w2) { wrote.push(w2); }
-		});
-	}
-	return wrote;
-}
-function traitWriteSatisfy(V, path, op, valRaw) {
-	/** @type {any} */ var num = (String(valRaw) === "true" || String(valRaw) === "false") ? null : parseFloat(String(valRaw).replace(/["']/g, ""));
-	/* 十二巡修复：isnot 语义是「不等于」——满足 isnot true → 写 false；isnot false → 写 true；
-	   isnot undefined → 写 1；isnot N → 写 N-1。此前与 is 共用分支导致布尔写反 */
-	if (op === "isnot") {
-		if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "undefined") { traitSetPath(V, path, 1); return path + "=1"; }
-		traitSetPath(V, path, num - 1); return path + "=" + (num - 1);
-	}
-	if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
-	if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
-	if (String(valRaw) === "undefined") { return null; }
-	if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-	if (op === "lte") { traitSetPath(V, path, num); return path + "=" + num; }
-	if (op === "lt") { traitSetPath(V, path, num - 1); return path + "=" + (num - 1); }
-	/* 四巡自查修复：gt（严格大于）条件满足值必须是 num+1——此前与 gte/is 共用写 num，
-	   写后 "x > num" 恒 false → 获取按钮显示已写但判定仍「未获得」
-	   （原版受影响特质：Purity Boost $featsPurityBoost gt 0、Bratty $submissive lte 850 and gt 500） */
-	if (op === "gt") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
-	traitSetPath(V, path, num); return path + "=" + num;
-}
-function traitWriteUnsatisfy(V, path, op, valRaw) {
-	/** @type {any} */ var num = (String(valRaw) === "true" || String(valRaw) === "false") ? null : parseFloat(String(valRaw).replace(/["']/g, ""));
-	/* 十二巡修复：移除时让 isnot 条件变 false——isnot true → 写 true；isnot false → 写 false；
-	   isnot undefined → 写 undefined（属性值为 undefined 时 undefined !== undefined 为 false）；isnot N → 写 N */
-	if (op === "isnot") {
-		if (String(valRaw) === "true") { traitSetPath(V, path, true); return path + "=true"; }
-		if (String(valRaw) === "false") { traitSetPath(V, path, false); return path + "=false"; }
-		if (String(valRaw) === "undefined") { traitSetPath(V, path, undefined); return path + "=undefined"; }
-		/* v2.0.6：isnot 非布尔/非数字字符串值（"banned"/"none"）→ 写回该字符串本身，
-		   使 `x !== "banned"` 为假；此前落 num-1 = NaN，会让面板显示的「已移除」失效 */
-		if (isNaN(num)) { traitSetPath(V, path, String(valRaw).replace(/["']/g, "")); return path + "=" + String(valRaw).replace(/["']/g, ""); }
-		traitSetPath(V, path, num); return path + "=" + num;
-	}
-	if (String(valRaw) === "true") { traitSetPath(V, path, false); return path + "=false"; }
-	if (String(valRaw) === "false") { traitSetPath(V, path, true); return path + "=true"; }
-	if (isNaN(num)) { traitSetPath(V, path, ""); return path + '=""'; }
-	if (op === "lte") { traitSetPath(V, path, num + 1); return path + "=" + (num + 1); }
-	if (op === "lt") { traitSetPath(V, path, num); return path + "=" + num; }
-	traitSetPath(V, path, 0); return path + "=0";
-}
-function setPathVal(V, path, val) {
-	var parts = String(path).split(".");
-	var cur = V;
-	for (var i = 0; i < parts.length - 1; i++) {
-		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
-		cur = cur[parts[i]];
-	}
-	cur[parts[parts.length - 1]] = val;
-}
-/* v2.3.4：特质条件变量写入 + 留痕；setPathVal 保持纯写入（锁定 tick 等共用方不该产生特质留痕） */
-function traitSetPath(V, path, val) {
-	var origPath = path;
-	path = mbCEVanillaPath(path);
-	var parts = String(path).split("."), cur = V, i;
-	for (i = 0; i < parts.length - 1; i++) {
-		if (cur[parts[i]] === undefined || cur[parts[i]] === null || typeof cur[parts[i]] !== "object") { cur[parts[i]] = {}; }
-		cur = cur[parts[i]];
-	}
-	var leaf = parts[parts.length - 1], before = cur[leaf];
-	if (before && typeof before === "object") { try { before = JSON.parse(JSON.stringify(before)); } catch (eB) { before = Array.isArray(before) ? before.slice() : before; } }
-	setPathVal(V, path, val);
-	if (typeof mbCETrackValue === "function") { mbCETrackValue("trait", "trait:" + origPath, origPath, before, val, true); }
-}
+
 /* 编译本体特质表（懒执行） */
 function compileVanillaTraits() {
 	if (VANILLA_TRAITS_CACHE) { return VANILLA_TRAITS_CACHE; }
@@ -365,6 +214,17 @@ function discoverModTraits() {
 			if (!cat || !Array.isArray(cat.traits)) { return; }
 			cat.traits.forEach(function (t) {
 				if (!t || !t.name) { return; }
+				/* 单条目隔离：name()/text() 各自包一层——name 抛错跳过该条（不留半截条目），
+				   text 抛错回落空串；坏条目不拖垮同组其他条目（原实现整组被外层 catch 吞掉）。 */
+				var nm;
+				try {
+					nm = (typeof t.name === "function") ? t.name() : String(t.name);
+				} catch (eN) { return; }
+				if (nm == null || String(nm) === "") { return; }
+				var tx;
+				try {
+					tx = (typeof t.text === "function") ? String(t.text()) : String(t.text || "");
+				} catch (eT) { tx = ""; }
 				var hasStr = (typeof t.has === "string") ? t.has : "";
 				var parsed = parseTraitHas(hasStr);
 				/* 双巡优化①：模组特质数字比较变量同样生成「可改数值」清单（仿 compileVanillaTraits），
@@ -378,8 +238,8 @@ function discoverModTraits() {
 				});
 				out.push({
 					cat: String(cat.title || "模组特质"),
-					name: (typeof t.name === "function") ? t.name() : String(t.name),
-					text: (typeof t.text === "function") ? String(t.text()) : String(t.text || ""),
+					name: nm,
+					text: tx,
 					/* v1.8.11：保留 has 字符串——字符串判定可复用 grant/revoke 写变量直接获得/移除；
 					   函数判定保留 hasFn，走强制获得标记路径 */
 					has: hasStr,

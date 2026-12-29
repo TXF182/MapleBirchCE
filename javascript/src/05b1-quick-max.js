@@ -19,15 +19,30 @@
 			return obj ? obj[parts[parts.length - 1]] : undefined;
 		} catch (e) { return undefined; }
 	}
+	/* 确保某级父节点可下探：缺失补壳，已是标量则拒绝覆盖（单独成函数控制复杂度） */
+	function mbCEQuickParentOK(obj, key) {
+		var node = obj[key];
+		if (node === undefined || node === null) { obj[key] = {}; return true; }
+		return typeof node === "object";
+	}
+	/* 原型链陷阱键拦截（与 04b 同口径）：中间段/叶子段命中 __proto__/constructor/prototype 一律拒绝，
+	   防止沿原型链污染 Object.prototype；独立字面量判定，vm 单文件加载不依赖 04b 段变量。 */
+	function mbCEQuickProtoBlocked(key) {
+		return key === "__proto__" || key === "constructor" || key === "prototype"
+			|| (typeof MBCE_PROTO_KEYS !== "undefined" && MBCE_PROTO_KEYS[key] === 1);
+	}
 	function mbCEQuickPathSet(V, path, val) {
 		try {
 			var parts = String(path || "").split("."), obj = V, i;
-			if (parts[0] === "prof" && (!obj.prof || typeof obj.prof !== "object")) { obj.prof = {}; }
+			if (parts[0] === "prof" && !mbCEQuickParentOK(obj, "prof")) { return false; }
 			for (i = 0; i < parts.length - 1; i++) {
-				if (!obj[parts[i]] || typeof obj[parts[i]] !== "object") { obj[parts[i]] = {}; }
+				if (mbCEQuickProtoBlocked(parts[i])) { return false; }
+				if (!mbCEQuickParentOK(obj, parts[i])) { return false; }
 				obj = obj[parts[i]];
 			}
-			obj[parts[parts.length - 1]] = val;
+			var leaf = parts[parts.length - 1];
+			if (mbCEQuickProtoBlocked(leaf)) { return false; }
+			obj[leaf] = val;
 			return true;
 		} catch (e) { return false; }
 	}

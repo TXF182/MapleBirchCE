@@ -160,10 +160,11 @@ V.characters = {};
 assert(tryStage("Gwylan", "() => \"stable\" !== rv.variables.characters.npc.Gwylan.state", function () { return false; }).fixed === false,
   "NPC 记录缺失 → state 修复返回 false（不假装成功）");
 V.characters = { npc: { gwylan: "not-object" } };
-/* 记录现状：state 分支只校验「键存在」就返回 fixed=true，值非对象时既不写入也不报 false
-   —— 面板会显示「已修复」而状态没变。属待决口径，此处钉住事实，防止悄悄改动。 */
+/* 2026-12-29 全量审查 P01-009 口径修正：state 分支记录值非对象时既不写入，也不再返回 fixed=true
+   —— 面板不得显示「已修复」而状态未变。 */
 const rNonObj = tryStage("Gwylan", "() => \"stable\" !== rv.variables.characters.npc.Gwylan.state", function () { return false; });
-assert(V.characters.npc.gwylan === "not-object", "NPC 记录非对象 → 实际未写入（fixed=" + rNonObj.fixed + "，已知宽松口径）");
+assert(V.characters.npc.gwylan === "not-object", "NPC 记录非对象 → 实际未写入");
+assert(rNonObj.fixed === false, "NPC 记录非对象 → fixed=false（不再误报已修复）");
 const unparsable = tryStage("Gwylan", "() => someWeirdClosure(x)", function () { return false; });
 assert(unparsable.parsed === null && unparsable.fixed === false, "无法解析的条件 → 不写入（仅显示，避免瞎改）");
 V.objGate = { a: "", b: "x" };

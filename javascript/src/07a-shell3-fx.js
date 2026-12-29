@@ -76,7 +76,10 @@ function mbCEPressRing(ev) {
 	} catch (e) {}
 }
 
-if (typeof document !== "undefined" && document && document.addEventListener) {
+/* v2.6.1 热重载守卫：标记挂 window，重复注入/重复 eval 时不再叠加捕获监听（对标 mbCEHookDone / mcePanelWinBound）。 */
+if (typeof document !== "undefined" && document && document.addEventListener
+	&& !(typeof window !== "undefined" && window.__mbCEPressRingBound)) {
+	if (typeof window !== "undefined") { window.__mbCEPressRingBound = true; }
 	document.addEventListener("pointerdown", mbCEPressRing, true);
 }
 
@@ -242,43 +245,10 @@ MB_CSS +=
 	"font-weight:600;box-shadow:0 0 12px var(--mce-press-glow,rgba(0,0,0,0))}" +
 	".mce-theme-pick.mce-on:hover{background:var(--mce-accent-hover);color:var(--mce-txt-on-accent)}" ;
 
-/* 短名（按钮上只放这个，四档一行放得下）+ 长文案（title/状态条用）
-   字形只用中易黑体/雅黑都有的几何符：✦(U+2726) 在雅黑下渲染成豆腐方块，实测换成 ◇/★/⚡/◆。 */
-var MCE_THEME_NAME = { gold: "黑金", starry: "星空蓝", cyberpunk: "赛博朋克", jade: "青瓷" };
-var MCE_THEME_TIP = { gold: "黑金 · 默认暖金材质", starry: "星空蓝 ✦ 愿星光指引你", cyberpunk: "赛博朋克 ⚡ 霓虹已通电", jade: "青瓷 · 温润如玉" };
-var MCE_THEME_ICON = { gold: "◇", starry: "★", cyberpunk: "⚡", jade: "◆" };
-/* 渲染四档选择器并插进 pane（renderGlobal 传入 [data-pane="global"]）。
-   v2.2.1 零重建：点击只换主题 + 刷新高亮，不再 renderGlobal() 整页重绘——
-   重绘会清空玩家正在输入的关键字、刚展开的折叠组与滚动位置（P0-5）。 */
-function mceThemePickerSync() {
-	if (typeof mbCEThemePickerSync === "function") { return mbCEThemePickerSync(); }
-	try {
-		var cur = getTheme();
-		var picks = root ? root.querySelectorAll(".mce-theme-pick") : [];
-		for (var i = 0; i < picks.length; i++) {
-			picks[i].classList.toggle("mce-on", picks[i].getAttribute("data-theme") === cur);
-		}
-	} catch (e) { /* 面板卸载瞬间同步失败无碍 */ }
-}
+/* 主题选择器实现单一真源在 07a-shell5-theme.js（mbCEThemePickerSync / mbCEThemePickerRender）。
+   本段旧四档兜底随函数声明提升永不可达，已删除；旧名 mceRenderThemePicker 作兼容委派（08-npc-traits2.js 仍按旧名调用）。 */
 function mceRenderThemePicker(pane) {
 	if (typeof mbCEThemePickerRender === "function") { return mbCEThemePickerRender(pane); }
-	if (!pane) { return null; }
-	var cur = getTheme();
-	var body = mceNewGroup(pane, "外观主题", "四档 · 点一下立刻换，自动记住");
-	var row = el("div", "mce-theme-pick-row");
-	MCE_THEMES.forEach(function (name) {
-		var b = el("button", "mce-theme-pick" + (name === cur ? " mce-on" : ""), (MCE_THEME_ICON[name] || "✦") + " " + (MCE_THEME_NAME[name] || name));
-		b.type = "button";
-		b.setAttribute("data-theme", name);
-		b.title = MCE_THEME_TIP[name] || name;
-		b.addEventListener("click", function () {
-			if (getTheme() === name) { return; }
-			setTheme(name, false, true);
-			mceThemePickerSync();
-		});
-		row.appendChild(b);
-	});
-	body.appendChild(row);
-	return row;
+	return null;
 }
 

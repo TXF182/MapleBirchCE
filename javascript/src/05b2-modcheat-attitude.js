@@ -55,6 +55,23 @@
 			fixed: (has && typeof lock.fixed === "number") ? lock.fixed : 0
 		};
 	}
+	/* 第二步失败时回滚第一步：按写前快照还原态度值（含非字符串原值；原本缺键则删键）并清掉第一步留痕；
+	   写前已有旧留痕时把旧记录还原回去，不被本次临时留痕整体抹掉（单独成函数控制复杂度）。 */
+	function mbCEAttitudeRollbackFirst(V, snap, prevTrace) {
+		if (snap.had) { V.speech_attitude = snap.attitude; }
+		else { try { delete V.speech_attitude; } catch (eD) { V.speech_attitude = undefined; } }
+		if (V.mbCE_wrote) {
+			var k = "cheat:player-self:p:speech_attitude";
+			if (prevTrace) { V.mbCE_wrote[k] = prevTrace; }
+			else { try { delete V.mbCE_wrote[k]; } catch (eR) { V.mbCE_wrote[k] = undefined; } }
+		}
+	}
+	/* 写前快照：原值 + 是否原本有键 + 既有留痕（二次进入时回滚不抹掉更早的首次留痕）；单独成函数控制复杂度 */
+	function mbCEAttitudePreSnap(V) {
+		var prevTrace = null;
+		try { prevTrace = (V.mbCE_wrote && V.mbCE_wrote["cheat:player-self:p:speech_attitude"]) || null; } catch (eP) { prevTrace = null; }
+		return { attitude: V.speech_attitude, had: Object.prototype.hasOwnProperty.call(V, "speech_attitude"), prevTrace: prevTrace };
+	}
 	/* 选定档位：写 $speech_attitude + 锚值，并登记维持锁（prev 只在首次锁定时留，用于回退） */
 	function mbCEAttitudeApply(key) {
 		var t = mbCEAttitudeTier(key);
@@ -62,10 +79,15 @@
 		var V = getV();
 		if (!V) { return { ok: false, message: "存档变量不可用" }; }
 		var cur = mbCEAttitudeState();
+		var snap = mbCEAttitudePreSnap(V);
 		var r1 = cheatWriteValue("player-self", "p:speech_attitude", "value_set", "speech_attitude", t.key, "string");
 		if (!r1 || !r1.ok) { return r1 || { ok: false, message: "态度写入失败" }; }
 		var r2 = cheatWriteValue("player-self", "p:submissive", "value_set", "submissive", t.anchor, "number", 0, 2000);
-		if (!r2 || !r2.ok) { return r2 || { ok: false, message: "顺从度写入失败" }; }
+		if (!r2 || !r2.ok) {
+			/* 第二步失败：回滚第一步，不留无锁半成状态 */
+			mbCEAttitudeRollbackFirst(V, snap, snap.prevTrace);
+			return r2 || { ok: false, message: "顺从度写入失败" };
+		}
 		if (!cur.lock) {
 			V.mbCE_attitudeLock = {
 				prevAttitude: cur.attitude,

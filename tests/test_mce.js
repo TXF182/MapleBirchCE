@@ -5352,7 +5352,7 @@ try {
   assert(d56.ok === true && V.upperwet === 0 && V.lowerwet === 0 && V.underlowerwet === 0, "56.1 一键烘干 4 项湿度归零");
   assert(!!(V.mbCE_wrote && V.mbCE_wrote["yanling:dry_clothes"] && V.mbCE_wrote["yanling:dry_clothes"].before.upperwet === 30), "56.2 烘干按 yanling:op 留痕且 before 含原值");
 
-  // 56.3~56.5 衣物加固（按 integrity_max / 回落 +1000 / naked 跳过）
+  // 56.3~56.5 衣物加固（按 integrity_max / 无上限跳过 / naked 跳过）
   V.worn = {
     upper: { name: "shirt", integrity: 40, integrity_max: 1000 },
     lower: { name: "skirt", integrity: 500 },
@@ -5361,7 +5361,7 @@ try {
   };
   const rp56 = y56.yanlingRepairClothes();
   assert(rp56.ok === true && V.worn.upper.integrity === 1000, "56.3 加固把带 integrity_max 的衣物写满（不超上限）");
-  assert(V.worn.lower.integrity === 1500 && V.worn.under_lower.integrity === 300, "56.4 无上限的回落「当前 +1000」，有上限的写满");
+  assert(V.worn.lower.integrity === 500 && V.worn.under_lower.integrity === 300, "56.4 无上限的跳过保留原值，有上限的写满");
   assert(V.worn.under_upper.name === "naked" && V.worn.under_upper.integrity === undefined, "56.5 穿着的 naked 槽跳过不写");
 
   // 56.6 精液补满（amount=原 volume，volume+=1000）
